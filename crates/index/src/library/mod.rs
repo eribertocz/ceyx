@@ -13,6 +13,9 @@
 //! STO-5.10). The texts are compared in the search form the Text door gives (CNV-4.1), found by
 //! their trigrams ([`SearchQuery`]).
 //!
+//! While a feed cannot be followed, the folder tree and the grants that decide come from storage
+//! ([`StoredAccess`], STO-5.17).
+//!
 //! Nothing here logs a step, a body or a text.
 
 mod answers;
@@ -24,9 +27,12 @@ mod folders;
 mod index;
 mod packed;
 mod postings;
+mod read_out;
 mod rebuild;
+mod same_access;
 mod search;
 mod sequences;
+mod stored_access;
 mod taken;
 
 pub use answers::{Chooser, Freshness, PublishedAnswer, SEARCH_PAGE, SearchPage, Viewer};
@@ -39,6 +45,7 @@ pub use folders::{FolderView, TextNameForm};
 pub use index::LibraryIndex;
 pub use search::{SearchQuery, TextPlace};
 pub use sequences::{AnsweredState, IndexedState};
+pub use stored_access::StoredAccess;
 
 #[cfg(test)]
 pub(crate) mod tests;

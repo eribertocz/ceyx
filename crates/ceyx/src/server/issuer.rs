@@ -1,6 +1,7 @@
-//! The issuer of people as this server knows it apart from the attempts of sign-in: its
+//! The issuers of people as this server knows them apart from the attempts of sign-in, each by
+//! itself, so that the failure of one changes nothing for the others (REL-5.1): its
 //! discovery document and its keys, read at start and refreshed at least every 24 hours
-//! (SGN-2.2). "Ready" needs them loaded (ADM-6.1); sign-out names its sign-out endpoint
+//! (SGN-2.2). "Ready" needs those of one issuer loaded (ADM-6.1, REL-5.7); sign-out names its sign-out endpoint
 //! (CON-45.6) and back-channel sign-out checks a logout token with its keys (SGN-7.2).
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -18,7 +19,32 @@ pub(crate) struct IssuerRead {
     pub(crate) keys: ProviderKeys,
 }
 
-/// The issuer this server knows: none until a read passed.
+/// What this server knows of each issuer entry, in the order of the configuration (REL-5.1).
+pub(crate) struct KnownIssuers(Vec<KnownIssuer>);
+
+impl KnownIssuers {
+    /// Nothing known yet of `count` entries.
+    pub(crate) fn new(count: usize) -> Self {
+        Self((0..count).map(|_| KnownIssuer::default()).collect())
+    }
+
+    /// What is known of the entry `index`, or `None` when there is no such entry.
+    pub(crate) fn of(&self, index: usize) -> Option<&KnownIssuer> {
+        self.0.get(index)
+    }
+
+    /// What is known of each entry, in their order.
+    pub(crate) fn iter(&self) -> impl Iterator<Item = &KnownIssuer> {
+        self.0.iter()
+    }
+
+    /// Whether the keys of one entry at least are loaded (REL-5.7, ADM-6.1).
+    pub(crate) fn is_loaded(&self) -> bool {
+        self.0.iter().any(KnownIssuer::is_loaded)
+    }
+}
+
+/// One issuer this server knows: nothing until a read passed.
 #[derive(Default)]
 pub(crate) struct KnownIssuer {
     /// The last read that passed.

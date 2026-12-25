@@ -26,7 +26,7 @@ use crate::server::door::{CountedDoor, web_door};
 use crate::server::shared::Shared;
 
 /// The invented issuer of the ID token below.
-const TOKEN_ISSUER: &str = "https://id.example.com";
+pub(super) const TOKEN_ISSUER: &str = "https://id.example.com";
 
 /// The `x` of the public key that signed the token below (RFC 8037, appendix A.1).
 const KEY_X: &str = "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo";
@@ -326,7 +326,7 @@ fn door_of_0_3_0(name: &str) -> (CountedDoor, &'static Shared, Vec<u8>) {
         "signing = [{ env = \"SIGNING_KEY\" }]\n",
         "signing = [{ env = \"SIGNING_KEY_OLD\" }, { env = \"SIGNING_KEY_NEW\" }]\n",
     ) + "\n[limits]\nrequests_per_minute = 300\n";
-    let configuration = read(&text, &Registry::installation_0_3_0()).unwrap();
+    let configuration = read(&text, &Registry::installation_0_4_0()).unwrap();
     let mut values = super::secrets().0;
     values.insert("SIGNING_KEY_OLD", SIGNING_KEYS[0]);
     values.insert("SIGNING_KEY_NEW", SIGNING_KEYS[1]);

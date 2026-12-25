@@ -1,0 +1,153 @@
+/*
+ * The surfaces of the application (DSG-12): the card that floats over the page, the layer over
+ * everything, and the shadow each has. In the dark theme a 1 px `border` joins the shadow; in high
+ * contrast and forced colors there is no shadow and the border of every control stands in its
+ * place (DSG-12.2, DSG-2.3). A screen only names one of these classes (UXQ-6.1).
+ */
+
+:root {
+  --edge: transparent;
+}
+
+[data-theme="dark"] {
+  --edge: var(--color-border);
+}
+
+[data-theme^="high-contrast"] {
+  --edge: var(--color-border-control);
+}
+
+/* The page is the window, edge to edge, and its scroll bars are those of its theme. */
+:root[data-theme$="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme$="dark"] {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-surface-sunken);
+}
+
+/* The page the cards float over. */
+.ceyx-page {
+  background-color: var(--color-surface-sunken);
+  color: var(--color-text);
+  font-family: var(--font-size-text-font-family);
+  font-size: var(--font-size-text-font-size);
+  line-height: var(--font-size-text-line-height);
+}
+
+/* A panel at rest: a list, a group of settings, a section of Health. */
+.ceyx-panel {
+  position: relative;
+  box-sizing: border-box;
+  border: var(--stroke-1) solid var(--edge);
+  border-radius: var(--radius-panel);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-panel);
+}
+
+/* A part inside a panel or a dialog, set back from it: what changes, the place of a file. */
+.ceyx-inset {
+  box-sizing: border-box;
+  border: var(--stroke-1) solid var(--edge);
+  border-radius: var(--radius-panel);
+  background-color: var(--color-surface-sunken);
+  color: var(--color-text);
+}
+
+/*
+ * A card under the pointer or with the focus inside: a layer with the second shadow comes in by
+ * its opacity, so that no shadow is animated (DSG-12.2, UXQ-1.4). It draws the edge too, so that
+ * high contrast and forced colors show it.
+ */
+.ceyx-raises::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--stroke-1) * -1);
+  border: var(--stroke-1) solid var(--color-border-control);
+  border-radius: inherit;
+  box-shadow: var(--shadow-raised);
+  opacity: 0;
+  pointer-events: none;
+}
+
+[data-theme="light"] .ceyx-raises::before {
+  border-color: transparent;
+}
+
+.ceyx-raises:hover::before,
+.ceyx-raises:focus-within::before {
+  opacity: 1;
+}
+
+/* A menu, a list of options, a tooltip, a notice: over the page (DSG-12.2). */
+.ceyx-layer {
+  box-sizing: border-box;
+  border: var(--stroke-1) solid var(--edge);
+  border-radius: var(--radius-panel);
+  background-color: var(--color-surface-raised-1);
+  color: var(--color-text);
+  box-shadow: var(--shadow-over);
+  font-family: var(--font-size-text-font-family);
+  font-size: var(--font-size-text-font-size);
+  line-height: var(--font-size-text-line-height);
+  z-index: var(--layer-1);
+}
+
+/* A line between two parts of a surface. */
+.ceyx-line {
+  align-self: stretch;
+  margin: 0;
+  border: 0;
+  border-block-start: var(--stroke-1) solid var(--color-border);
+}
+
+/* What is waited for, in its final shape (DSG-6.3). */
+.ceyx-skeleton {
+  display: block;
+  border-radius: var(--radius-mark);
+  background-color: var(--color-skeleton);
+}
+
+.ceyx-skeleton[data-shape="panel"] {
+  border-radius: var(--radius-panel);
+}
+
+.ceyx-skeleton[data-shape="round"] {
+  border-radius: var(--radius-full);
+}
+
+@media (forced-colors: active) {
+  .ceyx-panel,
+  .ceyx-inset,
+  .ceyx-layer {
+    border-color: CanvasText;
+  }
+
+  .ceyx-top:not([data-scrolled]) {
+    border-block-end-color: Canvas;
+  }
+
+  .ceyx-raises::before {
+    border-color: Highlight;
+  }
+
+  .ceyx-skeleton {
+    background-color: GrayText;
+  }
+}
+
+/* The top bar: the color of the page, and a line under it once something moved under it. */
+.ceyx-top {
+  border-block-end: var(--stroke-1) solid transparent;
+  background-color: var(--color-surface-sunken);
+}
+
+.ceyx-top[data-scrolled] {
+  border-block-end-color: var(--color-border);
+}

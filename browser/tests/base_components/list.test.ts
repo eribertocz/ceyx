@@ -33,7 +33,7 @@ describe("the List with columns (DSG-10.3)", () => {
     expect(table.getAttribute("aria-rowcount")).toBe("100000");
     const rows = Array.from(table.querySelectorAll("[role='row'][aria-rowindex]"));
     expect(rows.length).toBeGreaterThan(0);
-    expect(rows.length).toBeLessThanOrEqual(10 + 2 * 4);
+    expect(rows.length).toBeLessThanOrEqual(Math.ceil(innerHeight / 44) + 2 * 6);
     rows.forEach((row, index) => {
       expect(row.getAttribute("aria-rowindex")).toBe(String(index + 1));
     });
@@ -41,7 +41,7 @@ describe("the List with columns (DSG-10.3)", () => {
   });
 
   test("dsg_10_3_the_test_case_12_sorting_by_a_header_sets_aria_sort", async () => {
-    const onSort = vi.fn();
+    const onSort = vi.fn<(sort: { column: string; direction: string }) => void>();
     const view = render(LongList, { props: { count: 10_000, onSort } });
     const header = view.getByRole("columnheader", { name: "Language" });
     expect(header.getAttribute("aria-sort")).toBe("none");
@@ -70,17 +70,19 @@ describe("the List with columns (DSG-10.3)", () => {
     const view = render(LongList, { props: { count: 0, loading: true } });
     const table = view.getByRole("table", { name: "More" });
     expect(table.getAttribute("aria-busy")).toBe("true");
-    expect(table.querySelectorAll(".skeleton").length).toBeGreaterThan(0);
+    expect(table.querySelectorAll(".ceyx-skeleton").length).toBeGreaterThan(0);
     expect(view.container.querySelector("[data-state='empty']")).toBeNull();
   });
 
-  test("dsg_10_3_dsg_6_3_an_empty_list_draws_the_state_empty_with_its_action", async () => {
-    const onEmpty = vi.fn();
+  test("dsg_10_3_dsg_6_3_nav_21_16_an_empty_list_is_the_state_empty_in_its_place_with_its_action", async () => {
+    const onEmpty = vi.fn<() => void>();
     const view = render(LongList, { props: { count: 0, onEmpty } });
     expect(view.getByText("No results")).toBeTruthy();
-    expect(view.getByText("There is nothing here yet.")).toBeTruthy();
+    expect(
+      view.getByText("No favorites yet. Add one from the menu of a folder or a dashboard."),
+    ).toBeTruthy();
     await fireEvent.click(view.getByRole("button", { name: "Go to Home" }));
     expect(onEmpty).toHaveBeenCalledOnce();
-    expect(view.getByRole("table").getAttribute("aria-rowcount")).toBe("0");
+    expect(view.queryByRole("table")).toBeNull();
   });
 });

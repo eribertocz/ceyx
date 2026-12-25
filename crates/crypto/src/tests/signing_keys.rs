@@ -17,6 +17,16 @@ use crate::{
     verify_compact_jws,
 };
 
+/// The private key of the test vector 1 of RFC 8032, section 7.1, in hexadecimal digits: that of
+/// RFC 8037, appendix A.1.
+const ED25519_DIGITS: &str = "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60";
+
+/// The public key of the test vector 1 of RFC 8032, section 7.1.
+const RFC_8032_PUBLIC: &str = "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a";
+
+/// The signature of the empty message of the test vector 1 of RFC 8032, section 7.1.
+const RFC_8032_SIGNATURE: &str = "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b";
+
 /// The PKCS #8 document of the private key of RFC 8037, appendix A.1.
 const ED25519_PKCS8: &str = "302e020100300506032b6570042204209d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60";
 
@@ -81,6 +91,53 @@ fn text<'node>(node: &'node Node, name: &str) -> &'node str {
 fn header_of(jws: &str) -> Vec<u8> {
     let header = jws.split('.').next().expect("a header");
     base64url::decode(header).expect("base64url")
+}
+
+#[test]
+fn rel_3_6_test_case_12_the_digits_of_test_vector_1_of_rfc_8032_give_its_public_key() {
+    let key = SigningKey::from_hexadecimal(ED25519_DIGITS.as_bytes()).expect("a signing key");
+    assert_eq!(key.algorithm(), SignatureAlgorithm::EdDsa);
+    let public = base64url::decode(text(&key.public_json_web_key(), "x")).expect("base64url");
+    assert_eq!(public, from_hex(RFC_8032_PUBLIC));
+    assert_eq!(key.sign(b"").expect("signed"), from_hex(RFC_8032_SIGNATURE));
+}
+
+#[test]
+fn rel_3_6_the_kid_of_the_digits_is_that_of_the_same_key_in_pkcs8() {
+    let key = SigningKey::from_hexadecimal(ED25519_DIGITS.as_bytes()).expect("a signing key");
+    assert_eq!(key.key_identifier(), ED25519_THUMBPRINT);
+    assert_eq!(
+        canonical_bytes(&public_key_set(&[key])),
+        canonical_bytes(&public_key_set(&[key_of(ED25519_PKCS8)]))
+    );
+}
+
+#[test]
+fn rel_3_6_only_64_lowercase_hexadecimal_digits_are_a_key() {
+    let upper = ED25519_DIGITS.to_uppercase();
+    let longer = format!("{ED25519_DIGITS}0");
+    let sign = ED25519_DIGITS.replacen("9d", "+d", 1);
+    let two_bytes = ED25519_DIGITS.replacen("9d", "é", 1);
+    for refused in [
+        "",
+        &ED25519_DIGITS[..63],
+        &upper,
+        &longer,
+        &sign,
+        &two_bytes,
+    ] {
+        let key = SigningKey::from_hexadecimal(refused.as_bytes());
+        assert!(key.is_err(), "{refused}");
+    }
+}
+
+#[test]
+fn rel_3_6_eng_3_10_a_key_of_digits_never_shows_its_private_value() {
+    let key = SigningKey::from_hexadecimal(ED25519_DIGITS.as_bytes()).expect("a signing key");
+    assert_eq!(
+        format!("{key:?}"),
+        format!("SigningKey({ED25519_THUMBPRINT:?})")
+    );
 }
 
 #[test]

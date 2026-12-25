@@ -76,7 +76,8 @@ impl StepWriter<'_> {
     /// The step is sent with "create" (CON-37.4). "Exists", or an answer that is not clear,
     /// leads to reading the step: present with this act's `write_id` is written; with another
     /// one, taken; absent after an answer that is not clear, the same bytes are sent again, at
-    /// most three sends in all (STO-3.8). A time-out is never taken.
+    /// most three sends in all (STO-3.8). A time-out is never taken. A step taken is a conflict and
+    /// a void step written a void step in the counts of the store (ADM-6.4).
     ///
     /// # Errors
     ///
@@ -102,6 +103,7 @@ impl StepWriter<'_> {
             randomness: self.randomness,
             server: &self.server,
         };
+        let is_void = matches!(step.holding, StepHolding::Void(_));
         let (document, bytes) = build_step(&writer, sequence, number, step)?;
         let object = sequence.step_object(number)?;
         let attempt = Attempt {
@@ -110,7 +112,15 @@ impl StepWriter<'_> {
             number,
             object: &object,
         };
-        attempt.send(document, &bytes).await
+        let outcome = attempt.send(document, &bytes).await?;
+        if let Some(telemetry) = self.store.telemetry() {
+            match &outcome {
+                WriteOutcome::Taken(_) => telemetry.conflict(),
+                WriteOutcome::Written(_) if is_void => telemetry.void_step(),
+                WriteOutcome::Written(_) => {}
+            }
+        }
+        Ok(outcome)
     }
 }
 

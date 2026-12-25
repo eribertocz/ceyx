@@ -17,6 +17,7 @@ use ceyx_storage::feed::FeedWriter;
 use ceyx_storage::removal::CondemnedContent;
 use ceyx_storage::sequence::StepWriter;
 use ceyx_storage::tree::NameForm;
+use ceyx_telemetry::Metrics;
 use tokio::sync::Mutex;
 
 use super::person::{LibraryPerson, LibrarySessions};
@@ -52,6 +53,8 @@ pub struct LibraryRoutes<'a> {
     pub slots: &'a ImportSlots,
     /// The keys of the cursors (CON-31.2).
     pub cursors: &'a CursorKeys,
+    /// The metrics, where an import is counted (ADM-6.11).
+    pub metrics: &'a Metrics,
     /// Who asks, and the new owners of personal folders.
     pub sessions: &'a dyn LibrarySessions,
 }
@@ -122,6 +125,7 @@ impl<'a> LibraryRoutes<'a> {
             store: self.writer.store,
             forms: self.forms,
             roles: self.roles,
+            kept: self.index.kept_tree(),
         }
     }
 

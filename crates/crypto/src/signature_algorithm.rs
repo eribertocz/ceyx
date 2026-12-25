@@ -17,6 +17,14 @@ pub enum SignatureAlgorithm {
 impl SignatureAlgorithm {
     /// The algorithm whose JWS name is exactly `name`, or `None` for any other name: `none`, a
     /// symmetric algorithm or an algorithm Ceyx does not offer.
+    ///
+    /// ```
+    /// use ceyx_crypto::SignatureAlgorithm;
+    ///
+    /// assert_eq!(SignatureAlgorithm::from_name("ES256"), Some(SignatureAlgorithm::Es256));
+    /// assert_eq!(SignatureAlgorithm::from_name("none"), None);
+    /// assert_eq!(SignatureAlgorithm::from_name("HS256"), None);
+    /// ```
     #[must_use]
     pub fn from_name(name: &str) -> Option<Self> {
         match name {
@@ -29,6 +37,12 @@ impl SignatureAlgorithm {
     }
 
     /// The JWS name of the algorithm, the value of `alg`.
+    ///
+    /// ```
+    /// use ceyx_crypto::SignatureAlgorithm;
+    ///
+    /// assert_eq!(SignatureAlgorithm::EdDsa.name(), "EdDSA");
+    /// ```
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {

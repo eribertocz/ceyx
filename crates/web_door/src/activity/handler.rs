@@ -4,7 +4,7 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 
-use ceyx_activity_log::read::{Filters, Page, Position, read_page};
+use ceyx_activity_log::read::{Filters, KeptSteps, Page, Position, read_page_keeping};
 use ceyx_clock_and_randomness::Clock;
 use ceyx_contracts::document::{Node, canonical_bytes};
 use ceyx_contracts::error::{ErrorCode, Failure};
@@ -74,6 +74,8 @@ pub struct ActivityHandler {
     readers: Arc<dyn ActivityReaders>,
     /// The store the log is read from.
     store: &'static dyn ObjectStore,
+    /// The steps of the log read by the pages before.
+    kept: KeptSteps,
     /// The keys of the cursors (CON-31.2).
     keys: CursorKeys,
     /// The clock port, for the age of a cursor (ENG-4.2).
@@ -92,6 +94,7 @@ impl ActivityHandler {
         Self {
             readers,
             store,
+            kept: KeptSteps::default(),
             keys,
             clock,
         }
@@ -150,7 +153,8 @@ impl ActivityHandler {
             to: parameters.to.clone(),
             after,
         };
-        let page = read_page(self.store, &filters, parameters.limit).await?;
+        let page =
+            read_page_keeping(self.store, &self.kept, now, &filters, parameters.limit).await?;
         let page = sized(page);
         let after = page
             .next

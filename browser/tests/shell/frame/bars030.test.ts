@@ -5,17 +5,12 @@
 // limit (NAV-16.5), with the test cases of NAV-16 they cover.
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { createRawSnippet } from "svelte";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import type { Text } from "../../../src/base_components";
 import type { Identifier } from "../../../src/contracts";
 import { ServerCalls } from "../../../src/server_client/calls/index";
-import {
-  currentOf030,
-  leftLinks030,
-  moreAct,
-  moreLinks030,
-} from "../../../src/shell/frame/items030";
+import { currentOf, leftItems, moreItems } from "../../../src/shell/frame/items";
 import { personMenuOf030 } from "../../../src/shell/frame/menu";
 import { retryingListener, retryingText } from "../../../src/shell/frame/retrying";
 import { Library, entry, errorAnswer, folder, notFound } from "../../administration/library";
@@ -38,6 +33,17 @@ function pinnable(): Library {
   );
 }
 
+beforeEach(() => {
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+    },
+  );
+});
+
 /** The screen of the harness. */
 const SCREEN = createRawSnippet(() => ({ render: () => "<p>Screen</p>" }));
 
@@ -48,6 +54,7 @@ function drawFrame(
   width: number,
   areas: readonly string[] = [],
   path = "/folders",
+  isTrashOpen = false,
 ) {
   globalThis.innerWidth = width;
   const opened: string[] = [];
@@ -56,6 +63,7 @@ function drawFrame(
       calls: new ServerCalls(library.ports()),
       pinned,
       areas,
+      isTrashOpen,
       path,
       onOpen: (href: string) => opened.push(href),
       children: SCREEN,
@@ -66,13 +74,20 @@ function drawFrame(
 
 describe("the items of the bars (NAV-16.2, NAV-2.7)", () => {
   test("nav_16_2_the_test_case_4_an_author_has_home_folders_favorites_and_no_administration", () => {
-    expect(leftLinks030([]).map((link) => english(link.text))).toEqual([
-      "Home",
-      "Folders",
-      "Favorites",
+    const author = { areas: [], isTrashOpen: false };
+    expect(leftItems(author).map((link) => [english(link.text), link.icon])).toEqual([
+      ["Home", "house"],
+      ["Dashboards", "layout-dashboard"],
+      ["Favorites", "star"],
     ]);
-    expect(moreLinks030([]).map((link) => english(link.text))).toEqual(["Folders", "Favorites"]);
-    expect(leftLinks030(["people"]).map((link) => link.href)).toEqual([
+    expect(moreItems(author).map((link) => english(link.text))).toEqual(["Favorites"]);
+    const administrator = { areas: ["people"], isTrashOpen: true };
+    expect(moreItems(administrator).map((link) => link.href)).toEqual([
+      "/#favorites",
+      "/trash",
+      "/admin",
+    ]);
+    expect(leftItems(administrator).map((link) => link.href)).toEqual([
       "/",
       "/folders",
       "/#favorites",
@@ -80,13 +95,10 @@ describe("the items of the bars (NAV-16.2, NAV-2.7)", () => {
     ]);
   });
 
-  test("nav_16_2_an_item_of_more_is_a_link_and_does_no_act", () => {
-    expect(moreAct()).toBeUndefined();
-  });
-
   test("nav_16_2_the_left_bar_expands_and_its_pinned_items_show_their_names", async () => {
-    drawFrame(pinnable(), [id("f_sales")], 1440);
+    drawFrame(pinnable(), [id("f_sales")], 834);
     const bar = screen.getByRole("navigation", { name: "Main navigation" });
+    expect(bar.getAttribute("data-width")).toBe("collapsed");
     await fireEvent.click(within(bar).getByRole("button", { name: "Expand the bar" }));
     expect(bar.getAttribute("data-width")).toBe("expanded");
     const list = await screen.findByRole("list", { name: "Pinned" });
@@ -96,12 +108,13 @@ describe("the items of the bars (NAV-16.2, NAV-2.7)", () => {
   });
 
   test("nav_16_2_the_item_of_the_screen_shown_is_the_current_one", () => {
-    expect(currentOf030("/")).toBe("home");
-    expect(currentOf030("/", "#favorites")).toBe("favorites");
-    expect(currentOf030("/folders/f_sales")).toBe("folders");
-    expect(currentOf030("/admin/folders")).toBe("administration");
-    expect(currentOf030("/preferences")).toBeUndefined();
-    expect(currentOf030("/trash")).toBeUndefined();
+    expect(currentOf("/")).toBe("home");
+    expect(currentOf("/", "", "#favorites")).toBe("favorites");
+    expect(currentOf("/folders/f_sales")).toBe("folders");
+    expect(currentOf("/admin/folders")).toBe("administration");
+    expect(currentOf("/preferences")).toBeUndefined();
+    expect(currentOf("/trash")).toBe("trash");
+    expect(currentOf("/", "?search=")).toBe("search");
   });
 
   test("nav_16_2_at_1440_px_the_left_bar_and_the_search_field_of_the_top_bar", async () => {
@@ -111,9 +124,9 @@ describe("the items of the bars (NAV-16.2, NAV-2.7)", () => {
       within(bar)
         .getAllByRole("link")
         .map((link) => link.textContent?.trim()),
-    ).toEqual(["Home", "Folders", "Favorites"]);
+    ).toEqual(["Home", "Dashboards", "Favorites"]);
     expect(within(bar).queryByRole("link", { name: "Trash bin" })).toBeNull();
-    expect(within(bar).getByRole("link", { name: "Folders" }).getAttribute("aria-current")).toBe(
+    expect(within(bar).getByRole("link", { name: "Dashboards" }).getAttribute("aria-current")).toBe(
       "page",
     );
     expect(within(bar).getByRole("link", { name: "Home" }).getAttribute("aria-current")).toBeNull();
@@ -128,62 +141,51 @@ describe("the items of the bars (NAV-16.2, NAV-2.7)", () => {
     expect(opened).toEqual(["/?search=sales"]);
   });
 
-  test("nav_16_2_the_test_case_4_at_390_px_home_search_and_more_holding_folders_and_favorites", async () => {
-    vi.stubGlobal(
-      "ResizeObserver",
-      class {
-        observe(): void {}
-        disconnect(): void {}
-      },
-    );
-    const opened = drawFrame(pinnable(), [], 390, [], "/");
+  test("nav_16_2_the_test_case_4_at_390_px_nav_21_2_home_dashboards_search_and_more_holding_favorites", async () => {
+    drawFrame(pinnable(), [], 390, [], "/");
     const bar = screen.getByRole("navigation", { name: "Main navigation" });
     expect(within(bar).getByRole("link", { name: "Home" }).getAttribute("aria-current")).toBe(
       "page",
     );
     expect(within(screen.getByRole("banner")).queryByRole("searchbox")).toBeNull();
-    await fireEvent.click(within(bar).getByRole("button", { name: "Search" }));
-    expect(opened).toEqual(["search"]);
+    expect(
+      within(bar)
+        .getAllByRole("link")
+        .map((link) => [link.textContent?.trim(), link.getAttribute("href")]),
+    ).toEqual([
+      ["Home", "/"],
+      ["Dashboards", "/folders"],
+      ["Search", "/?search="],
+    ]);
     await fireEvent.click(within(bar).getByRole("button", { name: "More" }));
     const menu = await screen.findByRole("menu");
     expect(
       within(menu)
         .getAllByRole("menuitem")
         .map((item) => item.textContent?.trim()),
-    ).toEqual(["Folders", "Favorites"]);
+    ).toEqual(["Favorites"]);
   });
 
-  test("nav_16_2_at_390_px_more_holds_the_pinned_items_after_folders_and_favorites", async () => {
-    vi.stubGlobal(
-      "ResizeObserver",
-      class {
-        observe(): void {}
-        disconnect(): void {}
-      },
-    );
-    drawFrame(pinnable(), [id("d_budget")], 390, ["folders"]);
+  test("nav_16_2_at_390_px_nav_21_2_the_test_case_2_more_holds_the_trash_bin_and_the_pinned_items_after_favorites", async () => {
+    drawFrame(pinnable(), [id("d_budget")], 390, ["folders"], "/trash", true);
     const bar = screen.getByRole("navigation", { name: "Main navigation" });
-    await waitFor(() => expect(document.body.textContent).toContain("Budget review"));
     await fireEvent.click(within(bar).getByRole("button", { name: "More" }));
     const menu = await screen.findByRole("menu");
+    await within(menu).findByText("Budget review");
     const items = within(menu).getAllByRole("menuitem");
     expect(items.map((item) => item.textContent?.trim())).toEqual([
-      "Folders",
       "Favorites",
+      "Trash bin",
       "Administration",
       "Budget review",
     ]);
+    expect(within(bar).getByRole("button", { name: "More" }).getAttribute("aria-current")).toBe(
+      "true",
+    );
     expect(items[3]?.getAttribute("href")).toBe("/folders/f_sales?item=d_budget");
   });
 
   test("nav_16_2_at_390_px_home_is_not_current_on_another_screen", () => {
-    vi.stubGlobal(
-      "ResizeObserver",
-      class {
-        observe(): void {}
-        disconnect(): void {}
-      },
-    );
     drawFrame(pinnable(), [], 390, [], "/folders");
     const home = within(screen.getByRole("navigation", { name: "Main navigation" })).getByRole(
       "link",
@@ -202,7 +204,11 @@ describe("the items of the bars (NAV-16.2, NAV-2.7)", () => {
       "Keyboard shortcuts",
       "Sign out",
     ]);
-    expect(personMenuOf030(undefined)[1]).toEqual({ href: "/activity", text: "screen.activity" });
+    expect(personMenuOf030(undefined)[1]).toEqual({
+      href: "/activity",
+      text: "screen.activity",
+      icon: "activity",
+    });
   });
 });
 
@@ -222,7 +228,7 @@ describe("the pinned items (NAV-16.4, NAV-2.6, NAV-16.3)", () => {
 
   test("nav_16_4_a_collapsed_pinned_item_shows_its_name_as_its_tooltip", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    drawFrame(pinnable(), [id("f_sales"), id("d_cash")], 1440);
+    drawFrame(pinnable(), [id("f_sales"), id("d_cash")], 834);
     const list = await screen.findByRole("list", { name: "Pinned" });
     const link = await within(list).findByRole("link", { name: "Cash" });
     const tooltip = within(list).getByText("Cash", { selector: '[role="tooltip"]' });
@@ -269,7 +275,7 @@ describe("the pinned items (NAV-16.4, NAV-2.6, NAV-16.3)", () => {
     drawFrame(library, [id("d_budget"), id("f_sales")], 1440);
     const list = screen.getByRole("list", { name: "Pinned" });
     expect(list.getAttribute("aria-busy")).toBe("true");
-    expect(list.querySelectorAll(".skeleton")).toHaveLength(2);
+    expect(list.querySelectorAll(".ceyx-skeleton")).toHaveLength(2);
   });
 });
 

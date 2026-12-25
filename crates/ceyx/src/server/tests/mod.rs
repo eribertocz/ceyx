@@ -7,14 +7,18 @@ mod asker;
 mod brand;
 mod configuration_hash;
 mod door;
+mod fail_closed;
 mod feed_left;
 mod folder_access;
 mod issuer;
+mod issuers;
 mod library;
 mod library_events;
 mod maintenance;
+mod observability;
 mod pki;
 mod read_only;
+mod read_only_streams;
 mod readiness;
 mod renewal;
 mod rounds;
@@ -36,6 +40,7 @@ use ceyx_storage::store::{
     FolderUse, GuardedStore, NamedStore, ObjectStore, StoreOpening, StoreProof,
 };
 
+use super::observability::Observability;
 use super::proving::StorageProved;
 use super::shared::Shared;
 use super::{Lasting, StopSignal, WebServer, shared_state};
@@ -121,18 +126,18 @@ fn free_port() -> u16 {
         .port()
 }
 
-/// The text of a configuration of 0.3.0 of the store in `folder`, listening on `port`.
+/// The text of a configuration of 0.4.0 of the store in `folder`, listening on `port`.
 fn configuration_text(folder: &Path, port: u16) -> String {
     format!(
         "[storage]\nfolder = '{}'\n\n\
-         [server]\naddress = \"https://ceyx.example\"\nlisten = \"127.0.0.1:{port}\"\n\
+         [server]\naddress = \"https://ceyx.example\"\nlisten_port = {port}\n\
          drain = \"5s\"\n\
          tls_certificate = {{ env = \"TLS_CERTIFICATE\" }}\ntls_key = {{ env = \"TLS_KEY\" }}\n\n\
-         [identity]\nissuer = \"{ISSUER}\"\nclient_id = \"ceyx\"\n\
+         [[identity.issuers]]\nid = \"people\"\nissuer = \"{ISSUER}\"\nclient_id = \"ceyx\"\n\
          client_secret = {{ env = \"CLIENT_SECRET\" }}\n\n\
          [keys]\nsessions = [{{ env = \"SESSION_KEY\" }}]\n\
          signing = [{{ env = \"SIGNING_KEY\" }}]\n\n\
-         [accipiter]\nresource = \"https://accipiter.example\"\n",
+         [accipiter]\naddress = \"https://accipiter.example\"\n",
         folder.join("store").display()
     )
 }
@@ -181,7 +186,7 @@ fn built_on(
     randomness: &'static dyn Randomness,
     calls: Arc<dyn ProviderCalls>,
 ) -> (&'static Shared, Configuration) {
-    let configuration = read(text, &Registry::installation_0_3_0()).unwrap();
+    let configuration = read(text, &Registry::installation_0_4_0()).unwrap();
     let secrets = read_secrets(&configuration, &secrets()).unwrap();
     let store: &'static GuardedStore = Box::leak(Box::new(GuardedStore::new(store)));
     let clock_port: Arc<dyn Clock> = Arc::clone(clock) as _;
@@ -201,12 +206,13 @@ fn built_on(
     let door = WebServer {
         clock: clock_port,
         randomness: Arc::new(SystemRandomness),
-        calls,
         signal: Box::new(|| -> StopSignal { Box::pin(std::future::pending()) }),
+        install_log: |_| {},
     };
     let lasting = Lasting {
         store,
         proof,
+        calls,
         clock: static_clock,
         randomness,
         feed,
@@ -215,6 +221,13 @@ fn built_on(
             clock_offset: Duration::ZERO,
         },
     };
-    let shared = shared_state(lasting, &configuration, &secrets, &door).unwrap();
+    let shared = shared_state(
+        lasting,
+        &configuration,
+        &secrets,
+        &door,
+        &Observability::default(),
+    )
+    .unwrap();
     (shared, configuration)
 }

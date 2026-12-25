@@ -8,7 +8,9 @@ use ceyx_clock_and_randomness::Randomness;
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_storage::sequence::{SequenceName, StepNumber};
 use ceyx_storage::session::{LONGEST_SEALED_STEP, SessionKeys, is_sealed, open_step, seal_step};
-use ceyx_storage::store::{CreateOutcome, ObjectName, ObjectStore, ReadOutcome, StoreFuture};
+use ceyx_storage::store::{
+    CreateOutcome, ObjectName, ObjectStore, ReadOutcome, StoreFuture, StoreTelemetry,
+};
 
 /// The last step this view sealed: its object name, its plaintext and its object.
 struct Sealed {
@@ -123,6 +125,9 @@ impl ObjectStore for SealedView<'_> {
 
     fn delete<'a>(&'a self, name: &'a ObjectName) -> StoreFuture<'a, ()> {
         self.inner.delete(name)
+    }
+    fn telemetry(&self) -> Option<&StoreTelemetry> {
+        self.inner.telemetry()
     }
 }
 

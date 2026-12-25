@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { assert, describe, expect, test } from "vitest";
 
 import {
   type Catalog,
@@ -11,13 +11,7 @@ import {
   isTextKey,
   textKeys,
 } from "../../src/texts/index";
-import {
-  SCREEN_TABLES_OF_0_3_0,
-  codeTexts,
-  componentTexts,
-  screenTexts,
-  tableTexts,
-} from "./specification";
+import { SCREEN_TABLES, codeTexts, componentTexts, screenTexts, tableTexts } from "./specification";
 
 /** The text of `key` in `catalog`, which the test expects to format. */
 function shown(catalog: Catalog, key: TextKey, arguments_ = {}): string {
@@ -55,7 +49,7 @@ describe("the catalogs of es and en", () => {
     const screens = await screenTexts();
     const components = await componentTexts();
     const codes = await codeTexts();
-    const tables = await Promise.all(SCREEN_TABLES_OF_0_3_0.map(tableTexts));
+    const tables = await Promise.all(SCREEN_TABLES.map(tableTexts));
     const expected = [
       ...screens.map((row) => row.key),
       ...components.map((row) => row.key),
@@ -90,10 +84,10 @@ describe("the catalogs of es and en", () => {
     }
   });
 
-  test("eng_3_17_con_13_6_the_texts_of_the_screens_of_0_3_0_have_the_values_of_their_tables", async () => {
+  test("eng_3_17_con_13_6_nav_21_the_texts_of_the_screens_have_the_values_of_their_tables", async () => {
     const english = catalogOf("en").texts;
     const spanish = catalogOf("es").texts;
-    for (const table of SCREEN_TABLES_OF_0_3_0) {
+    for (const table of SCREEN_TABLES) {
       const rows = await tableTexts(table);
       expect([table.heading, rows.length > 0]).toEqual([table.heading, true]);
       for (const row of rows) {
@@ -104,8 +98,23 @@ describe("the catalogs of es and en", () => {
     }
   });
 
+  test("rel_6_5_the_texts_of_the_screens_of_a_delivery_are_those_of_the_table", () => {
+    const said = (["signin.choose", "signin.with", "frame.read_only"] as const).map((key) => [
+      catalogOf("en").texts[key],
+      catalogOf("es").texts[key],
+    ]);
+    expect(said).toEqual([
+      ["Choose your company", "Elija su empresa"],
+      ["Sign in with {name}", "Entrar con {name}"],
+      [
+        "Ceyx is read-only now: nothing can be saved",
+        "Ceyx está en modo de solo lectura: no se puede guardar nada",
+      ],
+    ]);
+  });
+
   test("eng_3_17_a_key_is_in_one_table_only", async () => {
-    const tables = await Promise.all(SCREEN_TABLES_OF_0_3_0.map(tableTexts));
+    const tables = await Promise.all(SCREEN_TABLES.map(tableTexts));
     const keys = [...(await screenTexts()), ...(await componentTexts()), ...tables.flat()].map(
       (row) => row.key,
     );
@@ -205,9 +214,8 @@ describe("the texts of the codes", () => {
     expect(shown(catalogOf("es"), "signin.wait", one)).toBe(
       "Puede intentarlo de nuevo en 1 segundo.",
     );
-    if (keys !== undefined) {
-      expect(shown(catalogOf("en"), keys.title)).not.toMatch(/\d/);
-    }
+    assert(keys !== undefined);
+    expect(shown(catalogOf("en"), keys.title)).not.toMatch(/\d/);
     expect(formatText(catalogOf("en"), "signin.wait")).toEqual({
       ok: false,
       problem: "missing_argument",

@@ -1,20 +1,24 @@
 <!--
   Move (NAV-19.5, NAV-19.7): the Tree of the folders the item may go to, the line
-  `dialog.move.not_allowed` when the folder chosen cannot take it, what the move would change once
-  checked, and the Primary Button `dialog.move.check`, then `dialog.move.confirm`.
+  `dialog.move.not_allowed` when the folder chosen cannot take it, what the move would change, which
+  is asked by itself after each choice (NAV-21.7), and the Primary Button `dialog.move.confirm`,
+  disabled until the answer to exactly what is chosen is on screen.
 -->
 <script lang="ts">
+  import { onDestroy, untrack } from "svelte";
+
   import { Dialog, Tree, catalogInUse, textIn } from "../../base_components";
   import type { AccessPreviewDocument, FolderDocument } from "../../server_client/calls/index";
   import { move, tryMove } from "./acts";
   import DialogButtons from "./DialogButtons.svelte";
   import { LEVEL_TEXTS } from "./grants";
   import { nameOf, nothingToDo, type LibraryItem } from "./items";
-  import { leftOutOfMove, mayMoveInto, previewNameOf, type MoveStep } from "./move";
+  import { leftOutOfMove, mayMoveInto, previewNameOf } from "./move";
   import type { FolderPorts } from "./ports";
   import PreviewLists from "./PreviewLists.svelte";
-  import { sayPreview, shownPreview } from "./preview";
+  import { sayPreview, shownPreview, type ShownPreview } from "./preview";
   import { ActRun } from "./run.svelte";
+  import { TriedAct } from "./tried.svelte";
   import { ancestorsOf, treeNodesOf, type FolderTree } from "./tree";
 
   /** The properties of the dialog of a move. */
@@ -40,9 +44,17 @@
 
   const catalog = catalogInUse();
   let chosen: string | undefined = $state();
-  let step: MoveStep = $state("check");
-  let preview: AccessPreviewDocument | undefined = $state();
-  const run = new ActRun([], properties.readAgain);
+  const run = new ActRun(
+    [],
+    untrack(() => properties.readAgain),
+  );
+  const tried = new TriedAct<AccessPreviewDocument>(
+    [],
+    untrack(() => properties.readAgain),
+    (answer) => {
+      sayPreview(previewOf(answer), properties.ports.voice.say);
+    },
+  );
 
   const nodes = $derived(
     treeNodesOf(properties.tree, leftOutOfMove(properties.tree, properties.item)),
@@ -51,44 +63,48 @@
     chosen === undefined ? undefined : properties.tree.byId.get(chosen),
   );
   const allowed = $derived(mayMoveInto(properties.item, chosenFolder));
-  const shown = $derived(
-    preview === undefined
-      ? undefined
-      : shownPreview(preview, {
-          nameOf: previewNameOf(properties.tree, properties.item),
-          levelName: (level) => textIn(catalog, LEVEL_TEXTS[level]),
-          formats: properties.ports.formats,
-        }),
-  );
+  const shown = $derived(tried.answer === undefined ? undefined : previewOf(tried.answer));
 
-  /** Chooses `id`, going back to the check. */
+  /** What the dialog shows of `answer`. */
+  function previewOf(answer: AccessPreviewDocument): ShownPreview {
+    return shownPreview(answer, {
+      nameOf: previewNameOf(properties.tree, properties.item),
+      levelName: (level) => textIn(catalog, LEVEL_TEXTS[level]),
+      formats: properties.ports.formats,
+    });
+  }
+
+  /** Chooses `id`, and asks what moving the item there would change. */
   function choose(id: string): void {
     chosen = id;
-    step = "check";
-    preview = undefined;
     run.clear();
+    ask();
   }
+
+  /** Asks what moving the item into the folder chosen would change. */
+  function ask(): void {
+    const folder = target?.id;
+    tried.choose(
+      folder === undefined
+        ? undefined
+        : () => tryMove(properties.ports.calls, properties.item, folder),
+    );
+  }
+
+  onDestroy(() => {
+    tried.stop();
+  });
 
   /** The folder chosen, when the item may move into it. */
   const target = $derived(allowed ? chosenFolder : undefined);
 
-  /** Checks the move, then, once checked, sends it. */
+  /** Sends the move; refused because the item changed, what it would change is asked again. */
   async function act(): Promise<void> {
-    if (step === "check") {
-      preview = await run.sendWith(target, (folder) =>
-        tryMove(properties.ports.calls, properties.item, folder.id),
-      );
-      if (preview !== undefined) {
-        step = "confirm";
-      }
-      if (shown !== undefined) {
-        sayPreview(shown, properties.ports.voice.say);
-      }
-      return;
-    }
     const done = await run.sendWith(target, (folder) => movedInto(folder));
     if (done !== undefined) {
       properties.onDone(done.item, done.folder);
+    } else if (run.refusal?.changed === true) {
+      ask();
     }
   }
 
@@ -103,6 +119,7 @@
 
 <Dialog
   title={{ key: "dialog.move.title", arguments: { name: nameOf(properties.item) } }}
+  icon="folder-input"
   open={true}
   onClose={properties.onClose}
 >
@@ -115,24 +132,19 @@
     {...LEVELS_READ}
   />
   {#if chosen !== undefined && !allowed}
-    <p class="line">{textIn(catalog, "dialog.move.not_allowed")}</p>
+    <p class="ceyx-muted">{textIn(catalog, "dialog.move.not_allowed")}</p>
   {/if}
-  {#if shown !== undefined && step === "confirm"}
+  {#if tried.isWaiting || shown !== undefined}
     <PreviewLists preview={shown} />
   {/if}
-  <DialogButtons
-    act={step === "check" ? "dialog.move.check" : "dialog.move.confirm"}
-    enabled={target !== undefined}
-    sending={run.sending}
-    refusal={run.atTop}
-    onAct={() => void act()}
-    onCancel={properties.onClose}
-  />
+  {#snippet buttons()}
+    <DialogButtons
+      act="dialog.move.confirm"
+      enabled={shown !== undefined}
+      sending={run.sending}
+      refusal={run.atTop ?? tried.refusal?.text}
+      onAct={() => void act()}
+      onCancel={properties.onClose}
+    />
+  {/snippet}
 </Dialog>
-
-<style>
-  .line {
-    margin: 0;
-    color: var(--color-text-muted);
-  }
-</style>

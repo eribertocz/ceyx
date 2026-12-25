@@ -11,15 +11,20 @@ use ceyx_configuration::{Configuration, Secrets};
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::Uuid;
 use ceyx_http_server::{CURRENT_VERSION, ServerSettings, listen};
+use ceyx_sign_in::attempt::ProviderCalls;
 use ceyx_storage::feed::{FeedWriter, Version};
 use ceyx_storage::sequence::StepWriter;
-use ceyx_storage::store::{GuardedStore, ObjectStore, StoreProof};
+use ceyx_storage::store::{GuardedStore, ObjectStore};
 
 use super::brand_store::{BRAND, store_brand};
 use crate::lines::{LastLine, Lines, OutputBroken, Step};
 use crate::ports::{Ports, StartedServer};
 use crate::status::ExitStatus;
 use crate::storage_steps::ProvedStore;
+
+/// How long the threads of the server may take to end once it stopped: a store that no longer
+/// answers may hold one for ever, and the process ends without it (REL-4.5).
+const END_OF_RUNTIME: Duration = Duration::from_secs(2);
 
 /// The store and the ports of the server, which live as long as its process: every request
 /// holds them.
@@ -34,29 +39,39 @@ struct Lasting {
 
 impl Lasting {
     /// `store` and the ports of `ports`, kept for the life of the process.
-    fn keep(store: Arc<dyn ObjectStore>, ports: &Ports<'_>) -> Self {
+    fn keep(store: &Arc<dyn ObjectStore>, ports: &Ports<'_>) -> Self {
         Self {
-            store: Box::leak(Box::new(GuardedStore::new(store))),
+            store: Box::leak(Box::new(GuardedStore::new(Arc::clone(store)))),
             clock: &**Box::leak(Box::new(Arc::clone(&ports.clock))),
             randomness: &**Box::leak(Box::new(Arc::clone(&ports.randomness))),
         }
     }
 }
 
-/// Runs the steps after those of `ceyx check` on `configuration`, `secrets` and `proved`, all
-/// passed, then serves until the signal to stop.
+/// What the steps of `ceyx check`, all passed, hand to those after them.
+pub(super) struct PassedSteps {
+    /// The configuration.
+    pub(super) configuration: Configuration,
+    /// Its secrets.
+    pub(super) secrets: Secrets,
+    /// The store, proved.
+    pub(super) store: ProvedStore,
+    /// The calls to the identity provider; `None` when no client could be built.
+    pub(super) provider: Option<Arc<dyn ProviderCalls>>,
+}
+
+/// Runs the steps after those of `ceyx check` on what these gave, `passed`, then serves until
+/// the signal to stop.
 ///
 /// # Errors
 ///
 /// [`OutputBroken`] as soon as a line cannot be written; nothing more is tried.
 pub(super) fn start(
-    configuration: Configuration,
-    secrets: Secrets,
-    proved: ProvedStore,
+    passed: PassedSteps,
     ports: &Ports<'_>,
     lines: &mut Lines<'_>,
 ) -> Result<ExitStatus, OutputBroken> {
-    let first = if configuration.is_table_written(BRAND) {
+    let first = if passed.configuration.is_table_written(BRAND) {
         Step::BrandStore
     } else {
         Step::ServerRegister
@@ -65,7 +80,14 @@ pub(super) fn start(
         .enable_all()
         .build()
     {
-        Ok(runtime) => runtime.block_on(start_steps(configuration, secrets, proved, ports, lines)),
+        Ok(runtime) => {
+            let ended = runtime.block_on(start_steps(passed, ports, lines));
+            runtime.shutdown_timeout(END_OF_RUNTIME);
+            match ended? {
+                ExitStatus::Passed => lines.last(LastLine::Passed).map(|()| ExitStatus::Passed),
+                status => Ok(status),
+            }
+        }
         Err(_) => fail(first, &Failure::internal(), lines),
     }
 }
@@ -90,21 +112,18 @@ fn fail(
     lines.verdict(false)
 }
 
-/// The three steps, then the server until it stops.
+/// The three steps, then the server until it stops; its last line is left to its caller.
 ///
 /// # Errors
 ///
 /// [`OutputBroken`] as soon as a line cannot be written.
 async fn start_steps(
-    mut configuration: Configuration,
-    secrets: Secrets,
-    proved: ProvedStore,
+    mut passed: PassedSteps,
     ports: &Ports<'_>,
     lines: &mut Lines<'_>,
 ) -> Result<ExitStatus, OutputBroken> {
-    let (proof, clock_offset) = (proved.proof, proved.clock_offset);
-    let lasting = Lasting::keep(proved.store, ports);
-    let identity = match brand_step(&configuration, &lasting, lines).await? {
+    let lasting = Lasting::keep(&passed.store.store, ports);
+    let identity = match brand_step(&passed.configuration, &lasting, lines).await? {
         Ok(identity) => identity,
         Err(status) => return Ok(status),
     };
@@ -122,9 +141,9 @@ async fn start_steps(
     };
     lines.ok(Step::ServerRegister)?;
     if let Ok(identity) = uuid::Uuid::parse_str(feed.identity().as_str()) {
-        configuration.name_server(identity);
+        passed.configuration.name_server(identity);
     }
-    let started = match opened(configuration, secrets, lasting, feed, (proof, clock_offset)).await {
+    let started = match opened(passed, lasting, feed).await {
         Ok(started) => started,
         Err(failure) => return fail(Step::ServerListen, &failure, lines),
     };
@@ -139,7 +158,6 @@ async fn start_steps(
     lines.ok(Step::ServerListen)?;
     lines.flush()?;
     serving.await;
-    lines.last(LastLine::Passed)?;
     Ok(ExitStatus::Passed)
 }
 
@@ -192,19 +210,24 @@ fn feed_identity(lasting: &Lasting) -> Result<Uuid, Failure> {
     Uuid::parse(&identifier.hyphenated().to_string()).ok_or_else(Failure::internal)
 }
 
-/// The step `server.listen`: the settings of the server read and its address opened; `feed`, and
-/// what proves the store again with the difference of the clocks, go with them.
+/// The step `server.listen`: the settings of the server read from what `passed` holds and its
+/// address opened; `feed` goes with them.
 ///
 /// # Errors
 ///
 /// `CYX_INTERNAL` when the settings cannot be made or the address cannot be listened on.
 async fn opened(
-    configuration: Configuration,
-    secrets: Secrets,
+    passed: PassedSteps,
     lasting: Lasting,
     feed: FeedWriter<'static>,
-    (proof, clock_offset): (Arc<dyn StoreProof>, Duration),
 ) -> Result<StartedServer, Failure> {
+    let PassedSteps {
+        configuration,
+        secrets,
+        store,
+        provider,
+    } = passed;
+    let calls = provider.ok_or_else(Failure::internal)?;
     let settings = ServerSettings::new(&configuration, &secrets)?;
     let listener = listen(settings.listen).await?;
     Ok(StartedServer {
@@ -213,10 +236,11 @@ async fn opened(
         settings,
         listener,
         store: lasting.store,
-        proof,
+        proof: store.proof,
+        calls,
         clock: lasting.clock,
         randomness: lasting.randomness,
         feed,
-        clock_offset,
+        clock_offset: store.clock_offset,
     })
 }

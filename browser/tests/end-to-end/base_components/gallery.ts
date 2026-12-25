@@ -41,3 +41,49 @@ export async function openFixture(
 export function output(page: Page, name: string) {
   return page.getByTestId(name);
 }
+
+/**
+ * Waits until nothing on `page` is in the middle of a movement but the marks of waiting. A control
+ * that was pressed is waited for too: it moves back once its `data-pressed` leaves. What was just
+ * drawn starts to move with the frame that draws it, and WebKit tells of it one frame later, so two
+ * frames go by before each look.
+ */
+export async function settled(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const isMoving = (movement: Animation): boolean =>
+      movement.playState !== "finished" &&
+      movement.effect?.getComputedTiming().endTime !== Infinity;
+    for (;;) {
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+      const moving = document.getAnimations().filter(isMoving);
+      if (moving.length === 0 && document.querySelector("[data-pressed]") === null) {
+        return;
+      }
+      await Promise.allSettled(moving.map((movement) => movement.finished));
+    }
+  });
+}
+
+/** How long a page is left as it is before it is measured, in milliseconds. */
+const QUIET = 100;
+
+/** Waits until nothing is added to `page` or taken out of it, such as the pinned items read. */
+export async function quiet(page: Page, time = QUIET): Promise<void> {
+  await page.evaluate(
+    (calm) =>
+      new Promise<void>((resolve) => {
+        const end = () => {
+          observer.disconnect();
+          resolve();
+        };
+        let waiting = setTimeout(end, calm);
+        const observer = new MutationObserver(() => {
+          clearTimeout(waiting);
+          waiting = setTimeout(end, calm);
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+      }),
+    time,
+  );
+}

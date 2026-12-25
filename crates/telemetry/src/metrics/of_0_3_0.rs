@@ -5,7 +5,7 @@
 use opentelemetry::KeyValue;
 use opentelemetry::metrics::{Counter, Gauge, Histogram, Meter};
 
-use super::{Metrics, seconds_histogram};
+use super::{Metrics, counter_from_zero, seconds_histogram};
 use crate::trace_names::{Door, Outcome};
 
 /// The outcome of an activity record, as stored (CON-15.2, CON-15.4).
@@ -84,12 +84,13 @@ impl InstrumentsOf030 {
     /// The instruments made by `meter`.
     pub(super) fn new(meter: &Meter) -> Self {
         Self {
-            refusals_without_session: meter
-                .u64_counter("ceyx_refusals_without_session_total")
-                .build(),
+            refusals_without_session: counter_from_zero(
+                meter,
+                "ceyx_refusals_without_session_total",
+            ),
             requests_over_limit: meter.u64_counter("ceyx_requests_over_limit_total").build(),
             activity_records: meter.u64_counter("ceyx_activity_records_total").build(),
-            activity_days_closed: meter.u64_counter("ceyx_activity_days_closed_total").build(),
+            activity_days_closed: counter_from_zero(meter, "ceyx_activity_days_closed_total"),
             maintenance_turns: meter.u64_counter("ceyx_maintenance_turns_total").build(),
             maintenance_turn_duration: seconds_histogram(
                 meter,

@@ -9,9 +9,12 @@
 
   import {
     Button,
+    Chip,
+    EmptyState,
     ErrorState,
     ListWithColumns,
     LoadMore,
+    Tile,
     catalogInUse,
     shownIn,
     textIn,
@@ -19,12 +22,19 @@
   import { widthOf } from "../../design_layer";
   import type { ActivityRecordDocument } from "../../server_client/calls/index";
   import { FIRST_FILTERS, type ActivityFilters } from "../areas/activity.svelte";
+  import AreaHead from "../areas/AreaHead.svelte";
   import type { AdministrationMemory } from "../areas/memory.svelte";
   import type { AdministrationPorts } from "../areas/ports";
   import { deviceTimeZone } from "../areas/range";
-  import { actText, doorText, objectText, outcomeText } from "../areas/records";
+  import {
+    actIcon,
+    actText,
+    doorText,
+    objectText,
+    outcomeLook,
+    outcomeText,
+  } from "../areas/records";
   import { countOf, momentText } from "../folders/dates";
-  import { nothingToDo } from "../folders/items";
   import { PAGE_SIZE } from "../folders/paged.svelte";
   import { focusBeside } from "../people/focus";
   import { personText } from "../people/person";
@@ -45,11 +55,6 @@
 
   const properties: Properties = $props();
 
-  /** The Empty state of the list, never drawn: its line takes the place of the list. */
-  const EMPTY_STATE = {
-    empty: { cause: "activity.empty", action: "common.retry", onAction: nothingToDo },
-  } as const;
-
   const catalog = catalogInUse();
   const ports = untrack(() => properties.ports);
   const memory = untrack(() => properties.memory);
@@ -59,7 +64,7 @@
   let heading: HTMLElement | undefined = $state();
   let viewportWidth = $state(globalThis.innerWidth);
   const narrow = $derived(widthOf(viewportWidth) === "narrow");
-  const when = { key: "when", header: "activity.when" } as const;
+  const when = { key: "when", header: "activity.when", width: "wide", hasFigures: true } as const;
   const columns = $derived(
     narrow
       ? [when]
@@ -69,7 +74,7 @@
           { key: "act" as const, header: "activity.act" as const },
           { key: "object" as const, header: "activity.object" as const },
           { key: "outcome" as const, header: "activity.outcome" as const },
-          { key: "door" as const, header: "activity.door" as const },
+          { key: "door" as const, header: "activity.door" as const, width: "narrow" as const },
         ],
   );
 
@@ -110,12 +115,14 @@
 
 <svelte:window bind:innerWidth={viewportWidth} />
 
-<div class="area">
+<div class="ceyx-part">
+  <AreaHead area="activity">
+    <RangeActs range={filters.range} {timeZone} {ports} />
+  </AreaHead>
   <Filters {filters} onFilter={filter} />
-  <RangeActs range={filters.range} {timeZone} {ports} />
   {#if memory.person !== undefined}
-    <div class="person">
-      <span class="of" tabindex="-1" bind:this={heading}>
+    <div class="ceyx-acts person">
+      <span class="ceyx-strong" tabindex="-1" bind:this={heading}>
         {textIn(catalog, {
           key: "activity.person",
           arguments: { name: personText(memory.person) },
@@ -134,7 +141,7 @@
       onRetry={() => void list.load()}
     />
   {:else if list.state === "ready" && list.items.length === 0}
-    <p class="line">{textIn(catalog, "activity.empty")}</p>
+    <EmptyState place="list" icon="clock" cause="activity.empty" />
   {:else}
     <ListWithColumns
       label="admin.area.activity"
@@ -142,30 +149,32 @@
       items={list.items}
       keyOf={(record: ActivityRecordDocument) => record.record_id}
       loading={list.state === "loading"}
-      {...EMPTY_STATE}
     >
+      {#snippet lead(record: ActivityRecordDocument)}<Tile icon={actIcon(record.act)} />{/snippet}
       {#snippet cell(record: ActivityRecordDocument, column: Column)}
-        {#if column === "when"}
-          <span class="stack">
-            <span>{momentText(record.at, ports.formats)}</span>
-            {#if narrow}
-              <span class="under">
-                <span class="short">{whoText(record)}</span>
-                <span class="short">{textIn(catalog, actText(record.act))}</span>
-              </span>
-            {/if}
+        {#if column === "when" && narrow}
+          <span class="ceyx-stack">
+            <span class="ceyx-strong">{momentText(record.at, ports.formats)}</span>
+            <span class="ceyx-beside ceyx-second">
+              <span>{whoText(record)}</span>
+              <span>{textIn(catalog, actText(record.act))}</span>
+            </span>
           </span>
+        {:else if column === "when"}
+          <span class="ceyx-text ceyx-strong">{momentText(record.at, ports.formats)}</span>
         {:else if column === "who"}
-          <span class="short">{whoText(record)}</span>
+          <span class="ceyx-text">{whoText(record)}</span>
         {:else if column === "act"}
-          <span class="short">{textIn(catalog, actText(record.act))}</span>
+          <span class="ceyx-text">{textIn(catalog, actText(record.act))}</span>
         {:else if column === "object"}
           {@const object = objectText(record)}
-          {#if object !== undefined}<span class="short">{textIn(catalog, object)}</span>{/if}
+          {#if object !== undefined}
+            <span class="ceyx-second">{textIn(catalog, object)}</span>
+          {/if}
         {:else if column === "outcome"}
-          {textIn(catalog, outcomeText(record))}
+          <Chip text={outcomeText(record)} {...outcomeLook(record)} />
         {:else}
-          {textIn(catalog, doorText(record))}
+          <span class="ceyx-second">{textIn(catalog, doorText(record))}</span>
         {/if}
       {/snippet}
     </ListWithColumns>
@@ -180,45 +189,7 @@
 </div>
 
 <style>
-  .area {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-16);
-    min-inline-size: 0;
-  }
-
   .person {
-    display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-12);
-  }
-
-  .of:focus {
-    outline: none;
-  }
-
-  .stack {
-    display: flex;
-    flex-direction: column;
-    min-inline-size: 0;
-  }
-
-  .short {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .under,
-  .line {
-    margin: 0;
-    color: var(--color-text-muted);
-  }
-
-  .under {
-    display: flex;
-    gap: var(--space-12);
-    font-size: var(--font-size-label-font-size);
-    line-height: var(--font-size-label-line-height);
   }
 </style>

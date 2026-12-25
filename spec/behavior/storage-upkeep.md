@@ -94,7 +94,8 @@ and the measurement that proves the design.
      objects older than 24 hours.
 
   The steps of one sequence are deleted in the order of their numbers, so a turn that stops
-  halfway leaves no gap (STO-11.13). The last step of `registry`, of `bundles` and of each
+  halfway leaves no gap where the first listed step is the start (STO-11.13); any other sequence
+  shows one until the next turn ends its removal. The last step of `registry`, of `bundles` and of each
   sequence of `work/` is never deleted: the next writer goes on from its number, and a server
   that follows the sequence never misses a step.
 
@@ -189,6 +190,11 @@ and the measurement that proves the design.
      steps go one by one, an absent step is never a gap. Everywhere else an absent step 1 is a
      gap. Backup and restore (STO-11.10, STO-11.18) judge gaps by this same rule, and one
      function gives what a step names to the check, the repair, the backup and the restore.
+     Servers may write and clean while the check reads: a content a step names and the list
+     did not hold is read before the step is judged, and before a step is dropped its sequence
+     is listed again and judged as it is then. When the first steps listed of a sequence of
+     `activity/`, `sessions/`, `renewal_claims/` or `sign_in_attempts/`, which cleaning removes
+     whole, are gone in that second list, the first step left is its start.
 
   A step names content only where its contract says so; in 0.1.0 that is `stored.snapshot` of
   a `ceyx.edit` (`identity` and `generation`, STO-6.1, CON-5.22), and each later version that
@@ -236,6 +242,9 @@ and the measurement that proves the design.
   writes the archive to a file beside the path whose name is the path followed by `.partial`,
   reads it back and verifies it as `ceyx restore` does, then renames it to the path. A
   failure leaves no file at the path. A command that only reads registers no feed identity.
+  From 0.4.0 `ceyx backup`, `ceyx restore` and `ceyx backup verify` hold in memory the names of the
+  objects and at most 16 objects at a time, never the archive nor the store: a store larger than
+  the memory of the machine is backed up, verified and restored.
 - **STO-11.18.** **`ceyx restore`** reads the archive of `--archive` whole before it writes. It
   refuses with `CYX_STO_ARCHIVE_INVALID` a file that is not a ZIP file, an entry that is
   compressed, encrypted or a directory, two entries of one name, a name that is not a content
@@ -391,6 +400,7 @@ and the measurement that proves the design.
 | 47 | `ceyx storage check` and `ceyx backup` after a cleaning turn removed the first steps of `registry`, of a feed and of `work/snapshots`, and a removed entry has only its last step | No error; the backup restores into an empty store | STO-11.13, STO-9.10 |
 | 48 | An entry whose published content is deleted; an archive of a store with entries | `ceyx storage check` lists the step that names it; the archive holds the content of every entry | STO-11.13, STO-11.16 |
 | 49 | Every step of `registry` covered by a snapshot; a cleaning turn; a new server registers | Its last step kept; the new server at the next number, and every server alive follows its feed | STO-9.10, STO-5.9 |
+| 50 | A store of 2 GiB backed up, checked and restored by a process that may take 512 MiB | All three succeed; the restored store gives the same archive | STO-11.17 |
 
 ## To verify
 

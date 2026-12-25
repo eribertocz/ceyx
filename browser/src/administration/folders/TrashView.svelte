@@ -1,18 +1,18 @@
 <!--
   The Trash bin at `/trash` (NAV-20): the `h1` `screen.trash` and the line `trash.intro`, then the
-  sections `trash.folders` and `trash.entries`; with no row in both, the one line `trash.empty`.
+  sections `trash.folders` and `trash.entries`; with no row in both, the one card `trash.empty`.
   Recovering a row sends `recover` or `recover_folder` at once; done, the row leaves the list and
   the polite live region says `trash.recovered` with the Link `trash.recovered.show`; refused, a
   negative Notice with the text of the code (NAV-20.3). Opening it moves the focus to its `h1`.
 -->
 <script lang="ts">
-  import { onMount, untrack } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
 
-  import { catalogInUse, textIn } from "../../base_components";
+  import { EmptyState, catalogInUse, textIn } from "../../base_components";
   import { widthOf } from "../../design_layer";
   import type { EntryDocument, FolderDocument } from "../../server_client/calls/index";
   import { recover } from "./done";
-  import { entryItem, folderItem } from "./items";
+  import { entryItem, folderItem, keyOf, type LibraryItem } from "./items";
   import { FolderNames } from "./names.svelte";
   import type { FolderPorts } from "./ports";
   import { TrashLists } from "./trash.svelte";
@@ -30,8 +30,11 @@
   const ports = untrack(() => properties.ports);
   const lists = new TrashLists(ports.calls);
   const names = new FolderNames(ports.calls);
+  /** The items being recovered, by their key. */
+  const recovering = new Set<string>();
   let viewportWidth = $state(globalThis.innerWidth);
   let heading: HTMLElement | undefined = $state();
+  let screen: HTMLElement | undefined = $state();
   const narrow = $derived(widthOf(viewportWidth) === "narrow");
 
   $effect(() => {
@@ -43,6 +46,36 @@
     });
   });
 
+  /**
+   * Recovers `item`, once however often it is pressed (UXQ-1.6): its row leaves, and the focus goes to the Button of the row that takes its
+   * place, else to the heading (DSG-5.8).
+   */
+  async function bringBack(item: LibraryItem): Promise<void> {
+    if (recovering.has(keyOf(item))) {
+      return;
+    }
+    recovering.add(keyOf(item));
+    const buttons = (): HTMLElement[] => [
+      ...(screen?.querySelectorAll<HTMLElement>("[data-key] button") ?? []),
+    ];
+    const index = buttons().findIndex((button) => button === document.activeElement);
+    await recover(ports, item, (done) => {
+      lists.recovered(done);
+    });
+    recovering.delete(keyOf(item));
+    await tick();
+    if (index >= 0 && !buttons().some((button) => button === document.activeElement)) {
+      (buttons()[Math.min(index, buttons().length - 1)] ?? heading)?.focus();
+    }
+  }
+
+  // The entries stand under the folders, however many they are: drawn once those are there, they
+  // never move (UXQ-1.2).
+  let areFoldersRead = $state(false);
+  $effect(() => {
+    areFoldersRead ||= lists.folders.state !== "loading";
+  });
+
   onMount(() => {
     heading?.focus();
     void lists.open();
@@ -51,11 +84,13 @@
 
 <svelte:window bind:innerWidth={viewportWidth} />
 
-<div class="screen">
-  <h1 class="title" tabindex="-1" bind:this={heading}>{textIn(catalog, "screen.trash")}</h1>
-  <p class="intro">{textIn(catalog, "trash.intro")}</p>
+<div class="ceyx-screen" bind:this={screen}>
+  <div class="ceyx-stack">
+    <h1 class="ceyx-title" tabindex="-1" bind:this={heading}>{textIn(catalog, "screen.trash")}</h1>
+    <p class="ceyx-muted">{textIn(catalog, "trash.intro")}</p>
+  </div>
   {#if lists.empty}
-    <p class="line">{textIn(catalog, "trash.empty")}</p>
+    <EmptyState place="list" icon="trash" cause="trash.empty" />
   {:else}
     <TrashSection
       heading="trash.folders"
@@ -64,42 +99,18 @@
       {narrow}
       {names}
       {ports}
-      onRecover={(item) => void recover(ports, item, (done) => lists.recovered(done))}
+      onRecover={(item) => void bringBack(item)}
     />
-    <TrashSection
-      heading="trash.entries"
-      list={lists.entries}
-      itemOf={(value: EntryDocument) => entryItem(value)}
-      {narrow}
-      {names}
-      {ports}
-      onRecover={(item) => void recover(ports, item, (done) => lists.recovered(done))}
-    />
+    {#if areFoldersRead}
+      <TrashSection
+        heading="trash.entries"
+        list={lists.entries}
+        itemOf={(value: EntryDocument) => entryItem(value)}
+        {narrow}
+        {names}
+        {ports}
+        onRecover={(item) => void bringBack(item)}
+      />
+    {/if}
   {/if}
 </div>
-
-<style>
-  .screen {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-16);
-    min-inline-size: 0;
-  }
-
-  .title {
-    margin: 0;
-    font-size: var(--font-size-title-font-size);
-    font-weight: var(--font-size-title-font-weight);
-    line-height: var(--font-size-title-line-height);
-  }
-
-  .title:focus {
-    outline: none;
-  }
-
-  .intro,
-  .line {
-    margin: 0;
-    color: var(--color-text-muted);
-  }
-</style>

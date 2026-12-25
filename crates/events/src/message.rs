@@ -20,7 +20,10 @@ pub const MOST_EVENT_BYTES: usize = 2_048;
 /// (CON-33.3).
 pub const KEEP_ALIVE: &[u8] = b":\n";
 
-/// One event to send: what it says, where the stream was, and the detail of `session_ending`.
+/// The comment that ends a stream of a server that is stopping (CON-33.4).
+pub const CLOSING: &[u8] = b": closing\n";
+
+/// One event to send: what it says, where the stream was, and what only its kind carries.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Event {
     /// The name of the event (CON-14.9).
@@ -31,6 +34,8 @@ pub struct Event {
     pub detail: Option<EventDetail>,
     /// Only for `library_changed`: the folder it names (CON-14.13).
     pub folder: Option<Identifier>,
+    /// Only for `read_only_changed`: whether the server is read-only (REL-6.4).
+    pub read_only: Option<bool>,
 }
 
 impl Event {
@@ -42,6 +47,19 @@ impl Event {
             cursor,
             detail: None,
             folder: None,
+            read_only: None,
+        }
+    }
+
+    /// `read_only_changed` at `cursor`: the server became read-only, or writes again (REL-6.4).
+    #[must_use]
+    pub const fn read_only_changed(read_only: bool, cursor: EventCursor) -> Self {
+        Self {
+            event: EventEvent::ReadOnlyChanged,
+            cursor,
+            detail: None,
+            folder: None,
+            read_only: Some(read_only),
         }
     }
 
@@ -53,6 +71,7 @@ impl Event {
             cursor,
             detail: None,
             folder: Some(folder),
+            read_only: None,
         }
     }
 
@@ -75,6 +94,7 @@ impl Event {
             detail: self.detail.clone(),
             event: self.event,
             id: self.cursor.text(),
+            read_only: self.read_only,
         })
     }
 

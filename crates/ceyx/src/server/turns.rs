@@ -2,18 +2,22 @@
 //! loaded: a day of the activity log closed (STO-8.3), a snapshot of the index (STO-5.5), a
 //! step of cleaning with the record of the activity records it removed (STO-9.3, CON-15.8) and
 //! the monthly verification (STO-11.6). Every turn is taken by the step it creates, so any
-//! number of servers may try. A turn that fails is tried again; its code goes to the log.
+//! number of servers may try. A turn that fails is tried again; its code goes to the log. Each
+//! turn this server took, or that failed, is counted with its time (ADM-6.11).
 
+use std::future::Future;
 use std::time::Duration;
 
+use ceyx_clock_and_randomness::Clock;
 use ceyx_commands::RemovedDays;
 use ceyx_contracts::error::Failure;
 use ceyx_http_server::CURRENT_VERSION;
-use ceyx_index::snapshot::{Readiness, index_content};
+use ceyx_index::snapshot::{IndexToSnapshot, Readiness};
 use ceyx_maintenance::cleaning::{Cleaned, CleaningInputs};
-use ceyx_maintenance::{CleaningBy, Turns};
+use ceyx_maintenance::{CleaningBy, DayClosed, Snapshotted, Turns, Verified};
 use ceyx_storage::bundle::parse_version;
 use ceyx_storage::work::{CleaningDue, Work, cleaning_due, read_work, snapshots_due};
+use ceyx_telemetry::{MaintenanceWork, Metrics, Outcome};
 
 use super::handlers::ServerPorts;
 use super::shared::Shared;
@@ -27,7 +31,7 @@ pub(crate) async fn take_turns(shared: &'static Shared) {
         if shared.library.start.readiness() == Ok(Readiness::Ready) {
             turns_once(shared).await;
         }
-        shared.clock.sleep(TURNS_EVERY).await;
+        shared.pause(TURNS_EVERY).await;
     }
 }
 
@@ -48,26 +52,65 @@ pub(super) async fn turns_once(shared: &'static Shared) {
         condemned: &ports,
         settings: library.settings.turns,
     };
-    let closed = turns.day_close_turn(&library.signing).await;
-    log_failure("day_close", &closed);
-    log_failure("snapshots", &snapshot(shared, &turns).await);
-    log_failure("cleaning", &clean(shared, &turns).await);
-    log_failure("verification", &turns.verification_turn().await);
+    let (clock, metrics) = (shared.clock, &shared.metrics);
+    let close = close_day(shared, &turns);
+    counted(clock, metrics, MaintenanceWork::DayClose, close).await;
+    let snapshot = snapshot(shared, &turns);
+    counted(clock, metrics, MaintenanceWork::Snapshots, snapshot).await;
+    let clean = clean(shared, &turns);
+    counted(clock, metrics, MaintenanceWork::Cleaning, clean).await;
+    let verify = async {
+        let verified = turns.verification_turn().await?;
+        Ok(matches!(verified, Verified::Done(_)))
+    };
+    counted(clock, metrics, MaintenanceWork::Verification, verify).await;
 }
 
-/// Writes in the log the code of the failure of the turn `work`, if it failed.
-fn log_failure<Answer>(work: &'static str, outcome: &Result<Answer, Failure>) {
-    if let Err(failure) = outcome {
-        tracing::warn!(event = "turn_failed", work, code = failure.code_text());
+/// The turn of the day close, and whether this server took it; the day closed is counted.
+///
+/// # Errors
+///
+/// The failures of storage, of signing and of the feed.
+async fn close_day(shared: &Shared, turns: &Turns<'_, '_>) -> Result<bool, Failure> {
+    let closed = turns.day_close_turn(&shared.library.signing).await?;
+    let took = matches!(closed, DayClosed::Closed(_));
+    if took {
+        shared.metrics.activity_day_closed();
     }
+    Ok(took)
 }
 
-/// The turn of snapshots: the index is read out only when one is due (STO-5.5).
+/// Runs `turn`, which answers whether this server took it, and counts it with its time when it
+/// did or when it failed (ADM-6.11); the code of a failure goes to the log. A look that found nothing due is
+/// no turn.
+pub(super) async fn counted(
+    clock: &dyn Clock,
+    metrics: &Metrics,
+    work: MaintenanceWork,
+    turn: impl Future<Output = Result<bool, Failure>>,
+) {
+    let started = clock.monotonic();
+    let outcome = match turn.await {
+        Ok(false) => return,
+        Ok(true) => Outcome::Ok,
+        Err(failure) => {
+            let work = work.name();
+            tracing::warn!(event = "turn_failed", work, code = failure.code_text());
+            Outcome::Error(failure.class())
+        }
+    };
+    let passed = clock.monotonic().duration_since(started);
+    let seconds = passed.unwrap_or_default().as_secs_f64();
+    metrics.maintenance_turn_done(work, outcome, seconds);
+}
+
+/// The turn of snapshots, and whether this server took it: the index is read out only when one
+/// is due (STO-5.5).
 ///
 /// # Errors
 ///
 /// The failures of storage and of the feed.
-async fn snapshot(shared: &Shared, turns: &Turns<'_, '_>) -> Result<(), Failure> {
+async fn snapshot(shared: &Shared, turns: &Turns<'_, '_>) -> Result<bool, Failure> {
     let library = &shared.library;
     let records = library.following.records_after();
     let held = read_work(shared.store, Work::Snapshots).await?;
@@ -79,26 +122,27 @@ async fn snapshot(shared: &Shared, turns: &Turns<'_, '_>) -> Result<(), Failure>
         records,
         settings.snapshot_records,
     )? {
-        return Ok(());
+        return Ok(false);
     }
     let Some((positions, sessions)) = library.following.for_snapshot(&shared.index)? else {
-        return Ok(());
+        return Ok(false);
     };
-    let content = index_content(&library.index, &sessions, positions)?;
-    turns.snapshots_turn(&content, records).await.map(|_| ())
+    let source = IndexToSnapshot::new(&library.index, sessions, positions);
+    let snapshotted = turns.snapshots_turn(&source, records).await?;
+    Ok(snapshotted == Snapshotted::Written)
 }
 
 /// The turn of cleaning, and the record of the activity records it removed (CON-15.8); the days
-/// past their time are listed only when a step is due.
+/// past their time are listed only when a step is due. It answers whether this server took it.
 ///
 /// # Errors
 ///
 /// The failures of storage and of the feed; `CYX_ACT_UNAVAILABLE` when the record cannot be
 /// written.
-async fn clean(shared: &Shared, turns: &Turns<'_, '_>) -> Result<(), Failure> {
+async fn clean(shared: &Shared, turns: &Turns<'_, '_>) -> Result<bool, Failure> {
     let settings = &turns.settings;
     if settings.cleaning == CleaningBy::Command {
-        return Ok(());
+        return Ok(false);
     }
     let (store, clock) = (shared.store, shared.clock);
     let held = read_work(store, Work::Cleaning).await?;
@@ -111,7 +155,7 @@ async fn clean(shared: &Shared, turns: &Turns<'_, '_>) -> Result<(), Failure> {
     )
     .await?;
     if due == CleaningDue::NotYet {
-        return Ok(());
+        return Ok(false);
     }
     let days = RemovedDays::before(store, clock, settings.keep_activity_days).await?;
     let mut alive = vec![CURRENT_VERSION];
@@ -129,11 +173,15 @@ async fn clean(shared: &Shared, turns: &Turns<'_, '_>) -> Result<(), Failure> {
         forms: &shared.library.forms,
         levels: shared.library.settings.levels,
     };
-    if let Cleaned::Deleted(_) = turns.cleaning_turn(inputs).await? {
+    let cleaned = turns.cleaning_turn(inputs).await?;
+    if let Cleaned::Deleted(_) = cleaned {
         let removed = days.removed(store).await?;
         if removed > 0 {
             shared.recorder.records_removed(removed).await?;
         }
     }
-    Ok(())
+    Ok(matches!(
+        cleaned,
+        Cleaned::Condemned(_) | Cleaned::Deleted(_)
+    ))
 }

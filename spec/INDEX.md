@@ -22,6 +22,7 @@ Where every chapter and every rule lives.
 | 10.2 | Layout of a dashboard: sizes of every panel, and print | [`interface/layout.md`](interface/layout.md) |
 | 10.3 | KPI card | [`interface/kpi-card.md`](interface/kpi-card.md) |
 | 10.4 | Navigation (continued): the Administration screen and one's own activity | [`interface/navigation-administration.md`](interface/navigation-administration.md) |
+| 10.4 | Screens and navigation (continued): the finished screens of 0.4.0 | [`interface/navigation-depth.md`](interface/navigation-depth.md) |
 | 10.4 | Screens and navigation (continued): Folders, the menu of an item, its dialogs and the Trash bin | [`interface/navigation-folders.md`](interface/navigation-folders.md) |
 | 10.4 | Screens and navigation (continued): the addresses, the bars and Home of 0.3.0 | [`interface/navigation-library.md`](interface/navigation-library.md) |
 | 10.4 | Navigation (continued): the Preferences screen | [`interface/navigation-preferences.md`](interface/navigation-preferences.md) |
@@ -266,7 +267,7 @@ Where every chapter and every rule lives.
 | FLU-3 | Repository rules | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-3.1, FLU-3.2, FLU-3.3, FLU-3.4, FLU-3.5, FLU-3.6 |
 | FLU-4 | An implementation issue | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-4.1, FLU-4.2, FLU-4.3, FLU-4.4, FLU-4.5, FLU-4.6, FLU-4.7, FLU-4.8, FLU-4.9 |
 | FLU-5 | Separation between sessions | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-5.1, FLU-5.2, FLU-5.3, FLU-5.4 |
-| FLU-6 | Review | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-6.1, FLU-6.2, FLU-6.3, FLU-6.4, FLU-6.5, FLU-6.6 |
+| FLU-6 | Review | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-6.1, FLU-6.2, FLU-6.3, FLU-6.4, FLU-6.5, FLU-6.6, FLU-6.7 |
 | FLU-7 | Doubts of the implementer | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-7.1, FLU-7.2 |
 | FLU-8 | Other modules | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-8.1, FLU-8.2, FLU-8.3 |
 | FLU-9 | Repository configuration | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-9.1, FLU-9.2 |
@@ -309,6 +310,7 @@ Where every chapter and every rule lives.
 | NAV-18 | Folders | [`interface/navigation-folders.md`](interface/navigation-folders.md) | NAV-18.1, NAV-18.2, NAV-18.3, NAV-18.4, NAV-18.5, NAV-18.6, NAV-18.7 |
 | NAV-19 | The dialogs of an item | [`interface/navigation-folders.md`](interface/navigation-folders.md) | NAV-19.1, NAV-19.2, NAV-19.3, NAV-19.4, NAV-19.5, NAV-19.6, NAV-19.7, NAV-19.8, NAV-19.9, NAV-19.10 |
 | NAV-20 | The Trash bin | [`interface/navigation-folders.md`](interface/navigation-folders.md) | NAV-20.1, NAV-20.2, NAV-20.3, NAV-20.4 |
+| NAV-21 | The finished screens | [`interface/navigation-depth.md`](interface/navigation-depth.md) | NAV-21.1, NAV-21.2, NAV-21.3, NAV-21.4, NAV-21.5, NAV-21.6, NAV-21.7, NAV-21.8, NAV-21.9, NAV-21.10, NAV-21.11, NAV-21.12, NAV-21.13, NAV-21.14, NAV-21.15, NAV-21.16 |
 | PRF-1 | Speed budgets | [`engineering/performance.md`](engineering/performance.md) | PRF-1.1, PRF-1.2, PRF-1.3, PRF-1.4, PRF-1.5, PRF-1.6, PRF-1.7, PRF-1.8, PRF-1.9, PRF-1.10, PRF-1.11, PRF-1.12, PRF-1.13, PRF-1.14, PRF-1.15, PRF-1.16 |
 | PRF-2 | Reference machine and fixtures | [`engineering/performance.md`](engineering/performance.md) | PRF-2.1, PRF-2.2, PRF-2.3, PRF-2.4, PRF-2.5, PRF-2.6, PRF-2.7, PRF-2.8, PRF-2.9, PRF-2.10, PRF-2.11, PRF-2.12, PRF-2.13 |
 | PRF-3 | Bounds of memory and size | [`engineering/performance.md`](engineering/performance.md) | PRF-3.1, PRF-3.2, PRF-3.3, PRF-3.4, PRF-3.5, PRF-3.6, PRF-3.7, PRF-3.8, PRF-3.9, PRF-3.10, PRF-3.11, PRF-3.12, PRF-3.13, PRF-3.14, PRF-3.15, PRF-3.16, PRF-3.17, PRF-3.18, PRF-3.19, PRF-3.20, PRF-3.21, PRF-3.22, PRF-3.23, PRF-3.24, PRF-3.25, PRF-3.26, PRF-3.27, PRF-3.28, PRF-3.29, PRF-3.30 |
@@ -336,7 +338,7 @@ Where every chapter and every rule lives.
 | RDM-2 | Path to 1.0.0 | [`roadmap.md`](roadmap.md) | RDM-2.1, RDM-2.2 |
 | RDM-3 | Gates | [`roadmap.md`](roadmap.md) | The section is the rule |
 | RDM-4 | What a version leaves out | [`roadmap.md`](roadmap.md) | RDM-4.1, RDM-4.2, RDM-4.3, RDM-4.4, RDM-4.5 |
-| RDM-5 | What Ceyx needs from others | [`roadmap.md`](roadmap.md) | RDM-5.1, RDM-5.2, RDM-5.3, RDM-5.4, RDM-5.5, RDM-5.6, RDM-5.7, RDM-5.8, RDM-5.9, RDM-5.10, RDM-5.11, RDM-5.12, RDM-5.13, RDM-5.14, RDM-5.15, RDM-5.16, RDM-5.17, RDM-5.18, RDM-5.19, RDM-5.20, RDM-5.21, RDM-5.22, RDM-5.23, RDM-5.24, RDM-5.25, RDM-5.26, RDM-5.27, RDM-5.28, RDM-5.29, RDM-5.30, RDM-5.32, RDM-5.33, RDM-5.34, RDM-5.35, RDM-5.36, RDM-5.37, RDM-5.38, RDM-5.39, RDM-5.40, RDM-5.41, RDM-5.42, RDM-5.43 |
+| RDM-5 | What Ceyx needs from others | [`roadmap.md`](roadmap.md) | RDM-5.1, RDM-5.2, RDM-5.3, RDM-5.4, RDM-5.5, RDM-5.6, RDM-5.7, RDM-5.8, RDM-5.9, RDM-5.10, RDM-5.11, RDM-5.12, RDM-5.13, RDM-5.14, RDM-5.15, RDM-5.16, RDM-5.17, RDM-5.18, RDM-5.19, RDM-5.20, RDM-5.21, RDM-5.22, RDM-5.23, RDM-5.24, RDM-5.25, RDM-5.26, RDM-5.27, RDM-5.28, RDM-5.29, RDM-5.30, RDM-5.32, RDM-5.33, RDM-5.34, RDM-5.35, RDM-5.36, RDM-5.37, RDM-5.38, RDM-5.39, RDM-5.40, RDM-5.41, RDM-5.42, RDM-5.43, RDM-5.44 |
 | RDM-6 | After 1.0 | [`roadmap.md`](roadmap.md) | The section is the rule |
 | RDM-7 | What 1.0.0 guarantees | [`roadmap.md`](roadmap.md) | The section is the rule |
 | RDM-8 | Release policy | [`roadmap.md`](roadmap.md) | RDM-8.1, RDM-8.2, RDM-8.3, RDM-8.4, RDM-8.5, RDM-8.6, RDM-8.7, RDM-8.8, RDM-8.9, RDM-8.10, RDM-8.11, RDM-8.12, RDM-8.13 |
@@ -344,7 +346,7 @@ Where every chapter and every rule lives.
 | REL-1 | The files of a release | [`behavior/delivery.md`](behavior/delivery.md) | REL-1.1, REL-1.2, REL-1.3, REL-1.4, REL-1.5, REL-1.6, REL-1.7, REL-1.8, REL-1.9 |
 | REL-2 | The release sheet | [`behavior/delivery.md`](behavior/delivery.md) | REL-2.1, REL-2.2, REL-2.3, REL-2.4, REL-2.5 |
 | REL-3 | The configuration of 0.4.0 | [`behavior/delivery.md`](behavior/delivery.md) | REL-3.1, REL-3.2, REL-3.3, REL-3.4, REL-3.5, REL-3.6, REL-3.7, REL-3.8, REL-3.9 |
-| REL-4 | Running | [`behavior/delivery.md`](behavior/delivery.md) | REL-4.1, REL-4.2, REL-4.3, REL-4.4, REL-4.5, REL-4.6, REL-4.7, REL-4.8 |
+| REL-4 | Running | [`behavior/delivery.md`](behavior/delivery.md) | REL-4.1, REL-4.2, REL-4.3, REL-4.4, REL-4.5, REL-4.6, REL-4.7, REL-4.8, REL-4.9 |
 | REL-5 | Several issuers | [`behavior/delivery.md`](behavior/delivery.md) | REL-5.1, REL-5.2, REL-5.3, REL-5.4, REL-5.5, REL-5.6, REL-5.7, REL-5.8 |
 | REL-6 | The screens | [`behavior/delivery.md`](behavior/delivery.md) | REL-6.1, REL-6.2, REL-6.3, REL-6.4, REL-6.5 |
 | ROL-1 | Where roles come from | [`product/roles-and-permissions.md`](product/roles-and-permissions.md) | ROL-1.1, ROL-1.2, ROL-1.3, ROL-1.4, ROL-1.5, ROL-1.6, ROL-1.7 |
@@ -376,7 +378,7 @@ Where every chapter and every rule lives.
 | SGN-11 | Keys of Ceyx | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-11.1, SGN-11.2, SGN-11.3 |
 | STO-1 | Principles | [`behavior/storage.md`](behavior/storage.md) | STO-1.1, STO-1.2, STO-1.3, STO-1.4, STO-1.5, STO-1.6, STO-1.7, STO-1.8 |
 | STO-2 | What is stored | [`behavior/storage.md`](behavior/storage.md) | STO-2.1, STO-2.2, STO-2.3 |
-| STO-3 | Objects, steps and how an act is decided | [`behavior/storage.md`](behavior/storage.md) | STO-3.1, STO-3.2, STO-3.3, STO-3.4, STO-3.5, STO-3.6, STO-3.7, STO-3.8, STO-3.9, STO-3.10, STO-3.11, STO-3.12, STO-3.13, STO-3.14, STO-3.15, STO-3.16 |
+| STO-3 | Objects, steps and how an act is decided | [`behavior/storage.md`](behavior/storage.md) | STO-3.1, STO-3.2, STO-3.3, STO-3.4, STO-3.5, STO-3.6, STO-3.7, STO-3.8, STO-3.9, STO-3.10, STO-3.11, STO-3.12, STO-3.13, STO-3.14, STO-3.15, STO-3.16, STO-3.17 |
 | STO-4 | What Ceyx needs from the store | [`behavior/storage-store.md`](behavior/storage-store.md) | STO-4.1, STO-4.2, STO-4.3, STO-4.4, STO-4.5, STO-4.6, STO-4.7, STO-4.8, STO-4.9, STO-4.10, STO-4.11, STO-4.12, STO-4.13, STO-4.14, STO-4.15, STO-4.16, STO-4.17, STO-4.18, STO-4.19, STO-4.20, STO-4.21 |
 | STO-5 | Lists and search without a database | [`behavior/storage.md`](behavior/storage.md) | STO-5.1, STO-5.2, STO-5.3, STO-5.4, STO-5.5, STO-5.6, STO-5.7, STO-5.8, STO-5.9, STO-5.10, STO-5.11, STO-5.12, STO-5.13, STO-5.14, STO-5.15, STO-5.16, STO-5.17 |
 | STO-6 | Drafts | [`behavior/storage.md`](behavior/storage.md) | STO-6.1, STO-6.2, STO-6.3, STO-6.4, STO-6.5, STO-6.6 |
@@ -404,7 +406,7 @@ Where every chapter and every rule lives.
 | UXQ-2 | Before it is built | [`interface/excellence.md`](interface/excellence.md) | UXQ-2.1, UXQ-2.2, UXQ-2.3, UXQ-2.4 |
 | UXQ-3 | Every component that shows or asks for data | [`interface/excellence.md`](interface/excellence.md) | UXQ-3.1, UXQ-3.2, UXQ-3.3, UXQ-3.4, UXQ-3.5, UXQ-3.6 |
 | UXQ-4 | The builder of dashboards | [`interface/excellence.md`](interface/excellence.md) | UXQ-4.1, UXQ-4.2, UXQ-4.3 |
-| UXQ-5 | How it moves and how it feels | [`interface/excellence.md`](interface/excellence.md) | UXQ-5.1, UXQ-5.2, UXQ-5.3, UXQ-5.4, UXQ-5.5 |
+| UXQ-5 | How it moves and how it feels | [`interface/excellence.md`](interface/excellence.md) | UXQ-5.1, UXQ-5.2, UXQ-5.3, UXQ-5.4, UXQ-5.5, UXQ-5.6 |
 | UXQ-6 | How the interface is made | [`interface/excellence.md`](interface/excellence.md) | UXQ-6.1, UXQ-6.2, UXQ-6.3, UXQ-6.4 |
 | VIS-1 | Parts | [`interface/chart-quality.md`](interface/chart-quality.md) | VIS-1.1, VIS-1.2, VIS-1.3 |
 | VIS-2 | Axes and grid | [`interface/chart-quality.md`](interface/chart-quality.md) | VIS-2.1, VIS-2.2, VIS-2.3, VIS-2.4, VIS-2.5, VIS-2.6, VIS-2.7, VIS-2.8, VIS-2.9, VIS-2.10, VIS-2.11, VIS-2.12 |

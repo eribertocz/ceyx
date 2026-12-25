@@ -1,0 +1,198 @@
+/*
+ * The small marks of the screens: the chip of a state (DSG-12.5), the square of the kind of an
+ * item (DSG-12.4), the initials of a person (NAV-21.11) and the identifier for machines
+ * (DSG-11.6).
+ */
+
+.ceyx-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  box-sizing: border-box;
+  flex: none;
+  max-inline-size: 100%;
+  min-block-size: var(--space-24);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-12);
+  border: var(--stroke-1) solid transparent;
+  border-radius: var(--radius-full);
+  background-color: var(--color-skeleton);
+  font-size: var(--font-size-label-font-size);
+  font-weight: var(--font-size-panel-title-font-weight);
+  line-height: var(--font-size-label-line-height);
+  /* Its words take two lines before they leave what holds it (UXQ-1.5). */
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.ceyx-chip[data-tone="positive"] {
+  background-color: var(--color-positive-surface);
+  color: var(--color-positive);
+}
+
+.ceyx-chip[data-tone="warning"] {
+  background-color: var(--color-warning-surface);
+  color: var(--color-warning);
+}
+
+.ceyx-chip[data-tone="negative"] {
+  background-color: var(--color-negative-surface);
+  color: var(--color-negative);
+}
+
+.ceyx-chip[data-tone="tag"] {
+  flex: 0 1 auto;
+  padding-block: 0;
+  padding-inline-end: 0;
+  background-color: var(--color-chip-filter-surface);
+  color: var(--color-chip-filter-text);
+  font-size: var(--font-size-table-value-font-size);
+  line-height: var(--font-size-table-value-line-height);
+}
+
+.ceyx-chip[data-tone="tag"] .ceyx-control {
+  border-radius: var(--radius-full);
+  color: inherit;
+}
+
+/* A chip with an icon starts nearer its edge, so that the icon and the word look centered. */
+.ceyx-chip[data-icon] {
+  padding-inline-start: var(--space-8);
+}
+
+[data-theme^="high-contrast"] .ceyx-chip {
+  border-color: var(--color-border-control);
+  background-color: var(--color-surface);
+}
+
+.ceyx-tile {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  box-sizing: border-box;
+  inline-size: calc(var(--space-32) + var(--space-8));
+  block-size: calc(var(--space-32) + var(--space-8));
+  border: var(--stroke-1) solid transparent;
+  border-radius: var(--radius-panel);
+  background-color: var(--color-selection);
+  color: var(--color-action);
+}
+
+.ceyx-tile[data-tone="folder"] {
+  background-color: var(--color-skeleton);
+  color: var(--color-text-muted);
+}
+
+.ceyx-tile[data-tone="positive"] {
+  background-color: var(--color-positive-surface);
+  color: var(--color-positive);
+}
+
+.ceyx-tile[data-tone="warning"] {
+  background-color: var(--color-warning-surface);
+  color: var(--color-warning);
+}
+
+.ceyx-tile[data-tone="negative"] {
+  background-color: var(--color-negative-surface);
+  color: var(--color-negative);
+}
+
+.ceyx-tile[data-size="large"] {
+  inline-size: calc(var(--space-48) + var(--space-8));
+  block-size: calc(var(--space-48) + var(--space-8));
+}
+
+.ceyx-tile[data-shape="round"] {
+  border-radius: var(--radius-full);
+}
+
+[data-theme^="high-contrast"] .ceyx-tile {
+  border-color: var(--color-border-control);
+}
+
+.ceyx-initials {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  box-sizing: border-box;
+  inline-size: calc(var(--space-32) + var(--space-8));
+  block-size: calc(var(--space-32) + var(--space-8));
+  border: var(--stroke-1) solid transparent;
+  border-radius: var(--radius-full);
+  background-color: var(--color-chip-filter-surface);
+  color: var(--color-chip-filter-text);
+  font-size: var(--font-size-table-value-font-size);
+  font-weight: var(--font-size-panel-title-font-weight);
+  line-height: 1;
+}
+
+/* On the button of the person's menu they are drawn, never read: its name says what it opens. */
+.ceyx-initials[data-initials]::before {
+  content: attr(data-initials);
+}
+
+.ceyx-initials[data-size="small"] {
+  inline-size: calc(var(--space-32) + var(--space-4));
+  block-size: calc(var(--space-32) + var(--space-4));
+}
+
+[data-theme^="high-contrast"] .ceyx-initials {
+  border-color: var(--color-border-control);
+}
+
+.ceyx-identifier {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  font-family: var(--font-family-code);
+  white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  .ceyx-chip,
+  .ceyx-tile,
+  .ceyx-initials {
+    border-color: CanvasText;
+  }
+
+  .ceyx-tile,
+  .ceyx-tile[data-tone] {
+    background-color: Canvas;
+    color: CanvasText;
+  }
+}
+
+/* What happened, told in its place on a state surface: the notice of a failed sign-in. */
+.ceyx-told {
+  border: var(--stroke-1) solid transparent;
+  border-radius: var(--radius-panel);
+  background-color: var(--color-skeleton);
+}
+
+.ceyx-told[data-tone="negative"] {
+  background-color: var(--color-negative-surface);
+}
+
+.ceyx-told[data-tone="warning"] {
+  background-color: var(--color-warning-surface);
+}
+
+.ceyx-told[data-tone="negative"] .tone {
+  color: var(--color-negative);
+}
+
+.ceyx-told[data-tone="warning"] .tone {
+  color: var(--color-warning);
+}
+
+[data-theme^="high-contrast"] .ceyx-told {
+  border-color: var(--color-border-control);
+  background-color: var(--color-surface);
+}
+
+@media (forced-colors: active) {
+  .ceyx-told {
+    border-color: CanvasText;
+  }
+}

@@ -169,7 +169,7 @@ export class AdministrationCalls {
       ["from", from],
       ["to", to],
     ])}`;
-    const outcome = await this.#requests.act("POST", path, cause, signal);
+    const outcome = await this.#requests.attempt(path, undefined, cause, signal);
     return calledOf(outcome, VERIFICATION, OK);
   }
 

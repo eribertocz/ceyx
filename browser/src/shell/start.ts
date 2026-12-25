@@ -10,7 +10,7 @@
  * reload (DSG-9.2, NAV-14.4). Signed in, a link to an address of a screen opens through the router,
  * without loading the page, and each address shown is read for what it shows (NAV-1.3, NAV-16.1).
  */
-import { designStylesheet, type SystemAppearance } from "../design_layer";
+import { designStylesheet, typefaceReady, type SystemAppearance } from "../design_layer";
 import { type HistoryPort, Router, browserHistory, memoryHistory } from "../router";
 import { browserPorts, type Ports, type StreamMessage, versionHeardPorts } from "../server_client";
 import {
@@ -18,7 +18,6 @@ import {
   type Called,
   type EventDocument,
   type InstallationDocument,
-  type PersonRecord,
   ServerCalls,
 } from "../server_client/calls/index";
 import { Announcer } from "./announce";
@@ -26,15 +25,11 @@ import { navigationProtocol, type TimelineEntry } from "./frame/connection";
 import { retryingListener } from "./frame/retrying";
 import { addressReads, followAddresses } from "./frame/screens";
 import { mountRoot } from "./Mount.svelte";
+import { CallsOfRecord, personOf, type RootHolder } from "./person";
 import { appearanceOf, applyAppearance } from "./preferences/appearance";
-import { PreferencesEditor } from "./preferences/editor";
-import {
-  LiveCatalog,
-  liveRootProperties,
-  type LiveRootProperties,
-} from "./preferences/live.svelte";
-import type { PreferencesSource } from "./preferences/source";
+import { LiveCatalog, liveRootProperties } from "./preferences/live.svelte";
 import { heldOf, type SignedIn } from "./properties";
+import { ReadOnlyMode } from "./read_only";
 import { APPLICATION_VERSION, ReloadOffer } from "./reload";
 import { Session, eventOf, type SessionOptions } from "./session";
 import { signInValuesOf, type SignInValues } from "./signin";
@@ -99,57 +94,14 @@ export function browserEnvironment(): ShellEnvironment {
 /** What removes the Shell from the page. */
 export type StopShell = () => void;
 
+/**
+ * The longest the first drawing waits for the typeface, in milliseconds, while the first answers of
+ * the server are read too: on a connection that slow the text is drawn in the next family.
+ */
+const TYPEFACE_WAIT = 3000;
+
 /** Removes nothing: the Shell drew nothing. */
 const NOTHING_DRAWN: StopShell = () => undefined;
-
-/** The `formats` locales `called` offers; none when the capabilities cannot be read. */
-function offeredLocales(called: Called<CapabilitiesDocument>): readonly string[] {
-  return called.kind === "document" ? called.value.languages.locales : [];
-}
-
-/**
- * The preferences of the person in `page`, read through `calls` and applied to the document and
- * to `catalog` under the appearance the system asks for, and to the theme of `root` once drawn.
- */
-function personPreferences(
-  page: Document,
-  calls: ServerCalls,
-  environment: ShellEnvironment,
-  installation: InstallationDocument,
-  catalog: LiveCatalog,
-  root: RootHolder,
-) {
-  const editor = new PreferencesEditor((change) => record.change(change), {
-    applied: (preferences) => {
-      const appearance = appearanceOf(preferences, environment.system, installation.language);
-      applyAppearance(page.documentElement, appearance);
-      catalog.use(appearance.language);
-      if (root.properties !== undefined) {
-        root.properties.theme = appearance.theme;
-      }
-    },
-  });
-  const record = calls.person({
-    changed: (state) => {
-      editor.held(state);
-      if (root.properties !== undefined) {
-        root.properties.person = state.person;
-      }
-    },
-    failed: (failure) => editor.failed(failure),
-  });
-  const capabilities = calls.capabilities();
-  const source: PreferencesSource = {
-    editor,
-    sessions: {
-      list: () => calls.sessions("auto"),
-      end: (session) => calls.endSession(session, "act"),
-    },
-    locales: async () => offeredLocales(await capabilities.ask("auto")),
-    installationLocale: installation.locale,
-  };
-  return { record, source, capabilities };
-}
 
 /** "Sign out": goes to the address of its answer, or else to `/` (NAV-1.9). */
 function signOutOf(calls: ServerCalls, environment: ShellEnvironment): () => void {
@@ -204,35 +156,13 @@ function startSignIn(
 
 /** The person's preferences and what they apply to, made before the person is known. */
 interface PersonStart {
-  readonly person: ReturnType<typeof personPreferences>;
+  readonly person: ReturnType<typeof personOf>;
   readonly catalog: LiveCatalog;
   readonly root: RootHolder;
   /** The reload offer (ADM-11.2). */
   readonly reload: ReloadOffer;
-}
-
-/** The properties of the root once drawn, which a change of preference reaches. */
-interface RootHolder {
-  properties?: LiveRootProperties;
-}
-
-/**
- * The calls whose person's record is always `record`: the read of `GET /me` that tells whether
- * the person is signed in is the read of their preferences, sent once.
- */
-class CallsOfRecord extends ServerCalls {
-  readonly #record: PersonRecord;
-
-  /** The calls sent through `ports`, with `record` as the person's record. */
-  constructor(ports: Ports, record: PersonRecord) {
-    super(ports);
-    this.#record = record;
-  }
-
-  /** The person's record given at construction, whatever listener is asked for. */
-  override person(): PersonRecord {
-    return this.#record;
-  }
+  /** Whether the server that answers is read-only (REL-6.4). */
+  readonly readOnly: ReadOnlyMode;
 }
 
 /**
@@ -247,24 +177,30 @@ function historyOf(environment: ShellEnvironment): HistoryPort {
     : memoryHistory({ path, query });
 }
 
-/** The session part, which also hears the capabilities change (CON-12.3). */
+/** The session part, whose stream the rest of the Shell hears too (CON-12.3, REL-6.4). */
 class HearingSession extends Session {
-  /** What asks for the capabilities again. */
-  readonly #changed: (event: EventDocument) => void;
+  /** What hears each event too, in the order of the stream. */
+  readonly #hearer: (event: EventDocument) => void;
+  /** The end of the reading of the last message, so that the events are told in their order. */
+  #read: Promise<void> = Promise.resolve();
 
-  /** The session part of `options`, telling `changed` of each event of the stream. */
-  constructor(options: SessionOptions, changed: (event: EventDocument) => void) {
+  /** The session part of `options`, telling `hearer` of each event of its stream. */
+  constructor(options: SessionOptions, hearer: (event: EventDocument) => void) {
     super(options);
-    this.#changed = changed;
+    this.#hearer = hearer;
   }
 
   /** Hears `message` as the session part does, and tells its event. */
   override async heard(message: StreamMessage): Promise<void> {
     await super.heard(message);
-    const event = await eventOf(message);
-    if (event !== undefined) {
-      this.#changed(event);
-    }
+    const reading = eventOf(message);
+    this.#read = this.#read.then(async () => {
+      const event = await reading;
+      if (event !== undefined) {
+        this.#hearer(event);
+      }
+    });
+    await this.#read;
   }
 }
 
@@ -279,7 +215,7 @@ function startSignedIn(
   installation: InstallationDocument,
   start: PersonStart,
 ): StopShell {
-  const { person, catalog, root, reload } = start;
+  const { person, catalog, root, reload, readOnly } = start;
   const preferences = person.source.editor.view.preferences;
   const keep = (called: Called<CapabilitiesDocument>): void => {
     properties.held = heldOf(called.kind === "document" ? called.value : undefined);
@@ -291,7 +227,10 @@ function startSignedIn(
       place: () => location.pathname + location.search,
       leave: environment.leave,
     },
-    (event) => void person.capabilities.heard(event)?.then(keep),
+    (event) => {
+      readOnly.heard(event);
+      void person.capabilities.heard(event)?.then(keep);
+    },
   );
   const router = new Router(historyOf(environment));
   const announcer = new Announcer(() => {
@@ -306,8 +245,9 @@ function startSignedIn(
       }, formats),
     ),
     announcer,
-    changePerson: (change) => {
-      person.record.change(change);
+    lists: person.lists,
+    replaceSearch: (text) => {
+      router.replace({ screen: "search", text });
     },
     open: (href) => {
       router.open(href);
@@ -328,6 +268,7 @@ function startSignedIn(
     onSignOut: signOutOf(calls, environment),
     session,
     reload,
+    readOnly,
     fragment: environment.fragment ?? "",
     signedIn,
     ...(state === undefined ? {} : { preferences: person.source, person: state.person }),
@@ -348,8 +289,10 @@ function startSignedIn(
 /**
  * Starts the Shell in `target`, inside `page`, with `environment`, and returns what removes it.
  * "Sign out" goes to the address of its answer, or else to `/` (NAV-1.9). Every call hears the
- * version of the server that answers, for the reload offer (ADM-11.2). Signed in, the session
- * part reads the event stream and draws the session warning (SGN-4.7).
+ * version of the server that answers, for the reload offer (ADM-11.2), and the outcome of
+ * each act, for the read-only line (REL-6.4). Signed in, the session
+ * part reads the event stream and draws the session warning (SGN-4.7). Nothing is drawn before the
+ * typeface is there, so that no text moves when it comes (UXQ-1.2).
  */
 export async function startShell(
   page: Document,
@@ -359,12 +302,19 @@ export async function startShell(
   const reload = new ReloadOffer(APPLICATION_VERSION, () => {
     given.leave(location.pathname + location.search + location.hash);
   });
+  const readOnly = new ReadOnlyMode();
   const environment: ShellEnvironment = {
     ...given,
-    ports: versionHeardPorts(given.ports, (version) => {
-      reload.heard(version);
-    }),
+    ports: {
+      ...versionHeardPorts(given.ports, (version) => {
+        reload.heard(version);
+      }),
+      acted: (outcome) => {
+        readOnly.acted(outcome);
+      },
+    },
   };
+  const typeface = Promise.race([typefaceReady(page), environment.ports.wait(TYPEFACE_WAIT)]);
   const calls = new ServerCalls(environment.ports);
   const read = await calls.installation();
   if (read.kind !== "document") {
@@ -378,9 +328,10 @@ export async function startShell(
   applyAppearance(page.documentElement, initial);
   const catalog = new LiveCatalog(initial.language);
   const root: RootHolder = {};
-  const person = personPreferences(page, calls, environment, installation, catalog, root);
+  const person = personOf(page, calls, environment.system, installation, catalog, root);
   const recorded = new CallsOfRecord(environment.ports, person.record);
   const signIn = await signInOf(recorded, environment, installation);
+  await typeface;
   if (signIn !== undefined) {
     return startSignIn(page, target, environment, calls, installation, signIn);
   }
@@ -389,5 +340,6 @@ export async function startShell(
     catalog,
     root,
     reload,
+    readOnly,
   });
 }

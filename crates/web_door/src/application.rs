@@ -339,16 +339,17 @@ mod tests {
             "'/srv/ceyx'"
         };
         let text = format!(
-            "[storage]\nfolder = {folder}\n\n[identity]\nissuer = \"https://id.example.com\"\n\
+            "[storage]\nfolder = {folder}\n\n[[identity.issuers]]\nid = \"people\"\nissuer = \"https://id.example.com\"\n\
              client_id = \"ceyx\"\nclient_secret = {{ env = \"CEYX_CLIENT_SECRET\" }}\n\n\
-             [keys]\nsessions = [{{ env = \"CEYX_SESSION_KEY\" }}]\n\n\
-             [accipiter]\nresource = \"https://accipiter.example.com\"\n\n\
+             [keys]\nsessions = {{ env = \"CEYX_SESSION_KEY\" }}\n\
+             signing = {{ env = \"CEYX_SIGNING_KEY\" }}\n\n\
+             [accipiter]\naddress = \"https://accipiter.example.com\"\n\n\
              [server]\naddress = \"https://ceyx.example.com\"\n\
              tls_certificate = {{ file = \"/run/ceyx/certificate.pem\" }}\n\
              tls_key = {{ file = \"/run/ceyx/key.pem\" }}\n"
         );
         let configuration =
-            ceyx_configuration::read(&text, &ceyx_configuration::Registry::installation_0_2_0())
+            ceyx_configuration::read(&text, &ceyx_configuration::Registry::installation_0_4_0())
                 .unwrap();
         crate::InstallationValues::read(&configuration).unwrap()
     }

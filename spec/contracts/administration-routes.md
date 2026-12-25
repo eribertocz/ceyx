@@ -57,6 +57,7 @@ ADM-3.12), their bodies and answers, and which code refuses each act. It continu
 |---|---|---|
 | `contract`, `contract_version` | string | `ceyx.health` |
 | `identity_provider` | object | `state` (`reachable` or `unreachable`) and `checked_at` (instant): the last read of its discovery document (ADM-6.1) |
+| `identity_providers` | array of 1 to 8 objects | From 0.4.0: one for each entry of `identity.issuers`, in its order: `id`, `name` (1 to 253 characters), `state` and `checked_at` as above (REL-5.8); `identity_provider` describes the first |
 | `storage` | object | `state` (`writable`, `read_only` or `unreachable`), `last_proof_at` (instant, STO-4.2) and `clock_offset_seconds` (integer, rounded to the second, STO-4.5) |
 | `read_only` | boolean | ADM-6.6 |
 | `servers` | array of 1 to 64 objects | Each server alive (STO-7.5): `name`, `version`, `configuration` (the hash of STO-7.5) and `last_sign_of_life` (instant), by `name`. `name` is `server.name` for the server that answers and the feed identity (CFG-2.15) for each other server |
@@ -79,8 +80,9 @@ ADM-3.12), their bodies and answers, and which code refuses each act. It continu
   the days from `from` to `to` (at most 31 days) as `application/x-ndjson`: one
   `ceyx.activity_record` per line, as a reader receives it (CON-15.4), oldest first, with
   `Content-Disposition: attachment; filename="ceyx-activity-<from>-<to>.ndjson"`. The answer is
-  streamed, never held whole in memory. It is not an export: it holds no business data
-  (CON-15.2) and is not recorded.
+  streamed, never held whole in memory. It counts among the 100 requests in course of its connection
+  until it ends, and stops reading storage as soon as its answer is closed (STO-3.17). It is not an
+  export: it holds no business data (CON-15.2) and is not recorded.
 - **CON-67.8.** **Which code refuses.** A person without the action of a route of CON-67.1 is
   refused with `CYX_ADM_NOT_ADMINISTRATOR` (ADM-3.1). The refusal of the two acts is recorded
   (ADM-1.2, CON-15.9): `DELETE /admin/people/{person}/sessions/{session}` as `sessions_ended`, with `object` of kind `session`, and `POST /admin/people/{person}/forget` as `forget_person`, with no `object`; the refusal of a read of CON-67.1 is not recorded. A person without `activity` who asks `GET /activity` for
@@ -89,7 +91,7 @@ ADM-3.12), their bodies and answers, and which code refuses each act. It continu
   is missing on that folder (CON-16.11, CON-17.10). A `{person}` or `{session}` that does not
   exist answers 404 `CYX_HTTP_ROUTE_NOT_FOUND`.
 - **CON-67.9.** **One's own activity.** A person reads their own records at the screen
-  `/activity` (NAV-15.7), from `GET /activity` without `person`, which needs `own_activity`
+  `/activity` (NAV-15.7), from `GET /activity` with `person`, themselves, which needs `own_activity`
   (CON-15.5).
 - **CON-67.10.** **The contracts of this chapter.** `ceyx.admin_person`,
   `ceyx.admin_personal_folder`, `ceyx.health` and `ceyx.activity_verification` enter the closed
@@ -114,5 +116,6 @@ ADM-3.12), their bodies and answers, and which code refuses each act. It continu
 | 10 | `verify` of 7 whole days; of a range where one record was altered | `whole`, `days` 7; `broken` with `altered_record` and its `record_id` | CON-67.6 |
 | 11 | `verify` and `download` of 32 days; `to` before `from` | `CYX_HTTP_PARAMETER_INVALID` at `/to` each | CON-67.6, CON-67.7 |
 | 12 | `download` of 3 days with 10 000 records | 10 000 lines, oldest first; the file name of CON-67.7; no record written | CON-67.7 |
+| 12a | `download` of 31 days over a slow store, closed during the first day | No read of storage begins after the one in course; its place in the connection is free | CON-67.7 |
 | 13 | An administrator lists `GET /entries?trash=true` | The items in the trash bin of everyone, personal folders included | CON-67.2 |
 | 14 | A person reads `GET /activity` without `person` | Their own records only | CON-67.9 |

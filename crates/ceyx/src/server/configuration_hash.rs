@@ -121,5 +121,18 @@ fn node_of(value: &Value) -> Result<Node, Failure> {
             ("group".to_owned(), text(shareable.group())),
             ("name".to_owned(), text(shareable.name())),
         ]),
+        Value::Mapping(mapping) => Node::Object(
+            mapping
+                .iter()
+                .map(|(group, word)| (group.clone(), text(word)))
+                .collect(),
+        ),
+        Value::IssuerEntry(entry) => Node::Object(
+            entry
+                .members()
+                .into_iter()
+                .map(|(name, value)| Ok((name.to_owned(), node_of(&value)?)))
+                .collect::<Result<_, Failure>>()?,
+        ),
     })
 }

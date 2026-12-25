@@ -29,11 +29,11 @@ pub enum ExpectedNonce<'a> {
 /// attempt and the instant.
 #[derive(Clone, Copy, Debug)]
 pub struct IdTokenExpectations<'a> {
-    /// The configured issuer, `identity.issuer` (SGN-3.12).
+    /// The issuer of the entry the token is of (SGN-3.12).
     pub issuer: &'a str,
-    /// The client identifier of Ceyx, `identity.client_id` (SGN-3.13, SGN-3.14).
+    /// The client identifier of Ceyx at that entry (SGN-3.13, SGN-3.14).
     pub client_id: &'a str,
-    /// The signature algorithms the configuration accepts, `identity.algorithms` (SGN-3.10).
+    /// The signature algorithms the entry accepts (SGN-3.10).
     pub algorithms: &'a [SignatureAlgorithm],
     /// The keys of the issuer (SGN-3.11).
     pub keys: &'a JsonWebKeySet,

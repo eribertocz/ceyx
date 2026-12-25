@@ -23,7 +23,7 @@ use super::pki::{CERTIFICATE, KEY};
 use super::serving::{TestHandler, handshake, serving_table};
 use crate::accept::{ACCEPT_PAUSE, HANDSHAKE_LIMIT, Listener, OPEN_CONNECTIONS};
 use crate::tls::tls_settings;
-use crate::{Server, ServerParts, ServerSettings, TlsVersions, TrustedProxies};
+use crate::{Handler, Server, ServerParts, ServerSettings, TlsVersions, TrustedProxies};
 
 /// One millisecond of the manual clock.
 const MILLISECOND: Duration = Duration::from_millis(1);
@@ -54,9 +54,9 @@ impl Listener for ScriptedListener {
 }
 
 /// A server running for a test of its connections, on a manual clock.
-struct Limited {
+pub(super) struct Limited {
     /// Its address.
-    address: SocketAddr,
+    pub(super) address: SocketAddr,
     /// Its clock.
     clock: ManualClock,
     /// The calls of accept made.
@@ -67,7 +67,7 @@ struct Limited {
 
 impl Limited {
     /// The calls of accept made.
-    fn calls(&self) -> usize {
+    pub(super) fn calls(&self) -> usize {
         self.calls.load(Ordering::SeqCst)
     }
 
@@ -82,6 +82,20 @@ impl Limited {
 /// Starts a server of the test table that holds at most `open_connections` and whose accept
 /// fails at `failing_call`.
 async fn start_limited(open_connections: usize, failing_call: Option<usize>) -> Limited {
+    start_serving(
+        open_connections,
+        failing_call,
+        Arc::new(TestHandler::default()),
+    )
+    .await
+}
+
+/// Starts the server of [`start_limited`] with `handler`.
+pub(super) async fn start_serving(
+    open_connections: usize,
+    failing_call: Option<usize>,
+    handler: Arc<dyn Handler>,
+) -> Limited {
     let settings = ServerSettings {
         listen: "127.0.0.1:0".parse().unwrap(),
         own_origin: "https://ceyx.example".to_owned(),
@@ -93,10 +107,11 @@ async fn start_limited(open_connections: usize, failing_call: Option<usize>) -> 
     let clock = ManualClock::new(WallTime::from_unix_nanoseconds(1_765_000_000_000_000_000));
     let parts = ServerParts {
         table: serving_table(),
-        handler: Arc::new(TestHandler::default()),
+        handler,
         clock: Arc::new(clock.clone()),
         randomness: Arc::new(ScriptedRandomness::new(vec![9; 10_000])),
         metrics: Metrics::disabled(),
+        tracer: ceyx_telemetry::RequestTracer::disabled(),
     };
     let mut server = Server::new(settings, parts);
     server.open_connections = open_connections;
@@ -119,7 +134,7 @@ async fn start_limited(open_connections: usize, failing_call: Option<usize>) -> 
 }
 
 /// Lets the server and the connections run for a while, without moving the clock.
-async fn settle() {
+pub(super) async fn settle() {
     for _ in 0..200 {
         tokio::task::yield_now().await;
     }
@@ -148,7 +163,7 @@ async fn health<S: AsyncReadExt + AsyncWriteExt + Unpin>(stream: &mut S) -> Stri
 }
 
 /// The status line of the answer to `GET /healthz` on a new connection to `address`.
-async fn health_of_new(address: SocketAddr) -> String {
+pub(super) async fn health_of_new(address: SocketAddr) -> String {
     health(&mut open(address).await).await
 }
 
@@ -174,6 +189,7 @@ async fn con_29_13_a_server_holds_at_most_4096_connections() {
         clock: Arc::new(server.clock.clone()),
         randomness: Arc::new(ScriptedRandomness::new(Vec::new())),
         metrics: Metrics::disabled(),
+        tracer: ceyx_telemetry::RequestTracer::disabled(),
     };
     assert_eq!(
         Server::new(settings, parts).open_connections,

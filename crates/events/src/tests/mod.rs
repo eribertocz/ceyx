@@ -5,6 +5,7 @@
 mod library;
 mod live;
 mod messages;
+mod read_only;
 mod replay;
 mod timing;
 
@@ -234,11 +235,21 @@ pub(super) fn groups(names: &[&str]) -> Groups {
 }
 
 /// Where the messages of a stream of the tests go: a channel, until it is closed.
-pub(super) struct ChannelSink(UnboundedSender<Vec<u8>>);
+pub(super) struct ChannelSink {
+    /// The channel.
+    sender: UnboundedSender<Vec<u8>>,
+    /// Whether it takes the mode of the server too (REL-6.4), which every stream says first and
+    /// only the tests of `read_only.rs` are about.
+    hears_mode: bool,
+}
 
 impl StreamSink for ChannelSink {
     fn send(&self, message: Vec<u8>) -> SinkFuture<'_> {
-        let delivery = if self.0.send(message).is_ok() {
+        let is_mode = message
+            .windows(MODE_LINE.len())
+            .any(|window| window == MODE_LINE);
+        let is_left_out = is_mode && !self.hears_mode;
+        let delivery = if is_left_out || self.sender.send(message).is_ok() {
             Delivery::Queued
         } else {
             Delivery::Closed
@@ -247,10 +258,18 @@ impl StreamSink for ChannelSink {
     }
 }
 
-/// A sink and the receiver of what it is sent.
+/// The line of a message that says the mode of the server.
+const MODE_LINE: &[u8] = b"\nevent: read_only_changed\n";
+
+/// A sink and the receiver of what it is sent, the mode of the server left out.
 pub(super) fn sink() -> (Box<dyn StreamSink>, UnboundedReceiver<Vec<u8>>) {
+    sink_of(false)
+}
+
+/// A sink and the receiver of what it is sent, the mode of the server when `hears_mode`.
+pub(super) fn sink_of(hears_mode: bool) -> (Box<dyn StreamSink>, UnboundedReceiver<Vec<u8>>) {
     let (sender, receiver) = unbounded_channel();
-    (Box::new(ChannelSink(sender)), receiver)
+    (Box::new(ChannelSink { sender, hears_mode }), receiver)
 }
 
 /// The next message of `receiver`; `None` once the stream ended.

@@ -41,6 +41,8 @@ struct SignOutFakes {
     provider: Option<ProviderMetadata>,
     /// The acts recorded.
     recorded: Mutex<Vec<Act>>,
+    /// The issuers whose provider was asked for.
+    asked: Mutex<Vec<String>>,
     /// Whether recording fails.
     failing: bool,
 }
@@ -53,7 +55,11 @@ impl SignOutPorts for SignOutFakes {
         Box::pin(std::future::ready(self.signed_out.clone()))
     }
 
-    fn provider(&self) -> SignOutFuture<'_, Option<ProviderMetadata>> {
+    fn provider<'port>(
+        &'port self,
+        issuer: &'port str,
+    ) -> SignOutFuture<'port, Option<ProviderMetadata>> {
+        self.asked.lock().unwrap().push(issuer.to_owned());
         Box::pin(std::future::ready(self.provider.clone()))
     }
 
@@ -169,6 +175,7 @@ fn signed_out_reply(
     provider: Option<ProviderMetadata>,
 ) -> Reply {
     let settings = SignOutSettings {
+        issuer: ISSUER.to_owned(),
         client_id: "ceyx-web".to_owned(),
         public_address: "https://ceyx.example.com".to_owned(),
         accepts_logout_hint: true,
@@ -178,9 +185,10 @@ fn signed_out_reply(
             signed_out,
             provider,
             recorded: Mutex::new(Vec::new()),
+            asked: Mutex::new(Vec::new()),
             failing: false,
         }),
-        settings,
+        vec![settings],
     );
     reply_of(&handler, request("/signout", &[], Vec::new()))
 }
@@ -219,6 +227,48 @@ fn con_45_6_con_45_9_post_signout_answers_200_with_the_address_with_or_without_l
         answered(None)
     );
     assert_eq!(signed_out_reply(valid, None), answered(None));
+}
+
+#[test]
+fn rel_5_6_a_sign_out_goes_to_the_entry_of_the_session_and_to_none_of_several_without_one() {
+    let entry = |issuer: &str, client: &str| SignOutSettings {
+        issuer: issuer.to_owned(),
+        client_id: client.to_owned(),
+        public_address: "https://ceyx.example.com".to_owned(),
+        accepts_logout_hint: false,
+    };
+    let person_of = |issuer: &str| SessionPerson::new(issuer.to_owned(), "person-1".to_owned());
+    let ended = |issuer: &str| SignedOut::Ended {
+        sid: None,
+        person: person_of(issuer),
+    };
+    let other = "https://partner.example.test";
+    for (signed_out, asked, client) in [
+        (ended(ISSUER), Some(ISSUER), Some("ceyx-second")),
+        (ended(other), Some(other), Some("ceyx-first")),
+        (ended("https://left.example.test"), None, None),
+        (SignedOut::NoSession, None, None),
+    ] {
+        let fakes = Arc::new(SignOutFakes {
+            signed_out: Ok(signed_out),
+            provider: Some(provider(true)),
+            recorded: Mutex::new(Vec::new()),
+            asked: Mutex::new(Vec::new()),
+            failing: false,
+        });
+        let entries = vec![entry(other, "ceyx-first"), entry(ISSUER, "ceyx-second")];
+        let handler = SignOutHandler::new(Arc::clone(&fakes) as _, entries);
+        let reply = reply_of(&handler, request("/signout", &[], Vec::new()));
+        let address = client.map(|client| {
+            format!(
+                "{ISSUER}/logout?client_id={client}&post_logout_redirect_uri=\
+                 https%3A%2F%2Fceyx.example.com%2F"
+            )
+        });
+        assert_eq!(reply, answered(address.as_deref()));
+        let asked: Vec<String> = asked.into_iter().map(str::to_owned).collect();
+        assert_eq!(*fakes.asked.lock().unwrap(), asked);
+    }
 }
 
 /// The back-channel handler whose port answers `answer`, and the port.
@@ -400,14 +450,16 @@ fn rol_7_1_con_15_4_a_sign_out_that_ended_the_session_is_recorded_through_the_br
             signed_out: Ok(signed_out),
             provider: None,
             recorded: Mutex::new(Vec::new()),
+            asked: Mutex::new(Vec::new()),
             failing: false,
         });
         let settings = SignOutSettings {
+            issuer: ISSUER.to_owned(),
             client_id: "ceyx-web".to_owned(),
             public_address: "https://ceyx.example.com".to_owned(),
             accepts_logout_hint: true,
         };
-        let handler = SignOutHandler::new(Arc::clone(&fakes) as _, settings);
+        let handler = SignOutHandler::new(Arc::clone(&fakes) as _, vec![settings]);
         let reply = reply_of(&handler, request("/signout", &[], Vec::new()));
         assert_eq!(reply, answered(None));
         let acts = fakes.recorded.lock().unwrap();

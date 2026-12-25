@@ -34,6 +34,7 @@ check:
     run "boundaries"
     run "rule-coverage"
     run "error-registry"
+    run "texts"
     run "types"
     run "spec-structure"
     run "ci-scripts"
@@ -48,9 +49,12 @@ format:
 
 # ENG-3.3, ENG-3.5, ENG-3.8: clippy pedantic as errors, functions of at most 50 lines and at most
 # two booleans in a type or among the parameters of a function (`clippy.toml`). TST-1.3: no test
-# skipped or retried in its code. ENG-5.8: every public function of Contracts has an example.
+# skipped or retried in its code. ENG-5.8: every public function of the modules it names has an
+# example. ENG-3.3, ENG-3.11, ENG-1.2: `oxlint` over the browser application, warnings as errors.
 lint:
     cargo clippy --all-targets --locked -- -D warnings
+    npm --prefix browser ci --no-audit --no-fund
+    npm --prefix browser run lint
     python3 scripts/ci/check_skips.py
     python3 scripts/ci/check_examples.py
 
@@ -116,7 +120,11 @@ error-registry:
 rule-coverage-version version:
     python3 scripts/ci/check_rule_coverage.py --version {{version}}
 
-# ENG-3.11: TypeScript in strict mode.
+# ENG-3.17, ENG-3.14: the text catalog against itself, the code and the registry of codes.
+texts:
+    python3 scripts/ci/check_texts.py
+
+# ENG-3.11: TypeScript in strict mode, the components included (`svelte-check`), without a warning.
 types:
     node --version
     npm --prefix browser ci --no-audit --no-fund
@@ -180,6 +188,47 @@ storage-load:
 # the job `library-load` of the workflow `storage-load` runs it.
 library-load:
     cargo run --locked --release -p ceyx-maintenance --example library_load
+
+# PRF-8.2: every record measured on this machine, each value printed beside the published one: those
+# of the server, on the S3-compatible store of the environment or, without one, on a folder of this
+# machine, whose servers hold the browser application, as a release does; then those of the browser,
+# in the Chromium of Playwright. With `server`, as the job `records` of the workflow `storage-load`
+# runs it, only the first; with the program of another commit in `CEYX_LOAD_REFERENCE`, which `build`
+# makes there, each time of it too, in turns with this one (PRF-8.3). With `counts`, as the check `speed-budgets` runs it, only what does not
+# depend on the load of the machine, which fails when it is worse than its record (PRF-8.3).
+records run="every":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mkdir -p target
+    if [ "{{run}}" != counts ]; then
+        npm --prefix browser ci --no-audit --no-fund
+        npm --prefix browser run generate
+        npm --prefix browser run build
+        export CEYX_APPLICATION="{{justfile_directory()}}/target/browser"
+    fi
+    cargo build --locked --release -p ceyx --example records
+    if [ "{{run}}" = build ]; then
+        exit 0
+    fi
+    # What the builds wrote reaches the disk before a time is taken, not while it is.
+    sync
+    target/release/examples/records "{{run}}" | tee target/records.txt
+    if [ "{{run}}" = counts ]; then
+        python3 scripts/ci/check_records.py compare counts target/records.txt
+    elif [ "{{run}}" = every ]; then
+        # The suite judges by the records of the runner: here its values are shown, not judged.
+        npm --prefix browser run speed -- growth | tee -a target/records.txt || true
+        python3 scripts/ci/check_records.py show target/records.txt
+    fi
+
+# PRF-9: a night of 60 minutes that breaks three servers over the store of the environment
+# (`CEYX_LOAD_ENDPOINT`, `CEYX_LOAD_BUCKET` and its keys), as the job `chaos` of the workflow
+# `storage-load` runs it. `just chaos --seed <seed>` breaks the same things in the same order as the
+# night that printed that seed, `--minutes <minutes>` lasts another time, and `--only slow` breaks
+# nothing but the time of the store.
+chaos *arguments:
+    cargo build --locked --release -p ceyx --example chaos
+    target/release/examples/chaos {{arguments}}
 
 # TST-2.5 kind 16, CIN-2.1, ADM-11.4: the last release, built from its tag, and this version on
 # one S3-compatible store, as the job `upgrade` of the workflow `storage-load` runs it. It needs

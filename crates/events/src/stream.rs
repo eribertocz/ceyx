@@ -15,7 +15,7 @@ use crate::cursor::EventCursor;
 use crate::lifetimes::{
     SessionEnd, SessionLifetimes, SessionTimes, ending_detail, has_come, until,
 };
-use crate::message::{Event, KEEP_ALIVE};
+use crate::message::{CLOSING, Event, KEEP_ALIVE};
 
 /// The time between two comment lines (CON-33.3).
 pub const KEEP_ALIVE_PERIOD: Duration = Duration::from_secs(20);
@@ -40,10 +40,14 @@ impl StreamSink for EventSender {
 pub(crate) enum StreamNote {
     /// An event to send.
     Event(Event),
+    /// The server became read-only, or writes again: send `read_only_changed` (REL-6.4).
+    ReadOnly(bool),
     /// The session reached a step without an event: its new place and times.
     Reached(EventCursor, SessionTimes),
     /// The session ended: send `session_ended` and close (SGN-4.3, CON-14.12).
     Ended(EventCursor),
+    /// The server is stopping: send the comment `: closing` and close (CON-33.4).
+    Closing,
 }
 
 /// What a stream holds while it is open.
@@ -123,6 +127,7 @@ impl Stream {
                 cursor: self.cursor,
                 detail: ending_detail(end, now),
                 folder: None,
+                read_only: None,
             };
             return Some(self.send(&ending).await);
         }
@@ -147,6 +152,10 @@ impl Stream {
                 self.cursor = event.cursor;
                 self.send(&event).await
             }
+            Some(StreamNote::ReadOnly(read_only)) => {
+                self.send(&Event::read_only_changed(read_only, self.cursor))
+                    .await
+            }
             Some(StreamNote::Reached(cursor, times)) => {
                 self.cursor = cursor;
                 self.times = times;
@@ -155,6 +164,10 @@ impl Stream {
             Some(StreamNote::Ended(cursor)) => {
                 self.send(&Event::plain(EventEvent::SessionEnded, cursor))
                     .await;
+                Turn::Closed
+            }
+            Some(StreamNote::Closing) => {
+                self.write(CLOSING.to_vec()).await;
                 Turn::Closed
             }
             None => Turn::Closed,

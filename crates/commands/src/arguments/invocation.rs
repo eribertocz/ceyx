@@ -51,6 +51,13 @@ pub(crate) enum Invocation {
     },
     /// `ceyx schema`: no option, no configuration (ADM-7.7).
     Schema,
+    /// `ceyx version`: no option, no configuration (REL-4.1).
+    Version,
+    /// `ceyx probe`: the path of the configuration, if there is one (REL-4.2).
+    Probe {
+        /// The path of the configuration: `--config`, else `CEYX_CONFIG`; `None` without either.
+        configuration: Option<PathBuf>,
+    },
     /// `ceyx storage check`: the path of the configuration and what to repair (ADM-7.9).
     StorageCheck {
         /// The path of the configuration: `--config`, else `CEYX_CONFIG`.
@@ -68,7 +75,12 @@ pub(crate) enum Invocation {
     Backup {
         /// The path of the configuration: `--config`, else `CEYX_CONFIG`.
         configuration: PathBuf,
-        /// The path of the archive, `--archive`.
+        /// The path of the archive: `--archive`, or the archive in the folder of `--to`.
+        archive: PathBuf,
+    },
+    /// `ceyx backup verify`: the path of the archive (REL-4.4).
+    BackupVerify {
+        /// The path of the archive: `--archive`, or the archive in the folder of `--from`.
         archive: PathBuf,
     },
     /// `ceyx restore`: the paths of the configuration and of the archive, and whether it acts
@@ -76,7 +88,7 @@ pub(crate) enum Invocation {
     Restore {
         /// The path of the configuration: `--config`, else `CEYX_CONFIG`.
         configuration: PathBuf,
-        /// The path of the archive, `--archive`.
+        /// The path of the archive: `--archive`, or the archive in the folder of `--from`.
         archive: PathBuf,
         /// Whether `--confirm` was given.
         confirmation: Confirmation,

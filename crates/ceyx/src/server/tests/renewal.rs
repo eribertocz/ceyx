@@ -195,11 +195,7 @@ fn sgn_5_3_sgn_5_5_a_session_met_is_renewed_tried_again_and_ended_when_refused()
             std::thread::sleep(TURN_PAUSE);
         }
         assert_eq!(provider.calls(), 0, "no issuer yet");
-        shared
-            .issuer
-            .refresh(&shared.issuer_source())
-            .await
-            .unwrap();
+        shared.refresh_issuer(0).await.unwrap();
         until(&clock, || provider.calls() == 1).await;
         assert_eq!(
             shared.renewing.count(),
@@ -214,7 +210,7 @@ fn sgn_5_3_sgn_5_5_a_session_met_is_renewed_tried_again_and_ended_when_refused()
             ports.role_of(&head).await,
             Err(Failure::new(ErrorCode::SIGN_SESSION_ENDED))
         );
-        shared.stopping.store(true, Ordering::SeqCst);
+        shared.begin_stopping();
         until(&clock, || renewing.is_finished()).await;
         renewing.await.unwrap();
     });

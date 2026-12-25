@@ -1,0 +1,723 @@
+{
+  "records": [
+    {
+      "name": "folder.first_page",
+      "rule": "PRF-8.4",
+      "unit": "ms",
+      "better": "lower",
+      "data": {
+        "items": 100000,
+        "folders": 10000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [],
+      "machine": "GitHub ubuntu-24.04, 4 cores, Intel(R) Xeon(R) 6975P-C",
+      "value": 48.766,
+      "commit": "9ce8a79083d78dc1308904df3c6757894194f7f3",
+      "day": "2026-12-24"
+    },
+    {
+      "name": "search.heaviest",
+      "rule": "PRF-8.4",
+      "unit": "ms",
+      "better": "lower",
+      "data": {
+        "items": 100000,
+        "folders": 10000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [],
+      "machine": "GitHub ubuntu-24.04, 4 cores, Intel(R) Xeon(R) 6975P-C",
+      "value": 69.535,
+      "commit": "9ce8a79083d78dc1308904df3c6757894194f7f3",
+      "day": "2026-12-24"
+    },
+    {
+      "name": "activity.page",
+      "rule": "PRF-8.4",
+      "unit": "ms",
+      "better": "lower",
+      "data": {
+        "items": 100000,
+        "folders": 10000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [],
+      "machine": "GitHub ubuntu-24.04, 4 cores, Intel(R) Xeon(R) 6975P-C",
+      "value": 45.11,
+      "commit": "9ce8a79083d78dc1308904df3c6757894194f7f3",
+      "day": "2026-12-24"
+    },
+    {
+      "name": "activity.day_close",
+      "rule": "PRF-1.15",
+      "unit": "ms",
+      "better": "lower",
+      "data": {
+        "items": 100000,
+        "folders": 10000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [],
+      "machine": "GitHub ubuntu-24.04, 4 cores, Intel(R) Xeon(R) 6975P-C",
+      "value": 53261.743,
+      "commit": "9ce8a79083d78dc1308904df3c6757894194f7f3",
+      "day": "2026-12-24"
+    },
+    {
+      "name": "act.rename",
+      "rule": "PRF-8.4",
+      "unit": "ms",
+      "better": "lower",
+      "data": {
+        "items": 100000,
+        "folders": 10000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [],
+      "machine": "GitHub ubuntu-24.04, 4 cores, Intel(R) Xeon(R) 6975P-C",
+      "value": 76.79,
+      "commit": "9ce8a79083d78dc1308904df3c6757894194f7f3",
+      "day": "2026-12-24"
+    },
+    {
+      "name": "act.move",
+      "rule": "PRF-8.4",
+      "unit": "ms",
+      "better": "lower",
+      "data": {
+        "items": 100000,
+        "folders": 10000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [],
+      "machine": "GitHub ubuntu-24.04, 4 cores, Intel(R) Xeon(R) 6975P-C",
+      "value": 88.648,
+      "commit": "9ce8a79083d78dc1308904df3c6757894194f7f3",
+      "day": "2026-12-24"
+    },
+    {
+      "name": "act.share",
+      "rule": "PRF-8.4",
+      "unit": "ms",
+      "better": "lower",
+      "data": {
+        "items": 100000,
+        "folders": 10000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [],
+      "machine": "GitHub ubuntu-24.04, 4 cores, Intel(R) Xeon(R) 6975P-C",
+      "value": 98.829,
+      "commit": "9ce8a79083d78dc1308904df3c6757894194f7f3",
+      "day": "2026-12-24"
+    },
+    {
+      "name": "start.index_with_snapshot",
+      "rule": "STO-12.7",
+      "unit": "ms",
+      "better": "lower",
+      "data": {
+        "items": 100000,
+        "folders": 10000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [],
+      "machine": "GitHub ubuntu-24.04, 4 cores, Intel(R) Xeon(R) 6975P-C",
+      "value": 11001.469,
+      "commit": "9ce8a79083d78dc1308904df3c6757894194f7f3",
+      "day": "2026-12-24"
+    },
+    {
+      "name": "start.index_without_snapshot",
+      "rule": "STO-12.7",
+      "unit": "ms",
+      "better": "lower",
+      "data": {
+        "items": 100000,
+        "folders": 10000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [],
+      "machine": "GitHub ubuntu-24.04, 4 cores, Intel(R) Xeon(R) 6975P-C",
+      "value": 52674.876,
+      "commit": "9ce8a79083d78dc1308904df3c6757894194f7f3",
+      "day": "2026-12-24"
+    },
+    {
+      "name": "start.empty",
+      "rule": "PRF-8.4",
+      "unit": "ms",
+      "better": "lower",
+      "data": {
+        "items": 0,
+        "folders": 0,
+        "seed": null
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [],
+      "machine": "GitHub ubuntu-24.04, 4 cores, Intel(R) Xeon(R) 6975P-C",
+      "value": 219.391,
+      "commit": "9ce8a79083d78dc1308904df3c6757894194f7f3",
+      "day": "2026-12-24"
+    },
+    {
+      "name": "index.memory_per_item",
+      "rule": "STO-12.6",
+      "unit": "bytes",
+      "better": "lower",
+      "data": {
+        "items": 100000,
+        "folders": 10000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [],
+      "machine": "GitHub ubuntu-24.04, 4 cores, AMD EPYC 7763 64-Core Processor",
+      "value": 3172.378,
+      "commit": "50b0617cc9e7a25a555a6ff0d1331f13ce6c2e47",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "tenth.index.memory_per_item",
+      "rule": "STO-12.6",
+      "unit": "bytes",
+      "better": "lower",
+      "data": {
+        "items": 10000,
+        "folders": 1000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [
+        "counts"
+      ],
+      "machine": "Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz",
+      "value": 3172.279,
+      "commit": "6943afe86cfacf9791f65506aefce5e343a39374",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "requests.import",
+      "rule": "PRF-8.4",
+      "unit": "requests",
+      "better": "lower",
+      "data": {
+        "items": 10000,
+        "folders": 1000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [
+        "counts"
+      ],
+      "machine": "Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz",
+      "value": 31.0,
+      "commit": "decf08e38525e3647a3917814ab327cede23d26b",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "requests.rename",
+      "rule": "PRF-8.4",
+      "unit": "requests",
+      "better": "lower",
+      "data": {
+        "items": 10000,
+        "folders": 1000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [
+        "counts"
+      ],
+      "machine": "Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz",
+      "value": 38.0,
+      "commit": "6943afe86cfacf9791f65506aefce5e343a39374",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "requests.set_tags",
+      "rule": "PRF-8.4",
+      "unit": "requests",
+      "better": "lower",
+      "data": {
+        "items": 10000,
+        "folders": 1000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [
+        "counts"
+      ],
+      "machine": "Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz",
+      "value": 31.0,
+      "commit": "6943afe86cfacf9791f65506aefce5e343a39374",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "requests.move",
+      "rule": "PRF-8.4",
+      "unit": "requests",
+      "better": "lower",
+      "data": {
+        "items": 10000,
+        "folders": 1000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [
+        "counts"
+      ],
+      "machine": "Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz",
+      "value": 45.0,
+      "commit": "6943afe86cfacf9791f65506aefce5e343a39374",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "requests.endorse",
+      "rule": "PRF-8.4",
+      "unit": "requests",
+      "better": "lower",
+      "data": {
+        "items": 10000,
+        "folders": 1000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [
+        "counts"
+      ],
+      "machine": "Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz",
+      "value": 31.0,
+      "commit": "6943afe86cfacf9791f65506aefce5e343a39374",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "requests.remove_endorsement",
+      "rule": "PRF-8.4",
+      "unit": "requests",
+      "better": "lower",
+      "data": {
+        "items": 10000,
+        "folders": 1000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [
+        "counts"
+      ],
+      "machine": "Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz",
+      "value": 31.0,
+      "commit": "6943afe86cfacf9791f65506aefce5e343a39374",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "requests.delete",
+      "rule": "PRF-8.4",
+      "unit": "requests",
+      "better": "lower",
+      "data": {
+        "items": 10000,
+        "folders": 1000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [
+        "counts"
+      ],
+      "machine": "Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz",
+      "value": 31.0,
+      "commit": "6943afe86cfacf9791f65506aefce5e343a39374",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "requests.recover",
+      "rule": "PRF-8.4",
+      "unit": "requests",
+      "better": "lower",
+      "data": {
+        "items": 10000,
+        "folders": 1000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [
+        "counts"
+      ],
+      "machine": "Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz",
+      "value": 35.0,
+      "commit": "6943afe86cfacf9791f65506aefce5e343a39374",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "requests.create_folder",
+      "rule": "PRF-8.4",
+      "unit": "requests",
+      "better": "lower",
+      "data": {
+        "items": 10000,
+        "folders": 1000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [
+        "counts"
+      ],
+      "machine": "Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz",
+      "value": 22.0,
+      "commit": "6943afe86cfacf9791f65506aefce5e343a39374",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "requests.rename_folder",
+      "rule": "PRF-8.4",
+      "unit": "requests",
+      "better": "lower",
+      "data": {
+        "items": 10000,
+        "folders": 1000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [
+        "counts"
+      ],
+      "machine": "Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz",
+      "value": 42.0,
+      "commit": "6943afe86cfacf9791f65506aefce5e343a39374",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "requests.move_folder",
+      "rule": "PRF-8.4",
+      "unit": "requests",
+      "better": "lower",
+      "data": {
+        "items": 10000,
+        "folders": 1000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [
+        "counts"
+      ],
+      "machine": "Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz",
+      "value": 54.0,
+      "commit": "6943afe86cfacf9791f65506aefce5e343a39374",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "requests.delete_folder",
+      "rule": "PRF-8.4",
+      "unit": "requests",
+      "better": "lower",
+      "data": {
+        "items": 10000,
+        "folders": 1000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [
+        "counts"
+      ],
+      "machine": "Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz",
+      "value": 42.0,
+      "commit": "6943afe86cfacf9791f65506aefce5e343a39374",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "requests.recover_folder",
+      "rule": "PRF-8.4",
+      "unit": "requests",
+      "better": "lower",
+      "data": {
+        "items": 10000,
+        "folders": 1000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [
+        "counts"
+      ],
+      "machine": "Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz",
+      "value": 42.0,
+      "commit": "6943afe86cfacf9791f65506aefce5e343a39374",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "requests.set_grants",
+      "rule": "PRF-8.4",
+      "unit": "requests",
+      "better": "lower",
+      "data": {
+        "items": 10000,
+        "folders": 1000,
+        "seed": 20261222
+      },
+      "program": "crates/ceyx/examples/records",
+      "arguments": [
+        "counts"
+      ],
+      "machine": "Cloud container, 4 cores, Intel(R) Xeon(R) Processor @ 2.60GHz",
+      "value": 27.0,
+      "commit": "6943afe86cfacf9791f65506aefce5e343a39374",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "memory.home",
+      "rule": "UXQ-6.2",
+      "unit": "bytes",
+      "better": "lower",
+      "data": {
+        "items": 100000,
+        "folders": 10000,
+        "seed": null
+      },
+      "program": "browser/tests/speed",
+      "arguments": [
+        "growth"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C",
+      "value": 17268062.0,
+      "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "memory.home_a_search",
+      "rule": "UXQ-6.2",
+      "unit": "bytes",
+      "better": "lower",
+      "data": {
+        "items": 100000,
+        "folders": 10000,
+        "seed": null
+      },
+      "program": "browser/tests/speed",
+      "arguments": [
+        "growth"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C",
+      "value": 16964432.0,
+      "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "memory.folders",
+      "rule": "UXQ-6.2",
+      "unit": "bytes",
+      "better": "lower",
+      "data": {
+        "items": 100000,
+        "folders": 10000,
+        "seed": null
+      },
+      "program": "browser/tests/speed",
+      "arguments": [
+        "growth"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C",
+      "value": 26246380.0,
+      "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "memory.a_folder",
+      "rule": "UXQ-6.2",
+      "unit": "bytes",
+      "better": "lower",
+      "data": {
+        "items": 100000,
+        "folders": 10000,
+        "seed": null
+      },
+      "program": "browser/tests/speed",
+      "arguments": [
+        "growth"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C",
+      "value": 27711878.0,
+      "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "memory.the_trash_bin",
+      "rule": "UXQ-6.2",
+      "unit": "bytes",
+      "better": "lower",
+      "data": {
+        "items": 100000,
+        "folders": 10000,
+        "seed": null
+      },
+      "program": "browser/tests/speed",
+      "arguments": [
+        "growth"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C",
+      "value": 17716381.0,
+      "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "memory.your_activity",
+      "rule": "UXQ-6.2",
+      "unit": "bytes",
+      "better": "lower",
+      "data": {
+        "items": 100000,
+        "folders": 10000,
+        "seed": null
+      },
+      "program": "browser/tests/speed",
+      "arguments": [
+        "growth"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C",
+      "value": 18325763.0,
+      "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "memory.preferences",
+      "rule": "UXQ-6.2",
+      "unit": "bytes",
+      "better": "lower",
+      "data": {
+        "items": 100000,
+        "folders": 10000,
+        "seed": null
+      },
+      "program": "browser/tests/speed",
+      "arguments": [
+        "growth"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C",
+      "value": 16599223.0,
+      "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "memory.administration_folders",
+      "rule": "UXQ-6.2",
+      "unit": "bytes",
+      "better": "lower",
+      "data": {
+        "items": 100000,
+        "folders": 10000,
+        "seed": null
+      },
+      "program": "browser/tests/speed",
+      "arguments": [
+        "growth"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C",
+      "value": 39772952.0,
+      "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "memory.administration_library",
+      "rule": "UXQ-6.2",
+      "unit": "bytes",
+      "better": "lower",
+      "data": {
+        "items": 100000,
+        "folders": 10000,
+        "seed": null
+      },
+      "program": "browser/tests/speed",
+      "arguments": [
+        "growth"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C",
+      "value": 18471366.0,
+      "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "memory.administration_people",
+      "rule": "UXQ-6.2",
+      "unit": "bytes",
+      "better": "lower",
+      "data": {
+        "items": 100000,
+        "folders": 10000,
+        "seed": null
+      },
+      "program": "browser/tests/speed",
+      "arguments": [
+        "growth"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C",
+      "value": 18729951.0,
+      "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "memory.administration_activity",
+      "rule": "UXQ-6.2",
+      "unit": "bytes",
+      "better": "lower",
+      "data": {
+        "items": 100000,
+        "folders": 10000,
+        "seed": null
+      },
+      "program": "browser/tests/speed",
+      "arguments": [
+        "growth"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C",
+      "value": 18968015.0,
+      "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "memory.administration_health",
+      "rule": "UXQ-6.2",
+      "unit": "bytes",
+      "better": "lower",
+      "data": {
+        "items": 100000,
+        "folders": 10000,
+        "seed": null
+      },
+      "program": "browser/tests/speed",
+      "arguments": [
+        "growth"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C",
+      "value": 17454324.0,
+      "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
+      "day": "2026-12-23"
+    },
+    {
+      "name": "memory.not_found",
+      "rule": "UXQ-6.2",
+      "unit": "bytes",
+      "better": "lower",
+      "data": {
+        "items": 100000,
+        "folders": 10000,
+        "seed": null
+      },
+      "program": "browser/tests/speed",
+      "arguments": [
+        "growth"
+      ],
+      "machine": "GitHub ubuntu-24.04, 4 cores, INTEL(R) XEON(R) PLATINUM 8573C",
+      "value": 13380431.0,
+      "commit": "061bb9368ffda42f2153f42db28aa3af51d9158c",
+      "day": "2026-12-23"
+    }
+  ]
+}

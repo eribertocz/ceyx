@@ -43,6 +43,9 @@ module of the platform, is named anywhere (FLU-10.2).
 - **The specification author answers at once.** It follows every comment on the issues and
   pull requests of the version and answers each blocker, question and review reply without
   delay: a session never waits on it.
+- **Two yeses for each screen (FLU-6.6, FLU-6.7).** The maintainer approves the sketch before the
+  screen is built, and the real screen, shown by the program, before its pull request is offered
+  for the merge. Neither yes stands for the other.
 - **The version hand-over (FLU-14).** The specification author starts from `AGENTS.md`,
   `.claude/handoff.md` (the hand-over, one page) and `.claude/lessons.md` (the recipe). When a
   version is released, before leaving, it:

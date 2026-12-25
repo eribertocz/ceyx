@@ -1,0 +1,8 @@
+{
+  "contract": "ceyx.event",
+  "contract_version": "1.0.0",
+  "id": "f1:0000000000000044",
+  "event": "read_only_changed",
+  "at": "2026-12-29T09:56:11Z",
+  "read_only": true
+}

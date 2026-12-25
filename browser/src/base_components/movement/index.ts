@@ -1,0 +1,20 @@
+/**
+ * The grammar of movement of the application (UXQ-5.1), the only place that moves anything:
+ * `movement.css` for what a style can say, and these scripts for what needs the old place of a
+ * thing.
+ */
+import "./movement.css";
+
+export { dialogMovement } from "./dialog";
+export { KEY_ATTRIBUTE, ListMovement } from "./list";
+export { play, type MovementPlayed, type MovementState } from "./play";
+export {
+  choicesArrive,
+  putAtHeight,
+  screenArrives,
+  showMark,
+  slideFrom,
+  slideMark,
+  type LitRow,
+  type Place,
+} from "./slide";

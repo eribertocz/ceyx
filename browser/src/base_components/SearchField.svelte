@@ -1,7 +1,7 @@
 <!--
   Search field (DSG-10.3): finding by text (CON-16.5). A `searchbox` inside a `search` landmark,
   named by its label. It searches when Enter is pressed, never on each key, so that a search is
-  one request (ADM-5.1); Escape clears it, and a second Escape leaves it. Its states: hover
+  one request (ADM-5.1); a screen may also hear what is typed (NAV-21.4). Escape clears it, and a second Escape leaves it. Its states: hover
   (`surface-sunken` behind it), focus (the ring of DSG-5.5), and loading while a search runs
   (`aria-busy`, a skeleton in place of its icon), when Enter searches nothing more. It may hold
   the text of the search shown, and tell the screen when Escape cleared it (NAV-17.3).
@@ -22,13 +22,29 @@
     value?: string;
     /** What is done once Escape cleared it. */
     onClear?: () => void;
+    /** What is done as it is typed in. */
+    onInput?: ((text: string) => void) | undefined;
+    /**
+     * How it is drawn: in a form, under its label; or on a page, a bar or a hero, wide, with its
+     * label inside while it is empty.
+     */
+    look?: "form" | "page" | "hero";
   }
 
-  const { label, onSearch, loading = false, value = "", onClear }: Properties = $props();
+  const {
+    label,
+    onSearch,
+    loading = false,
+    value = "",
+    onClear,
+    onInput,
+    look = "form",
+  }: Properties = $props();
 
   const catalog = catalogInUse();
   const id = $props.id();
   let text = $state("");
+  let input: HTMLInputElement | undefined = $state();
 
   $effect.pre(() => {
     text = value;
@@ -58,18 +74,30 @@
   }
 </script>
 
-<div class="ceyx-search" data-component="search-field" role="search">
-  <label class="label" for={id}>{textIn(catalog, label)}</label>
-  <span class="ceyx-control field">
+<div class="ceyx-search" data-component="search-field" data-look={look} role="search">
+  <label class={look === "form" ? "ceyx-label" : "ceyx-hidden"} for={id}>
+    {textIn(catalog, label)}
+  </label>
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions: a press beside the text goes to the field, which has its own keys -->
+  <span
+    class="ceyx-control ceyx-field"
+    data-look={look === "form" ? undefined : "page"}
+    data-size={look === "hero" ? "large" : undefined}
+    onclick={() => input?.focus()}
+  >
     {#if loading}
-      <span class="skeleton"></span>
+      <span class="ceyx-skeleton waiting"></span>
     {:else}
       <Icon name="search" />
     {/if}
     <input
       {id}
       type="search"
+      bind:this={input}
       bind:value={text}
+      placeholder={look === "form" ? undefined : textIn(catalog, label)}
+      autocomplete="off"
+      oninput={() => onInput?.(text)}
       aria-busy={loading ? "true" : undefined}
       onkeydown={onKeyDown}
     />
@@ -84,20 +112,8 @@
     min-inline-size: 0;
   }
 
-  .label {
-    font-size: var(--font-size-label-font-size);
-    font-weight: var(--font-size-label-font-weight);
-    line-height: var(--font-size-label-line-height);
-  }
-
-  .field {
-    justify-content: flex-start;
-    cursor: text;
-  }
-
-  .field:focus-within {
-    outline: var(--stroke-focus) solid var(--color-focus);
-    outline-offset: var(--stroke-focus-offset);
+  .ceyx-search:not([data-look="form"]) {
+    display: flex;
   }
 
   input {
@@ -121,21 +137,9 @@
     appearance: none;
   }
 
-  .skeleton {
+  .waiting {
     flex: none;
     inline-size: var(--icon-20);
     block-size: var(--icon-20);
-    border-radius: var(--radius-mark);
-    background-color: var(--color-skeleton);
-  }
-
-  @media (forced-colors: active) {
-    .field:focus-within {
-      outline-color: Highlight;
-    }
-
-    .skeleton {
-      background-color: GrayText;
-    }
   }
 </style>

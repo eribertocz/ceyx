@@ -1,7 +1,7 @@
 //! The server of `ceyx serve` (ADM-7.13, ADM-7.14, ADM-8.6): what the commands hand over once
-//! `server.listen` opened its address, made into the web door with every handler of 0.3.0, the
+//! `server.listen` opened its address, made into the web door with every handler of 0.4.0, the
 //! index and the rounds of the feeds, the turns of Maintenance, the proofs of the store, the
-//! issuer and the renewal of the sessions' tokens, served until the signal to stop, then stopped.
+//! issuers and the renewal of the sessions' tokens, served until the signal to stop, then stopped.
 
 mod application;
 mod asker;
@@ -10,9 +10,11 @@ mod configuration_hash;
 mod door;
 #[cfg(test)]
 mod embedding;
+mod fail_closed;
 mod files;
 mod folder_access;
 mod following;
+mod gauges;
 mod handlers;
 mod health;
 mod index_start;
@@ -21,6 +23,7 @@ mod left_feed;
 mod library_events;
 mod library_routes;
 mod library_state;
+mod observability;
 mod proving;
 mod renewing;
 mod rounds;
@@ -35,9 +38,9 @@ mod watched_store;
 mod tests;
 
 use std::future::Future;
-use std::pin::Pin;
+use std::pin::{Pin, pin};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::AtomicUsize;
 
 use ceyx_activity_log::record::Recorder;
 use ceyx_clock_and_randomness::{Clock, Randomness};
@@ -53,22 +56,24 @@ use ceyx_sign_in::attempt::ProviderCalls;
 use ceyx_sign_in::sign_out::SeenLogoutTokens;
 use ceyx_storage::sequence::StepWriter;
 use ceyx_storage::session::HeldSessions;
-use ceyx_storage::store::{GuardedStore, StoreProof};
-use ceyx_telemetry::Metrics;
+use ceyx_storage::store::{GuardedStore, ObjectStore, StoreProof};
+use ceyx_telemetry::LogLines;
 use ceyx_web_door::route_table;
-use ceyx_web_door::sign_in::ProviderHolder;
 use tokio::net::TcpListener;
-use tokio::sync::{Mutex as AsyncMutex, RwLock};
+use tokio::sync::{Mutex as AsyncMutex, RwLock, watch};
+use tokio::task::JoinSet;
 
 use door::web_door;
 use index_start::store_bundles;
-use issuer::KnownIssuer;
+use issuer::KnownIssuers;
 use library_state::LibraryState;
+use observability::Observability;
 use proving::{Proving, StorageProved, keep_proving};
 use renewing::{RenewedSessions, keep_renewing};
-use rounds::{follow_feeds, keep_issuer};
+use rounds::{follow_feeds, keep_issuers};
 use settings::ServerValues;
 use shared::Shared;
+use stop::Running;
 use turns::take_turns;
 use watched_store::WatchedStore;
 
@@ -83,10 +88,10 @@ pub(crate) struct WebServer {
     pub(crate) clock: Arc<dyn Clock>,
     /// The randomness port.
     pub(crate) randomness: Arc<dyn Randomness>,
-    /// The calls to the identity provider (SGN-2.2).
-    pub(crate) calls: Arc<dyn ProviderCalls>,
     /// The signal to stop, made when the server starts to serve.
     pub(crate) signal: Box<dyn Fn() -> StopSignal + Sync>,
+    /// Makes the subscriber given the one of the process, which writes the technical log.
+    pub(crate) install_log: fn(LogLines),
 }
 
 impl ServerDoor for WebServer {
@@ -98,6 +103,7 @@ impl ServerDoor for WebServer {
             listener,
             store,
             proof,
+            calls,
             clock,
             randomness,
             feed,
@@ -106,6 +112,7 @@ impl ServerDoor for WebServer {
         let lasting = Lasting {
             store,
             proof,
+            calls,
             clock,
             randomness,
             feed,
@@ -114,7 +121,10 @@ impl ServerDoor for WebServer {
                 clock_offset,
             },
         };
-        let shared = shared_state(lasting, &configuration, &secrets, self)?;
+        let (observability, lines) =
+            Observability::open(&configuration, &secrets, &self.clock, &self.randomness)?;
+        (self.install_log)(lines);
+        let shared = shared_state(lasting, &configuration, &secrets, self, &observability)?;
         let door = web_door(shared, &configuration)?
             .with_activity(&secrets)?
             .with_key_set(&secrets)?;
@@ -126,9 +136,16 @@ impl ServerDoor for WebServer {
                 clock: Arc::clone(&self.clock),
                 randomness: Arc::clone(&self.randomness),
                 metrics: shared.metrics.clone(),
+                tracer: observability.tracer(),
             },
         );
-        Ok(Box::pin(serve(shared, server, listener, (self.signal)())))
+        Ok(Box::pin(serve(
+            shared,
+            server,
+            listener,
+            (self.signal)(),
+            observability,
+        )))
     }
 }
 
@@ -138,6 +155,8 @@ struct Lasting {
     store: &'static GuardedStore,
     /// The proof of the store, for the life of the server (STO-4.2).
     proof: Arc<dyn StoreProof>,
+    /// The calls to the identity provider (SGN-2.2).
+    calls: Arc<dyn ProviderCalls>,
     /// The clock port.
     clock: &'static dyn Clock,
     /// The randomness port.
@@ -149,21 +168,26 @@ struct Lasting {
 }
 
 /// What the server shares, for the life of its process: `lasting`, the settings of
-/// `configuration` and `secrets`, with the ports of `door` shared, the recorder of the activity
-/// log and the metrics the server is built with.
+/// `configuration` and `secrets`, with the ports of `door` shared, and the recorder of the activity
+/// log. The server counts in the metrics of `observability`, which reads its gauges, and
+/// its store with it from now on.
 ///
 /// # Errors
 ///
-/// `CYX_INTERNAL` when a key the registry of 0.3.0 requires or gives a default is missing, or a
+/// `CYX_INTERNAL` when a key the registry of 0.4.0 requires or gives a default is missing, or a
 /// secret is not of its form, which the configuration refuses before a server starts.
 fn shared_state(
     lasting: Lasting,
     configuration: &Configuration,
     secrets: &Secrets,
     door: &WebServer,
+    observability: &Observability,
 ) -> Result<&'static Shared, Failure> {
     let values = ServerValues::read(configuration, secrets)?;
-    let metrics = Metrics::disabled();
+    let metrics = observability.metrics();
+    if let Some(telemetry) = lasting.store.telemetry() {
+        telemetry.install(Arc::clone(&door.clock), metrics.clone());
+    }
     let server = lasting.feed.identity().clone();
     let store: &'static WatchedStore =
         Box::leak(Box::new(WatchedStore::new(lasting.store, lasting.clock)));
@@ -186,9 +210,8 @@ fn shared_state(
         randomness: lasting.randomness,
         server,
         grants: RoleGrants::from_configuration(configuration),
-        calls: Arc::clone(&door.calls),
-        provider: ProviderHolder::new(),
-        issuer: KnownIssuer::default(),
+        calls: lasting.calls,
+        issuers: KnownIssuers::new(values.entries.len()),
         index: SessionIndex::new(),
         feed: RwLock::new(Some(Box::leak(Box::new(AsyncMutex::new(lasting.feed))))),
         memory: AsyncMutex::new(HeldSessions::new()),
@@ -199,35 +222,46 @@ fn shared_state(
         recorder,
         metrics,
         alive,
-        stopping: AtomicBool::new(false),
+        stopping: watch::Sender::new(false),
         in_course: AtomicUsize::new(0),
         values,
     };
-    Ok(Box::leak(Box::new(shared)))
+    let shared: &'static Shared = Box::leak(Box::new(shared));
+    observability.read_gauges(|metrics| gauges::record_gauges(shared, metrics));
+    Ok(shared)
 }
 
 /// Serves `server` on `listener` with the rounds of `shared` until `signal`, then stops it
 /// (ADM-8.6). The files of its browser application are stored first, so that no server alive
 /// ever meets a version whose files it cannot serve (STO-11.7, CON-59.3); when they cannot be,
-/// the rounds try again before the server is ready. From the signal on, the server answers
+/// the rounds try again before the server is ready. The signal is waited for from the start,
+/// so that a store that does not answer never delays it. From it on, the server answers
 /// "not ready" and accepts no connection.
 async fn serve(
     shared: &'static Shared,
     server: Server,
     listener: TcpListener,
     signal: impl Future<Output = ()>,
+    observability: Observability,
 ) {
-    let is_stored = store_bundles(shared).await.is_ok();
-    tokio::spawn(follow_feeds(shared, is_stored));
-    tokio::spawn(take_turns(shared));
-    tokio::spawn(keep_proving(shared));
-    tokio::spawn(keep_issuer(shared));
-    tokio::spawn(keep_renewing(shared));
-    server
-        .serve(listener, async {
-            signal.await;
-            shared.stopping.store(true, Ordering::SeqCst);
-        })
-        .await;
-    stop::stop(shared).await;
+    let mut signal = pin!(async {
+        signal.await;
+        shared.begin_stopping();
+    });
+    let is_stored = tokio::select! {
+        biased;
+        () = &mut signal => {
+            return stop::stop(shared, &observability, Running::default()).await;
+        }
+        stored = store_bundles(shared) => stored.is_ok(),
+    };
+    let mut works = JoinSet::new();
+    works.spawn(follow_feeds(shared, is_stored));
+    works.spawn(take_turns(shared));
+    works.spawn(keep_proving(shared));
+    works.spawn(keep_issuers(shared));
+    works.spawn(keep_renewing(shared));
+    let connections = server.serve(listener, signal).await;
+    let running = Running { connections, works };
+    stop::stop(shared, &observability, running).await;
 }

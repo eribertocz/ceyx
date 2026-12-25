@@ -9,6 +9,7 @@
 
   import { widthOf } from "../../design_layer";
   import type { PeopleOrder } from "../../server_client/calls/administration";
+  import AreaHead from "../areas/AreaHead.svelte";
   import type { AdministrationMemory } from "../areas/memory.svelte";
   import type { AdministrationPorts } from "../areas/ports";
   import { focusRow } from "./focus";
@@ -45,6 +46,13 @@
   let area: HTMLElement | undefined = $state();
   let viewportWidth = $state(globalThis.innerWidth);
   const narrow = $derived(widthOf(viewportWidth) === "narrow");
+
+  // The personal folders stand under the people, however many they are: drawn once those are there,
+  // they never move (UXQ-1.2).
+  let isPeopleRead = $state(false);
+  $effect(() => {
+    isPeopleRead ||= people.state !== "loading";
+  });
 
   onMount(() => {
     void people.load();
@@ -89,24 +97,24 @@
 
 <svelte:window bind:innerWidth={viewportWidth} />
 
-<div class="area" bind:this={area}>
-  <PeopleList list={people} {order} {narrow} {ports} onOrder={sort} onAct={choose} />
-  <PersonalFolders
-    list={folders}
-    {narrow}
-    {ports}
-    onReassign={(folder) => (dialog = { kind: "reassign", folder })}
-  />
+<div class="ceyx-screen" bind:this={area}>
+  <div class="ceyx-part">
+    <AreaHead area="people" />
+    <PeopleList list={people} {order} {narrow} {ports} onOrder={sort} onAct={choose} />
+  </div>
+  {#if isPeopleRead}
+    <PersonalFolders
+      list={folders}
+      {narrow}
+      {ports}
+      onReassign={(folder) => (dialog = { kind: "reassign", folder })}
+    />
+  {/if}
 </div>
 
 {#if dialog?.kind === "sessions"}
   {@const { person } = dialog}
-  <SessionsDialog
-    {person}
-    {ports}
-    {narrow}
-    onClose={(changed) => void close(personKey(person), changed)}
-  />
+  <SessionsDialog {person} {ports} onClose={(changed) => void close(personKey(person), changed)} />
 {:else if dialog?.kind === "forget"}
   {@const { person } = dialog}
   <ForgetDialog
@@ -124,12 +132,3 @@
     onClose={(changed) => void close(folderKey(folder), changed)}
   />
 {/if}
-
-<style>
-  .area {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-32);
-    min-inline-size: 0;
-  }
-</style>

@@ -7,45 +7,12 @@ use ceyx_storage::sequence::{Step, WriteOutcome};
 use ceyx_storage::session::{HeldSessions, SessionIdentifier, SessionWrite, write_session_step};
 use ceyx_storage::store::is_read_only;
 
-use super::end::{Current, current, current_of, end_session};
+use super::end::{Current, current, current_of};
 use super::outcome::{KeptRenewal, Renewal};
 use super::renewals::Renewals;
-use super::tokens::renewed_tokens;
-use crate::attempt::TokenAnswer;
 use crate::session::SessionRecord;
 
 impl Renewals<'_> {
-    /// Keeps the answer `answer` of the provider for the session `identifier`, whose last step
-    /// `session.0` holds `session.1`: when it is the same person and their groups give a role,
-    /// the step after it holds the tokens of the next generation and that role and those groups,
-    /// followed by its notice in `feed` (STO-7.1); otherwise the session ends (SGN-1.2, SGN-4.3,
-    /// SGN-6.5, SGN-6.6, ROL-8.2).
-    ///
-    /// # Errors
-    ///
-    /// The failure of storage, unchanged; [`Failure::internal`] after the last generation.
-    pub(super) async fn renewed(
-        &self,
-        feed: &mut FeedWriter<'_>,
-        memory: &mut HeldSessions,
-        identifier: &SessionIdentifier,
-        session: (Step, SessionRecord),
-        answer: TokenAnswer,
-    ) -> Result<Renewal, Failure> {
-        let (last, base) = session;
-        let Some((role, groups)) = self.person_after(&base, &answer).await else {
-            return end_session(&self.sessions, feed, memory, identifier, last).await;
-        };
-        let now = self.sessions.steps.clock.wall_time();
-        let kept = KeptRenewal {
-            role,
-            groups,
-            tokens: renewed_tokens(&base.tokens, answer, now)?,
-        };
-        self.write_after(feed, memory, identifier, (last, base), kept)
-            .await
-    }
-
     /// Writes the renewal `kept` of the session `identifier`, which the read-only mode refused
     /// before (ADM-6.6), after the session's last step. A session renewed meanwhile by another
     /// server is answered as it is.
@@ -77,7 +44,7 @@ impl Renewals<'_> {
     /// # Errors
     ///
     /// The failure of storage, unchanged.
-    async fn write_after(
+    pub(super) async fn write_after(
         &self,
         feed: &mut FeedWriter<'_>,
         memory: &mut HeldSessions,

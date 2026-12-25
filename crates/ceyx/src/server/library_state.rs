@@ -25,6 +25,7 @@ use tokio::sync::Mutex as AsyncMutex;
 use super::application::application;
 use super::client_key::private_key_document;
 use super::configuration_hash::configuration_hash;
+use super::fail_closed::AccessOfStorage;
 use super::following::Following;
 use super::library_events::OwnActs;
 
@@ -66,6 +67,8 @@ pub(crate) struct LibraryState {
     pub(crate) start: IndexStart,
     /// Where the follower is, for whoever asks the index (STO-5.10).
     pub(crate) following: Following,
+    /// The folder tree and the grants of storage, for when the index is not trusted (STO-5.17).
+    pub(crate) access: AccessOfStorage,
     /// The acts this server made and has not told yet (CON-14.13).
     pub(crate) own_acts: OwnActs,
     /// Held while what an act changed is told and kept in the index, so that each change is
@@ -85,7 +88,7 @@ pub(crate) struct LibraryState {
     pub(crate) settings: LibrarySettings,
 }
 
-/// The keys of `keys.signing` of `secrets`, in their order (CFG-3.23).
+/// The keys of `keys.signing` of `secrets`, in their order (CFG-3.23, REL-3.6).
 ///
 /// # Errors
 ///
@@ -97,11 +100,17 @@ pub(crate) fn signing_keys(secrets: &Secrets) -> Result<Vec<SigningKey>, Failure
         .list(&path)
         .unwrap_or_default()
         .iter()
-        .map(|value| {
-            let document = private_key_document(value.expose()).ok_or_else(Failure::internal)?;
-            SigningKey::from_pkcs8(&document).map_err(|_| Failure::internal())
-        })
+        .map(|value| signing_key(value.expose()).ok_or_else(Failure::internal))
         .collect()
+}
+
+/// The key of an item of `keys.signing`: 64 hexadecimal digits (REL-3.6) or a PEM block
+/// (CFG-3.23); `None` when it is neither.
+fn signing_key(item: &[u8]) -> Option<SigningKey> {
+    SigningKey::from_hexadecimal(item).ok().or_else(|| {
+        let document = private_key_document(item)?;
+        SigningKey::from_pkcs8(&document).ok()
+    })
 }
 
 impl LibraryState {
@@ -129,6 +138,7 @@ impl LibraryState {
             condemned: CondemnedNames::new(),
             start: IndexStart::new(),
             following: Following::default(),
+            access: AccessOfStorage::default(),
             own_acts: OwnActs::default(),
             applying: AsyncMutex::new(()),
             slots: ImportSlots::new(usize::try_from(imports).map_err(|_| Failure::internal())?),

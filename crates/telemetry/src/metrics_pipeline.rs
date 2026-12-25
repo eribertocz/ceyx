@@ -3,7 +3,7 @@
 
 use std::fmt;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, Weak};
+use std::sync::{Arc, Mutex, OnceLock, Weak};
 use std::time::Duration;
 
 use ceyx_clock_and_randomness::{Clock, Period, every};
@@ -98,6 +98,9 @@ impl MetricsExporter {
     }
 }
 
+/// Records the gauges that are read, not counted, just before each call.
+pub(crate) type GaugeReading = Box<dyn Fn(&Metrics) + Send + Sync>;
+
 /// What the task of the metrics needs.
 pub(crate) struct MetricsTask {
     /// The provider of the instruments, alive until the last call.
@@ -110,6 +113,10 @@ pub(crate) struct MetricsTask {
     pub(crate) reader: Arc<ManualReader>,
     /// The exporter of the calls.
     pub(crate) exporter: MetricsExporter,
+    /// The handle the gauges are recorded with.
+    pub(crate) handle: Metrics,
+    /// What reads the gauges, once it is known.
+    pub(crate) gauges: Arc<OnceLock<GaugeReading>>,
     /// The calls dropped since the start.
     pub(crate) dropped: Arc<AtomicU64>,
     /// Told when the export stops.
@@ -136,8 +143,12 @@ impl MetricsTask {
         }
     }
 
-    /// Collects every metric and sends them in one call; counts one drop when the call fails.
+    /// Reads the gauges, collects every metric and sends them in one call; counts one drop when
+    /// the call fails.
     async fn send(&self) {
+        if let Some(read) = self.gauges.get() {
+            read(&self.handle);
+        }
         let mut metrics = ResourceMetrics::default();
         let sent = match self.reader.collect(&mut metrics) {
             Ok(()) => self.exporter.0.export(&metrics).await.is_ok(),
@@ -153,6 +164,8 @@ impl MetricsTask {
 pub(crate) struct MetricsPart {
     /// The handle that records the metrics.
     pub(crate) handle: Metrics,
+    /// What reads the gauges, once it is known.
+    pub(crate) gauges: Arc<OnceLock<GaugeReading>>,
     /// The calls of metrics dropped since the start.
     pub(crate) dropped: Arc<AtomicU64>,
     /// Tells the task of metrics that the export stops.
@@ -214,17 +227,21 @@ pub(crate) fn start_metrics(start: MetricsStart<'_>) -> Result<MetricsPart, Fail
     observe_dropped(&meter, counts);
     let stopping = Arc::new(Notify::new());
     let handle = Metrics::recording(&meter);
+    let gauges = Arc::new(OnceLock::new());
     let task = MetricsTask {
         provider,
         clock: Arc::clone(start.clock),
         period,
         reader,
         exporter,
+        handle: handle.clone(),
+        gauges: Arc::clone(&gauges),
         dropped: Arc::clone(&dropped),
         stopping: Arc::clone(&stopping),
     };
     Ok(MetricsPart {
         handle,
+        gauges,
         dropped,
         stopping,
         task: Mutex::new(Some(tokio::spawn(task.run()))),

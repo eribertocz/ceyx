@@ -27,6 +27,57 @@
   cursor: pointer;
 }
 
+/*
+ * What is pressed says its act in the bold weight; a field and an option do not. Its text is on one
+ * line, and on as many as it needs where the place is narrower, such as the name of a company: it
+ * never leaves its button (DSG-6.1).
+ */
+.ceyx-button {
+  min-inline-size: fit-content;
+  max-inline-size: 100%;
+  block-size: auto;
+  min-block-size: var(--row);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-16);
+  font-weight: var(--font-size-panel-title-font-weight);
+  overflow-wrap: anywhere;
+}
+
+/*
+ * The quiet emphasis (DSG-11.1): no border and no surface at rest; hovered, focused, pressed and
+ * open as every control. In high contrast and forced colors it has the border of every control.
+ */
+.ceyx-control[data-emphasis="quiet"] {
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--color-text-muted);
+}
+
+.ceyx-button[data-emphasis="quiet"] {
+  color: var(--color-action);
+}
+
+.ceyx-control[data-emphasis="quiet"]:is(:hover, [aria-expanded="true"]):not(:disabled) {
+  border-color: var(--color-border-control);
+  background-color: var(--color-surface-sunken);
+  color: var(--color-text);
+}
+
+.ceyx-control[data-emphasis="quiet"][data-pressed] {
+  background-color: var(--color-selection);
+}
+
+.ceyx-control[data-full],
+.ceyx-control[data-full]:hover {
+  color: var(--color-action);
+}
+
+[data-theme^="high-contrast"] .ceyx-control[data-emphasis="quiet"],
+[data-theme^="high-contrast"] .ceyx-control[data-emphasis="quiet"]:hover {
+  border-color: var(--color-border-control);
+  background-color: var(--color-surface);
+}
+
 .ceyx-control:hover:not(:disabled, [aria-disabled="true"], [aria-busy="true"]) {
   background-color: var(--color-surface-sunken);
 }
@@ -63,16 +114,24 @@
 
 /*
  * The Primary emphasis (DSG-10.5): `text-on-action` on `action`, with no border; hovered,
- * pressed and busy it keeps that look. Disabled, it is drawn as any disabled control. In high
- * contrast it has the border of every control; under forced colors the system draws it
- * (DSG-1.7).
+ * pressed and busy it keeps that look. The one that takes something away is on `negative`
+ * (DSG-12.6). Disabled, it is drawn as any disabled control. In high contrast it has the border of
+ * every control.
  */
 .ceyx-control[data-emphasis="primary"]:not(:disabled, [aria-disabled="true"]),
 .ceyx-control[data-emphasis="primary"]:not(:disabled, [aria-disabled="true"]):hover {
   border-color: transparent;
   background-color: var(--color-action);
   color: var(--color-text-on-action);
-  font-weight: var(--font-size-panel-title-font-weight);
+  box-shadow: var(--shadow-panel);
+}
+
+.ceyx-control[data-emphasis="negative"]:not(:disabled, [aria-disabled="true"]),
+.ceyx-control[data-emphasis="negative"]:not(:disabled, [aria-disabled="true"]):hover {
+  border-color: transparent;
+  background-color: var(--color-negative);
+  color: var(--color-text-on-action);
+  box-shadow: var(--shadow-panel);
 }
 
 .ceyx-control[data-busy] {
@@ -80,7 +139,10 @@
 }
 
 [data-theme^="high-contrast"]
-  .ceyx-control[data-emphasis="primary"]:not(:disabled, [aria-disabled="true"]) {
+  .ceyx-control:is([data-emphasis="primary"], [data-emphasis="negative"]):not(
+    :disabled,
+    [aria-disabled="true"]
+  ) {
   border-color: var(--color-border-control);
 }
 
@@ -89,17 +151,43 @@
   border: var(--stroke-2) solid var(--color-action);
 }
 
-/* A list of options leaves room around them for the focus ring, 2 px away (DSG-5.5). */
-.ceyx-layer {
-  box-sizing: border-box;
-  border: var(--stroke-1) solid var(--color-border);
-  border-radius: var(--radius-control);
-  background-color: var(--color-surface-raised-1);
-  color: var(--color-text);
-  font-family: var(--font-size-text-font-family);
-  font-size: var(--font-size-text-font-size);
-  line-height: var(--font-size-text-line-height);
-  z-index: var(--layer-1);
+/*
+ * A field to type in: a Search field on its own is wide and round as a panel; the one of a hero is
+ * taller (NAV-21.3).
+ */
+.ceyx-field {
+  justify-content: flex-start;
+  inline-size: 100%;
+  cursor: text;
+}
+
+.ceyx-field:focus-within {
+  outline: var(--stroke-focus) solid var(--color-focus);
+  outline-offset: var(--stroke-focus-offset);
+}
+
+.ceyx-field[data-look="page"] {
+  border-color: var(--color-border);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+}
+
+.ceyx-field[data-size="large"] {
+  block-size: calc(var(--space-48) + var(--space-8));
+  padding-inline: var(--space-16);
+}
+
+.ceyx-field > .icon {
+  color: var(--color-text-muted);
+}
+
+.ceyx-field ::placeholder {
+  color: var(--color-text-muted);
+  opacity: 1;
+}
+
+[data-theme^="high-contrast"] .ceyx-field[data-look="page"] {
+  border-color: var(--color-border-control);
 }
 
 .ceyx-option {
@@ -109,7 +197,18 @@
   box-sizing: border-box;
   min-block-size: var(--row);
   padding-inline: var(--space-12);
+  border-radius: var(--radius-control);
   cursor: pointer;
+}
+
+.ceyx-option > .icon {
+  color: var(--color-text-muted);
+}
+
+/* An act that takes something away, in the color of what removes (DSG-12.6). */
+.ceyx-option[data-removes]:not([data-disabled]),
+.ceyx-option[data-removes]:not([data-disabled]) > .icon {
+  color: var(--color-negative);
 }
 
 /* A link item of the Menu is drawn as the other items are, in the color of their text. */
@@ -120,6 +219,10 @@ a.ceyx-option {
 
 .ceyx-option[data-highlighted] {
   background-color: var(--color-surface-sunken);
+}
+
+/* The keyboard moves inside a menu or a list of options, which has the focus itself. */
+:is([role="menu"], [role="listbox"]):focus-visible .ceyx-option[data-highlighted] {
   outline: var(--stroke-focus) solid var(--color-focus);
   outline-offset: var(--stroke-focus-offset);
 }
@@ -178,8 +281,17 @@ a.ceyx-option {
     min-inline-size: var(--row-comfortable);
   }
 
+  .ceyx-button {
+    min-inline-size: fit-content;
+    block-size: auto;
+  }
+
   .ceyx-icon-button {
     inline-size: var(--row-comfortable);
+  }
+
+  .ceyx-field[data-size="large"] {
+    block-size: calc(var(--space-48) + var(--space-8));
   }
 }
 
@@ -200,4 +312,108 @@ a.ceyx-option {
   .ceyx-link {
     color: LinkText;
   }
+
+  .ceyx-field:focus-within {
+    outline-color: Highlight;
+  }
+
+  .ceyx-control[data-emphasis="quiet"] {
+    border-color: ButtonText;
+    color: ButtonText;
+  }
+
+  /*
+   * The Primary Button in the colors of the system (DSG-1.7), given here and not by the engine:
+   * the engine draws `Canvas` behind each text, and the text of the Button is `Canvas` too, so
+   * that nobody could read it.
+   */
+  .ceyx-control:is([data-emphasis="primary"], [data-emphasis="negative"]):not(
+      :disabled,
+      [aria-disabled="true"]
+    ),
+  .ceyx-control:is([data-emphasis="primary"], [data-emphasis="negative"]):not(
+      :disabled,
+      [aria-disabled="true"]
+    ):hover {
+    forced-color-adjust: none;
+    border-color: ButtonText;
+    background-color: LinkText;
+    color: Canvas;
+  }
+}
+
+/*
+ * The name of an item of a row or of a card, which leads to it: drawn as the name, underlined under
+ * the pointer and with the focus. On a card it covers the whole card, under its other controls. In
+ * a path, which itself says that it holds links, it has no underline.
+ */
+.ceyx-link[data-names="path"] {
+  color: inherit;
+  font-size: inherit;
+  text-decoration-line: none;
+}
+
+.ceyx-link[data-names="path"]:hover {
+  color: var(--color-text);
+}
+
+.ceyx-link:is([data-names="row"], [data-names="card"]) {
+  display: inline;
+  block-size: auto;
+  min-block-size: 0;
+  padding: 0;
+  color: inherit;
+  font-weight: var(--font-size-panel-title-font-weight);
+  overflow-wrap: anywhere;
+  text-decoration-line: none;
+}
+
+.ceyx-link:is([data-names="row"], [data-names="card"]):is(:hover, :focus-visible) {
+  background-color: transparent;
+  text-decoration-line: underline;
+}
+
+.ceyx-covers::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-panel);
+}
+
+.ceyx-covers:focus-visible {
+  outline: none;
+}
+
+.ceyx-covers:focus-visible::after {
+  outline: var(--stroke-focus) solid var(--color-focus);
+  outline-offset: var(--stroke-focus-offset);
+}
+
+@media (forced-colors: active) {
+  .ceyx-covers:focus-visible::after {
+    outline-color: Highlight;
+  }
+}
+
+/* The name of an item of a row that opens in the place of its list: a Button drawn as that name. */
+.ceyx-named {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--font-size-panel-title-font-weight);
+  overflow-wrap: anywhere;
+  text-align: start;
+  cursor: pointer;
+}
+
+.ceyx-named:is(:hover, :focus-visible) {
+  text-decoration-line: underline;
+}
+
+.ceyx-named:focus-visible {
+  outline: var(--stroke-focus) solid var(--color-focus);
+  outline-offset: var(--stroke-focus-offset);
 }

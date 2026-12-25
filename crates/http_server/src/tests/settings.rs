@@ -27,13 +27,13 @@ impl SecretSource for TestSecrets {
     fn read_variable(&self, name: &str) -> Option<String> {
         match name {
             "CEYX_CLIENT_SECRET" => Some("an invented secret".to_owned()),
-            "CEYX_SESSION_KEY" => Some("ab".repeat(32)),
+            "CEYX_SESSION_KEY" | "CEYX_SIGNING_KEY" => Some("ab".repeat(32)),
             _ => None,
         }
     }
 }
 
-/// A valid file of 0.2.0 whose table `server` holds `server`.
+/// A valid file of 0.4.0 whose table `server` holds `server`.
 fn file(server: &str) -> String {
     let folder = if cfg!(windows) {
         "'C:\\srv\\ceyx'"
@@ -44,16 +44,17 @@ fn file(server: &str) -> String {
         "[storage]\nfolder = {folder}\n\n[server]\n\
          tls_certificate = {{ file = \"/run/ceyx/certificate.pem\" }}\n\
          tls_key = {{ file = \"/run/ceyx/key.pem\" }}\n{server}\n\n\
-         [identity]\nissuer = \"https://id.example.com\"\nclient_id = \"ceyx\"\n\
+         [[identity.issuers]]\nid = \"people\"\nissuer = \"https://id.example.com\"\nclient_id = \"ceyx\"\n\
          client_secret = {{ env = \"CEYX_CLIENT_SECRET\" }}\n\n\
-         [keys]\nsessions = [{{ env = \"CEYX_SESSION_KEY\" }}]\n\n\
-         [accipiter]\nresource = \"https://accipiter.example.com\"\n"
+         [keys]\nsessions = {{ env = \"CEYX_SESSION_KEY\" }}\n\
+         signing = {{ env = \"CEYX_SIGNING_KEY\" }}\n\n\
+         [accipiter]\naddress = \"https://accipiter.example.com\"\n"
     )
 }
 
 /// The configuration of `server` and its secrets, whose key is `key`.
 fn configured(server: &str, key: &'static str) -> (Configuration, Secrets) {
-    let configuration = read(&file(server), &Registry::installation_0_2_0()).unwrap();
+    let configuration = read(&file(server), &Registry::installation_0_4_0()).unwrap();
     let secrets = read_secrets(&configuration, &TestSecrets { key }).unwrap();
     (configuration, secrets)
 }
@@ -62,7 +63,7 @@ fn configured(server: &str, key: &'static str) -> (Configuration, Secrets) {
 fn adm_8_3_outside_development_a_public_address_that_is_not_https_does_not_start() {
     let refused = read(
         &file("address = \"http://ceyx.example.com\""),
-        &Registry::installation_0_2_0(),
+        &Registry::installation_0_4_0(),
     );
     assert!(refused.is_err());
     let development = "address = \"http://localhost:8443\"\ndevelopment = true";
@@ -72,9 +73,9 @@ fn adm_8_3_outside_development_a_public_address_that_is_not_https_does_not_start
 }
 
 #[test]
-fn adm_8_3_the_settings_of_the_table_server() {
+fn rel_3_1_adm_8_3_the_settings_of_the_table_server() {
     let server = "address = \"https://Ceyx.Example.com:443\"\n\
-                  listen = \"[::1]:9443\"\n\
+                  listen_address = \"::1\"\nlisten_port = 9443\n\
                   trusted_proxies = [\"10.0.0.0/8\", \"2001:db8::1\"]";
     let (configuration, secrets) = configured(server, KEY);
     let settings = ServerSettings::new(&configuration, &secrets).unwrap();
@@ -117,6 +118,7 @@ async fn adm_8_3_the_older_tls_only_when_the_configuration_says_so() {
                 vec![],
             )),
             metrics: ceyx_telemetry::Metrics::disabled(),
+            tracer: ceyx_telemetry::RequestTracer::disabled(),
         };
         let (stop, stopped) = tokio::sync::oneshot::channel::<()>();
         tokio::spawn(Server::new(settings, parts).serve(listener, async {

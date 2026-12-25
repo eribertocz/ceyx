@@ -55,7 +55,7 @@
   }
 </script>
 
-<Dialog title="dialog.import.title" open={true} onClose={properties.onClose}>
+<Dialog title="dialog.import.title" icon="file-up" open={true} onClose={properties.onClose}>
   <FileChooser
     label="dialog.import.title"
     kinds={KINDS}
@@ -68,21 +68,17 @@
       run.clear();
     }}
   />
-  <p class="into">
+  <p class="ceyx-muted">
     {textIn(catalog, { key: "dialog.import.into", arguments: { name: properties.folderName } })}
   </p>
-  <DialogButtons
-    act="dialog.import.confirm"
-    enabled={chosen !== undefined}
-    sending={run.sending}
-    refusal={undefined}
-    onAct={() => void act()}
-    onCancel={properties.onClose}
-  />
+  {#snippet buttons()}
+    <DialogButtons
+      act="dialog.import.confirm"
+      enabled={chosen !== undefined}
+      sending={run.sending}
+      refusal={undefined}
+      onAct={() => void act()}
+      onCancel={properties.onClose}
+    />
+  {/snippet}
 </Dialog>
-
-<style>
-  .into {
-    margin: 0;
-  }
-</style>

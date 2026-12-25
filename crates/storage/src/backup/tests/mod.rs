@@ -2,8 +2,10 @@
 //! with a store in memory and archives in a temporary folder, one file per part.
 
 mod backup;
+mod bounded;
 mod memory_store;
 mod restore;
+mod same_bytes;
 mod sealed;
 
 use std::io::Cursor;

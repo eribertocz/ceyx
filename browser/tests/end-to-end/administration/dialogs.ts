@@ -1,6 +1,6 @@
 // The dialogs of an item opened on the scene "folders" as a person opens them (NAV-19): from the
-// menu of a row, or from the toolbar, and, for Move and "Who can view", checked once, so that the
-// image shows what the act would change (NAV-19.7).
+// menu of a row, or from the toolbar, and, for Move and "Who can view", with a choice made, so that
+// the image shows what the act would change (NAV-19.7, NAV-21.7).
 import type { Page } from "@playwright/test";
 
 import type { TextOf } from "../base_components/gallery";
@@ -81,6 +81,9 @@ export async function openDialog(page: Page, t: TextOf, name: DialogName): Promi
       break;
     case "tags":
       await choose(page, t, "Budget review", t("item.tags"));
+      // With its text selected: under forced colors a field shows its caret in some runs.
+      await page.getByRole("dialog").getByRole("textbox").fill("costs");
+      await page.getByRole("dialog").getByRole("textbox").selectText();
       break;
     case "delete":
       await choose(page, t, "North region", t("item.delete"));
@@ -91,23 +94,19 @@ export async function openDialog(page: Page, t: TextOf, name: DialogName): Promi
         .getByRole("dialog")
         .getByRole("treeitem", { name: /^Mariana Rojas/ })
         .click();
-      await page
-        .getByRole("dialog")
-        .getByRole("button", { name: t("dialog.move.check") })
-        .click();
       await expect(
         page.getByRole("dialog").getByRole("button", { name: t("dialog.move.confirm") }),
-      ).toBeVisible();
+      ).toBeEnabled();
       break;
     case "access":
       await choose(page, t, "North region", t("item.access"));
       await page
         .getByRole("dialog")
-        .getByRole("button", { name: t("dialog.access.check") })
+        .getByRole("button", { name: t("access.remove", { name: "north" }) })
         .click();
       await expect(
         page.getByRole("dialog").getByRole("button", { name: t("dialog.access.confirm") }),
-      ).toBeVisible();
+      ).toBeEnabled();
       break;
   }
   await expect(page.getByRole("dialog")).toBeVisible();

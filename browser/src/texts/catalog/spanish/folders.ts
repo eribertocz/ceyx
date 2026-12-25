@@ -20,7 +20,6 @@ export const SPANISH_FOLDERS: Readonly<Record<keyof typeof ENGLISH_FOLDERS, stri
   "folders.name": "Nombre",
   "folders.kind": "Tipo",
   "folders.last_published": "Última publicación",
-  "folders.published": "{date} por {name}",
   "folders.never_published": "Sin publicar",
   "folders.reviewed": "Revisado",
   "folders.empty": "Esta carpeta está vacía.",
@@ -60,12 +59,10 @@ export const SPANISH_FOLDERS: Readonly<Record<keyof typeof ENGLISH_FOLDERS, stri
   "dialog.tags.save": "Guardar las etiquetas",
   "dialog.tags.saved": "Se guardaron las etiquetas de {name}.",
   "dialog.move.title": "Mover {name}",
-  "dialog.move.check": "Ver qué cambia",
   "dialog.move.confirm": "Mover aquí",
   "dialog.move.not_allowed": "No puede moverlo a esta carpeta.",
   "dialog.moved": "{name} se movió a {folder}.",
   "dialog.access.title": "Quién puede ver, editar y administrar {name}",
-  "dialog.access.check": "Ver qué cambia",
   "dialog.access.confirm": "Aplicar el cambio",
   "dialog.access.saved": "Se cambió el acceso a {name}.",
   "access.group": "Grupo",
@@ -79,14 +76,15 @@ export const SPANISH_FOLDERS: Readonly<Record<keyof typeof ENGLISH_FOLDERS, stri
   "access.add": "Agregar el grupo",
   "access.remove": "Quitar el grupo {name}",
   "access.full": "Una carpeta tiene como máximo 100 permisos.",
-  "preview.gain": "{count, plural, one {# grupo obtiene acceso} other {# grupos obtienen acceso}}",
+  "preview.gain":
+    "{count, plural, one {# grupo obtiene acceso} many {# grupos obtienen acceso} other {# grupos obtienen acceso}}",
   "preview.lose":
-    "{count, plural, one {# grupo pierde el acceso} other {# grupos pierden el acceso}}",
+    "{count, plural, one {# grupo pierde el acceso} many {# grupos pierden el acceso} other {# grupos pierden el acceso}}",
   "preview.change":
-    "{count, plural, one {# grupo cambia de nivel} other {# grupos cambian de nivel}}",
+    "{count, plural, one {# grupo cambia de nivel} many {# grupos cambian de nivel} other {# grupos cambian de nivel}}",
   "preview.levels": "De {before} a {after}",
   "preview.omitted":
-    "Y {count, plural, one {# cambio más que no se muestra} other {# cambios más que no se muestran}}.",
+    "Y {count, plural, one {# cambio más que no se muestra} many {# cambios más que no se muestran} other {# cambios más que no se muestran}}.",
   "preview.none": "Nadie obtiene ni pierde acceso.",
   "dialog.delete.title": "¿Mover {name} a la papelera?",
   "dialog.delete.entry":

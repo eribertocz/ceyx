@@ -31,6 +31,16 @@ pub enum RegistryError {
     BoundOutsideSchema(KeyPath),
 }
 
+/// A key of the version before that left the registry: refused as an unknown key, naming the
+/// keys that replace it (REL-3.9).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct LeavingKey {
+    /// The key that left.
+    pub(crate) path: KeyPath,
+    /// The JSON Pointers of the keys that replace it: what its finding accepts.
+    pub(crate) replaced_by: Vec<String>,
+}
+
 /// The closed list of keys a configuration may hold, and its cross rules (CFG-1.2).
 #[derive(Clone, Debug)]
 pub struct Registry {
@@ -42,10 +52,22 @@ pub struct Registry {
     completions: Vec<Completion>,
     /// The tables the file must hold, by a cross rule, in byte order.
     required_tables: Vec<&'static str>,
+    /// The keys of the version before that left (REL-3.9).
+    leaving: Vec<LeavingKey>,
 }
 
 impl Registry {
     /// The registry of `keys` and `cross_rules`, which requires no table.
+    ///
+    /// ```
+    /// use ceyx_configuration::{KeyDefault, KeyPath, KeySpec, Registry, RegistryError, ValueKind};
+    ///
+    /// let path = KeyPath::parse("example.key").unwrap();
+    /// let key = KeySpec { path: path.clone(), kind: ValueKind::Boolean, default: KeyDefault::Optional };
+    /// assert!(Registry::new(vec![key.clone()], Vec::new()).is_ok());
+    /// let repeated = Registry::new(vec![key.clone(), key], Vec::new());
+    /// assert_eq!(repeated.unwrap_err(), RegistryError::RepeatedPath(path));
+    /// ```
     ///
     /// # Errors
     ///
@@ -73,6 +95,7 @@ impl Registry {
             cross_rules,
             completions: Vec::new(),
             required_tables: Vec::new(),
+            leaving: Vec::new(),
         })
     }
 
@@ -89,16 +112,40 @@ impl Registry {
             cross_rules,
             completions,
             required_tables,
+            leaving: Vec::new(),
         }
     }
 
+    /// The same registry, which tells what replaces each key of `leaving`.
+    pub(crate) fn with_leaving(self, leaving: Vec<LeavingKey>) -> Self {
+        Self { leaving, ..self }
+    }
+
     /// The keys, ordered by path.
+    ///
+    /// ```
+    /// use ceyx_configuration::{KeyDefault, KeyPath, KeySpec, Registry, ValueKind};
+    ///
+    /// let key = |path| KeySpec {
+    ///     path: KeyPath::parse(path).unwrap(),
+    ///     kind: ValueKind::Boolean,
+    ///     default: KeyDefault::Optional,
+    /// };
+    /// let registry = Registry::new(vec![key("b.key"), key("a.key")], Vec::new()).unwrap();
+    /// assert_eq!(registry.keys(), [key("a.key"), key("b.key")]);
+    /// ```
     #[must_use]
     pub fn keys(&self) -> &[KeySpec] {
         &self.keys
     }
 
     /// The tables the file must hold, in byte order (CFG-1.8, ADM-7.8).
+    ///
+    /// ```
+    /// use ceyx_configuration::Registry;
+    ///
+    /// assert_eq!(Registry::installation().required_tables(), ["storage"]);
+    /// ```
     #[must_use]
     pub fn required_tables(&self) -> &[&'static str] {
         &self.required_tables
@@ -109,6 +156,13 @@ impl Registry {
         self.keys
             .iter()
             .find(|spec| spec.path.table() == table && spec.path.key() == key)
+    }
+
+    /// The key of `table` named `key`, if it left the registry.
+    pub(crate) fn leaving(&self, table: &str, key: &str) -> Option<&LeavingKey> {
+        self.leaving
+            .iter()
+            .find(|leaving| leaving.path.table() == table && leaving.path.key() == key)
     }
 
     /// Whether a key of the registry is in `table`.

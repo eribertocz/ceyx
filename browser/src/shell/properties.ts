@@ -3,7 +3,7 @@
  * with once the person is signed in: the root composes the ports of Folders, the Trash bin,
  * Administration and one's own activity (NAV-15, NAV-18, NAV-20), and the source of Home (NAV-17).
  */
-import type { AdministrationPorts, FolderPorts, PersonLists } from "../administration";
+import type { AdministrationPorts, FolderPorts } from "../administration";
 import type { Text } from "../base_components";
 import type { Identifier } from "../contracts";
 import type { Theme } from "../design_layer";
@@ -11,13 +11,14 @@ import { hrefOf, placeOfEntry, placeOfFolder, type Shown } from "../router";
 import type {
   CapabilitiesDocument,
   InstallationDocument,
-  PersonChange,
   PersonDocument,
   ServerCalls,
 } from "../server_client/calls/index";
 import type { Catalog } from "../texts";
 import type { Announcer, Words } from "./announce";
+import type { ListsShown } from "./person_lists.svelte";
 import type { PreferencesSource } from "./preferences/source";
+import type { ReadOnlyMode } from "./read_only";
 import type { ReloadOffer } from "./reload";
 import type { Session } from "./session";
 import type { SignInValues } from "./signin";
@@ -28,8 +29,10 @@ export interface SignedIn {
   readonly calls: ServerCalls;
   /** The one polite live region of the screen (NAV-6.9). */
   readonly announcer: Announcer;
-  /** Sends a change of the person's record (CON-19.8). */
-  readonly changePerson: (change: PersonChange) => void;
+  /** The person's favorites and pinned items as the screens show them. */
+  readonly lists: ListsShown;
+  /** Shows the search of `text` in place of the address shown (NAV-21.4). */
+  readonly replaceSearch: (text: string) => void;
   /** Opens the address `href`, as a Link does. */
   readonly open: (href: string) => void;
   /** Reads again what the address shows. */
@@ -81,6 +84,8 @@ export interface RootProperties {
   readonly session?: Session;
   /** The reload offer the root draws when it is shown (ADM-11.2). */
   readonly reload?: ReloadOffer;
+  /** Whether the server that answers is read-only, which the frame says (REL-6.3). */
+  readonly readOnly?: ReadOnlyMode;
   /**
    * When given, the person is not signed in: the Sign-in screen is drawn in place of the frame,
    * with these values (NAV-1.8, NAV-13).
@@ -102,12 +107,12 @@ export interface ScreenValues {
   readonly person: PersonDocument;
   /** What their capabilities hold. */
   readonly held: Held;
-  /** Their favorites and pinned items now. */
-  readonly lists: () => PersonLists;
-  /** Changes a list of the person at once, and sends it. */
-  readonly changePerson: (change: PersonChange) => void;
+  /** Told the path of the folder a screen shows, for the top bar (NAV-21.1). */
+  readonly showPath: FolderPorts["showPath"];
   /** Their formats (`es-ES`, `en-US`, ...). */
   readonly formats: string;
+  /** Whether people sign in with several identity providers (REL-5.8). */
+  readonly severalIssuers: boolean;
 }
 
 /** The addresses of the places of NAV-16.3. */
@@ -124,11 +129,17 @@ export function screenPorts(signedIn: SignedIn, values: ScreenValues): Administr
   return {
     calls: signedIn.calls,
     self: values.person.id,
-    lists: values.lists,
-    changePerson: values.changePerson,
+    lists: () => signedIn.lists.now,
+    changePerson: (change) => {
+      signedIn.lists.change(change);
+    },
+    showPath: values.showPath,
     voice: {
       say: (said: Text | Words) => {
         announcer.say(said);
+      },
+      done: (said: Text) => {
+        announcer.notice({ identity: "act", tone: "positive", message: said });
       },
       notice: (notice) => {
         announcer.notice(notice);
@@ -138,6 +149,7 @@ export function screenPorts(signedIn: SignedIn, values: ScreenValues): Administr
     open: signedIn.open,
     may: values.held.may,
     formats: values.formats,
+    severalIssuers: values.severalIssuers,
     areas: values.held.areas,
     areaHref: (area) => hrefOf({ screen: "administration", area }),
     now: signedIn.now,

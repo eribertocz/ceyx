@@ -6,7 +6,7 @@
  * before the Router and the Shell (`architecture/order.toml`), so it never reads them itself.
  */
 import type { Identifier } from "../../contracts";
-import type { Text } from "../../base_components";
+import type { PathFolder, Shown, Text } from "../../base_components";
 import type {
   EntryDocument,
   PersonChange,
@@ -43,6 +43,8 @@ export interface WrittenWords {
 export interface ScreenVoice {
   /** Says `said` once. */
   readonly say: (said: Text | WrittenWords) => void;
+  /** Says and shows what an act just did, `said` (NAV-21.6). */
+  readonly done: (said: Text) => void;
   /** Shows `notice`. */
   readonly notice: (notice: ScreenNotice) => void;
 }
@@ -81,8 +83,12 @@ export interface FolderPorts {
   readonly places: Places;
   /** Opens the address `href`, as a Link does: a step of the history (NAV-16.1). */
   readonly open: (href: string) => void;
+  /** Told the path of the open folder, the folder itself last, for the top bar (NAV-21.1). */
+  readonly showPath: (path: readonly PathFolder<Shown>[]) => void;
   /** The actions of the person's capabilities (CON-12.2). */
   readonly may: readonly string[];
   /** The person's formats (`es-ES`, `en-US`, ...), in which dates and counts are written. */
   readonly formats: string;
+  /** Whether people sign in with several identity providers, so that whose a person is, is said (REL-6.2). */
+  readonly severalIssuers: boolean;
 }

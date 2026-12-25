@@ -95,6 +95,20 @@ fn at_level(asker: &Asker<'_>, item: Item, level: Level) -> Actions {
 /// - In the trash bin, only `delete`, for whoever holds Manage on the folder it left, its owner
 ///   when it left a personal folder, whoever deleted it when that folder is gone, and an
 ///   administrator; never a reader or a program (ROL-9.5, ROL-2.3).
+///
+/// ```
+/// use ceyx_roles::{Acting, Action, Asker, Groups, Item, Person, Place, Role, may};
+///
+/// let person =
+///     Person { issuer: "https://id.example.com".to_owned(), subject: "ana".to_owned() };
+/// let groups = Groups::default();
+/// let asker = Asker { person: &person, role: Role::Author, groups: &groups, acting: Acting::Person };
+/// let own = may(&asker, Item::Folder, Place::Personal(&person));
+/// assert!(own.contains(Action::Create));
+/// assert!(!own.contains(Action::Grant));
+/// let other = Person { subject: "luis".to_owned(), ..person.clone() };
+/// assert!(may(&asker, Item::Folder, Place::Personal(&other)).is_empty());
+/// ```
 #[must_use]
 pub fn may(asker: &Asker<'_>, item: Item, place: Place<'_>) -> Actions {
     match place {

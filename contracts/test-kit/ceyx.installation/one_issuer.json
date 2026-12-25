@@ -1,0 +1,13 @@
+{
+  "contract": "ceyx.installation",
+  "contract_version": "1.0.0",
+  "development": false,
+  "language": "en",
+  "locale": "en-US",
+  "issuers": [
+    {
+      "id": "main",
+      "name": "Example Corporation"
+    }
+  ]
+}

@@ -4,6 +4,7 @@
 
 mod arrival;
 mod fakes;
+mod issuers;
 mod page;
 mod place;
 mod refusal;
@@ -16,6 +17,7 @@ use std::time::Duration;
 
 use ceyx_clock_and_randomness::{ManualClock, ScriptedRandomness, WallTime};
 use ceyx_configuration::{Registry, read};
+use ceyx_contracts::document::Identifier;
 use ceyx_crypto::SignatureAlgorithm;
 use ceyx_http_server::{
     ContentPolicy, CookieName, CookieValue, FoundRoute, Handler, InboundRequest, Reply, ReplyBody,
@@ -27,11 +29,12 @@ use ceyx_sign_in::attempt::{
     AttemptSettings, ClientIdentity, ClientProof, GroupsSource, ReturnAddress, SecretText,
     StartLimits,
 };
+use ceyx_sign_in::session::ConfiguredIssuers;
 use ceyx_storage::feed::{FeedWriter, Version};
 use ceyx_storage::session::{HeldSessions, SessionKeys};
 use uuid::Uuid;
 
-use super::{IdentitySettings, ProviderHolder, SignInRoutes};
+use super::{IdentitySettings, ProviderHolder, SignInEntry, SignInRoutes};
 use crate::route_table;
 use fakes::{FakeProvider, MemoryStore};
 
@@ -100,7 +103,7 @@ fn server_randomness() -> ScriptedRandomness {
     ScriptedRandomness::new(first.chain(varied).collect())
 }
 
-/// The grants of a configuration of 0.2.0 that makes `bi-authors` authors.
+/// The grants of a configuration of 0.4.0 that makes `bi-authors` authors.
 fn grants() -> RoleGrants {
     let folder = if cfg!(windows) {
         "'C:\\srv\\ceyx'"
@@ -112,13 +115,14 @@ fn grants() -> RoleGrants {
          [server]\naddress = \"https://ceyx.example.com\"\n\
          tls_certificate = {{ file = \"/run/ceyx/certificate.pem\" }}\n\
          tls_key = {{ file = \"/run/ceyx/key.pem\" }}\n\n\
-         [identity]\nissuer = \"{ISSUER}\"\nclient_id = \"{CLIENT_ID}\"\n\
+         [[identity.issuers]]\nid = \"people\"\nissuer = \"{ISSUER}\"\nclient_id = \"{CLIENT_ID}\"\n\
          client_secret = {{ env = \"CEYX_CLIENT_SECRET\" }}\n\n\
-         [keys]\nsessions = [{{ env = \"CEYX_SESSION_KEY\" }}]\n\n\
-         [accipiter]\nresource = \"https://accipiter.example.com\"\n\n\
+         [keys]\nsessions = {{ env = \"CEYX_SESSION_KEY\" }}\n\
+         signing = {{ env = \"CEYX_SIGNING_KEY\" }}\n\n\
+         [accipiter]\naddress = \"https://accipiter.example.com\"\n\n\
          [roles]\nauthors = [\"bi-authors\"]\n"
     );
-    RoleGrants::from_configuration(&read(&text, &Registry::installation_0_2_0()).unwrap())
+    RoleGrants::from_configuration(&read(&text, &Registry::installation_0_4_0()).unwrap())
 }
 
 /// One invented server: its store, ports, provider and the state its requests share.
@@ -135,12 +139,10 @@ struct Server {
     feed_randomness: ScriptedRandomness,
     /// The provider.
     provider: FakeProvider,
-    /// The provider as the server knows it.
-    holder: ProviderHolder,
-    /// The settings of the issuer of people.
-    identity: IdentitySettings,
-    /// The settings of the attempts.
-    attempts: AttemptSettings,
+    /// The issuer entries.
+    entries: Vec<SignInEntry>,
+    /// Their issuers.
+    issuers: ConfiguredIssuers,
     /// The limits of starting.
     limits: Mutex<StartLimits>,
     /// The grants.
@@ -213,21 +215,8 @@ impl Server {
             randomness: server_randomness(),
             feed_randomness: ScriptedRandomness::new(vec![0x5a; 4_096]),
             provider,
-            holder: ProviderHolder::new(),
-            identity: IdentitySettings {
-                issuer: ISSUER.to_owned(),
-                client: ClientIdentity::new(
-                    CLIENT_ID.to_owned(),
-                    ClientProof::Secret(SecretText::new("invented secret".to_owned())),
-                ),
-                algorithms: vec![SignatureAlgorithm::EdDsa],
-                groups_from: GroupsSource::IdToken,
-                groups_claim: "groups".to_owned(),
-            },
-            attempts: AttemptSettings {
-                return_address: ReturnAddress::of_server("https://ceyx.example.com"),
-                life: Duration::from_mins(10),
-            },
+            entries: vec![first_entry()],
+            issuers: ConfiguredIssuers::new([ISSUER.to_owned()]),
             limits: Mutex::new(limits),
             grants: grants(),
             index: SessionIndex::new(),
@@ -257,9 +246,8 @@ impl Server {
             server: ceyx_contracts::generated::Uuid::parse("01938f2a-0000-7000-8000-000000000001")
                 .unwrap(),
             calls: &self.provider,
-            provider: &self.holder,
-            identity: &self.identity,
-            attempts: &self.attempts,
+            entries: &self.entries,
+            issuers: &self.issuers,
             limits: &self.limits,
             grants: &self.grants,
             index: &self.index,
@@ -282,6 +270,30 @@ impl Server {
             .iter()
             .filter(|name| name.starts_with("sign_in_attempts/"))
             .count()
+    }
+}
+
+/// The issuer entry of the invented issuer, the first.
+fn first_entry() -> SignInEntry {
+    SignInEntry {
+        identity: IdentitySettings {
+            issuer: ISSUER.to_owned(),
+            client: ClientIdentity::new(
+                CLIENT_ID.to_owned(),
+                ClientProof::Secret(SecretText::new("invented secret".to_owned())),
+            ),
+            algorithms: vec![SignatureAlgorithm::EdDsa],
+            groups_from: GroupsSource::IdToken,
+            groups_claim: "groups".to_owned(),
+            group_prefix: String::new(),
+        },
+        attempts: AttemptSettings {
+            entry: Identifier::parse("people").unwrap(),
+            return_address: ReturnAddress::of_server("https://ceyx.example.com"),
+            resource: None,
+            life: Duration::from_mins(10),
+        },
+        provider: ProviderHolder::new(),
     }
 }
 

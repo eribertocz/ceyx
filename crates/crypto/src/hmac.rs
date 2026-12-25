@@ -5,6 +5,15 @@ use aws_lc_rs::digest::SHA256_OUTPUT_LEN;
 use aws_lc_rs::hmac::{HMAC_SHA256, Key, sign};
 
 /// The HMAC-SHA256 of `message` under `key`.
+///
+/// ```
+/// use ceyx_crypto::hmac_sha256;
+///
+/// // Test case 2 of RFC 4231.
+/// let code = hmac_sha256(b"Jefe", b"what do ya want for nothing?");
+/// assert_eq!(code[..4], [0x5b, 0xdc, 0xc1, 0x46]);
+/// assert_eq!(code[28..], [0x64, 0xec, 0x38, 0x43]);
+/// ```
 #[must_use]
 pub fn hmac_sha256(key: &[u8], message: &[u8]) -> [u8; SHA256_OUTPUT_LEN] {
     let mut code = [0; SHA256_OUTPUT_LEN];

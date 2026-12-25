@@ -1,7 +1,7 @@
 # 28. Delivery
 
 How Ceyx is delivered so that `ornis` installs, configures, starts, checks, backs up and upgrades
-it, under the delivery contract C6 1.0 of `ornis` (its rules are named `DLV-…` there). Every rule
+it, under the delivery contract C6 1.1 of `ornis` (its rules are named `DLV-…` there). Every rule
 here enters with 0.4.0. Where one of them changes a key, a line or a file of an earlier chapter,
 it says so, and wins from 0.4.0 on. The sign-in with several issuers is REL-5; the format of the
 sheet itself belongs to C6 and is not repeated.
@@ -80,7 +80,7 @@ sheet itself belongs to C6 and is not repeated.
 
 | Field | Value |
 |---|---|
-| `delivery_contract`, `module`, `kind` | `1.0`, `ceyx`, `service` |
+| `delivery_contract`, `module`, `kind` | `1.1`, `ceyx`, `service` |
 | `programs` | `ceyx`, role `main` |
 | `commands.start` | `serve --config {configuration}` |
 | `commands.check_configuration` | `check --config {configuration}` |
@@ -95,7 +95,7 @@ sheet itself belongs to C6 and is not repeated.
 | `stop_seconds` | 60 (REL-4.5) |
 | `exit_codes` | 0 `Every step passed`, 1 `A check or a step failed`, 2 `The command could not run` (ADM-7.2) |
 | `state` | One place: `name` `store`, `role` `durable`, `configuration_key` `storage.folder`, `places` `directory` |
-| `backup.method` | `commands` |
+| `backup.method`, `backup.while` | `commands`, `both`: a backup is a consistent cut while people work (STO-11.4), so `ornis` never stops Ceyx to make one (DLV-10.8) |
 | `upgrade.reads_state_from` | `>=0.1.0, <=<version>` |
 | `upgrade.migration`, `upgrade.downgrade` | `automatic`, `restore_only` |
 | `upgrade.configuration_changes` | The rows of REL-3.9 for 0.4.0: `server.listen` as two rows `removed`, one for each key that replaces it; the keys of `identity` as `renamed` to `identity.issuers.<name>`. Empty afterwards unless a version adds one |
@@ -154,7 +154,8 @@ sheet itself belongs to C6 and is not repeated.
   at most 1 MiB. Ceyx trusts them besides the authorities of the platform in every call it makes:
   the issuers, Accipiter, the store, the destinations of OTLP and, from 0.17.0, the backends of
   hosted modules (CON-22.8). It is read in the step `secrets`
-  with the codes of CFG-2.14.
+  with the codes of CFG-2.14; a block that is not a certificate stops the start there with
+  `CYX_ADM_CONFIG_INVALID` at `/server/trusted_authorities`.
 - **REL-3.4.** **An issuer entry** is a table with these keys: `id` (the form of an `id` of
   the contracts, `[a-z][a-z0-9_]{1,63}`; required), `name` (text; without it, the host of `issuer`),
   `issuer`, `client_id`, `client_secret`, `client_key`, `algorithms`, `logout_hint`,
@@ -162,11 +163,15 @@ sheet itself belongs to C6 and is not repeated.
   key of that name under `identity`, and `group_prefix` (0 to 64 characters, empty by default,
   REL-5.3). Two entries with the same `id`, or with the same `issuer`, are a finding at that key of
   the later entry. The rule 2 of CFG-1.9 holds for each entry, its finding at the entry
-  (`/identity/issuers/0`).
+  (`/identity/issuers/0`). An entry that is not a table is a finding at the entry, accepting
+  `client_id`, `id` and `issuer`; a required key left out and an unknown key are each a finding at
+  that key, with `accepted` empty; an `id` out of its form accepts `2` and `64`.
 - **REL-3.5.** **`roles.mapping`** gives a role to a group: `"bi-admins" = "administrator"`, the
   role one of `administrator`, `author` and `reader`; at most 1 000 groups. It adds to the lists of
   CFG-3.7: a group written in both has every role either gives it. SGN-2.1 reads both: an
-  installation where no group gives `administrator` starts, and `ceyx check` passes.
+  installation where no group gives `administrator` starts, and `ceyx check` passes. In "Groups
+  used" (CON-67.3) its groups come after those of the three lists and before the shareable groups,
+  in byte order.
 - **REL-3.6.** **Keys made by the installer.** One secret alone is a list of one. A key of
   `keys.signing` is a block of CFG-3.23 or 64 lowercase hexadecimal digits, which are the 32 bytes
   of an Ed25519 private key (RFC 8032, 5.1.5); its `kid` is made as that of any other.
@@ -176,7 +181,11 @@ sheet itself belongs to C6 and is not repeated.
   `server.development`, `server.listen_address` is an address of `127.0.0.0/8` or `::1`, the
   finding at that key as CFG-1.9, rule 4, says.
 - **REL-3.9.** **Keys that leave.** Each of these is refused as an unknown key (CFG-1.2), with the
-  key that replaces it in `accepted`:
+  JSON Pointer of the key that replaces it in `accepted` (`/server/listen_address` and
+  `/server/listen_port`; `/identity/issuers/0/client_id`). While the file writes one of the keys of
+  `identity`, a missing `identity.issuers` is not one more finding. The keys of `accipiter` are
+  required only when its table is written (CFG-1.3), and `accipiter.address` not even then while
+  the file writes `accipiter.resource`, so a file of 0.3.0 needs nothing more:
 
 | Key of 0.3.0 | Replaced by |
 |---|---|
@@ -194,8 +203,8 @@ sheet itself belongs to C6 and is not repeated.
   `0.0.0.0` or `::`, and at `server.listen_port`. It reads only those two keys, no secret; it
   accepts any certificate, since it sends nothing, reads only a status and calls the machine it
   runs on. It prints `passed` and ends with 0 when the answer is 200; otherwise, within 5 seconds
-  and whatever the reason, an unreadable configuration included, it prints `failed` and ends with
-  1.
+  and whatever the reason, an unreadable configuration or none named included, it prints `failed` and ends with
+  1. A wrong value in any other key changes nothing. An option it does not have is ADM-7.5.
 - **REL-4.3.** **Backup to a folder.** `ceyx backup --to <folder>` writes the archive of
   STO-11.17 as `ceyx-backup.zip` inside an existing folder; `ceyx restore --from <folder>` reads
   that file. Each of the two commands takes exactly one of its folder option and `--archive`;
@@ -203,7 +212,9 @@ sheet itself belongs to C6 and is not repeated.
   and `--to` of `activity verify` stay days.
 - **REL-4.4.** **`ceyx backup verify`** checks a backup without a configuration, a store or the
   network: it takes `--from <folder>` or `--archive <file>`, and its one step is `archive.read`
-  (ADM-7.12), which verifies all that STO-11.10 names. It writes nothing. An archive that is not
+  (ADM-7.12), which verifies all that STO-11.10 names, and that no byte of the file changed: its
+  objects give the same bytes again (STO-11.16), compared piece by piece, never the whole archive
+  in memory. It writes nothing. An archive that is not
   there is `FAIL archive.read CYX_STO_ARCHIVE_INVALID`.
 - **REL-4.5.** **Stopping in time.** With `server.drain` at its default, a server told to stop
   ends within 60 seconds with exit code 0, with streams open, requests in course and a store that
@@ -218,10 +229,21 @@ sheet itself belongs to C6 and is not repeated.
   the arguments refused included, is one record of REL-4.6 with `message` the text of that line
   (`ok storage.proof`), `level` `error` for `FAIL`, `failed` and `not run` and `info` for the rest,
   and no other member. It goes to standard output whatever `observability.logs` says. The other
-  commands print as before. Nothing else ever reaches standard output or standard error.
+  commands print as before. Nothing else ever reaches standard output or standard error: a fault of
+  the program is one record too, `error`, `message` `panicked`, `code` `CYX_INTERNAL` and `place`
+  its line in the source.
 - **REL-4.8.** **Where it writes.** With the folder of its program and every other folder read
   only, Ceyx runs whole: it writes in `storage.folder` and in no other place, a temporary folder
   included, except the archive of `ceyx backup`.
+- **REL-4.9.** **What each metric counts** (ADM-6.11). A storage request is one call as it leaves:
+  each page of a list, each retry and each call of a proof; on a folder, one operation. The answers
+  404 and 412 are `ok`; a call that ends without a clear answer is `unavailable`, and one this
+  server leaves before its answer is `cancelled`. A conflict is a step this server wanted to write
+  and another writer had created. A sign-in is each return, and each start that fails. A
+  maintenance turn is one this server took, or one that failed. An import is each request with
+  valid parameters. The records of the activity log are those of acts and refusals, not the marks
+  the log writes of itself. A counter without labels is sent from the start, as 0; one with labels,
+  from its first event.
 
 ## REL-5 Several issuers
 
@@ -244,11 +266,14 @@ sheet itself belongs to C6 and is not repeated.
   every other, `/signin/return/<id>`. An answer that arrives at the return address of an entry that
   is not the one of its attempt is refused (`CYX_SIGN_FAILED`), as is any failure of SGN-3.4: so an
   issuer can never have Ceyx send it the code of another (RFC 9700, 4.4). Adding an entry after
-  the first changes no address already registered.
+  the first changes no address already registered. An `<id>` of no entry, or of the first, is an
+  unknown path. An attempt that a server of 0.3.0 began has no `id`: with one entry it is of that
+  entry, with several it is refused.
 - **REL-5.6.** **Later.** A renewal, a sign-out and its `client_id` go to the entry of the
   session. `POST /backchannel-logout` picks the entry whose `issuer` is the `iss` of the token
   before any other check, and refuses a token of none. A session whose issuer is no longer
-  configured ends at its next use (`CYX_SIGN_SESSION_ENDED`).
+  configured ends at its next use (`CYX_SIGN_SESSION_ENDED`). A sign-out without a valid session
+  has no `address` when there are several entries, since none is known to be that person's.
 - **REL-5.7.** **Starting with one down.** The step `identity.discovery` has one problem for each
   entry that fails, at `/identity/issuers/<index>/issuer` or `/client_key`. `ceyx check` fails with
   any. `ceyx serve` goes on when at least one entry passed and every failure is
@@ -262,28 +287,53 @@ sheet itself belongs to C6 and is not repeated.
 
 ## REL-6 The screens
 
-- **REL-6.1.** **The Sign-in screen with several issuers.** In place of the one button of
-  NAV-13.2, one button for each issuer in the order received, `space.8` apart: the first Primary,
-  the others Secondary, each with the icon `log-in` and the text `signin.with` ("Sign in with
-  {name}"). Each goes to `GET /signin` with its `issuer`. From a press until the page leaves that
-  button is busy and the others disabled. After "Could not sign in" the texts do not change. With
-  one issuer the screen is as before.
+- **REL-6.1.** **The Sign-in screen with several issuers.** The `h1` is `signin.choose` and, under it, in place
+  of `signin.what` (NAV-21.14), the name of the installation. In place of the one button of NAV-13.2 there is
+  one card (`surface`, `border`, `shadow.raised`, corners of 20 px: `radius.panel` and `space.8`) with a list: one row for each issuer, in the
+  order received, all alike. The second sketch, which the maintainer approved on 2026-12-24, is
+  the least it must be: the finish goes beyond it (DSG-12, UXQ-6). The maintainer approved the real
+  screen on 2026-12-24 (FLU-6.7).
+  1. **A row** is one button as wide as the card and at least 68 px high: a square of 48 px with round corners and the
+     initials of the name (NAV-3.11) in `chip-filter`, for decoration; the name, whole, on as many lines as it needs;
+     and `chevron-right`. A thin line in `border` parts it from the next, from where the names start. Its accessible name is
+     `signin.with` ("Sign in with {name}").
+  2. **Pointed at or focused,** a row takes the surface of `chip-filter`, its square the light of the hero (`hero-glow` to
+     `hero-surface`), which grows to its size from 0.92, and its chevron moves 4 px to the end. That surface is one for the whole card: it slides from row to row (UXQ-5.1) and
+     fades when the pointer leaves. With the keyboard the row has the focus ring too; Tab goes from row to row.
+  3. **Pressed,** it goes to `GET /signin` with its `issuer`. Until the page leaves, it keeps that surface, its
+     chevron turns into the mark of waiting with a fade, and the other rows are disabled and fade back. After "Could not sign in" the texts do not change; during "Too many attempts" every
+     row is disabled until the count reaches 0.
+  4. **At the start** the `h1`, the name of the installation and the rows come one after another (UXQ-5.1), and each
+     row can be pressed from its first frame.
+  5. **A light follows the choice.** While a row has the surface, a soft light in `hero-glow` stands behind the card at the
+     height of that row, wider than the card and 224 px high, at 28 % in the light theme and 60 % in the dark one, and, where the hero is one half of the screen (NAV-21.14), another stands in
+     it at the same height, and its drawing moves 6 px up and to the end. Both go with the surface from row to row and fade
+     with it. They are decoration: hidden from assistive technology, never in the way of the pointer, never a reason to
+     scroll, and every text over them keeps its contrast; the help line stands 32 px under the card. Under high contrast and forced colors there is none.
+     Under reduced motion they fade in at their place and nothing else moves.
+
+  With one issuer the screen is that of NAV-21.14.
 - **REL-6.2.** **Whose person.** Where Administration lists or opens a person and there are
   several issuers, the host of the person's issuer is shown under their name in `text-muted`.
-  Health shows one row for each identity provider, with its `name`.
+  Health then shows one row for each identity provider, with its `name`; with one issuer it stays
+  as it is.
 - **REL-6.3.** **Read-only on every screen** (ADM-6.6). While the server that answers is
-  read-only, every screen inside the frame shows one line across its top, under the notice of
-  development when there is one: the icon `lock`, `frame.read_only`, in the look of a `warning`. It
-  pushes the content down, never covers it, cannot be closed, and is announced once by the polite
-  live region. It goes away by itself when the mode ends. Nothing typed is lost meanwhile.
+  read-only, every screen inside the frame shows one line across the content, right under the top
+  bar, where it stays in sight while the content moves: the icon `lock`, `frame.read_only`, in the
+  look of a `warning`. It pushes the content down, which slides to its place (UXQ-5.1), never covers
+  it at rest, cannot be closed, and is announced once by the polite live region. It goes away by itself when the mode ends. Nothing typed is lost meanwhile.
 - **REL-6.4.** **How the browser knows.** The event `read_only_changed`, with the member
   `read_only`, is sent by a server on each stream it holds when its mode changes, and as the first
-  event of a stream opened while it is read-only; it is not replayed. A stream that opens without
-  it means the server writes. An act refused with `CYX_STO_READ_ONLY` shows the line at once.
+  event of every stream opened, in either mode, so that the browser never guesses; it is not
+  replayed, and it never moves the cursor past an event not yet sent (CON-14.2). Until the first one
+  arrives the line stays as it was; at the start there is none. An act refused with
+  `CYX_STO_READ_ONLY` shows the line at once: another server may have refused it, so the line goes
+  with the next `read_only_changed` that says `false` or the next act a server accepts.
 - **REL-6.5.** **The texts:**
 
 | Key | English | Spanish |
 |---|---|---|
+| `signin.choose` | Choose your company | Elija su empresa |
 | `signin.with` | Sign in with {name} | Entrar con {name} |
 | `frame.read_only` | Ceyx is read-only now: nothing can be saved | Ceyx está en modo de solo lectura: no se puede guardar nada |
 
@@ -324,8 +374,12 @@ sheet itself belongs to C6 and is not repeated.
 | 27 | An entry removed and the server restarted | Its sessions end at their next use; the others go on | REL-5.6 |
 | 28 | A start with the second issuer down; with both down | It starts and signs in with the first, and with the second once it answers; it does not start | REL-5.7 |
 | 29 | `GET /installation` with one issuer; with two | No `issuers`; the two in order, with no address | REL-5.8 |
-| 30 | The Sign-in screen with 1, 2 and 8 issuers at 390 and 1 440 px | Equal to its images; the keyboard reaches each button in order | REL-6.1 |
+| 30 | The Sign-in screen with 1, 2 and 8 issuers at 390 and 1 440 px | Equal to its images; the keyboard reaches each row in order | REL-6.1 |
+| 30a | A row pressed; a row pressed while the rows still come; reduced motion | It waits and the others are disabled; it goes at once; every row is there from the first frame | REL-6.1, UXQ-5.1 |
+| 30b | The light with the first and the last of 8 rows, at 390 and 1 440 px, in the four appearances and under reduced motion | At the height of its row and in its half; the page does not scroll more than without it; every text keeps its contrast; none under high contrast and forced colors | REL-6.1, UXQ-5.1 |
 | 31 | The server goes read-only with a screen open, and comes back | The line within 5 seconds, announced once; it goes by itself | REL-6.3, REL-6.4 |
+| 32 | A stream opened on a server that writes; on one that is read-only; one opened again with the cursor of 3 events ago | `read_only_changed` first, with `false`; with `true`; first, and then the 3 events | REL-6.4 |
+| 33 | An act refused by a read-only server while the stream is held by one that writes; then an act accepted | The line at once; it goes | REL-6.4 |
 
 ## Open verification
 

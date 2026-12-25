@@ -154,7 +154,8 @@ export const SPANISH_ADMINISTRATION: Readonly<Record<keyof typeof ENGLISH_ADMINI
     "admin.health.checked_at": "Última comprobación",
     "admin.health.last_proof_at": "Última prueba de escritura",
     "admin.health.clock_offset": "Desfase del reloj",
-    "admin.health.seconds": "{seconds, plural, one {# segundo} other {# segundos}}",
+    "admin.health.seconds":
+      "{seconds, plural, one {# segundo} many {# segundos} other {# segundos}}",
     "admin.health.server.name": "Nombre",
     "admin.health.server.version": "Versión",
     "admin.health.server.configuration": "Configuración",
@@ -166,7 +167,7 @@ export const SPANISH_ADMINISTRATION: Readonly<Record<keyof typeof ENGLISH_ADMINI
     "admin.health.damage.sequence": "Dónde",
     "admin.health.damage.finding": "Hallazgo",
     "admin.health.damaged":
-      "{count, plural, one {# objeto dañado en la última verificación} other {# objetos dañados en la última verificación}}",
+      "{count, plural, one {# objeto dañado en la última verificación} many {# objetos dañados en la última verificación} other {# objetos dañados en la última verificación}}",
     "admin.health.limits.requests_per_minute": "Solicitudes por minuto",
     "admin.health.limits.servers_alive": "Servidores que lo comparten",
   };

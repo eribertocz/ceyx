@@ -4,9 +4,10 @@
 import { cleanup, fireEvent, render, waitFor, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, test } from "vitest";
 
+import { noticeDeleted } from "../../src/administration/folders/done";
 import TrashView from "../../src/administration/folders/TrashView.svelte";
 import { Library, entry, errorAnswer, folder } from "./library";
-import { TestPorts, english } from "./ports.svelte";
+import { TestPorts, english, id } from "./ports.svelte";
 
 afterEach(() => {
   cleanup();
@@ -108,8 +109,7 @@ describe("recovering (NAV-20.3)", () => {
     const { view, test } = drawAt(library);
     await view.findByText("Old reports");
     const folders = view.getByRole("table", { name: "Folders" });
-    await fireEvent.click(within(folders).getByRole("button", { name: "Actions for Old reports" }));
-    await fireEvent.click(await view.findByRole("menuitem", { name: "Recover" }));
+    await fireEvent.click(within(folders).getByRole("button", { name: "Recover" }));
     await waitFor(() => expect(test.notices).toHaveLength(1));
     expect(library.sent("POST", "/folders/f_old/acts")[0]?.body["request"]).toBe("recover_folder");
     const notice = test.notices[0];
@@ -118,6 +118,31 @@ describe("recovering (NAV-20.3)", () => {
     const entries = view.getByRole("table", { name: "Dashboards and other items" });
     await waitFor(() => expect(entries.getAttribute("aria-rowcount")).toBe("1"));
     expect(view.queryByRole("table", { name: "Folders" })).toBeNull();
+  });
+
+  test("uxq_1_6_two_presses_on_recover_or_on_undo_ask_once", async () => {
+    const library = withDeleted();
+    const { view, test } = drawAt(library);
+    await view.findByText("Old reports");
+    const folders = view.getByRole("table", { name: "Folders" });
+    const button = within(folders).getByRole("button", { name: "Recover" });
+    await Promise.all([fireEvent.click(button), fireEvent.click(button)]);
+    await waitFor(() => expect(test.notices).toHaveLength(1));
+    expect(library.sent("POST", "/folders/f_old/acts")).toHaveLength(1);
+
+    const read = await test.ports.calls.library().folder(id("f_old"), "act");
+    if (read.kind !== "document") {
+      throw new Error("the folder was not read");
+    }
+    noticeDeleted(test.ports, { kind: "folder", folder: read.value }, () => undefined);
+    const undo = test.notices[1]?.action;
+    if (undo?.kind !== "button") {
+      throw new Error("no Undo");
+    }
+    undo.onPress();
+    undo.onPress();
+    await waitFor(() => expect(test.notices).toHaveLength(3));
+    expect(library.sent("POST", "/folders/f_old/acts")).toHaveLength(2);
   });
 
   test("nav_20_3_a_refused_recovery_is_a_negative_notice_with_its_code", async () => {
@@ -129,8 +154,8 @@ describe("recovering (NAV-20.3)", () => {
     const { view, test } = drawAt(library);
     await view.findByText("Alone");
     const entries = view.getByRole("table", { name: "Dashboards and other items" });
-    await fireEvent.click(within(entries).getByRole("button", { name: "Actions for Alone" }));
-    await fireEvent.click(await view.findByRole("menuitem", { name: "Recover" }));
+    const row = within(entries).getByText("Alone").closest<HTMLElement>("[role='row']") ?? entries;
+    await fireEvent.click(within(row).getByRole("button", { name: "Recover" }));
     await waitFor(() => expect(test.notices[0]?.tone).toBe("negative"));
     expect(english(test.notices[0]?.message ?? "common.retry")).toBe(
       english("error.lib_not_allowed.title"),

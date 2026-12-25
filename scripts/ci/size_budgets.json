@@ -4,13 +4,82 @@
       "rule": "PRF-3.17",
       "chunk": "Entry: frame, home, a dashboard drawn with the own engine",
       "source": "index.html",
-      "budget_bytes": 200000
+      "budget_bytes": 200000,
+      "bytes": 192092
+    },
+    {
+      "rule": "UXQ-6.3",
+      "chunk": "Sign-in",
+      "source": "src/shell/signin/SignIn.svelte",
+      "bytes": 2586,
+      "raised": {
+        "to": 3068,
+        "why": "The choice of an identity provider when there are several, its start and its light (REL-6.1)."
+      }
+    },
+    {
+      "rule": "UXQ-6.3",
+      "chunk": "Home",
+      "source": "src/shell/screens/HomeScreen.svelte",
+      "bytes": 11644,
+      "raised": {
+        "to": 11901,
+        "why": "The corrections the walks asked for (UXQ-1.2, UXQ-1.5): 1.4 % of it. The rest is how the same code compresses with the short names the build gives after the choices of Sign-in (REL-6.1): not one byte more before Brotli."
+      }
+    },
+    {
+      "rule": "UXQ-6.3",
+      "chunk": "Search",
+      "source": "src/shell/screens/SearchScreen.svelte",
+      "bytes": 2836
+    },
+    {
+      "rule": "UXQ-6.3",
+      "chunk": "Dashboards",
+      "source": "src/shell/screens/FoldersScreen.svelte",
+      "bytes": 14627,
+      "raised": {
+        "to": 14946,
+        "why": "The corrections the walks asked for (UXQ-1.2, UXQ-1.5): 1.4 % of it. The rest is how the same code compresses with the short names the build gives after the choices of Sign-in (REL-6.1): not one byte more before Brotli."
+      }
+    },
+    {
+      "rule": "UXQ-6.3",
+      "chunk": "Trash bin",
+      "source": "src/shell/screens/TrashScreen.svelte",
+      "bytes": 4316,
+      "raised": {
+        "to": 4409,
+        "why": "The corrections the walks asked for (UXQ-1.2, UXQ-1.5): 1.3 % of it. The rest is how the same code compresses with the short names the build gives after the choices of Sign-in (REL-6.1)."
+      }
     },
     {
       "rule": "PRF-3.24",
-      "chunk": "Administration, with one's own activity",
-      "source": "src/administration/areas/index.ts",
-      "budget_bytes": 100000
+      "chunk": "Administration",
+      "source": "src/shell/screens/AdministrationScreen.svelte",
+      "budget_bytes": 100000,
+      "bytes": 24431,
+      "raised": {
+        "to": 25900,
+        "why": "Whose person each one is, and the providers in Health, when there are several (REL-6.2); Enter submits, and what is typed is never lost (UXQ-1.6, UXQ-1.9). Before: every key of a text is declared where it is used (ENG-3.17, #793)."
+      }
+    },
+    {
+      "rule": "PRF-3.24",
+      "chunk": "One's own activity",
+      "source": "src/shell/screens/ActivityScreen.svelte",
+      "budget_bytes": 100000,
+      "bytes": 3588,
+      "raised": {
+        "to": 3988,
+        "why": "Every key of a text is declared where it is used, so that the check of the texts finds it (ENG-3.17, #793): the texts of the acts, the objects and the outcomes are now tables."
+      }
+    },
+    {
+      "rule": "UXQ-6.3",
+      "chunk": "Preferences",
+      "source": "src/shell/screens/PreferencesScreen.svelte",
+      "bytes": 4574
     }
   ]
 }

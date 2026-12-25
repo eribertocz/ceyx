@@ -24,9 +24,12 @@ use std::time::Duration;
 
 use ceyx_contracts::error::Failure;
 use ceyx_http_server::{CookieName, RequestHead, request_cookie};
-use ceyx_sign_in::renewal::{Renewal, RenewalSettings, Renewals};
+use ceyx_sign_in::renewal::{Renewal, RenewalSettings, RenewalStart, Renewals};
 use ceyx_sign_in::session::ValidSession;
+use ceyx_storage::feed::FeedWriter;
 use ceyx_storage::session::SessionIdentifier;
+use tokio::sync::Mutex as AsyncMutex;
+use tokio::task::JoinSet;
 
 use super::shared::{Shared, feed_left};
 
@@ -48,44 +51,67 @@ pub(crate) fn track(shared: &Shared, head: &RequestHead, session: &ValidSession)
     }
 }
 
-/// Renews the sessions of `shared` as they come due, until it is stopping (ADM-8.6).
+/// Renews the sessions of `shared` as they come due, until it is stopping (ADM-8.6): those of each
+/// issuer entry by themselves, so that a provider that does not answer delays no session of another
+/// (REL-5.1).
 pub(crate) async fn keep_renewing(shared: &'static Shared) {
+    let mut kept = JoinSet::new();
+    for index in 0..shared.values.entries.len() {
+        kept.spawn(keep_entry_renewing(shared, index));
+    }
+    kept.join_all().await;
+}
+
+/// Renews the sessions of the entry `index` as [`keep_renewing`] says.
+async fn keep_entry_renewing(shared: &'static Shared, index: usize) {
+    let Some(entry) = shared.values.entries.get(index) else {
+        return;
+    };
     while !shared.is_stopping() {
         let due = shared.renewing.due(
             shared.clock.monotonic(),
             shared.clock.wall_time(),
             &shared.values.lifetimes,
         );
-        for looked in due {
+        let of_the_entry = |looked: &Looked| looked.issuer == entry.identity.issuer;
+        for looked in due.into_iter().filter(of_the_entry) {
             if shared.is_stopping() {
                 return;
             }
-            let outcome = renew_one(shared, &looked).await;
+            let outcome = renew_one(shared, index, &looked).await;
             let _ = shared
                 .renewing
                 .answered(looked, outcome, shared.clock.monotonic());
         }
-        shared.clock.sleep(LOOK_FOR_EVERY).await;
+        shared.pause(LOOK_FOR_EVERY).await;
     }
 }
 
-/// The renewal of the session `looked`, as what it waits for asks: renewed when due, its
-/// watched claim read, its try made again (SGN-5.3 to SGN-5.5) or its kept renewal written
-/// (ADM-6.6). The issuer, the feed and the
-/// sessions in memory are held while it runs, in the order every request takes them.
+/// The renewal of the session `looked`, at the provider of its entry `index` (REL-5.6), as what it
+/// waits for asks: renewed when due, its watched claim read, its try made again (SGN-5.3 to SGN-5.5)
+/// or its kept renewal written (ADM-6.6). What is known of the issuer is held while it runs. The
+/// feed and the sessions in memory, which every request takes, are held before and after the
+/// provider is asked, never meanwhile: no request waits for a provider (REL-5.1). The server does
+/// not leave its feed meanwhile, so that what the provider answered is always kept (SGN-5.4). The
+/// feed is taken before what is known of the issuer, as a sign-out token takes them.
 ///
 /// # Errors
 ///
-/// `CYX_INTERNAL` while no issuer was read; `CYX_STO_UNAVAILABLE` once the server wrote
+/// `CYX_INTERNAL` while the issuer was not read; `CYX_STO_UNAVAILABLE` once the server wrote
 /// "leaving"; the failures of [`Renewals::renew`].
-async fn renew_one(shared: &Shared, looked: &Looked) -> Result<Renewal, Failure> {
-    let issuer = shared.issuer.held().await;
+async fn renew_one(shared: &Shared, index: usize, looked: &Looked) -> Result<Renewal, Failure> {
+    let entry = shared.values.entries.get(index);
+    let identity = &entry.ok_or_else(Failure::internal)?.identity;
+    let kept = shared.feed.read().await;
+    let feed = kept.as_ref().ok_or_else(feed_left)?;
+    let known = shared.issuers.of(index).ok_or_else(Failure::internal)?;
+    let issuer = known.held().await;
     let read = issuer.as_ref().ok_or_else(Failure::internal)?;
-    let identity = &shared.values.identity;
     let settings = RenewalSettings {
         algorithms: &identity.algorithms,
         groups_claim: &identity.groups_claim,
         groups_from: identity.groups_from,
+        group_prefix: &identity.group_prefix,
         grants: &shared.grants,
     };
     let renewals = Renewals {
@@ -96,26 +122,44 @@ async fn renew_one(shared: &Shared, looked: &Looked) -> Result<Renewal, Failure>
         client: &identity.client,
         settings: &settings,
     };
-    let kept = shared.feed.read().await;
-    let mut feed = kept.as_ref().ok_or_else(feed_left)?.lock().await;
+    let claimed = match started(shared, feed, &renewals, looked).await? {
+        RenewalStart::Answered(renewal) => return Ok(*renewal),
+        RenewalStart::Ask(claimed) => claimed,
+    };
+    let asked = renewals.ask(*claimed).await?;
+    let mut feed = feed.lock().await;
     let mut memory = shared.memory.lock().await;
-    let identifier = &looked.identifier;
-    match &looked.waiting {
-        Waiting::Due => renewals.renew(&mut feed, &mut memory, identifier).await,
+    renewals
+        .keep(&mut feed, &mut memory, &looked.identifier, asked)
+        .await
+}
+
+/// What the renewal of `looked` does before the provider is asked, `feed` and the sessions in
+/// memory held.
+///
+/// # Errors
+///
+/// The failures of [`Renewals::renew`].
+async fn started(
+    shared: &Shared,
+    feed: &AsyncMutex<FeedWriter<'static>>,
+    renewals: &Renewals<'_>,
+    looked: &Looked,
+) -> Result<RenewalStart, Failure> {
+    let mut feed = feed.lock().await;
+    let mut memory = shared.memory.lock().await;
+    let (feed, memory, identifier) = (&mut feed, &mut memory, &looked.identifier);
+    match looked.waiting.clone() {
+        Waiting::Due => renewals.start_renew(feed, memory, identifier).await,
         Waiting::Watching(watched) => {
             renewals
-                .watch(&mut feed, &mut memory, identifier, watched.clone())
+                .start_watch(feed, memory, identifier, watched)
                 .await
         }
-        Waiting::Unwritten(kept) => {
-            renewals
-                .write_kept(&mut feed, &mut memory, identifier, kept.clone())
-                .await
-        }
-        Waiting::Unreachable(held) => {
-            renewals
-                .retry(&mut feed, &mut memory, identifier, held.clone())
-                .await
-        }
+        Waiting::Unwritten(kept) => renewals
+            .write_kept(feed, memory, identifier, kept)
+            .await
+            .map(|renewal| RenewalStart::Answered(Box::new(renewal))),
+        Waiting::Unreachable(held) => renewals.start_retry(feed, memory, identifier, held).await,
     }
 }

@@ -43,7 +43,7 @@ async function heading(name: string): Promise<HTMLElement> {
 
 describe("each screen at its address (NAV-1.2, NAV-16.1, NAV-15.1)", () => {
   test.each([
-    ["/folders", "Folders"],
+    ["/folders", "Dashboards"],
     ["/folders/f_sales", "Sales"],
     ["/trash", english("screen.trash")],
     ["/admin", "Administration"],
@@ -93,7 +93,7 @@ describe("the bars of the application (NAV-2.7, NAV-16.2, NAV-16.4)", () => {
     await waitFor(() => {
       expect(barLinks()).toEqual([
         "Home",
-        "Folders",
+        "Dashboards",
         "Favorites",
         "Administration",
         "Sales",
@@ -104,16 +104,19 @@ describe("the bars of the application (NAV-2.7, NAV-16.2, NAV-16.4)", () => {
 
   test("nav_2_7_nav_1_2_administration_is_absent_for_a_reader", async () => {
     await open("/", READER);
-    await screen.findByRole("heading", { level: 1, name: "Home" });
+    await screen.findByRole("heading", {
+      level: 1,
+      name: english("home.question"),
+    });
     await waitFor(() => {
-      expect(barLinks()).toEqual(["Home", "Folders", "Favorites"]);
+      expect(barLinks()).toEqual(["Home", "Dashboards", "Favorites"]);
     });
   });
 
   test("nav_1_7_an_item_of_the_bars_opens_its_screen_and_the_focus_goes_to_its_heading", async () => {
     await open("/");
-    await fireEvent.click(await screen.findByRole("link", { name: "Folders" }));
-    const title = await heading("Folders");
+    await fireEvent.click(await screen.findByRole("link", { name: "Dashboards" }));
+    const title = await heading("Dashboards");
     await waitFor(() => {
       expect(document.activeElement).toBe(title);
     });
@@ -132,9 +135,9 @@ describe("the bars of the application (NAV-2.7, NAV-16.2, NAV-16.4)", () => {
     );
   });
 
-  test("nav_17_3_a_search_from_the_top_bar_opens_the_results_on_home", async () => {
+  test("nav_17_3_nav_21_4_a_search_from_the_top_bar_opens_search_with_its_results", async () => {
     await open("/folders");
-    await heading("Folders");
+    await heading("Dashboards");
     const field = within(screen.getByRole("banner")).getByRole("searchbox");
     await fireEvent.input(field, { target: { value: "Cash" } });
     await fireEvent.keyDown(field, { key: "Enter" });
@@ -152,8 +155,13 @@ describe("the menu of an item on Home (NAV-17.2, NAV-18.4)", () => {
     await open("/");
     const main = screen.getByRole("main");
     await within(main).findByRole("link", { name: "Budget review" });
-    await fireEvent.click(within(main).getByRole("button", { name: /Budget review/u }));
+    await fireEvent.click(within(main).getByRole("button", { name: /Actions for Budget review/u }));
     await fireEvent.click(await screen.findByRole("menuitem", { name: english("item.move") }));
-    expect(await screen.findByRole("dialog")).toBeTruthy();
+    const dialog = await screen.findByRole("dialog");
+    await fireEvent.click(await within(dialog).findByRole("treeitem", { name: "Finance" }));
+    const said = document.querySelector("[aria-live='polite']");
+    await waitFor(() => {
+      expect(said?.textContent).toContain(english("preview.none"));
+    });
   });
 });

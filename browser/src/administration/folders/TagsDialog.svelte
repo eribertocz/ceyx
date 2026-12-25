@@ -9,6 +9,7 @@
 
   import {
     Button,
+    Chip,
     Dialog,
     IconButton,
     TextField,
@@ -42,7 +43,10 @@
   let tags: readonly string[] = $state(untrack(() => tagsOf(properties.item)));
   let typed = $state("");
   const full = $derived(tagsFull(tags));
-  const run = new ActRun(["tags"], properties.readAgain);
+  const run = new ActRun(
+    ["tags"],
+    untrack(() => properties.readAgain),
+  );
 
   /** Adds the tag typed, when it can be added. */
   function add(): void {
@@ -51,8 +55,10 @@
     run.clear();
   }
 
-  /** Sends the whole list. */
+  /** Sends the whole list, with the tag typed and not added yet: nothing typed is lost (UXQ-1.6). */
   async function save(): Promise<void> {
+    tags = withTag(tags, typed);
+    typed = "";
     const done = await run.send(() => setTags(properties.ports.calls, properties.item, tags));
     if (done !== undefined) {
       properties.onDone(done);
@@ -62,26 +68,32 @@
 
 <Dialog
   title={{ key: "dialog.tags.title", arguments: { name: nameOf(properties.item) } }}
+  icon="tag"
   open={true}
   onClose={properties.onClose}
 >
-  <ul class="tags">
-    {#each tags as tag (tag)}
-      <li class="tag">
-        <span>{tag}</span>
-        <IconButton
-          text={{ key: "dialog.tags.remove", arguments: { name: tag } }}
-          icon="x"
-          onActivate={() => {
-            tags = withoutTag(tags, tag);
-          }}
-        />
-      </li>
-    {/each}
-  </ul>
+  {#if tags.length > 0}
+    <ul class="tags">
+      {#each tags as tag (tag)}
+        <li>
+          <Chip text={{ content: tag }} tone="tag">
+            <IconButton
+              text={{ key: "dialog.tags.remove", arguments: { name: tag } }}
+              icon="x"
+              emphasis="quiet"
+              onActivate={() => {
+                tags = withoutTag(tags, tag);
+              }}
+            />
+          </Chip>
+        </li>
+      {/each}
+    </ul>
+  {/if}
   <div class="new">
     <TextField
       label="dialog.tags.new"
+      first
       value={typed}
       limit={LONGEST_TAG}
       status={full ? "disabled" : "enabled"}
@@ -89,20 +101,23 @@
       onInput={(value) => {
         typed = value;
       }}
+      onEnter={add}
     />
     <Button text="dialog.tags.add" status={full ? "disabled" : "enabled"} onActivate={add} />
   </div>
   {#if full}
-    <p class="full">{textIn(catalog, "dialog.tags.full")}</p>
+    <p class="ceyx-muted">{textIn(catalog, "dialog.tags.full")}</p>
   {/if}
-  <DialogButtons
-    act="dialog.tags.save"
-    enabled={true}
-    sending={run.sending}
-    refusal={run.atTop}
-    onAct={() => void save()}
-    onCancel={properties.onClose}
-  />
+  {#snippet buttons()}
+    <DialogButtons
+      act="dialog.tags.save"
+      enabled={true}
+      sending={run.sending}
+      refusal={run.atTop}
+      onAct={() => void save()}
+      onCancel={properties.onClose}
+    />
+  {/snippet}
 </Dialog>
 
 <style>
@@ -115,15 +130,6 @@
     list-style: none;
   }
 
-  .tag {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-4);
-    padding-inline-start: var(--space-12);
-    border: var(--stroke-1) solid var(--color-border);
-    border-radius: var(--radius-full);
-  }
-
   .new {
     display: flex;
     align-items: flex-end;
@@ -132,10 +138,5 @@
 
   .new > :global(:first-child) {
     flex: 1;
-  }
-
-  .full {
-    margin: 0;
-    color: var(--color-text-muted);
   }
 </style>

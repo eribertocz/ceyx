@@ -1,156 +1,149 @@
 <!--
   The root of the Shell (NAV-1.1): it composes the screens. Not signed in, it draws the Sign-in
   screen in place of the frame (NAV-1.8, NAV-13). Signed in, it draws the frame around the screen
-  the address names, as the router reads it (NAV-1.7, NAV-16.1): Home (NAV-17), Preferences
-  (NAV-14) once the person's record can be read, Folders (NAV-18), the Trash bin (NAV-20),
-  Administration (NAV-15) and one's own activity, the last two loaded only when one of their
-  addresses opens (NAV-15.10); or the notice screen "Not found" (NAV-1.3), also for a screen the
-  person's capabilities do not hold (NAV-1.2). A read of an address that fails shows the Error
-  state in the place of its screen. The bars are those of 0.3.0 (NAV-16.2) with the pinned items
-  (NAV-16.4), and the one polite live region is under the screen (NAV-6.9); Preferences draws its own. After a navigation the
-  focus goes to the heading of the new screen (NAV-6.2). Over it, the session warning (SGN-4.7),
-  and the reload offer, when an answer carried another version (ADM-11.2). The catalog is the one
-  it is first given; a catalog that follows the language redraws each text in place, without a
-  reload (DSG-9.2).
+  the address names, as the router reads it (NAV-1.7, NAV-16.1), each a chunk loaded when it first
+  opens (UXQ-6.3); or the notice screen "Not found" (NAV-1.3), also for a screen the person's
+  capabilities do not hold (NAV-1.2). A read of an address that fails shows the Error state in the
+  place of its screen; until an address is read, the screen before it stays. The bars hold the
+  pinned items (NAV-16.4), and the one polite live region is under the screen (NAV-6.9).
+  While the server is read-only the frame says so on every screen, and the
+  live region says it once (REL-6.3). After a navigation the content of the new screen comes in (UXQ-5.1)
+  and the focus goes to its heading (NAV-6.2), or to the field of Search (NAV-21.4). Over it, the
+  session warning (SGN-4.7), and the reload offer, when an answer carried another version
+  (ADM-11.2). The catalog is the one it is first given; a catalog that follows the language redraws
+  each text in place, without a reload (DSG-9.2).
 -->
 <script lang="ts">
   import { onMount, tick, untrack } from "svelte";
 
-  import type { AdministrationPorts } from "../administration";
-  import { ItemActions, type DialogDone } from "../administration/folders/actions.svelte";
-  import DialogHost from "../administration/folders/DialogHost.svelte";
-  import { noticeDeleted, saidAfter } from "../administration/folders/done";
-  import FolderView from "../administration/folders/FolderView.svelte";
-  import ItemMenu from "../administration/folders/ItemMenu.svelte";
-  import { FolderListing } from "../administration/folders/listing.svelte";
-  import type { FolderPorts, PersonLists } from "../administration/folders/ports";
-  import TrashView from "../administration/folders/TrashView.svelte";
+  import { AREA_TEXTS } from "../administration/areas/areas";
   import { VisitView } from "../administration/folders/visit.svelte";
-  import { ErrorState, provideCatalog } from "../base_components";
+  import {
+    ErrorState,
+    provideCatalog,
+    provideVoice,
+    screenArrives,
+    type PathFolder,
+    type Shown,
+  } from "../base_components";
   import { addressOf } from "../router";
-  import type { PersonChange } from "../server_client/calls/index";
   import { LiveRegion, watchConnection } from "./announce";
-  import Bar030 from "./frame/Bar030.svelte";
-  import type { BarPlace, BarWidth } from "./frame/bars";
-  import { brandOf } from "./frame/brand";
+  import type { BarContents } from "./frame/bars";
+  import { barBrandOf, brandOf } from "./frame/brand";
   import { connectionOf } from "./frame/connection";
   import Frame from "./frame/Frame.svelte";
-  import { currentOf030 } from "./frame/items030";
+  import { BOTTOM_ITEMS, HOME_ALONE, currentOf, leftItems, moreItems } from "./frame/items";
   import { personMenuOf030 } from "./frame/menu";
   import { PinnedItems } from "./frame/pinned.svelte";
-  import { areaOf, searchOf } from "./frame/screens";
+  import { areaOf, searchOf, type FramedScreen } from "./frame/screens";
+  import { placeOf } from "./frame/place";
   import TopSearch from "./frame/TopSearch.svelte";
-  import type { HomeItem } from "./home";
   import { shownHomeFailure } from "./home/failure";
-  import Home from "./Home.svelte";
+  import HomeOfNobody from "./HomeOfNobody.svelte";
   import { NotFound } from "./notices";
-  import Preferences from "./preferences/Preferences.svelte";
   import { screenPorts, type RootProperties } from "./properties";
   import { ReloadNotice } from "./reload";
+  import type { ScreenContext } from "./screens/context";
+  import { ScreenChunks } from "./screens/loading";
   import { WarningDialog } from "./session";
-  import { SignIn } from "./signin";
 
   /** The part of Home the bars lead to (NAV-16.2). */
   const FAVORITES = "#favorites";
 
-  /** The search field of Home. */
-  const SEARCH_FIELD = '[role="search"] input';
+  /** The Search field of Search. */
+  const SEARCH_FIELD = 'main [role="search"] input';
 
   const properties: RootProperties = $props();
 
   provideCatalog(untrack(() => properties.catalog));
 
   const signedIn = untrack(() => properties.signedIn);
+  if (signedIn !== undefined) {
+    const { announcer } = signedIn;
+    provideVoice((said) => {
+      announcer.say(said);
+    });
+  }
   const visit = new VisitView();
-  /** What the bars of a person signed in are drawn with; none for the frame alone. */
-  const bars =
-    signedIn === undefined ? undefined : { signedIn, pinned: new PinnedItems(signedIn.calls) };
-  let changed: PersonChange = $state({});
-  let homeRound = $state(0);
-  let seeksSearch = false;
+  const chunks = new ScreenChunks();
+  const pinned = signedIn === undefined ? undefined : new PinnedItems(signedIn.calls);
+  let path: readonly PathFolder<Shown>[] = $state.raw([]);
 
   const address = $derived(addressOf(properties.path, properties.query));
-  const searched = $derived(searchOf(address));
   const formats = $derived(
     properties.person?.preferences.formats ?? properties.installation.locale,
   );
-  const lists: PersonLists = $derived({
-    favorites: changed.favorites ?? properties.person?.favorites ?? [],
-    pinned: changed.pinned ?? properties.person?.pinned ?? [],
-  });
-  const homeKey = $derived(
-    searched === undefined
-      ? `${String(homeRound)} ${lists.favorites.map((id) => id.text).join(" ")}`
-      : `${String(homeRound)}?${searched}`,
-  );
+  const lists = $derived(signedIn?.lists.now ?? { favorites: [], pinned: [] });
   const pinnedNow = $derived(lists.pinned.map((id) => id.text).join(" "));
   const areas = $derived(properties.held?.areas ?? []);
-  const area = $derived(areaOf(address, areas));
+  const area = $derived(areaOf(address, properties.held?.areas));
+  const reach = $derived({
+    areas,
+    isTrashOpen: properties.held?.may.includes("delete") ?? false,
+  });
   const ports = $derived(
     signedIn === undefined || properties.person === undefined || properties.held === undefined
       ? undefined
       : screenPorts(signedIn, {
           person: properties.person,
           held: properties.held,
-          lists: () => lists,
-          changePerson,
           formats,
+          severalIssuers: (properties.installation.issuers?.length ?? 0) > 1,
+          showPath: (shown) => (path = shown),
         }),
   );
-  /** What the menu of an item of Home acts with, once the person and what they may do are read. */
-  const onHome = $derived(
-    ports === undefined
-      ? undefined
-      : {
-          ports,
-          actions: new ItemActions(ports, () => (homeRound += 1)),
-          tree: new FolderListing(ports, undefined),
-        },
-  );
-  const frame = $derived({
-    brand: brandOf(properties.installation, properties.theme),
-    help: properties.installation.help,
-    development: properties.installation.development,
-    connection: connectionOf(properties.protocol),
-    onSignOut: properties.onSignOut,
+  const contents: BarContents = $derived({
+    left: signedIn === undefined ? HOME_ALONE : leftItems(reach),
+    bottom: signedIn === undefined ? HOME_ALONE : BOTTOM_ITEMS,
+    more: signedIn === undefined ? [] : moreItems(reach),
+    // They stand under Administration, so they wait until it is known whether it is there: nothing
+    // that came later moves what is drawn (UXQ-1.2).
+    pinned: properties.held === undefined ? undefined : pinned?.state,
+    current: currentOf(properties.path, properties.query, properties.fragment),
+    address: `${properties.path}${properties.query ?? ""}`,
+    onRetryPinned: () => void pinned?.read(lists.pinned),
   });
   const screen = $derived.by(() => {
     const isUnknown =
       address.screen === "administration" && properties.held !== undefined && area === undefined;
     return properties.shown?.kind === "not-found" || isUnknown ? "not-found" : address.screen;
   });
-
-  /** Changes a list of the person: on screen at once, then in their record (CON-19.8). */
-  function changePerson(change: PersonChange): void {
-    changed = { ...changed, ...change };
-    signedIn?.changePerson(change);
-  }
-
-  /** Whether the lists `held` and `shown` name the same items in the same order. */
-  function isSame(held: PersonLists["pinned"], shown: PersonLists["pinned"] | undefined): boolean {
-    return (
-      shown !== undefined && held.map((id) => id.text).join() === shown.map((id) => id.text).join()
-    );
-  }
+  const frame = $derived({
+    brand: brandOf(properties.installation, properties.theme),
+    barBrand: barBrandOf(properties.installation, properties.theme),
+    contents,
+    place: placeOf(screen, area === undefined ? undefined : AREA_TEXTS[area], path),
+    person: properties.person?.name ?? properties.person?.email,
+    help: properties.installation.help,
+    development: properties.installation.development,
+    connection: connectionOf(properties.protocol),
+    readOnly: properties.readOnly?.shown ?? false,
+    onSignOut: properties.onSignOut,
+  });
+  /** What the address read, when it is what it names now. */
+  const read = $derived(
+    properties.shown?.kind === "screen" && properties.shown.address.screen === address.screen
+      ? properties.shown
+      : undefined,
+  );
 
   $effect(() => {
-    const { favorites = [], pinned: held = [] } = properties.person ?? {};
-    untrack(() => {
-      const next = { ...changed };
-      if (isSame(favorites, changed.favorites)) {
-        delete next.favorites;
-      }
-      if (isSame(held, changed.pinned)) {
-        delete next.pinned;
-      }
-      changed = next;
-    });
+    if (properties.readOnly?.shown === true) {
+      untrack(() => signedIn?.announcer.say("frame.read_only"));
+    }
+  });
+
+  $effect.pre(() => {
+    const { person } = properties;
+    if (person !== undefined) {
+      untrack(() => signedIn?.lists.held(person));
+    }
   });
 
   $effect(() => {
     void pinnedNow;
     if (properties.person !== undefined) {
-      untrack(() => void bars?.pinned.read(lists.pinned));
+      untrack(() => void pinned?.read(lists.pinned));
     }
   });
 
@@ -160,167 +153,122 @@
       : watchConnection(window, navigator.onLine, (event) => signedIn.announcer.connection(event)),
   );
 
-  let isFirst = true;
-  $effect(() => {
-    if (properties.shown === undefined || signedIn === undefined) {
-      return;
-    }
-    const isNavigation = !isFirst;
-    isFirst = false;
-    const isSearch = seeksSearch;
-    seeksSearch = false;
-    const isFavorites = untrack(() => properties.fragment) === FAVORITES;
-    void arrive(isSearch ? SEARCH_FIELD : isFavorites ? FAVORITES : undefined, isNavigation);
-  });
+  /** What the screen `named` is drawn from. */
+  function contextOf(named: NonNullable<RootProperties["signedIn"]>): ScreenContext {
+    return {
+      signedIn: named,
+      ports,
+      lists,
+      formats,
+      installation: properties.installation.name,
+      text: searchOf(address) ?? "",
+      folder: read?.folder,
+      entry: read?.entry,
+      administration: ports === undefined || area === undefined ? undefined : { ports, area },
+      visit,
+      preferences: properties.preferences,
+    };
+  }
 
   /**
-   * The screen shown is drawn: the focus goes to `sought`, what the person asked for (NAV-16.2),
-   * or, after a navigation, to the heading of the screen (NAV-6.2).
+   * What tells one drawing of a screen from another: each address of Folders is one, and the others
+   * stay drawn while their address changes, such as the text of Search or the open area.
    */
-  async function arrive(sought: string | undefined, isNavigation: boolean): Promise<void> {
+  const drawing = $derived(screen === "folders" ? read : screen);
+
+  let isFirst = true;
+
+  /** The content of a screen is drawn: it comes in after a navigation, and the focus follows. */
+  function arrives(content: HTMLElement, shown: unknown): { update: (next: unknown) => void } {
+    const isNavigation = !isFirst;
+    isFirst = false;
+    if (isNavigation) {
+      screenArrives(content);
+    }
+    let last = shown;
+    void focusOn(isNavigation);
+    return {
+      update: (next) => {
+        // The first reading of the address is no navigation.
+        if (last !== undefined) {
+          void focusOn(true);
+        }
+        last = next;
+      },
+    };
+  }
+
+  /**
+   * The screen shown is drawn: the focus goes to the field of Search, to what the bars ask of Home
+   * (NAV-16.2) or, after a navigation, to the heading of the screen (NAV-6.2).
+   */
+  async function focusOn(isNavigation: boolean): Promise<void> {
     await tick();
+    const isFavorites = screen === "home" && properties.fragment === FAVORITES;
+    const sought = screen === "search" ? SEARCH_FIELD : isFavorites ? FAVORITES : undefined;
     const main = document.querySelector("main");
     if (sought !== undefined) {
-      main?.querySelector<HTMLElement>(sought)?.focus();
+      document.querySelector<HTMLElement>(sought)?.focus();
     } else if (isNavigation && main !== null) {
       signedIn?.announcer.navigated(main);
     }
   }
-
-  /** Search of the bottom bar: Home opens with the focus in its search field (NAV-16.2). */
-  function openSearch(): void {
-    seeksSearch = true;
-    signedIn?.open("/");
-  }
-
-  /** An act of the menu of an item of Home; the dialogs that need the tree read it first. */
-  function actOnHome(item: HomeItem, act: Parameters<ItemActions["act"]>[1]): void {
-    if (act === "move" || act === "access") {
-      void onHome?.tree.readTree();
-    }
-    onHome?.actions.act(item, act);
-  }
-
-  /** A dialog of Home did its act: it is said, and Home reads its items again (NAV-19.1). */
-  function doneOnHome(dialogPorts: FolderPorts, done: DialogDone): void {
-    onHome?.actions.close();
-    const said = saidAfter(done);
-    if (said === undefined) {
-      noticeDeleted(dialogPorts, done.item, () => (homeRound += 1));
-    } else {
-      dialogPorts.voice.say(said);
-    }
-    homeRound += 1;
-  }
 </script>
 
-{#snippet homeMenu(item: HomeItem)}
-  <ItemMenu {item} parentMay={[]} {lists} onAct={actOnHome} />
-{/snippet}
+<svelte:window
+  onpointerover={(event) => chunks.prepare(event.target, location.origin)}
+  onfocusin={(event) => chunks.prepare(event.target, location.origin)}
+/>
 
-{#snippet home()}
-  {#if signedIn === undefined}
-    <Home />
-  {:else}
-    {#key homeKey}
-      <Home
-        source={{
-          calls: signedIn.calls,
-          favorites: () => lists.favorites,
-          search: searched,
-          formats,
-          say: (said) => signedIn.announcer.say(said),
-          open: signedIn.open,
-        }}
-        menu={homeMenu}
-      />
-    {/key}
-    {#if onHome?.actions.dialog !== undefined}
-      <DialogHost
-        dialog={onHome.actions.dialog}
-        tree={onHome.tree.tree}
-        ports={onHome.ports}
-        onDone={(done) => doneOnHome(onHome.ports, done)}
-        onClose={() => onHome.actions.close()}
-      />
-    {/if}
-  {/if}
-{/snippet}
-
-{#snippet administration(screens: AdministrationPorts)}
-  {#await import("../administration/areas") then { Administration, OwnActivity }}
-    {#if area !== undefined}
-      <Administration ports={screens} {area} />
-    {:else}
-      <OwnActivity ports={screens} />
-    {/if}
+{#snippet drawn(named: FramedScreen, context: ScreenContext)}
+  {#await chunks.load(named) then Screen}
+    <div use:arrives={properties.shown}><Screen {context} /></div>
   {:catch}
     <ErrorState cause="connection.lost" onRetry={() => location.reload()} />
   {/await}
 {/snippet}
 
 {#snippet content()}
-  {#if screen === "home"}
-    {@render home()}
-  {:else if screen === "preferences"}
-    {#if properties.preferences !== undefined}
-      <Preferences source={properties.preferences} />
-    {/if}
+  {#if signedIn === undefined}
+    <HomeOfNobody {screen} />
   {:else if screen === "not-found"}
-    <NotFound />
+    <div use:arrives={properties.shown}><NotFound /></div>
   {:else if properties.shown?.kind === "failed"}
     {@const failure = shownHomeFailure(properties.shown.failure)}
     <ErrorState
       cause={failure.cause}
       requestId={failure.requestId}
-      onRetry={() => signedIn?.again()}
+      onRetry={() => signedIn.again()}
     />
-  {:else if ports !== undefined && properties.shown?.kind === "screen"}
-    {#key properties.shown}
-      {#if screen === "folders"}
-        <FolderView
-          {ports}
-          folder={properties.shown.folder}
-          placed={properties.shown.entry}
-          {visit}
-        />
-      {:else if screen === "trash"}
-        <TrashView {ports} />
-      {:else}
-        {@render administration(ports)}
-      {/if}
+  {:else if screen !== "folders" || read !== undefined}
+    {#key drawing}
+      {@render drawn(screen, contextOf(signedIn))}
     {/key}
   {/if}
-  {#if signedIn !== undefined && screen !== "preferences"}
+  {#if signedIn !== undefined}
     <LiveRegion announcer={signedIn.announcer} />
   {/if}
 {/snippet}
 
 {#if properties.signIn !== undefined}
-  <SignIn
-    installation={properties.installation}
-    theme={properties.theme}
-    values={properties.signIn}
-  />
-{:else if bars === undefined}
+  {#await import("./signin/SignIn.svelte") then { default: SignIn }}
+    <SignIn
+      installation={properties.installation}
+      theme={properties.theme}
+      values={properties.signIn}
+    />
+  {/await}
+{:else if signedIn === undefined}
   <Frame {...frame}>{@render content()}</Frame>
 {:else}
-  <Frame {...frame} menuItems={personMenuOf030(properties.installation.help)}>
-    {#snippet bar(place: BarPlace, width: BarWidth, onWidth: (width: BarWidth) => void)}
-      <Bar030
-        {place}
-        {width}
-        {areas}
-        pinned={bars.pinned.state}
-        current={currentOf030(properties.path, properties.fragment)}
-        {onWidth}
-        onSearch={openSearch}
-        onRetryPinned={() => void bars.pinned.read(lists.pinned)}
-      />
-    {/snippet}
-    {#snippet search()}
-      <TopSearch search={searched} onOpen={(href) => bars.signedIn.open(href)} />
-    {/snippet}
+  {#snippet search()}
+    <TopSearch onOpen={(href) => signedIn.open(href)} />
+  {/snippet}
+  <Frame
+    {...frame}
+    menuItems={personMenuOf030(properties.installation.help)}
+    search={screen === "home" || screen === "search" ? undefined : search}
+  >
     {@render content()}
   </Frame>
 {/if}

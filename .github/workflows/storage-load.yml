@@ -5,9 +5,11 @@
 # (`crates/activity_log/examples/storage_load/`), the job `session-load` those of sessions,
 # STO-12.12 and STO-12.14, with the test identity provider in the program
 # (`crates/sign_in/examples/session_load/`), the job `library-load` those of the library and of
-# the index, STO-12.19 (`crates/maintenance/examples/library_load/`), and the job `upgrade` the
-# check of that name (TST-2.5 kind 16, ADM-11.4, `conformance/upgrade/`). Each job has its own
-# store.
+# the index, STO-12.19 (`crates/maintenance/examples/library_load/`), the job `records` the
+# records of PRF-8 (`crates/ceyx/examples/records/`), the job `chaos` the night of PRF-9
+# (`crates/ceyx/examples/chaos/`), the job `browser-speed` what a person feels (PRF-8.5,
+# `browser/tests/speed/`), and the job `upgrade` the check of that name (TST-2.5 kind 16,
+# ADM-11.4, `conformance/upgrade/`). Each job that needs a store has its own.
 #
 # The first job, `previous`, ends a scheduled run whose commit passed in full the night before:
 # it reports that result and the measurements do not run (CIN-3.16). The job `runners` watches,
@@ -31,15 +33,19 @@ on:
       - crates/activity_log/examples/storage_load/**
       - crates/sign_in/examples/session_load/**
       - crates/maintenance/examples/library_load/**
+      - crates/ceyx/examples/**
+      - browser/tests/speed/**
+      - records/**
       - conformance/upgrade/**
 
 permissions:
   contents: read
 
-# CIN-3.17: one run at a time in the whole repository, every workflow in the same group. A run
-# in progress is never cancelled; while it runs only the newest waiting run is kept.
+# CIN-3.17: one run at a time, in a group of its own, so that a measurement of one to two hours
+# never holds the checks of a pull request. A run in progress is never cancelled; while it runs
+# only the newest waiting run is kept.
 concurrency:
-  group: ${{ github.repository }}
+  group: storage-load
   cancel-in-progress: false
 
 jobs:
@@ -333,6 +339,251 @@ jobs:
       - name: Stop SeaweedFS
         if: always()
         run: docker rm --force seaweedfs > /dev/null 2>&1 || true
+
+  records:
+    name: records
+    needs: previous
+    if: ${{ needs.previous.outputs.passed != 'true' }}
+    # PRF-8.3, PRF-8.4: the records, measured on this runner with the store beside the server
+    # and no delay. The counts are compared with the best ones published, and each time with that of
+    # the reference, the program of the commit the records name, measured here in turns with the new
+    # one; a reference that does not build or run fails the night as not measured. What was measured,
+    # as the records it would make, is printed for the pull request that brings a better one.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      SEAWEEDFS_IMAGE: chrislusf/seaweedfs:4.57@sha256:ac75168c58bd25cb9a01ae7e41647373c53a20894ed5696f3aa2d17f12a29e6f
+      CEYX_LOAD_ENDPOINT: http://127.0.0.1:8333
+      CEYX_LOAD_BUCKET: ceyx-load
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Keys of the store, made for this run
+        run: |
+          set -euo pipefail
+          access_key="$(openssl rand -hex 20)"
+          secret_key="$(openssl rand -hex 20)"
+          echo "::add-mask::${access_key}"
+          echo "::add-mask::${secret_key}"
+          {
+            echo "AWS_ACCESS_KEY_ID=${access_key}"
+            echo "AWS_SECRET_ACCESS_KEY=${secret_key}"
+          } >> "${GITHUB_ENV}"
+      - name: Start SeaweedFS with its S3 gateway on 127.0.0.1:8333
+        run: |
+          set -euo pipefail
+          store="${RUNNER_TEMP}/seaweedfs"
+          mkdir -p "${store}/data"
+          umask 077
+          printf '{"identities":[{"name":"ceyx-load","credentials":[{"accessKey":"%s","secretKey":"%s"}],"actions":["Admin","Read","Write","List","Tagging"]}]}' \
+            "${AWS_ACCESS_KEY_ID}" "${AWS_SECRET_ACCESS_KEY}" > "${store}/s3.json"
+          chmod a+r "${store}/s3.json"
+          docker run --detach --name seaweedfs \
+            --publish 127.0.0.1:8333:8333 \
+            --volume "${store}/data:/data" \
+            --volume "${store}/s3.json:/etc/seaweedfs/s3.json:ro" \
+            "${SEAWEEDFS_IMAGE}" \
+            server -dir=/data -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json > /dev/null
+      - name: Wait for the S3 gateway
+        run: |
+          set -euo pipefail
+          for _ in $(seq 1 60); do
+            status="$(curl --silent --output /dev/null --write-out '%{http_code}' "${CEYX_LOAD_ENDPOINT}/" || true)"
+            if [ "${status}" != "000" ]; then
+              echo "The S3 gateway answers."
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "The S3 gateway did not answer in 120 seconds."
+          docker logs seaweedfs 2>&1 | tail -n 50
+          exit 1
+      - name: Create the bucket with weed shell
+        run: |
+          set -euo pipefail
+          echo "s3.bucket.create -name ${CEYX_LOAD_BUCKET}" | docker exec -i seaweedfs weed shell > /dev/null
+          echo "s3.bucket.list" | docker exec -i seaweedfs weed shell | grep -q "${CEYX_LOAD_BUCKET}"
+      - name: Rust toolchain of rust-toolchain.toml
+        run: rustup toolchain install
+      - name: Cache the Cargo registry and the build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-records-${{ needs.previous.outputs.week }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
+      - name: Cache the npm packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-${{ runner.arch }}-npm-records-${{ needs.previous.outputs.week }}-${{ hashFiles('browser/package-lock.json') }}
+      - name: Cache just 1.59.0
+        id: cache-just
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/just
+          key: ${{ runner.os }}-just-1.59.0
+      - name: Install just 1.59.0
+        if: steps.cache-just.outputs.cache-hit != 'true'
+        run: cargo install --locked just --version 1.59.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: The commit of the reference
+        id: reference
+        run: |
+          set -euo pipefail
+          commit="$(python3 scripts/ci/check_records.py reference)"
+          echo "The reference is ${commit}."
+          echo "commit=${commit}" >> "${GITHUB_OUTPUT}"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ steps.reference.outputs.commit }}
+          path: reference
+      - name: Build the reference
+        # With the build of the new program, so that the dependencies of both are built once.
+        run: |
+          set -euo pipefail
+          export CARGO_TARGET_DIR="${GITHUB_WORKSPACE}/target"
+          if ! just --justfile reference/justfile records build; then
+            echo "PRF-8.3: the times of the server were not measured: the reference does not build."
+            exit 1
+          fi
+          cp target/release/examples/records "${RUNNER_TEMP}/reference"
+          echo "CEYX_LOAD_REFERENCE=${RUNNER_TEMP}/reference" >> "${GITHUB_ENV}"
+      - run: just records server
+      - name: Compare with the records
+        run: python3 scripts/ci/check_records.py compare night target/records.txt
+      - name: The records these values make
+        if: always()
+        env:
+          MEASURED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          machine="GitHub ubuntu-24.04, $(nproc) cores, $(sed -n 's/^model name[^:]*: //p' /proc/cpuinfo | head -n 1)"
+          python3 scripts/ci/check_records.py propose target/records.txt \
+            --commit "${MEASURED}" --day "$(date --utc +%F)" --machine "${machine}"
+          cat records/records.json
+      - name: Stop SeaweedFS
+        if: always()
+        run: docker rm --force seaweedfs > /dev/null 2>&1 || true
+
+  chaos:
+    name: chaos
+    needs: previous
+    if: ${{ needs.previous.outputs.passed != 'true' }}
+    # PRF-9: 60 minutes of three servers broken on purpose; its first line is its seed.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      SEAWEEDFS_IMAGE: chrislusf/seaweedfs:4.57@sha256:ac75168c58bd25cb9a01ae7e41647373c53a20894ed5696f3aa2d17f12a29e6f
+      CEYX_LOAD_ENDPOINT: http://127.0.0.1:8333
+      CEYX_LOAD_BUCKET: ceyx-load
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Keys of the store, made for this run
+        run: |
+          set -euo pipefail
+          access_key="$(openssl rand -hex 20)"
+          secret_key="$(openssl rand -hex 20)"
+          echo "::add-mask::${access_key}"
+          echo "::add-mask::${secret_key}"
+          {
+            echo "AWS_ACCESS_KEY_ID=${access_key}"
+            echo "AWS_SECRET_ACCESS_KEY=${secret_key}"
+          } >> "${GITHUB_ENV}"
+      - name: Start SeaweedFS with its S3 gateway on 127.0.0.1:8333
+        run: |
+          set -euo pipefail
+          store="${RUNNER_TEMP}/seaweedfs"
+          mkdir -p "${store}/data"
+          umask 077
+          printf '{"identities":[{"name":"ceyx-load","credentials":[{"accessKey":"%s","secretKey":"%s"}],"actions":["Admin","Read","Write","List","Tagging"]}]}' \
+            "${AWS_ACCESS_KEY_ID}" "${AWS_SECRET_ACCESS_KEY}" > "${store}/s3.json"
+          chmod a+r "${store}/s3.json"
+          docker run --detach --name seaweedfs \
+            --publish 127.0.0.1:8333:8333 \
+            --volume "${store}/data:/data" \
+            --volume "${store}/s3.json:/etc/seaweedfs/s3.json:ro" \
+            "${SEAWEEDFS_IMAGE}" \
+            server -dir=/data -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json > /dev/null
+      - name: Wait for the S3 gateway
+        run: |
+          set -euo pipefail
+          for _ in $(seq 1 60); do
+            status="$(curl --silent --output /dev/null --write-out '%{http_code}' "${CEYX_LOAD_ENDPOINT}/" || true)"
+            if [ "${status}" != "000" ]; then
+              echo "The S3 gateway answers."
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "The S3 gateway did not answer in 120 seconds."
+          docker logs seaweedfs 2>&1 | tail -n 50
+          exit 1
+      - name: Create the bucket with weed shell
+        run: |
+          set -euo pipefail
+          echo "s3.bucket.create -name ${CEYX_LOAD_BUCKET}" | docker exec -i seaweedfs weed shell > /dev/null
+          echo "s3.bucket.list" | docker exec -i seaweedfs weed shell | grep -q "${CEYX_LOAD_BUCKET}"
+      - name: Rust toolchain of rust-toolchain.toml
+        run: rustup toolchain install
+      - name: Cache the Cargo registry and the build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-chaos-${{ needs.previous.outputs.week }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
+      - name: Cache just 1.59.0
+        id: cache-just
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/just
+          key: ${{ runner.os }}-just-1.59.0
+      - name: Install just 1.59.0
+        if: steps.cache-just.outputs.cache-hit != 'true'
+        run: cargo install --locked just --version 1.59.0
+      - run: just chaos
+      # PRF-9.4: the smallest order of a defect a night found, acts given up in a slow store.
+      - run: just chaos --only slow --minutes 10
+      - name: Stop SeaweedFS
+        if: always()
+        run: docker rm --force seaweedfs > /dev/null 2>&1 || true
+
+  browser-speed:
+    name: browser-speed
+    needs: previous
+    if: ${{ needs.previous.outputs.passed != 'true' }}
+    # PRF-8.5, UXQ-5.3, UXQ-6.2: the released application with 100 000 items, on a processor slowed
+    # 4 times, in the Chromium of the container of Playwright 1.66.0 pinned by its digest, as an
+    # unprivileged user. It needs no store.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
+      options: --user 1001
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Cache the npm packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-${{ runner.arch }}-npm-browser-speed-${{ needs.previous.outputs.week }}-${{ hashFiles('browser/package-lock.json') }}
+      - run: npm --prefix browser ci --no-audit --no-fund
+      - name: The processor of the runner
+        run: grep --max-count=1 'model name' /proc/cpuinfo
+      - run: npm --prefix browser run speed
 
   upgrade:
     name: upgrade

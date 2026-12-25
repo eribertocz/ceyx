@@ -18,7 +18,8 @@ export const SEARCH_TEXT_LONGEST = 200;
 
 /** What an address names: one screen, with what its address holds. */
 export type Address =
-  | { readonly screen: "home"; readonly search?: string }
+  | { readonly screen: "home" }
+  | { readonly screen: "search"; readonly text: string }
   | { readonly screen: "preferences" }
   | { readonly screen: "folders"; readonly folder?: Identifier; readonly item?: Identifier }
   | { readonly screen: "trash" }
@@ -38,7 +39,7 @@ const SEPARATOR = "/";
 /** The space a search text neither starts nor ends with (NAV-16.1). */
 const SPACE = " ";
 
-/** The parameter of the search text of Home (NAV-17.3). */
+/** The parameter of the search text (NAV-17.3, NAV-21.4). */
 const SEARCH_PARAMETER = "search";
 
 /** The parameter of the entry whose place Folders shows (NAV-16.3). */
@@ -71,14 +72,14 @@ function decoded(text: string): string | undefined {
   }
 }
 
-/** The search text of Home, when it is 1 to 200 characters with no space at either end. */
+/** The search text, none yet or at most 200 characters with no space at either end (NAV-21.4). */
 function searchTextOf(value: string | undefined): string | undefined {
   if (value === undefined) {
     return undefined;
   }
   const length = [...value].length;
   const spaced = value.startsWith(SPACE) || value.endsWith(SPACE);
-  return !spaced && length >= 1 && length <= SEARCH_TEXT_LONGEST ? value : undefined;
+  return !spaced && length <= SEARCH_TEXT_LONGEST ? value : undefined;
 }
 
 /** The identifier in `segment`, decoded; `undefined` when it is not one. */
@@ -124,8 +125,8 @@ function administrationAddress(rest: readonly string[]): Address {
 function singleAddress(segment: string, parameters: ReadonlyMap<string, string>): Address {
   switch (segment) {
     case "": {
-      const search = searchTextOf(parameters.get(SEARCH_PARAMETER));
-      return search === undefined ? { screen: "home" } : { screen: "home", search };
+      const text = searchTextOf(parameters.get(SEARCH_PARAMETER));
+      return text === undefined ? { screen: "home" } : { screen: "search", text };
     }
     case "preferences":
       return { screen: "preferences" };
@@ -140,8 +141,9 @@ function singleAddress(segment: string, parameters: ReadonlyMap<string, string>)
 
 /**
  * What the address of `path` (from its first `/`) and `query` (with or without its `?`) names
- * (NAV-1.7, NAV-16.1). A parameter a screen does not read is left aside; a search text that is
- * not 1 to 200 characters without a space at either end opens Home without a search (NAV-17.3).
+ * (NAV-1.7, NAV-16.1). A parameter a screen does not read is left aside. Search is `/` with the
+ * parameter `search`, which holds no text yet or its text (NAV-21.4); one of more than 200
+ * characters or with a space at either end names Home (NAV-17.3).
  */
 export function addressOf(path: string, query = ""): Address {
   const parameters = parametersOf(query);
@@ -176,9 +178,9 @@ function foldersHref(folder: Identifier | undefined, item: Identifier | undefine
 export function hrefOf(address: ScreenAddress): string {
   switch (address.screen) {
     case "home":
-      return address.search === undefined
-        ? SEPARATOR
-        : `${SEPARATOR}?${SEARCH_PARAMETER}=${encoded(address.search)}`;
+      return SEPARATOR;
+    case "search":
+      return `${SEPARATOR}?${SEARCH_PARAMETER}=${encoded(address.text)}`;
     case "preferences":
       return "/preferences";
     case "folders":

@@ -1,0 +1,187 @@
+{
+  "browser.growth.A folder.detached": {
+    "issue": 822,
+    "value": 1.0,
+    "fixed_work": null
+  },
+  "browser.growth.Administration, Activity.detached": {
+    "issue": 822,
+    "value": 1.0,
+    "fixed_work": null
+  },
+  "browser.growth.Administration, Folders.detached": {
+    "issue": 822,
+    "value": 1.0,
+    "fixed_work": null
+  },
+  "browser.growth.Administration, Health.detached": {
+    "issue": 822,
+    "value": 1.0,
+    "fixed_work": null
+  },
+  "browser.growth.Administration, Library.detached": {
+    "issue": 822,
+    "value": 1.0,
+    "fixed_work": null
+  },
+  "browser.growth.Administration, People.detached": {
+    "issue": 822,
+    "value": 1.0,
+    "fixed_work": null
+  },
+  "browser.growth.Folders.detached": {
+    "issue": 822,
+    "value": 1.0,
+    "fixed_work": null
+  },
+  "browser.growth.Home, a search.detached": {
+    "issue": 822,
+    "value": 1.0,
+    "fixed_work": null
+  },
+  "browser.growth.Home.detached": {
+    "issue": 822,
+    "value": 1.0,
+    "fixed_work": null
+  },
+  "browser.growth.Preferences.detached": {
+    "issue": 822,
+    "value": 1.0,
+    "fixed_work": null
+  },
+  "browser.growth.The Trash bin.detached": {
+    "issue": 822,
+    "value": 1.0,
+    "fixed_work": null
+  },
+  "browser.growth.Your activity.detached": {
+    "issue": 822,
+    "value": 1.0,
+    "fixed_work": null
+  },
+  "browser.movement.A menu closes.late_frames": {
+    "issue": 822,
+    "value": 8.1,
+    "fixed_work": 29.1
+  },
+  "browser.movement.The mark of the tabs slides.late_frames": {
+    "issue": 822,
+    "value": 11.9,
+    "fixed_work": 29.2
+  },
+  "browser.movement.What was awaited arrives.late_frames": {
+    "issue": 822,
+    "value": 14.6,
+    "fixed_work": 28.7
+  },
+  "browser.movement.What was awaited arrives.longest_frame": {
+    "issue": 822,
+    "value": 91.1,
+    "fixed_work": 28.7
+  },
+  "browser.press.A folder.longest_task": {
+    "issue": 822,
+    "value": 104.4,
+    "fixed_work": 29.2
+  },
+  "browser.press.Administration, Activity.answered": {
+    "issue": 822,
+    "value": 104.9,
+    "fixed_work": 29.6
+  },
+  "browser.press.Administration, Activity.longest_task": {
+    "issue": 822,
+    "value": 106.6,
+    "fixed_work": 29.6
+  },
+  "browser.press.Administration, Folders.longest_task": {
+    "issue": 822,
+    "value": 104.7,
+    "fixed_work": 29.7
+  },
+  "browser.press.Administration, Health.longest_task": {
+    "issue": 822,
+    "value": 50.2,
+    "fixed_work": 30.1
+  },
+  "browser.press.Administration, Library.longest_task": {
+    "issue": 822,
+    "value": 113.2,
+    "fixed_work": 29.4
+  },
+  "browser.press.Administration, People.longest_task": {
+    "issue": 822,
+    "value": 79.1,
+    "fixed_work": 29.7
+  },
+  "browser.press.Folders.longest_task": {
+    "issue": 822,
+    "value": 114.9,
+    "fixed_work": 28.9
+  },
+  "browser.press.Home, a search.longest_task": {
+    "issue": 822,
+    "value": 124.4,
+    "fixed_work": 29.3
+  },
+  "browser.press.Move to the trash bin.longest_task": {
+    "issue": 822,
+    "value": 81.7,
+    "fixed_work": 29.6
+  },
+  "browser.press.Not found.longest_task": {
+    "issue": 822,
+    "value": 51.7,
+    "fixed_work": 29.7
+  },
+  "browser.press.Preferences.longest_task": {
+    "issue": 822,
+    "value": 62.4,
+    "fixed_work": 28.7
+  },
+  "browser.press.Rename.longest_task": {
+    "issue": 822,
+    "value": 79.9,
+    "fixed_work": 29.3
+  },
+  "browser.press.Tags.longest_task": {
+    "issue": 822,
+    "value": 82.1,
+    "fixed_work": 29.1
+  },
+  "browser.press.The Trash bin.longest_task": {
+    "issue": 822,
+    "value": 124.3,
+    "fixed_work": 29.5
+  },
+  "browser.press.The menu More.longest_task": {
+    "issue": 822,
+    "value": 193.0,
+    "fixed_work": 29.0
+  },
+  "browser.press.The menu of an item.longest_task": {
+    "issue": 822,
+    "value": 79.6,
+    "fixed_work": 29.6
+  },
+  "browser.press.The menu of the person.longest_task": {
+    "issue": 822,
+    "value": 161.3,
+    "fixed_work": 29.6
+  },
+  "browser.press.Who can view.answered": {
+    "issue": 822,
+    "value": 101.6,
+    "fixed_work": 29.1
+  },
+  "browser.press.Your activity.answered": {
+    "issue": 822,
+    "value": 102.9,
+    "fixed_work": 29.8
+  },
+  "browser.press.Your activity.longest_task": {
+    "issue": 822,
+    "value": 97.4,
+    "fixed_work": 29.8
+  }
+}

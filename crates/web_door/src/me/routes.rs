@@ -8,12 +8,12 @@ use ceyx_http_server::{
 };
 use ceyx_index::session::SessionIndex;
 use ceyx_roles::RoleGrants;
-use ceyx_sign_in::session::{SessionLimits, Sessions, ValidSession};
+use ceyx_sign_in::session::{ConfiguredIssuers, SessionLimits, Sessions, ValidSession};
 use ceyx_storage::feed::FeedWriter;
 use ceyx_storage::sequence::StepWriter;
 use ceyx_storage::session::{HeldSessions, SealedSteps, SessionKeys};
 use ceyx_storage::store::ObjectStore;
-use ceyx_storage::tree::NameForm;
+use ceyx_storage::tree::{KeptTree, NameForm};
 
 /// The end of the path of `GET` and `PATCH /me` (CON-27.3).
 const PERSON_PATH: &str = "/me";
@@ -46,10 +46,14 @@ pub struct MeRoutes<'a, 'feed> {
     pub memory: &'a tokio::sync::Mutex<HeldSessions>,
     /// The times a session lives, from the configuration (SGN-2.10, SGN-4.3).
     pub session_limits: SessionLimits,
+    /// The issuers configured, those a session may be of (REL-5.6).
+    pub issuers: &'a ConfiguredIssuers,
     /// The form of CNV-4.2 of the names of folders, to read the tree (STO-3.13).
     pub forms: &'a dyn NameForm,
     /// Which group grants which role, to know what the person may see (ROL-1.2, CON-19.4).
     pub roles: &'a RoleGrants,
+    /// What the server keeps of the folder tree (STO-3.13).
+    pub kept: &'a KeptTree,
 }
 
 impl MeRoutes<'_, '_> {
@@ -65,6 +69,7 @@ impl MeRoutes<'_, '_> {
             },
             index: self.index,
             limits: self.session_limits,
+            issuers: self.issuers,
         }
     }
 

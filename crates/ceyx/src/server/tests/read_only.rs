@@ -41,13 +41,13 @@ const PROOF: &str = "proof/";
 const SESSIONS: &str = "sessions/";
 
 /// The store of a test, whose faults the test turns on, and its clock's distance.
-struct Faulty {
+pub(super) struct Faulty {
     /// The store behind it.
     inner: Arc<dyn ObjectStore>,
     /// The clock of the server.
     clock: Arc<ManualClock>,
     /// Whether a second create is answered as the first (against STO-4.1).
-    creates_twice: AtomicBool,
+    pub(super) creates_twice: AtomicBool,
     /// Whether nothing answers clearly (STO-4.12).
     unreachable: AtomicBool,
     /// Whether the steps of sessions are refused, as by a mode that began after a renewal was
@@ -162,7 +162,7 @@ impl StoreProof for FaultyProof {
 }
 
 /// A server on a [`Faulty`] store in `folder`, signed in, and that store.
-fn faulty_server(folder: &Path, tables: &str) -> (Running, String, Arc<Faulty>) {
+pub(super) fn faulty_server(folder: &Path, tables: &str) -> (Running, String, Arc<Faulty>) {
     let mut kept = None;
     let (server, cookie) = server_on(folder, tables, true, |(inner, _), clock| -> ProvedStore {
         let store = Arc::new(Faulty {
@@ -215,7 +215,12 @@ async fn next_proof(server: &Running, store: &Faulty, wait: Duration) {
 
 /// Moves the clock of `server` by `wait`, checks that the proof due then makes it `read_only`
 /// or not, and lets a round pass.
-async fn proved_after(server: &Running, store: &Faulty, wait: Duration, read_only: bool) {
+pub(super) async fn proved_after(
+    server: &Running,
+    store: &Faulty,
+    wait: Duration,
+    read_only: bool,
+) {
     next_proof(server, store, wait).await;
     assert_eq!(server.shared.proving.is_read_only(), read_only);
     server.round().await;
@@ -223,19 +228,14 @@ async fn proved_after(server: &Running, store: &Faulty, wait: Duration, read_onl
 }
 
 /// Starts the work `server` does on its own, its index loaded.
-async fn work(server: &Running) {
+pub(super) async fn work(server: &Running) {
     tokio::spawn(follow_feeds(server.shared, false));
     tokio::spawn(keep_proving(server.shared));
     server.round().await;
     turns_once(server.shared).await;
     server.round().await;
     tokio::spawn(take_turns(server.shared));
-    server
-        .shared
-        .issuer
-        .refresh(&server.shared.issuer_source())
-        .await
-        .unwrap();
+    server.shared.refresh_issuer(0).await.unwrap();
 }
 
 /// The answer of `server` to the creation of the folder `name`.
@@ -311,7 +311,7 @@ fn fails_then_recovers(name: &str, fail: fn(&Faulty), mend: fn(&Faulty), seconds
         assert_eq!(after.storage.2, 0);
         let created = save(&server, &cookie, "Finance").await;
         assert!(created.contains("body: Json("), "{created}");
-        server.shared.stopping.store(true, Ordering::SeqCst);
+        server.shared.begin_stopping();
     });
 }
 
@@ -351,7 +351,7 @@ fn adm_6_7_sto_11_3_test_case_15_a_store_out_of_reach_is_not_read_only() {
         store.unreachable.store(false, Ordering::SeqCst);
         proved_after(&server, &store, Duration::from_mins(1), false).await;
         assert!(ServerReadiness(server.shared).is_ready());
-        server.shared.stopping.store(true, Ordering::SeqCst);
+        server.shared.begin_stopping();
     });
 }
 
@@ -378,7 +378,7 @@ fn adm_6_6_sgn_4_8_sto_7_7_a_session_used_in_read_only_mode_outlives_its_idle_ti
         let (_, written) = store.take_written();
         let sessions = written.iter().filter(|name| name.starts_with(SESSIONS));
         assert_eq!(sessions.count(), 1, "the first act writes: {written:?}");
-        server.shared.stopping.store(true, Ordering::SeqCst);
+        server.shared.begin_stopping();
     });
 }
 
@@ -401,7 +401,7 @@ fn sto_4_2_sto_4_16_adm_6_7_test_case_6b_a_proof_that_decided_nothing_is_made_af
             }
             store.unreachable.store(false, Ordering::SeqCst);
         }
-        server.shared.stopping.store(true, Ordering::SeqCst);
+        server.shared.begin_stopping();
     });
 }
 
@@ -422,7 +422,7 @@ fn sto_5_13_sto_4_2_the_proof_of_an_idle_server_costs_two_creates_an_hour() {
         proved_after(&server, &store, Duration::from_mins(55), false).await;
         let (proofs, _) = store.take_written();
         assert_eq!(proofs.len(), 2, "one proof in the hour");
-        server.shared.stopping.store(true, Ordering::SeqCst);
+        server.shared.begin_stopping();
     });
 }
 
@@ -454,11 +454,7 @@ async fn due_session(shared: &Shared) -> SequenceName {
         .unwrap()
         .unwrap();
     *shared.memory.lock().await = HeldSessions::new();
-    shared
-        .issuer
-        .refresh(&shared.issuer_source())
-        .await
-        .unwrap();
+    shared.refresh_issuer(0).await.unwrap();
     sequence
 }
 
@@ -503,6 +499,6 @@ fn adm_6_6_sgn_5_4_a_renewal_that_cannot_be_written_is_written_after_the_mode() 
             .iter()
             .filter(|name| name.starts_with("renewal_claims/"));
         assert_eq!(claims.count(), 1, "the provider is asked once: {written:?}");
-        shared.stopping.store(true, Ordering::SeqCst);
+        shared.begin_stopping();
     });
 }

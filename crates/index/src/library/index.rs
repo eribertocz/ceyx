@@ -1,22 +1,22 @@
 //! The library in the index, built from the feeds (STO-5.2, STO-5.3, STO-5.8).
 
 use std::collections::BTreeMap;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Mutex, MutexGuard};
 
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_contracts::generated::Uuid;
 use ceyx_storage::feed::{FeedRecord, Outcome};
 use ceyx_storage::removal::SequenceState;
-use ceyx_storage::sequence::{SequenceName, StepNumber, StepPlace, state_of};
+use ceyx_storage::sequence::{SequenceName, StepNumber, StepPlace};
 use ceyx_storage::store::ObjectStore;
-use ceyx_storage::tree::{NameForm, ReadFuture, Several, read_tree};
+use ceyx_storage::tree::{KeptTree, NameForm, ReadFuture, Several};
 use ceyx_telemetry::Metrics;
 
 use super::aside::aside;
 use super::body::{StoredBody, corrupt};
 use super::entries::Entries;
 use super::folders::{FolderView, grants_of, map_bytes};
-use super::sequences::{FOLDERS, IndexedKind, IndexedState, entry_sequence, grants_sequence};
+use super::sequences::{FOLDERS, IndexedKind, IndexedState, grants_sequence};
 use super::taken::{Taken, ToRead, read_place, state_body, taken_of};
 use crate::follow::FeedSink;
 
@@ -26,7 +26,7 @@ pub(super) struct Held {
     /// The entries, each with its last step and its state (CON-54.3).
     pub(super) entries: Entries,
     /// Every other sequence held, with its last step and the body of its state (CON-54.3).
-    others: BTreeMap<SequenceName, IndexedState>,
+    pub(super) others: BTreeMap<SequenceName, IndexedState>,
     /// The folder tree and the grants.
     pub(super) folders: FolderView,
     /// The steps the feeds named, to read, in the order they were named.
@@ -46,6 +46,8 @@ pub(super) struct Held {
 pub struct LibraryIndex {
     /// What the index holds.
     pub(super) held: Mutex<Held>,
+    /// What the server keeps of the folder tree, for the index and for the acts (STO-3.13).
+    kept: KeptTree,
 }
 
 impl LibraryIndex {
@@ -53,6 +55,13 @@ impl LibraryIndex {
     #[must_use]
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// What the server keeps of the folder tree: the index reads the tree through it, and so does
+    /// whoever acts on the tree of the same server (STO-3.13).
+    #[must_use]
+    pub const fn kept_tree(&self) -> &KeptTree {
+        &self.kept
     }
 
     /// Reads every step the feeds named since the last call, in the order they were named,
@@ -90,7 +99,7 @@ impl LibraryIndex {
             taken += 1;
         }
         drop(reads);
-        // The tree is read whole, so once is enough for every step of it that was named.
+        // The tree read is that of its last step, so once is enough for every step of it that was named.
         let mut again = places.get(taken..).unwrap_or_default().to_vec();
         if let Some(named) = tree {
             match self.take_tree(store, forms).await {
@@ -116,7 +125,7 @@ impl LibraryIndex {
 
     /// Keeps `read`, a sequence read from storage, unless the index knows a later step of it
     /// (STO-5.8): a state is held, a sequence without one or gone is dropped (CON-61.3). The
-    /// folder tree is read whole, with its parts (STO-3.13). A sequence the library does not
+    /// folder tree is read with the parts of it that changed (STO-3.13). A sequence the library does not
     /// index is ignored.
     ///
     /// # Errors
@@ -149,19 +158,19 @@ impl LibraryIndex {
         self.lock()?.hold(taken).map(|()| false)
     }
 
-    /// Reads the folder tree whole and keeps it, with the body of its state (STO-3.13).
+    /// Reads the folder tree, with the parts that changed since the last time, and keeps it, with
+    /// the body of its state (STO-3.13).
     pub(super) async fn take_tree(
         &self,
         store: &dyn ObjectStore,
         forms: &dyn NameForm,
     ) -> Result<(), Failure> {
-        let tree = read_tree(store, forms).await?;
-        let state = state_of(store, tree.last().cloned()).await?;
+        let tree = self.kept.read(store, forms).await?;
         let mut held = self.lock()?;
         let sequence = SequenceName::new(FOLDERS)?;
-        match (tree.last(), state) {
+        match (tree.last(), tree.state()) {
             (Some(last), Some(state)) => {
-                let body = StoredBody::of(state_body(&state)?)?;
+                let body = StoredBody::of(state_body(state)?)?;
                 held.others.insert(
                     sequence,
                     IndexedState {
@@ -174,26 +183,8 @@ impl LibraryIndex {
                 held.others.remove(&sequence);
             }
         }
-        held.folders.tree = Some(Arc::new(tree));
+        held.folders.set_tree(tree);
         Ok(())
-    }
-
-    /// Every sequence held, with its last step and the body of its state, in increasing byte
-    /// order of name: what a snapshot holds of the library (CON-54.3).
-    ///
-    /// # Errors
-    ///
-    /// [`Failure::internal`] when the lock is broken.
-    pub fn states(&self) -> Result<Vec<(SequenceName, IndexedState)>, Failure> {
-        let held = self.lock()?;
-        let mut states = Vec::new();
-        // `entries/` comes before every other name in byte order (STO-2.3).
-        for entry in held.entries.every() {
-            states.push((entry_sequence(&entry.head.id)?, entry.state()));
-        }
-        let others = held.others.iter();
-        states.extend(others.map(|(name, state)| (name.clone(), state.clone())));
-        Ok(states)
     }
 
     /// Holds `states`, the sequences of a snapshot (CON-54.4), in place of what the index held,
@@ -255,8 +246,19 @@ impl LibraryIndex {
                     + state.body.bytes()
             })
             .sum();
-        let total = held.entries.bytes() + others + held.folders.bytes();
+        let total =
+            held.entries.bytes() + others + held.folders.bytes() + self.kept.list_bytes()?;
         u64::try_from(total).map_err(|_| Failure::internal())
+    }
+
+    /// How many entries the index holds, those of the trash bin included, for
+    /// `ceyx_index_entries` (ADM-6.11).
+    ///
+    /// # Errors
+    ///
+    /// [`Failure::internal`] when the lock is broken.
+    pub fn entry_count(&self) -> Result<u64, Failure> {
+        u64::try_from(self.lock()?.entries.count()).map_err(|_| Failure::internal())
     }
 
     /// Records [`LibraryIndex::memory_bytes`] as `ceyx_index_memory_bytes`.
@@ -307,8 +309,7 @@ impl Held {
                 let known = self.others.get(&sequence);
                 if known.is_none_or(|known| known.number < state.number) {
                     let grants = grants_of(&state.body)?;
-                    Arc::make_mut(&mut self.folders.grants)
-                        .insert(folder.as_str().to_owned(), grants);
+                    self.folders.set_grants_of(&folder, Some(grants));
                     self.others.insert(sequence, state);
                 }
             }
@@ -327,7 +328,7 @@ impl Held {
         match kind {
             IndexedKind::Entry(id) => self.entries.drop_entry(id)?,
             IndexedKind::Grants(folder) => {
-                Arc::make_mut(&mut self.folders.grants).remove(folder.as_str());
+                self.folders.set_grants_of(folder, None);
                 self.others.remove(&grants_sequence(folder)?);
             }
             IndexedKind::Folders => {}
@@ -370,6 +371,6 @@ impl FeedSink for LibraryIndex {
 const READ_AT_ONCE: usize = 256;
 
 /// Whether `failure` is `CYX_STO_CORRUPT`.
-fn is_corrupt(failure: &Failure) -> bool {
+pub(super) fn is_corrupt(failure: &Failure) -> bool {
     failure.code_text() == ErrorCode::STO_CORRUPT.as_str()
 }

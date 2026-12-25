@@ -46,6 +46,50 @@ pub struct AcceptedTypefaceFile {
 impl AcceptedTypefaceFile {
     /// The `size-adjust` Ceyx sets for it, when its line metrics differ from Inter's by more
     /// than 5 %; none otherwise (DSG-4.11).
+    ///
+    /// ```
+    /// use ceyx_images::check_typeface_file;
+    ///
+    /// # /// A WOFF2 file, its Brotli stream stored, of a font whose glyphs all have one advance.
+    /// # fn typeface(ascender: i16) -> Vec<u8> {
+    /// #     let ranges = [(0x20_u32, 0x7e_u32), (0xa0, 0xff), (0x2026, 0x2026), (0x202f, 0x202f), (0x2212, 0x2212)];
+    /// #     let mut cmap = vec![0, 0, 0, 1, 0, 3, 0, 10, 0, 0, 0, 12, 0, 12, 0, 0, 0, 0, 0, 76, 0, 0, 0, 0, 0, 0, 0, 5];
+    /// #     for (first, last) in ranges {
+    /// #         cmap.extend([first, last, 1].map(u32::to_be_bytes).concat());
+    /// #     }
+    /// #     let mut head = vec![0; 54];
+    /// #     head[..4].copy_from_slice(&[0, 1, 0, 0]);
+    /// #     head[12..16].copy_from_slice(&0x5f0f_3cf5_u32.to_be_bytes());
+    /// #     head[18..20].copy_from_slice(&2048_u16.to_be_bytes());
+    /// #     let mut hhea = vec![0; 36];
+    /// #     hhea[..4].copy_from_slice(&[0, 1, 0, 0]);
+    /// #     hhea[4..6].copy_from_slice(&ascender.to_be_bytes());
+    /// #     hhea[6..8].copy_from_slice(&(-494_i16).to_be_bytes());
+    /// #     hhea[35] = 1;
+    /// #     let hmtx = vec![2, 88, 0, 0];
+    /// #     let directory = [0, 88, 1, 54, 2, 36, 3, 4];
+    /// #     let tables = [cmap, head, hhea, hmtx].concat();
+    /// #     let block = (u32::try_from(tables.len()).unwrap() - 1) << 4 | 1 << 20;
+    /// #     let stream = [&block.to_le_bytes()[..3], &tables, &[3]].concat();
+    /// #     let length = |bytes: usize| u32::try_from(bytes).unwrap().to_be_bytes();
+    /// #     [
+    /// #         b"wOF2\0\x01\0\0".as_slice(),
+    /// #         &length(48 + directory.len() + stream.len()),
+    /// #         &[0, 4, 0, 0],
+    /// #         &length(tables.len() + 76),
+    /// #         &length(stream.len()),
+    /// #         &[0; 24],
+    /// #         &directory,
+    /// #         &stream,
+    /// #     ]
+    /// #     .concat()
+    /// # }
+    /// // `typeface` gives a file with everything DSG-4.11 asks and the ascender given; Inter's is 1 984.
+    /// let same_height = check_typeface_file(&typeface(1_984)).unwrap();
+    /// assert_eq!(same_height.size_adjust(), None);
+    /// let taller = check_typeface_file(&typeface(4_462)).unwrap();
+    /// assert_eq!(taller.size_adjust().unwrap().to_string(), "50.00%");
+    /// ```
     #[must_use]
     pub const fn size_adjust(&self) -> Option<SizeAdjust> {
         self.size_adjust
@@ -56,6 +100,49 @@ impl AcceptedTypefaceFile {
 /// most 1 MiB, with tabular figures (a `tnum` feature in `GSUB`, or the ten digits of one
 /// advance in `hmtx`) and `A`–`Z`, `a`–`z`, `Á É Í Ó Ú Ü Ñ á é í ó ú ü ñ ¿ ¡`, U+2212,
 /// U+2026, U+00A0 and U+202F. Gives the `size-adjust` that matches Inter's line metrics.
+///
+/// ```
+/// use ceyx_images::check_typeface_file;
+///
+/// # /// A WOFF2 file, its Brotli stream stored, of a font whose glyphs all have one advance.
+/// # fn typeface(ascender: i16) -> Vec<u8> {
+/// #     let ranges = [(0x20_u32, 0x7e_u32), (0xa0, 0xff), (0x2026, 0x2026), (0x202f, 0x202f), (0x2212, 0x2212)];
+/// #     let mut cmap = vec![0, 0, 0, 1, 0, 3, 0, 10, 0, 0, 0, 12, 0, 12, 0, 0, 0, 0, 0, 76, 0, 0, 0, 0, 0, 0, 0, 5];
+/// #     for (first, last) in ranges {
+/// #         cmap.extend([first, last, 1].map(u32::to_be_bytes).concat());
+/// #     }
+/// #     let mut head = vec![0; 54];
+/// #     head[..4].copy_from_slice(&[0, 1, 0, 0]);
+/// #     head[12..16].copy_from_slice(&0x5f0f_3cf5_u32.to_be_bytes());
+/// #     head[18..20].copy_from_slice(&2048_u16.to_be_bytes());
+/// #     let mut hhea = vec![0; 36];
+/// #     hhea[..4].copy_from_slice(&[0, 1, 0, 0]);
+/// #     hhea[4..6].copy_from_slice(&ascender.to_be_bytes());
+/// #     hhea[6..8].copy_from_slice(&(-494_i16).to_be_bytes());
+/// #     hhea[35] = 1;
+/// #     let hmtx = vec![2, 88, 0, 0];
+/// #     let directory = [0, 88, 1, 54, 2, 36, 3, 4];
+/// #     let tables = [cmap, head, hhea, hmtx].concat();
+/// #     let block = (u32::try_from(tables.len()).unwrap() - 1) << 4 | 1 << 20;
+/// #     let stream = [&block.to_le_bytes()[..3], &tables, &[3]].concat();
+/// #     let length = |bytes: usize| u32::try_from(bytes).unwrap().to_be_bytes();
+/// #     [
+/// #         b"wOF2\0\x01\0\0".as_slice(),
+/// #         &length(48 + directory.len() + stream.len()),
+/// #         &[0, 4, 0, 0],
+/// #         &length(tables.len() + 76),
+/// #         &length(stream.len()),
+/// #         &[0; 24],
+/// #         &directory,
+/// #         &stream,
+/// #     ]
+/// #     .concat()
+/// # }
+/// // `typeface` gives a file with everything DSG-4.11 asks and the ascender given.
+/// assert!(check_typeface_file(&typeface(1_984)).is_ok());
+/// let refusal = check_typeface_file(b"no typeface").unwrap_err();
+/// assert_eq!(refusal.code_text(), "CYX_DSG_TYPEFACE_REFUSED");
+/// ```
 ///
 /// # Errors
 ///

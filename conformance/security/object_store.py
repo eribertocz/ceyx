@@ -6,6 +6,7 @@ The store answers the four operations Ceyx uses (STO-4.6, STO-4.8, STO-4.12): a 
 version 2 in one page. It does not check signatures: the invented keys of the run are not what
 the cases test. Every object is kept in memory, so that a case can search them all (SGN-1.3).
 """
+import contextlib
 import ssl
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -20,6 +21,8 @@ BUCKET = "invented-bucket"
 ACCESS_KEY = "invented-access-key-of-the-security-run"
 SECRET_KEY = "invented-secret-key-of-the-security-run"
 PRECONDITION_FAILED = 412
+# The bytes of an object damaged as it is created.
+DAMAGED = b'{"damaged":true}'
 
 
 class ObjectStore:
@@ -27,6 +30,13 @@ class ObjectStore:
 
     def __init__(self, certificates):
         self.objects = {}
+        # Cleared, the store takes every request and answers none, for as long as it is.
+        self.answering = threading.Event()
+        self.answering.set()
+        # The start of the keys whose objects are damaged as they are created, and the one after
+        # whose first create the store answers nothing more.
+        self.damaged = None
+        self.last_answered = None
         self.lock = threading.Lock()
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), handler_for(self))
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
@@ -53,8 +63,14 @@ class ObjectStore:
         with self.lock:
             if key in self.objects:
                 return PRECONDITION_FAILED
-            self.objects[key] = body
+            damaged = self.damaged is not None and key.startswith(self.damaged)
+            self.objects[key] = DAMAGED if damaged else body
             return 200
+
+    def read(self, key):
+        """The bytes of `key`, or `None` when it does not exist."""
+        with self.lock:
+            return self.objects.get(key)
 
     def delete(self, key):
         """Deletes `key`, present or not."""
@@ -94,32 +110,40 @@ def handler_for(store):
 
         def do_PUT(self):
             data = self.body()
-            self.answer(store.create(self.key(), data) if self.headers.get("If-None-Match") == "*" else 400)
+            store.answering.wait()
+            key = self.key()
+            self.answer(store.create(key, data) if self.headers.get("If-None-Match") == "*" else 400)
+            if store.last_answered is not None and key.startswith(store.last_answered):
+                store.answering.clear()
 
         def do_GET(self):
+            store.answering.wait()
             key = self.key()
             if key is None:
                 query = parse_qs(urlsplit(self.path).query)
                 prefix = (query.get("prefix") or [""])[0]
                 self.answer(200, store.listed(prefix), "application/xml")
                 return
-            found = store.stored().get(key)
+            found = store.read(key)
             if found is None:
                 self.answer(404)
             else:
                 self.answer(200, found)
 
         def do_DELETE(self):
+            store.answering.wait()
             store.delete(self.key())
             self.answer(204)
 
         def answer(self, status, data=b"", kind="application/octet-stream"):
-            self.send_response(status)
-            self.send_header("Content-Type", kind)
-            self.send_header("Content-Length", str(len(data)))
-            self.end_headers()
-            if data:
-                self.wfile.write(data)
+            # A server that stopped waiting has closed the connection.
+            with contextlib.suppress(OSError):
+                self.send_response(status)
+                self.send_header("Content-Type", kind)
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                if data:
+                    self.wfile.write(data)
 
         def log_message(self, *_arguments):
             """Writes nothing: the store's own lines are not the server's."""

@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use ceyx_contracts::error::{Failure, RetryAfterErrorCode, RetryAfterSeconds};
 
-use super::{CreateOutcome, ObjectName, ObjectStore, ReadOutcome, StoreFuture};
+use super::{CreateOutcome, ObjectName, ObjectStore, ReadOutcome, StoreFuture, StoreTelemetry};
 
 /// The wait of `CYX_STO_READ_ONLY`, in seconds: the store is proved again every minute
 /// (STO-4.16).
@@ -172,5 +172,8 @@ impl ObjectStore for GuardedStore {
             None => self.inner.delete(name),
             Some(failure) => Box::pin(async move { Err(failure) }),
         }
+    }
+    fn telemetry(&self) -> Option<&StoreTelemetry> {
+        self.inner.telemetry()
     }
 }

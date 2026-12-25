@@ -3,11 +3,13 @@
 // it that stays at least 10 s and never takes the focus (navigation test case 37); the focus moved
 // to the heading of the new screen and the change said once (NAV-6.2); an error said once, in
 // place (ERR-5.6, errors test case 10); one notice while the connection is lost and requests tried
-// again when it returns (ERR-5.4, errors test case 22).
+// again when it returns (ERR-5.4, errors test case 22); and what an act did, shown for a while
+// (NAV-21.6).
 import { cleanup, fireEvent, render, within } from "@testing-library/svelte";
 import { flushSync } from "svelte";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
+import { NOTICE_DELAY } from "../../../src/base_components";
 import {
   Announcer,
   LiveRegion,
@@ -153,7 +155,7 @@ describe("errors announced (ERR-5.6, errors test case 10)", () => {
 
 describe("the connection lost (ERR-5.4, errors test case 22)", () => {
   test("err_5_4_one_notice_while_lost_and_requests_tried_again_when_it_returns", () => {
-    const retry = vi.fn();
+    const retry = vi.fn<() => void>();
     const announcer = new Announcer(retry);
     const container = drawRegion(announcer);
     const stop = watchConnection(window, true, (event) => announcer.connection(event));
@@ -189,7 +191,7 @@ describe("what an act says and the notice with its action (NAV-18.4, NAV-19.8, N
     announcer.say({ key: "item.favorite.added", arguments: { name: "Budget review" } });
     flushSync();
     expect(region.textContent).toContain("Budget review added to favorites.");
-    expect(region.querySelectorAll(".spoken")).toHaveLength(1);
+    expect(region.querySelectorAll(".ceyx-hidden")).toHaveLength(1);
   });
 
   test("nav_17_3_say_puts_words_already_written_in_the_polite_region", () => {
@@ -229,5 +231,77 @@ describe("what an act says and the notice with its action (NAV-18.4, NAV-19.8, N
     flushSync();
     const link = within(region).getByRole("link", { name: english("trash.recovered.show") });
     expect(link.getAttribute("href")).toBe("/folders/f_1?item=d_1");
+  });
+});
+
+describe("what was done is also seen (NAV-21.6, navigation-depth test case 7)", () => {
+  /** What the act `name` did, in `tone`. */
+  function act(name: string, tone: "positive" | "negative" = "positive") {
+    return {
+      identity: `act ${name}`,
+      tone,
+      message: { key: "dialog.deleted", arguments: { name } },
+    } as const;
+  }
+
+  /** The region of `announcer` with its clock held, and the notice of the last act in it. */
+  function drawn(announcer: Announcer) {
+    vi.useFakeTimers();
+    const region = regionIn(drawRegion(announcer));
+    return { region, notice: () => region.querySelector<HTMLElement>('[data-part="act"]') };
+  }
+
+  test("nav_21_6_a_notice_leaves_after_its_delay_and_the_focus_never_went_to_it", () => {
+    const announcer = new Announcer(() => undefined);
+    const { notice } = drawn(announcer);
+    flushSync(() => announcer.notice(act("Budget")));
+    expect(notice()?.textContent).toContain("Budget");
+    expect(document.activeElement).toBe(document.body);
+    vi.advanceTimersByTime(NOTICE_DELAY - 1);
+    flushSync();
+    expect(notice()).not.toBeNull();
+    vi.advanceTimersByTime(1);
+    flushSync();
+    expect(notice()).toBeNull();
+  });
+
+  test("nav_21_6_the_test_case_7_it_stays_while_the_pointer_or_the_focus_is_in_it", async () => {
+    const announcer = new Announcer(() => undefined);
+    const { notice } = drawn(announcer);
+    flushSync(() => announcer.notice(act("Budget")));
+    for (const [arrives, leaves] of [
+      [fireEvent.pointerEnter, fireEvent.pointerLeave],
+      [fireEvent.focusIn, fireEvent.focusOut],
+    ] as const) {
+      await arrives(notice() ?? document.body);
+      vi.advanceTimersByTime(20_000);
+      flushSync();
+      expect(notice()).not.toBeNull();
+      await leaves(notice() ?? document.body);
+    }
+    vi.advanceTimersByTime(NOTICE_DELAY);
+    flushSync();
+    expect(notice()).toBeNull();
+  });
+
+  test("nav_21_6_the_next_one_takes_its_place_and_is_said_once", () => {
+    const announcer = new Announcer(() => undefined);
+    const { region } = drawn(announcer);
+    flushSync(() => announcer.notice(act("Budget")));
+    flushSync(() => announcer.notice(act("Cash")));
+    expect(region.querySelectorAll('[data-part="act"]')).toHaveLength(1);
+    expect(region.textContent).not.toContain("Budget");
+    expect(region.textContent?.split("Cash")).toHaveLength(2);
+  });
+
+  test("nav_21_6_a_refusal_stays_until_it_is_dismissed", async () => {
+    const announcer = new Announcer(() => undefined);
+    const { region, notice } = drawn(announcer);
+    flushSync(() => announcer.notice(act("Budget", "negative")));
+    vi.advanceTimersByTime(NOTICE_DELAY * 3);
+    flushSync();
+    expect(notice()).not.toBeNull();
+    await fireEvent.click(within(region).getByRole("button", { name: english("common.close") }));
+    expect(notice()).toBeNull();
   });
 });

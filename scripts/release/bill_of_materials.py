@@ -1,81 +1,71 @@
 #!/usr/bin/env python3
-"""The bill of materials of the executable `ceyx` for one target (CIN-4.5).
+"""The bills of materials of a release (REL-1.4, CIN-4.6), in CycloneDX 1.5 JSON.
 
-It reads `cargo metadata --format-version 1 --locked --filter-platform <target>` and takes the
-packages the binary links with: the closure of the normal dependencies of the package `ceyx`,
-without build or development dependencies. It writes CycloneDX 1.5 JSON with sorted keys, an
-indent of two spaces and one final newline, and no time and no serial number, so that the same
-`Cargo.lock` gives the same bytes on every platform.
+That of an archive holds the program `ceyx` with its version and license, then each component of
+`components.py` with its name, version, package URL and one license written as `expression`. It
+has sorted keys, an indent of two spaces and one final newline, and no time and no serial
+number, so that the same components give the same bytes.
 
-With `--containerfile`, it is the bill of materials of the container image (CIN-4.6): the image
-`ceyx` is the container of its metadata, and its components are the base image the
-`FROM` line of the file pins by digest, then the packages of the executable.
+As a command, it writes the bill of the container image from that of the Linux archive: the
+image `ceyx` is the container of its metadata, and its components are the base image the `FROM`
+line of the Containerfile pins by digest, then every component of the archive.
 
-Usage: python3 scripts/release/bill_of_materials.py --target <target> --output <file>
-       [--containerfile <file>]
+Usage: python3 scripts/release/bill_of_materials.py --bill <bill of the archive>
+       --containerfile <file> --output <file>
 """
 import argparse
 import json
 import pathlib
 import re
-import subprocess
 import sys
 
-ROOT_PACKAGE = "ceyx"
-VERSION_PART = re.compile(r"[.+-]")
+PROGRAM = "ceyx"
 PINNED_BASE = re.compile(
-    r"^FROM\s+(?P<name>[a-z0-9./_-]+):(?P<tag>[A-Za-z0-9._-]+)@(?P<digest>sha256:[0-9a-f]{64})\s*$"
+    r"^FROM\s+(?P<name>[a-z0-9./_-]+):(?P<tag>[A-Za-z0-9._-]+)@(?P<digest>sha256:[0-9a-f]{64})"
+    r"\s+AS\s+base\s*$"
 )
+FINAL_STAGE = "FROM scratch"
 
 
-def linked_packages(metadata):
-    """Return the root package `ceyx` and the packages its normal dependencies reach."""
-    packages = {package["id"]: package for package in metadata["packages"]}
-    members = set(metadata["workspace_members"])
-    root = next(
-        identifier
-        for identifier, package in packages.items()
-        if package["name"] == ROOT_PACKAGE and identifier in members
-    )
-    nodes = {node["id"]: node for node in metadata["resolve"]["nodes"]}
-    reached = set()
-    pending = [root]
-    while pending:
-        for dependency in nodes[pending.pop()]["deps"]:
-            normal = any(kind["kind"] is None for kind in dependency["dep_kinds"])
-            if normal and dependency["pkg"] not in reached:
-                reached.add(dependency["pkg"])
-                pending.append(dependency["pkg"])
-    reached.discard(root)
-    return packages[root], [packages[identifier] for identifier in reached]
+def entry(kind, name, version, expression, purl):
+    """Return one CycloneDX component."""
+    return {"type": kind, "name": name, "version": version, "purl": purl,
+            "licenses": [{"expression": expression}]}
 
 
-def version_key(version):
-    """Order versions by their numeric parts, then by their other parts as text."""
-    parts = VERSION_PART.split(version)
-    return [(0, int(part), "") if part.isdigit() else (1, 0, part) for part in parts]
-
-
-def component(package):
-    """Return the CycloneDX component of one package."""
-    found = {
-        "type": "library",
-        "name": package["name"],
-        "version": package["version"],
-        "purl": f"pkg:cargo/{package['name']}@{package['version']}",
+def document(kind, version, components):
+    """Return a CycloneDX document that describes `ceyx`, a program or a container."""
+    return {
+        "bomFormat": "CycloneDX",
+        "specVersion": "1.5",
+        "version": 1,
+        "metadata": {"component": {"type": kind, "name": PROGRAM, "version": version}},
+        "components": components,
     }
-    if package.get("source"):
-        found["externalReferences"] = [{"type": "distribution", "url": package["source"]}]
-    return found
+
+
+def text_of(bill):
+    """Return the text of a CycloneDX document."""
+    return json.dumps(bill, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+
+
+def archive_bill(version, license_expression, components):
+    """Return the text of the bill of an archive: the program, then `components` in order."""
+    program = entry("application", PROGRAM, version, license_expression,
+                    f"pkg:github/eribertocz/ceyx@v{version}")
+    found = [entry("library", component.name, component.version, component.license, component.purl)
+             for component in components]
+    return text_of(document("application", version, [program, *found]))
 
 
 def base_image(containerfile):
     """Return the name, tag and digest of the base image of a Containerfile's text.
 
-    Raises ValueError unless its one `FROM` line names an image with a tag pinned by digest.
+    Raises ValueError unless its first stage is `base`, an image with a tag pinned by digest, and
+    its second and last one starts empty.
     """
-    lines = [line for line in containerfile.splitlines() if line.startswith("FROM")]
-    found = PINNED_BASE.match(lines[0]) if len(lines) == 1 else None
+    lines = [line.rstrip() for line in containerfile.splitlines() if line.startswith("FROM")]
+    found = PINNED_BASE.match(lines[0]) if lines[1:] == [FINAL_STAGE] else None
     if found is None:
         raise ValueError("CIN-4.6: the Containerfile has no one base image pinned by digest")
     return found["name"], found["tag"], found["digest"]
@@ -94,58 +84,27 @@ def base_component(base):
     }
 
 
-def render(metadata, base=None):
-    """Return the text of the bill of materials of a `cargo metadata` output.
-
-    With `base`, the `(name, tag, digest)` of a base image, it is that of the container image.
-    """
-    root, linked = linked_packages(metadata)
-    linked.sort(key=lambda package: (package["name"], version_key(package["version"])))
-    components = [component(package) for package in linked]
-    kind = "application"
-    if base is not None:
-        kind = "container"
-        components.insert(0, base_component(base))
-    document = {
-        "bomFormat": "CycloneDX",
-        "specVersion": "1.5",
-        "version": 1,
-        "metadata": {"component": {"type": kind, "name": root["name"], "version": root["version"]}},
-        "components": components,
-    }
-    return json.dumps(document, indent=2, sort_keys=True) + "\n"
-
-
-def cargo_metadata(target):
-    """Return the `cargo metadata` output of the workspace for `target`, or None on failure."""
-    command = ["cargo", "metadata", "--format-version", "1", "--locked"]
-    command += ["--filter-platform", target]
-    result = subprocess.run(command, capture_output=True, text=True, check=False)
-    if result.returncode != 0:
-        return None
-    return json.loads(result.stdout)
+def image_bill(archive, base):
+    """Return the text of the bill of the image of `base` with the program of the bill `archive`."""
+    version = archive["metadata"]["component"]["version"]
+    return text_of(document("container", version, [base_component(base), *archive["components"]]))
 
 
 def main():
-    """Write the bill of materials of the target the arguments name."""
-    parser = argparse.ArgumentParser(description="The bill of materials of ceyx.")
-    parser.add_argument("--target", required=True)
+    """Write the bill of materials of the container image."""
+    parser = argparse.ArgumentParser(description="The bill of materials of the image of ceyx.")
+    parser.add_argument("--bill", required=True)
+    parser.add_argument("--containerfile", required=True)
     parser.add_argument("--output", required=True)
-    parser.add_argument("--containerfile")
     arguments = parser.parse_args()
-    base = None
-    if arguments.containerfile:
-        try:
-            base = base_image(pathlib.Path(arguments.containerfile).read_text(encoding="utf-8"))
-        except ValueError as error:
-            print(error)
-            return 1
-    metadata = cargo_metadata(arguments.target)
-    if metadata is None:
-        print(f"CIN-4.5: cargo metadata failed for {arguments.target}")
+    archive = json.loads(pathlib.Path(arguments.bill).read_text(encoding="utf-8"))
+    try:
+        base = base_image(pathlib.Path(arguments.containerfile).read_text(encoding="utf-8"))
+    except ValueError as error:
+        print(error)
         return 1
-    with pathlib.Path(arguments.output).open("w", encoding="utf-8", newline="\n") as output:
-        output.write(render(metadata, base))
+    pathlib.Path(arguments.output).write_text(image_bill(archive, base), encoding="utf-8",
+                                              newline="\n")
     return 0
 
 

@@ -4,22 +4,28 @@
  * (ERR-5.7). The keys of 0.2.0 are those of NAV-1.6 and the two keys of each code of ERR-5.10;
  * 0.3.0 adds the texts the base components draw themselves (DSG-10.3) and those of its screens:
  * the addresses, the bars and Home (NAV-16, NAV-17), Folders and the Trash bin (NAV-18 to
- * NAV-20), Administration and one's own activity (NAV-15), and the reload offer (ADM-11.2).
+ * NAV-20), Administration and one's own activity (NAV-15), and the reload offer (ADM-11.2);
+ * 0.4.0 adds those of the finished screens (NAV-21), of an identifier for machines (DSG-11.6), of
+ * several issuers and of a read-only server (REL-6.5).
  */
 import { ENGLISH_ADMINISTRATION } from "./catalog/english/administration";
 import { ENGLISH_COMPONENTS } from "./catalog/english/components";
+import { ENGLISH_DELIVERY } from "./catalog/english/delivery";
 import { ENGLISH_ERRORS_ACT_TO_CON } from "./catalog/english/errors-act-to-con";
 import { ENGLISH_ERRORS_DSG_TO_LIB } from "./catalog/english/errors-dsg-to-lib";
 import { ENGLISH_ERRORS_LINK_TO_VIEW } from "./catalog/english/errors-link-to-view";
+import { ENGLISH_FINISH } from "./catalog/english/finish";
 import { ENGLISH_FOLDERS } from "./catalog/english/folders";
 import { ENGLISH_LIBRARY } from "./catalog/english/library";
 import { ENGLISH_RELOAD } from "./catalog/english/reload";
 import { ENGLISH_SCREENS } from "./catalog/english/screens";
 import { SPANISH_ADMINISTRATION } from "./catalog/spanish/administration";
 import { SPANISH_COMPONENTS } from "./catalog/spanish/components";
+import { SPANISH_DELIVERY } from "./catalog/spanish/delivery";
 import { SPANISH_ERRORS_ACT_TO_CON } from "./catalog/spanish/errors-act-to-con";
 import { SPANISH_ERRORS_DSG_TO_LIB } from "./catalog/spanish/errors-dsg-to-lib";
 import { SPANISH_ERRORS_LINK_TO_VIEW } from "./catalog/spanish/errors-link-to-view";
+import { SPANISH_FINISH } from "./catalog/spanish/finish";
 import { SPANISH_FOLDERS } from "./catalog/spanish/folders";
 import { SPANISH_LIBRARY } from "./catalog/spanish/library";
 import { SPANISH_RELOAD } from "./catalog/spanish/reload";
@@ -40,6 +46,8 @@ const ENGLISH = {
   ...ENGLISH_FOLDERS,
   ...ENGLISH_ADMINISTRATION,
   ...ENGLISH_RELOAD,
+  ...ENGLISH_FINISH,
+  ...ENGLISH_DELIVERY,
   ...ENGLISH_ERRORS_ACT_TO_CON,
   ...ENGLISH_ERRORS_DSG_TO_LIB,
   ...ENGLISH_ERRORS_LINK_TO_VIEW,
@@ -58,6 +66,8 @@ const SPANISH: Texts = {
   ...SPANISH_FOLDERS,
   ...SPANISH_ADMINISTRATION,
   ...SPANISH_RELOAD,
+  ...SPANISH_FINISH,
+  ...SPANISH_DELIVERY,
   ...SPANISH_ERRORS_ACT_TO_CON,
   ...SPANISH_ERRORS_DSG_TO_LIB,
   ...SPANISH_ERRORS_LINK_TO_VIEW,

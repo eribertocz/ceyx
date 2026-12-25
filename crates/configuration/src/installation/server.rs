@@ -88,38 +88,61 @@ pub(super) fn address_is_https_outside_development(configuration: &Configuration
     }
 }
 
-/// Rule 4 of CFG-1.9: in development mode, the host of `server.address` is `localhost`, an
-/// address of `127.0.0.0/8` or `::1`, and `server.listen` is an address of `127.0.0.0/8` or
+/// Rule 4 of CFG-1.9 up to 0.3.0: in development mode, the host of `server.address` is local
+/// ([`development_address_is_local`]), and `server.listen` is an address of `127.0.0.0/8` or
 /// `::1`; a finding at each key that is not.
 pub(super) fn development_is_local(configuration: &Configuration) -> Vec<Finding> {
-    if !is_development(configuration) {
-        return Vec::new();
-    }
-    let address = server("address");
+    let mut findings = development_address_is_local(configuration);
     let listen = server("listen");
-    let address_is_local = configuration.address(&address).is_none_or(|text| {
-        let host = address_host(text);
-        host == LOCAL_NAME || host.parse::<IpAddr>().is_ok_and(is_loopback)
-    });
     let listen_is_local = configuration
         .text(&listen)
         .and_then(listening_address)
         .is_none_or(|(host, _)| is_loopback(host));
-    [(address, address_is_local), (listen, listen_is_local)]
-        .into_iter()
-        .filter(|(_, is_local)| !is_local)
-        .map(|(path, _)| Finding::invalid(&path, LOCAL_ACCEPTED.map(str::to_owned).to_vec()))
-        .collect()
+    if is_development(configuration) && !listen_is_local {
+        findings.push(not_local(&listen));
+    }
+    findings
+}
+
+/// The part of rule 4 of CFG-1.9 about `server.address`: in development mode, its host is
+/// `localhost`, an address of `127.0.0.0/8` or `::1`.
+pub(super) fn development_address_is_local(configuration: &Configuration) -> Vec<Finding> {
+    let address = server("address");
+    let is_local = configuration.address(&address).is_none_or(|text| {
+        let host = address_host(text);
+        host == LOCAL_NAME || host.parse::<IpAddr>().is_ok_and(is_loopback)
+    });
+    if is_development(configuration) && !is_local {
+        vec![not_local(&address)]
+    } else {
+        Vec::new()
+    }
+}
+
+/// The finding at `path`, a key that development mode wants on this machine (CFG-1.9, rule 4).
+pub(super) fn not_local(path: &KeyPath) -> Finding {
+    Finding::invalid(path, LOCAL_ACCEPTED.map(str::to_owned).to_vec())
 }
 
 /// Whether `server.development` is true.
-fn is_development(configuration: &Configuration) -> bool {
+pub(super) fn is_development(configuration: &Configuration) -> bool {
     configuration.boolean(&server("development")) == Some(true)
 }
 
 impl Configuration {
     /// Gives `server.name`, when the file leaves it out, the feed identity of this start: the
     /// 36 characters of `feed_identity` (CFG-2.15, STO-5.1). A name the file writes is kept.
+    ///
+    /// ```
+    /// use ceyx_configuration::{KeyPath, Registry, read};
+    /// use uuid::Uuid;
+    ///
+    /// let file = "[storage]\nendpoint = 'https://s3.example.com'\nbucket = 'ceyx'\n";
+    /// let mut configuration = read(file, &Registry::installation()).unwrap();
+    /// configuration.name_server(Uuid::nil());
+    /// let name = KeyPath::parse("server.name").unwrap();
+    /// assert_eq!(configuration.text(&name), Some("00000000-0000-0000-0000-000000000000"));
+    /// ```
     pub fn name_server(&mut self, feed_identity: Uuid) {
         let path = server("name");
         if self.value(&path).is_none() {

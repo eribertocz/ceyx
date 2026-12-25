@@ -7,23 +7,19 @@ use ceyx_activity_log::record::{Act, ActedOn, Actor, Change, RecordedAct};
 use ceyx_contracts::document::Identifier;
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_contracts::generated::{ActivityRecordActedOnKind, ActivityRecordPersonIdentity};
-use ceyx_storage::act::{ActOutcome, ActPlan, ActState, StepContent, run_act};
+use ceyx_storage::act::{ActOutcome, ActPlan, ActState, StepContent, Tries, run_act};
 use ceyx_storage::removal::CondemnedContent;
 use ceyx_storage::sequence::{SequenceName, StepWriter};
 use ceyx_storage::store::{ObjectStore, StoreFuture};
-use ceyx_storage::tree::{ChangedTree, HeldTree, apply_all, read_tree, write_parts};
+use ceyx_storage::tree::{ChangedTree, HeldTree, apply_all, write_parts};
 
 use super::check::{ActInput, Checked, check};
 use super::id::new_shared_folder_id;
 use super::personal::day_of;
 use super::read::{FolderReading, read_tree_again};
 use super::request::{Requester, TreeRequest};
-use super::witness::{ActRecords, Witnesses};
+use super::witness::{ActRecords, MadeOn, Witnesses};
 use crate::trash::trash_time;
-
-/// The times an act that lost its step to another act is checked again on the new tree
-/// (CON-17.9).
-const MOST_TURNS: usize = 3;
 
 /// What the acts on folders need of their server.
 #[derive(Clone, Copy)]
@@ -54,6 +50,8 @@ struct TreePlan<'a> {
     levels: usize,
     /// The condemned content.
     condemned: &'a dyn CondemnedContent,
+    /// The step the act is made on, for its record.
+    made_on: &'a MadeOn,
 }
 
 impl ActPlan for TreePlan<'_> {
@@ -71,6 +69,7 @@ impl ActPlan for TreePlan<'_> {
             let tree = read_tree_again(reading, self.tree).await?;
             let Checked { changes, .. } = check(&self.input, &tree, self.request).await?;
             let changed = apply_all(&tree, changes, self.input.reading.forms, self.levels)?;
+            self.made_on.note(tree.state())?;
             Ok(ActState::On {
                 after: tree.last().cloned(),
                 checked: changed,
@@ -100,7 +99,7 @@ const fn recorded(request: &TreeRequest) -> RecordedAct {
 }
 
 /// The record of `request` on the folder `id`, by `requester`, changing what `checked` says
-/// (CON-15.7, CON-15.16).
+/// (CON-15.7, CON-15.16). The version of its object is the step the plan notes in [`MadeOn`].
 fn act_of(
     requester: &Requester<'_>,
     request: &TreeRequest,
@@ -118,7 +117,7 @@ fn act_of(
         object: Some(ActedOn::Item {
             kind: ActivityRecordActedOnKind::Folder,
             id: id.as_str().to_owned(),
-            version: request.on().cloned(),
+            version: None,
         }),
         change: Change {
             before: checked.before,
@@ -132,7 +131,8 @@ fn act_of(
 /// do it, the state `on`, names, depth and cycles), recorded `attempted` and announced, then
 /// written as one step of the folder tree, the commit point (STO-3.15). An act that loses the
 /// step to another one is checked again on the tree that one left, so two moves that make a
-/// cycle only together answer `CYX_LIB_FOLDER_CYCLE` (CON-17.9). `delete_folder` sends the
+/// cycle only together answer `CYX_LIB_FOLDER_CYCLE`, and is tried again after a random wait that
+/// doubles; the acts of this server write their steps one after another (CON-17.9). `delete_folder` sends the
 /// folder, every folder under it and what they hold to the trash bin in that one step, and
 /// `recover_folder` brings them back in one (CON-17.7, CON-66). It answers the `id` of the
 /// folder.
@@ -142,7 +142,8 @@ fn act_of(
 /// `CYX_LIB_NOT_FOUND`, `CYX_LIB_STATE_CHANGED`, `CYX_LIB_WRONG_STATE`, `CYX_LIB_NOT_ALLOWED`,
 /// `CYX_LIB_NAME_TAKEN`, `CYX_LIB_FOLDER_CYCLE`, `CYX_LIB_DEPTH` and `CYX_LIB_TOO_MANY` as the
 /// check finds; `CYX_ACT_UNAVAILABLE` when the record cannot be written (CON-15.4);
-/// `CYX_STO_CONFLICT` when the step is lost three times; the failures of storage.
+/// `CYX_STO_UNAVAILABLE`, with nothing done, when the step is lost until the act is tried no more
+/// ([`ceyx_storage::act::TRIED_FOR`]); the failures of storage.
 pub async fn run_tree_act(
     acts: FolderActs<'_>,
     requester: &Requester<'_>,
@@ -162,12 +163,15 @@ pub async fn run_tree_act(
     };
     let id = request.folder().cloned().unwrap_or_else(|| new_id.clone());
     let sequence = SequenceName::new("folders")?;
-    for _ in 0..MOST_TURNS {
-        let tree = Arc::new(read_tree(acts.reading.store, acts.reading.forms).await?);
+    let mut tries = Tries::new(writer.clock, writer.randomness);
+    loop {
+        let tree = acts.reading.tree().await?;
         let checked = check(&input, &tree, request).await?;
+        let made_on = MadeOn::default();
         let records = ActRecords {
             witnesses: acts.witnesses,
             act: act_of(requester, request, &id, checked),
+            made_on: Some(&made_on),
         };
         let plan = TreePlan {
             input: ActInput { ..input },
@@ -175,14 +179,17 @@ pub async fn run_tree_act(
             request,
             levels: acts.levels,
             condemned: acts.condemned,
+            made_on: &made_on,
         };
-        match run_act(writer, &sequence, &plan, &records).await? {
+        let turn = tries.turn(acts.reading.kept.turn()).await?;
+        let outcome = run_act(writer, &sequence, &plan, &records).await?;
+        drop(turn);
+        match outcome {
             ActOutcome::Written(_) => return Ok(id),
-            ActOutcome::Taken(_) => {}
+            ActOutcome::Taken(_) => tries.wait().await?,
             ActOutcome::Gone => return Err(Failure::new(ErrorCode::LIB_NOT_FOUND)),
         }
     }
-    Err(Failure::new(ErrorCode::STO_CONFLICT))
 }
 
 /// Checks `move_folder` of `folder`, made on `on`, into `parent`, on `tree`, as the act would:

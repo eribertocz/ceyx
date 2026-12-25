@@ -73,7 +73,7 @@ fn built_folder(name: &str, names: &[String]) -> PathBuf {
 /// The door of an invented installation serving the application of `files`.
 fn door_of(name: &str, files: &[EmbeddedFile]) -> WebDoor {
     let text = configuration_text(&folder(name), free_port());
-    let configuration = read(&text, &Registry::installation_0_3_0()).unwrap();
+    let configuration = read(&text, &Registry::installation_0_4_0()).unwrap();
     let installation = InstallationValues::read(&configuration).unwrap();
     WebDoor::new(
         application_of(files),

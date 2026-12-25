@@ -11,9 +11,10 @@ use ceyx_clock_and_randomness::{ManualClock, Randomness, WallTime};
 use ceyx_crypto::SystemRandomness;
 
 use super::{built, configuration, folder, free_port, provider};
-use crate::server::rounds::{follow_feeds, keep_issuer};
+use crate::server::observability::Observability;
+use crate::server::rounds::{follow_feeds, keep_issuers};
 use crate::server::shared::Shared;
-use crate::server::stop::stop;
+use crate::server::stop::{Running, stop};
 
 /// A server state of the store folder `name`, and its manual clock.
 fn state(name: &str) -> (&'static Shared, Arc<ManualClock>) {
@@ -53,7 +54,7 @@ fn run_until(
             while !done(shared) {
                 tokio::task::yield_now().await;
             }
-            shared.stopping.store(true, Ordering::SeqCst);
+            shared.begin_stopping();
             while !finished.load(Ordering::SeqCst) {
                 clock.advance(Duration::from_mins(1));
                 tokio::task::yield_now().await;
@@ -76,10 +77,10 @@ fn adm_6_1_following_the_feeds_notes_a_complete_round_until_stopping() {
 #[test]
 fn adm_6_1_keeping_the_issuer_loads_it_until_stopping() {
     let (shared, clock) = state("rounds-issuer");
-    run_until(shared, &clock, keep_issuer(shared), |shared| {
-        shared.issuer.is_loaded()
+    run_until(shared, &clock, keep_issuers(shared), |shared| {
+        shared.issuers.is_loaded()
     });
-    assert!(shared.issuer.is_loaded());
+    assert!(shared.issuers.is_loaded());
 }
 
 #[test]
@@ -96,7 +97,8 @@ fn adm_8_6_stopping_waits_for_the_request_in_course_then_leaves() {
                 clock.advance(Duration::from_millis(50));
             }
         };
-        tokio::join!(stop(shared), advance);
+        let log = Observability::default();
+        tokio::join!(stop(shared, &log, Running::default()), advance);
     });
     assert!(block_on(shared.feed.read()).is_none());
 }

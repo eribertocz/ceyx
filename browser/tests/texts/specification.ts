@@ -100,11 +100,13 @@ export interface TextTable {
 }
 
 /**
- * The tables of texts of the screens of 0.3.0: the addresses, the bars and Home (NAV-16, NAV-17);
+ * The tables of texts of the screens from 0.3.0: the addresses, the bars and Home (NAV-16, NAV-17);
  * Folders, the menu of an item, its dialogs and the Trash bin (NAV-18 to NAV-20); Administration
- * and one's own activity (NAV-15); the reload offer (ADM-11.2).
+ * and one's own activity (NAV-15); the reload offer (ADM-11.2); the finished
+ * screens of 0.4.0 (NAV-21), an identifier for machines (DSG-11.6), and several issuers and a
+ * read-only server (REL-6.5).
  */
-export const SCREEN_TABLES_OF_0_3_0: readonly TextTable[] = [
+export const SCREEN_TABLES: readonly TextTable[] = [
   {
     file: "spec/interface/navigation-library.md",
     heading: "## The texts of the addresses, the bars and Home of 0.3.0",
@@ -120,6 +122,18 @@ export const SCREEN_TABLES_OF_0_3_0: readonly TextTable[] = [
   {
     file: "spec/behavior/administration-upgrade.md",
     heading: "## The texts of the reload offer",
+  },
+  {
+    file: "spec/interface/navigation-depth.md",
+    heading: "## The texts of the finished screens",
+  },
+  {
+    file: "spec/interface/components.md",
+    heading: "## DSG-11 The finish of the components, from 0.4.0",
+  },
+  {
+    file: "spec/behavior/delivery.md",
+    heading: "## REL-6 The screens",
   },
 ];
 

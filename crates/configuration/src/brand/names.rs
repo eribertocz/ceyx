@@ -30,6 +30,12 @@ impl Slot {
     ];
 
     /// The name of the slot.
+    ///
+    /// ```
+    /// use ceyx_configuration::brand::Slot;
+    ///
+    /// assert_eq!(Slot::Highlight.as_str(), "highlight");
+    /// ```
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
@@ -79,6 +85,13 @@ impl Surface {
     pub(super) const ALL: [Self; 4] = [Self::Sunken, Self::Panel, Self::RaisedOne, Self::RaisedTwo];
 
     /// The name of the semantic value.
+    ///
+    /// ```
+    /// use ceyx_configuration::brand::Surface;
+    ///
+    /// assert_eq!(Surface::Panel.as_str(), "surface");
+    /// assert_eq!(Surface::RaisedOne.as_str(), "surface-raised-1");
+    /// ```
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
@@ -100,7 +113,51 @@ impl Surface {
     }
 }
 
-/// A pair of DSG-2.4 that uses a brand value.
+/// A role of the deep surfaces, the left bar and the hero (DSG-12.1).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Deep {
+    /// `bar-surface`.
+    BarSurface,
+    /// `bar-text`.
+    BarText,
+    /// `bar-glow`.
+    BarGlow,
+    /// `bar-selected-surface`.
+    BarSelectedSurface,
+    /// `bar-selected-text`.
+    BarSelectedText,
+    /// `hero-surface`.
+    HeroSurface,
+    /// `hero-text`.
+    HeroText,
+    /// `hero-glow`.
+    HeroGlow,
+}
+
+impl Deep {
+    /// The name of the semantic value.
+    ///
+    /// ```
+    /// use ceyx_configuration::brand::Deep;
+    ///
+    /// assert_eq!(Deep::HeroSurface.as_str(), "hero-surface");
+    /// ```
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::BarSurface => "bar-surface",
+            Self::BarText => "bar-text",
+            Self::BarGlow => "bar-glow",
+            Self::BarSelectedSurface => "bar-selected-surface",
+            Self::BarSelectedText => "bar-selected-text",
+            Self::HeroSurface => "hero-surface",
+            Self::HeroText => "hero-text",
+            Self::HeroGlow => "hero-glow",
+        }
+    }
+}
+
+/// A pair of DSG-2.4 or of DSG-12.1 that uses a brand value.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Pair {
     /// `action` on a surface, of the kind text.
@@ -117,6 +174,15 @@ pub enum Pair {
     TextOnActionOnAction,
     /// The text of `chip-filter` on its surface, of the kind text.
     ChipFilter,
+    /// A text of the bar or of the hero on a color behind it, of the kind text.
+    OnDeep {
+        /// The text.
+        text: Deep,
+        /// The color behind it.
+        behind: Deep,
+    },
+    /// `action` on `selection`, of the kind mark.
+    ActionOnSelection,
 }
 
 impl Pair {
@@ -130,12 +196,17 @@ impl Pair {
             Self::FocusOnSelection => ("focus", "selection"),
             Self::TextOnActionOnAction => ("text-on-action", "action"),
             Self::ChipFilter => ("chip-filter", "chip-filter"),
+            Self::OnDeep { text, behind } => (text.as_str(), behind.as_str()),
+            Self::ActionOnSelection => ("action", "selection"),
         }
     }
 
     /// Whether the pair is of the kind mark; otherwise it is of the kind text.
     pub(super) const fn is_mark(self) -> bool {
-        matches!(self, Self::FocusOn(_) | Self::FocusOnSelection)
+        matches!(
+            self,
+            Self::FocusOn(_) | Self::FocusOnSelection | Self::ActionOnSelection
+        )
     }
 }
 

@@ -128,11 +128,17 @@ says how a screen looks, and this section how it behaves in the hand.
 | The mark of the chosen item in tabs and segmented controls | It slides from the old one to the new one: `duration.open`, `easing.move` |
 | An item leaves, enters or changes place in a list | It fades; the others slide to their place: `duration.open`, `easing.move` |
 | The left bar expands or contracts | The content slides to its new place: `duration.open`, `easing.move` |
+| The choices of a screen that asks for one (REL-6.1) | The `h1`, the line under it and each choice fade and rise 8 px, 30 ms after the one before: `duration.move`, `easing.enter` |
+| A row that leads somewhere is pointed at | Its colors change and its chevron moves 4 px to the end: `duration.touch`. The surface behind it slides from the row before: `duration.open`, `easing.move` |
+| The light that follows a choice (REL-6.1) | It goes to the height of the row, and the drawing of the hero 6 px: `duration.move`, `easing.enter`. It comes and goes with a fade: `duration.open` |
 | What was awaited arrives | It takes the place of its skeleton with a fade: `duration.touch` |
 
 - **UXQ-5.2.** **It is never in the way.** A movement reversed halfway goes back from where it is,
   without a jump, and none waits in a queue. Nothing moves by itself, repeats or calls attention,
-  except the marks of waiting. No movement delays the act it shows. Reduced motion is DSG-7.3.
+  except the marks of waiting. No movement delays the act it shows. A press answers at once,
+  what it opens is drawn next, and the movement starts when that is drawn, at the latest 100 ms after
+  the press. What a person did not ask for with that press, read behind, is drawn when the movement
+  ends; what they wait for is drawn when it arrives. Reduced motion is DSG-7.3.
 - **UXQ-5.3.** **It is smooth on an ordinary phone.** Each movement of UXQ-5.1 and the scrolling of
   each list keep 60 frames per second (PRF-1.1) with the processor slowed 4 times and lists of
   10 000 items. Measured every night, beside PRF-8.5. [to measure before 0.4.0]
@@ -144,6 +150,10 @@ says how a screen looks, and this section how it behaves in the hand.
   their new state in the frame after the press, before the server answers. A refusal brings back
   the old state with the notice of its code (ERR-5.10). An act on what others share waits for the
   server and says so (DSG-6.3).
+- **UXQ-5.6.** **Seen as the server sends it.** The application is tested, measured and shown in the
+  preview with the content policy of ADM-8.9, and a test fails when the browser refuses anything
+  because of it. Every icon and picture of the application is a file Ceyx serves: none is written
+  into a script or a style sheet. An icon drawn for the first time makes no task of its own.
 
 ## UXQ-6 How the interface is made
 
@@ -152,8 +162,10 @@ says how a screen looks, and this section how it behaves in the hand.
   nothing else, and `styles` fails otherwise. So a change of look touches no screen.
 - **UXQ-6.2.** **It does not grow with the data or with time.** A list of 10 000 items keeps at most
   200 rows in the page. After its walk is done 50 times in one window, a screen holds no
-  element that left the page, and its memory is at most 10 % above that after the 5th.
-  Measured every night. [to measure before 0.4.0]
+  element that left the page, and its memory is at most 10 % above that after the 5th, without
+  the code the engine of the browser compiled, which grows with use and not with what Ceyx holds.
+  The whole memory, that code in it, is a record (PRF-8.1). Measured every night.
+  [to measure before 0.4.0]
 - **UXQ-6.3.** **It does not get heavier.** Each screen is a chunk of its own, loaded when it is
   first opened and prepared when a pointer or the focus reaches its link. The bytes of the entry
   chunk and of each screen are committed; a pull request that raises one by more than 2 % says
@@ -184,9 +196,11 @@ says how a screen looks, and this section how it behaves in the hand.
 | 13 | A tab of 50 panels; one dragged across it for 5 s, dropped, undone | 60 frames per second; undone within 100 ms, each panel back in its place | UXQ-4.1 |
 | 14 | Three panels placed by hand; a fourth added by typing; "Arrange" not pressed | The three where they were | UXQ-4.2 |
 | 15 | A menu opened and closed again at half its opening; a dialog closed with Escape at 25 % | Each goes back from where it was; no frame jumps; the act of the press is done at once | UXQ-5.2 |
+| 15a | A tab pressed: its answer before 100 ms; its answer in the middle of the slide; a page read behind in the middle of the slide | The mark slides once the answer is drawn; the answer drawn when it arrives; the page drawn after the slide | UXQ-5.2 |
 | 16 | A component with a transition of its own, outside the grammar; a screen that sets a shadow | `styles` fails and names both | UXQ-5.1, UXQ-6.1 |
 | 17 | People, Folders and Activity with 10 000 items scrolled for 5 s, the processor slowed 4 times | 60 frames per second; at most 200 rows in the page | UXQ-5.3, UXQ-6.2 |
 | 18 | The five images of each movement in two themes; the same with reduced motion | Equal to the approved ones; only opacity changes | UXQ-5.4 |
 | 19 | The star of a card pressed with a server that answers after 2 s, then one that refuses | Filled in the next frame; empty again, with the notice of the code | UXQ-5.5 |
-| 20 | The walk of each screen done 50 times in one window | No detached element; memory at most 10 % above the 5th | UXQ-6.2 |
+| 20 | The walk of each screen done 50 times in one window | No detached element; memory without compiled code at most 10 % above the 5th | UXQ-6.2 |
 | 21 | A pull request that adds 3 % to a screen without a reason | The check fails and names the screen and its bytes | UXQ-6.3 |
+| 22 | Every screen opened from the built application, with the policy of ADM-8.9 on its document | Every icon and the logo drawn; nothing refused by the browser; no address `data:` in the scripts or the style sheets | UXQ-5.6 |

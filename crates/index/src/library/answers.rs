@@ -36,6 +36,16 @@ pub trait Freshness {
     /// Whether an announcement of `sequence` is not settled: every check about it then reads
     /// storage (STO-5.8).
     fn is_unsettled(&self, sequence: &SequenceName) -> bool;
+
+    /// The folder tree and the grants read from storage, which decide in place of those of the
+    /// index while a feed cannot be followed (STO-5.17); `None` while the index is trusted.
+    ///
+    /// # Errors
+    ///
+    /// `CYX_STO_INDEX_BEHIND` when they are needed and were not read.
+    fn stored_access(&self) -> Result<Option<FolderView>, Failure> {
+        Ok(None)
+    }
 }
 
 impl Freshness for Follower<'_> {
@@ -270,13 +280,16 @@ impl LibraryIndex {
     }
 
     /// The folder tree and the grants of each folder as the index holds them, for the filters
-    /// of a list (CON-16.4).
+    /// of a list (CON-16.4), or as storage does while the index is not trusted (STO-5.17).
     ///
     /// # Errors
     ///
-    /// As [`LibraryIndex::list`].
+    /// As [`LibraryIndex::list`], and those of [`Freshness::stored_access`].
     pub fn folder_view(&self, freshness: &dyn Freshness) -> Result<FolderView, Failure> {
         freshness.behind()?;
+        if let Some(stored) = freshness.stored_access()? {
+            return Ok(stored);
+        }
         Ok(self.lock()?.folders.clone())
     }
 

@@ -4,6 +4,7 @@
  * reached the top part of the window, or the first when none has, and the last section once the
  * window is scrolled to the end of the screen.
  */
+import type { IconName } from "../../icons";
 import type { TextKey } from "../../texts";
 
 /** A section of the screen. */
@@ -12,13 +13,15 @@ export interface Section {
   readonly id: string;
   /** The key of the text of its `h2` and its link. */
   readonly text: TextKey;
+  /** The icon of its link. */
+  readonly icon: IconName;
 }
 
 /** The three sections, in their order (NAV-14.2). */
 export const SECTIONS = {
-  language: { id: "preferences-language", text: "preferences.section.language" },
-  appearance: { id: "preferences-appearance", text: "preferences.section.appearance" },
-  sessions: { id: "preferences-sessions", text: "preferences.sessions" },
+  language: { id: "preferences-language", text: "preferences.section.language", icon: "globe" },
+  appearance: { id: "preferences-appearance", text: "preferences.section.appearance", icon: "sun" },
+  sessions: { id: "preferences-sessions", text: "preferences.sessions", icon: "monitor" },
 } as const satisfies Readonly<Record<string, Section>>;
 
 /** The sections, in their order. */

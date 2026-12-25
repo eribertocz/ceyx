@@ -5,13 +5,19 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+import type { FolderPorts } from "../../../src/administration/folders/ports";
 import { Announcer } from "../../../src/shell/announce";
+import { ListsShown } from "../../../src/shell/person_lists.svelte";
 import { screenPorts } from "../../../src/shell/properties";
 import { ServerCalls } from "../../../src/server_client/calls/index";
-import type { EntryDocument, PersonDocument } from "../../../src/server_client/calls/index";
+import type {
+  EntryDocument,
+  PersonChange,
+  PersonDocument,
+} from "../../../src/server_client/calls/index";
 import { errorAnswer, PERSON, type Library, type Received } from "../../administration/library";
 import { english } from "../../administration/ports.svelte";
-import { ADMINISTRATOR, invented, start, stopAll } from "./application";
+import { ADMINISTRATOR, applicationPorts, invented, start, stopAll } from "./application";
 
 afterEach(() => {
   stopAll();
@@ -53,7 +59,7 @@ async function chooseOnHome(
 ): Promise<HTMLElement> {
   const main = screen.getByRole("main");
   await within(main).findByRole("link", { name });
-  await fireEvent.click(within(main).getByRole("button", { name: new RegExp(name, "u") }));
+  await fireEvent.click(within(main).getByRole("button", { name: `Actions for ${name}` }));
   await fireEvent.click(await screen.findByRole("menuitem", { name: english(act) }));
   return main;
 }
@@ -125,6 +131,30 @@ describe("the lists of the person and the marks of an item (NAV-18.4)", () => {
     await sent({ favorites: [], pinned: ["f_sales", "d_cash"] });
   });
 
+  test("uxq_5_5_nav_21_5_a_star_pressed_goes_before_the_answer_and_a_refusal_brings_it_back", async () => {
+    const library = invented();
+    let refuse: () => void = () => undefined;
+    const refused = new Promise<Response>((resolve) => {
+      refuse = () => {
+        resolve(errorAnswer("CYX_LIB_NOT_ALLOWED", "not_allowed", 403));
+      };
+    });
+    await start(library, "/", ADMINISTRATOR, 1440, {
+      fetch: (url, init) => (url === "/api/v1/me" && init.method === "PATCH" ? refused : undefined),
+    });
+    const main = screen.getByRole("main");
+    await within(main).findByRole("link", { name: "Budget review" });
+    const star = english("item.favorite.remove");
+    await fireEvent.click(within(main).getByRole("button", { name: star }));
+    await waitFor(() =>
+      expect(within(main).queryByRole("link", { name: "Budget review" })).toBeNull(),
+    );
+    refuse();
+    expect(await within(main).findByRole("link", { name: "Budget review" })).toBeTruthy();
+    const said = await screen.findByText(english("error.lib_not_allowed.title"));
+    expect(said.closest("[data-tone='negative']")).not.toBeNull();
+  });
+
   test("nav_18_4_an_item_marked_reviewed_from_home_is_read_again", async () => {
     const library = invented();
     await start(library, "/");
@@ -136,13 +166,87 @@ describe("the lists of the person and the marks of an item (NAV-18.4)", () => {
   });
 });
 
+describe("what is copied (DSG-11.6)", () => {
+  test("dsg_11_6_the_request_identifier_is_copied_whole_and_said_once", async () => {
+    const copied: string[] = [];
+    vi.stubGlobal("navigator", {
+      onLine: true,
+      clipboard: {
+        writeText: (text: string) => {
+          copied.push(text);
+          return Promise.resolve();
+        },
+      },
+    });
+    const library = invented();
+    library.refuse(readsSales, () => errorAnswer("CYX_LIB_NOT_ALLOWED", "not_allowed", 403));
+    await start(library, "/folders/f_sales", { ...ADMINISTRATOR, person: {} });
+    const main = screen.getByRole("main");
+    const request = "0194c3d2-1a2b-7c3d-8e4f-5a6b7c8d9e03";
+    const copy = english({ key: "common.copy", arguments: { name: request } });
+    await fireEvent.click(await within(main).findByRole("button", { name: copy }));
+    expect(copied).toEqual([request]);
+    expect(await within(main).findAllByText(english("common.copied"))).toHaveLength(1);
+  });
+});
+
+describe("Search and what is not read yet (NAV-21.4, NAV-1.2)", () => {
+  test("nav_21_4_what_is_typed_in_search_is_searched_and_stays_in_its_field", async () => {
+    const library = invented();
+    await start(library, "/?search=");
+    const main = screen.getByRole("main");
+    const field = await within(main).findByRole("searchbox");
+    await waitFor(() => {
+      expect(document.activeElement).toBe(field);
+    });
+    await fireEvent.input(field, { target: { value: "cash" } });
+    expect(await within(main).findByRole("link", { name: "Cash" })).toBeTruthy();
+    expect(library.sent("POST", "/search")).toHaveLength(1);
+    expect(within(main).getByRole("searchbox")).toBe(field);
+    expect(document.activeElement).toBe(field);
+  });
+
+  test.each(["/folders", "/trash", "/admin/people", "/activity"])(
+    "nav_1_2_%s_waits_until_what_the_person_may_do_is_read",
+    async (address) => {
+      let answer: () => void = () => undefined;
+      const asked = new Promise<undefined>((resolve) => {
+        answer = () => {
+          resolve(undefined);
+        };
+      });
+      const { fetch } = applicationPorts(invented(), ADMINISTRATOR);
+      await start(invented(), address, ADMINISTRATOR, 1440, {
+        fetch: (url, init) =>
+          url === "/api/v1/capabilities" ? asked.then(() => fetch(url, init)) : undefined,
+      });
+      const main = screen.getByRole("main");
+      await vi.dynamicImportSettled();
+      expect(within(main).queryByRole("heading")).toBeNull();
+      answer();
+      expect(await within(main).findByRole("heading", { level: 1 })).toBeTruthy();
+    },
+  );
+
+  test("uxq_6_3_the_pointer_over_a_link_prepares_its_screen_and_opens_nothing", async () => {
+    await start(invented(), "/");
+    const link = await screen.findByRole("link", { name: "Dashboards" });
+    await fireEvent.pointerOver(link);
+    await fireEvent.focusIn(link);
+    expect(await screen.findByRole("heading", { name: english("home.question") })).toBeTruthy();
+  });
+});
+
 describe("the bars at each width (NAV-16.2, NAV-16.4)", () => {
-  test("nav_16_2_search_of_the_bottom_bar_opens_home_with_the_focus_in_its_field", async () => {
+  test("nav_21_4_search_of_the_bottom_bar_opens_its_screen_with_the_focus_in_its_field", async () => {
     await start(invented(), "/folders", ADMINISTRATOR, 390);
     const bar = screen.getByRole("navigation", { name: english("frame.bar.label") });
-    await fireEvent.click(within(bar).getByRole("button", { name: english("frame.search") }));
+    await fireEvent.click(within(bar).getByRole("link", { name: english("frame.search") }));
     const main = screen.getByRole("main");
-    await within(main).findByRole("heading", { level: 1, name: "Home" });
+    await within(main).findByRole("heading", {
+      level: 1,
+      name: english("frame.search"),
+    });
     await waitFor(() => {
       expect(document.activeElement).toBe(within(main).getByRole("searchbox"));
     });
@@ -150,9 +254,10 @@ describe("the bars at each width (NAV-16.2, NAV-16.4)", () => {
 
   test("nav_2_7_the_left_bar_expands_and_collapses", async () => {
     await start(invented(), "/");
-    const expand = screen.getByRole("button", { name: english("frame.bar.expand") });
+    await fireEvent.click(screen.getByRole("button", { name: english("frame.bar.collapse") }));
+    const expand = await screen.findByRole("button", { name: english("frame.bar.expand") });
     await fireEvent.click(expand);
-    expect(screen.getByRole("button", { name: english("frame.bar.collapse") })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: english("frame.bar.collapse") })).toBeTruthy();
   });
 
   test("nav_16_4_retry_reads_the_pinned_items_again", async () => {
@@ -224,13 +329,21 @@ describe("the places of the items (NAV-16.3)", () => {
     const announcer = new Announcer(() => undefined);
     const calls = new ServerCalls(invented().ports());
     const ports = screenPorts(
-      { calls, announcer, changePerson: vi.fn(), open: vi.fn(), again: vi.fn(), now: () => 0 },
+      {
+        calls,
+        announcer,
+        lists: new ListsShown(vi.fn<(change: PersonChange) => void>()),
+        replaceSearch: vi.fn<(text: string) => void>(),
+        open: vi.fn<(href: string) => void>(),
+        again: vi.fn<() => void>(),
+        now: () => 0,
+      },
       {
         person: { id: PERSON } as unknown as PersonDocument,
         held: { may: [], areas: [] },
-        lists: () => ({ favorites: [], pinned: [] }),
-        changePerson: vi.fn(),
         formats: "en-US",
+        severalIssuers: false,
+        showPath: vi.fn<FolderPorts["showPath"]>(),
       },
     );
     expect(ports.places.entry({ id: { text: "v_one" } } as unknown as EntryDocument)).toBe(

@@ -1,4 +1,4 @@
-//! `GET /signin/return` (SGN-3.5 to SGN-3.8, SGN-3.18, SGN-3.20, SGN-3.21, CON-45.4,
+//! The return of a sign-in (REL-5.5, SGN-3.5 to SGN-3.8, SGN-3.18, SGN-3.20, SGN-3.21, CON-45.4,
 //! CON-45.5): the provider's answer accepted once, the ID token validated, the groups and the
 //! role, the person's record, the session, and the page that navigates to the kept path.
 
@@ -14,12 +14,14 @@ use ceyx_sign_in::attempt::{
     SecretText, read_user_information,
 };
 use ceyx_sign_in::id_token::{
-    ExpectedNonce, IdTokenExpectations, IdTokenRefusal, ValidatedIdToken, sign_in_person,
-    validate_id_token,
+    ExpectedNonce, IdTokenExpectations, IdTokenRefusal, ValidatedIdToken, prefixed_groups,
+    sign_in_person, validate_id_token,
 };
 use ceyx_sign_in::session::{NewSession, device_kind};
+use ceyx_telemetry::Outcome;
 
-use super::log::refused;
+use super::entries::SignInEntry;
+use super::log::refused as log_refused;
 use super::page::{failure_page, navigation_page};
 use super::provider::KnownProvider;
 use super::query::parameter;
@@ -54,20 +56,23 @@ impl ReturnRefusal {
 }
 
 impl SignInRoutes<'_, '_> {
-    /// The answer of `GET /signin/return`: the page that navigates to the kept path, with the
+    /// The answer of the return address of `entry`: the page that navigates to the kept path, with the
     /// session cookie set (SGN-3.18); or, at the first failure, one log line (CON-45.5) and the
     /// page of CON-43.4. Every answer clears the attempt cookie (CON-45.4).
-    pub(super) async fn finish(&self, request: &InboundRequest) -> Reply {
-        let reply = match self.signed_in(request).await {
+    pub(super) async fn finish(&self, entry: &SignInEntry, request: &InboundRequest) -> Reply {
+        let reply = match self.signed_in(entry, request).await {
             Ok((place, session_cookie)) => {
+                self.refusals.signed_in(Outcome::Ok);
                 navigation_page(place.as_str()).with_cookie(session_cookie)
             }
             Err(refusal) => {
+                let class = refusal.failure.class();
+                self.refusals.signed_in(Outcome::Error(class));
                 if is_refusal(refusal.failure) {
                     self.refusals.refused();
                 }
                 if let Some(name) = refusal.refusal {
-                    refused(name, refusal.failure.code_text(), request.request_id);
+                    log_refused(name, refusal.failure.code_text(), request.request_id);
                 }
                 failure_page(refusal.failure, request.request_id)
             }
@@ -75,29 +80,19 @@ impl SignInRoutes<'_, '_> {
         reply.with_cookie(SetCookie::Clear(CookieName::SignInAttempt))
     }
 
-    /// Signs in the person of the provider's answer to `request`: the kept place and the
-    /// session cookie, once `sign_in` is recorded (ROL-7.1, CON-15.4); when it cannot be, the
-    /// new session is ended again and the return answers `CYX_ACT_UNAVAILABLE`. The provider unreachable at the return fails the exchange of the code:
-    /// the refusal `exchange_failed`, `CYX_SIGN_FAILED` (SGN-3.5).
+    /// Signs in the person of the provider's answer to `request`, which arrived at the return
+    /// address of `entry`: the kept place and the session cookie, once `sign_in` is recorded
+    /// (ROL-7.1, CON-15.4); when it cannot be, the new session is ended again and the return answers
+    /// `CYX_ACT_UNAVAILABLE`.
     async fn signed_in(
         &self,
+        entry: &SignInEntry,
         request: &InboundRequest,
     ) -> Result<(KeptPlace, SetCookie), ReturnRefusal> {
-        let provider = self
-            .provider
-            .current(&self.provider_source())
-            .await
-            .map_err(|_| ReturnRefusal::sign_failed(AttemptRefusal::ExchangeFailed.as_str()))?;
-        let answer = provider_answer(&request.head.target);
-        let cookie = request_cookie(&request.head, CookieName::SignInAttempt);
-        let accepted = self
-            .attempts(&provider)
-            .finish(&answer, cookie.as_ref())
-            .await
-            .map_err(|failure| attempt_refusal(&failure))?;
-        let token = self.validated(&provider, &accepted).await?;
+        let (provider, accepted) = self.accepted(entry, request).await?;
+        let token = self.validated(entry, &provider, &accepted).await?;
         let groups = self
-            .groups(&provider, &token, &accepted.tokens.access_token)
+            .groups(entry, &provider, &token, &accepted.tokens.access_token)
             .await?;
         let person = sign_in_person(&self.step_writer(), &token, groups, self.grants)
             .await
@@ -131,18 +126,51 @@ impl SignInRoutes<'_, '_> {
         Ok((accepted.place, created.cookie))
     }
 
+    /// The attempt the answer of `request` is of, accepted at the return address of `entry` before
+    /// any call to a provider (REL-5.5), its code exchanged at the provider of `entry`, and that
+    /// provider. The provider unreachable at the return fails the exchange of the code: the refusal
+    /// `exchange_failed`, `CYX_SIGN_FAILED` (SGN-3.5).
+    async fn accepted(
+        &self,
+        entry: &SignInEntry,
+        request: &InboundRequest,
+    ) -> Result<(Arc<KnownProvider>, AcceptedAttempt), ReturnRefusal> {
+        let refused = |reason: AttemptRefusal| ReturnRefusal::sign_failed(reason.as_str());
+        let answer = provider_answer(&request.head.target);
+        let cookie = request_cookie(&request.head, CookieName::SignInAttempt);
+        let answer = self
+            .arrived_at(entry)
+            .accept(answer, cookie.as_ref())
+            .await
+            .map_err(|failure| attempt_refusal(&failure))?;
+        let provider = entry
+            .provider
+            .current(&self.provider_source(entry))
+            .await
+            .map_err(|_| refused(AttemptRefusal::ExchangeFailed))?;
+        let accepted = self
+            .attempts(entry, &provider)
+            .exchange_code(answer)
+            .await
+            .map_err(refused)?;
+        Ok((provider, accepted))
+    }
+
     /// The ID token of `accepted`, validated with the keys of `provider` (SGN-3.6); when no key
     /// has its `kid`, validated once more with the keys read again, if they may be (SGN-2.2).
     async fn validated(
         &self,
+        entry: &SignInEntry,
         provider: &Arc<KnownProvider>,
         accepted: &AcceptedAttempt,
     ) -> Result<ValidatedIdToken, ReturnRefusal> {
-        match self.validate(provider, accepted) {
+        match self.validate(entry, provider, accepted) {
             Err(refusal) if refusal.key_unknown() => {
-                let source = self.provider_source();
-                match self.provider.after_unknown_key(&source, provider).await {
-                    Some(again) => self.validate(&again, accepted).map_err(token_refusal),
+                let source = self.provider_source(entry);
+                match entry.provider.after_unknown_key(&source, provider).await {
+                    Some(again) => self
+                        .validate(entry, &again, accepted)
+                        .map_err(token_refusal),
                     None => Err(token_refusal(refusal)),
                 }
             }
@@ -150,16 +178,17 @@ impl SignInRoutes<'_, '_> {
         }
     }
 
-    /// The ID token of `accepted` checked against the keys of `provider`, now.
+    /// The ID token of `accepted` checked against `entry` and the keys of its `provider`, now.
     fn validate(
         &self,
+        entry: &SignInEntry,
         provider: &KnownProvider,
         accepted: &AcceptedAttempt,
     ) -> Result<ValidatedIdToken, IdTokenRefusal> {
         let expected = IdTokenExpectations {
-            issuer: &self.identity.issuer,
-            client_id: self.identity.client.client_id(),
-            algorithms: &self.identity.algorithms,
+            issuer: &entry.identity.issuer,
+            client_id: entry.identity.client.client_id(),
+            algorithms: &entry.identity.algorithms,
             keys: provider.keys.set(),
             nonce: ExpectedNonce::OfAttempt(&accepted.nonce),
             now: self.clock.wall_time(),
@@ -167,24 +196,26 @@ impl SignInRoutes<'_, '_> {
         validate_id_token(&accepted.tokens.id_token, &expected)
     }
 
-    /// The groups of the person of `token` (SGN-2.4): from the ID token, or from the user
-    /// information endpoint asked once with `access_token` (SGN-3.21).
+    /// The groups of the person of `token` (SGN-2.4), each with the prefix of `entry` (REL-5.3):
+    /// from the ID token, or from the user information endpoint asked once with `access_token`
+    /// (SGN-3.21).
     async fn groups(
         &self,
+        entry: &SignInEntry,
         provider: &KnownProvider,
         token: &ValidatedIdToken,
         access_token: &SecretText,
     ) -> Result<Groups, ReturnRefusal> {
-        let claim = &self.identity.groups_claim;
-        if self.identity.groups_from == GroupsSource::IdToken {
-            return Ok(token.groups(claim));
+        let (claim, prefix) = (&entry.identity.groups_claim, &entry.identity.group_prefix);
+        if entry.identity.groups_from == GroupsSource::IdToken {
+            return Ok(prefixed_groups(token.groups(claim), prefix));
         }
         let subject = token
             .subject()
             .ok_or_else(|| ReturnRefusal::answered(Failure::internal()))?;
         read_user_information(self.calls, &provider.metadata, access_token, subject)
             .await
-            .map(|information| information.groups(claim))
+            .map(|information| prefixed_groups(information.groups(claim), prefix))
             .map_err(|refusal| ReturnRefusal::sign_failed(refusal.as_str()))
     }
 }

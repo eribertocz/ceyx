@@ -1,10 +1,17 @@
 /**
  * The CSS text of the value of each type of token (CON-23.5): a color, a size or a duration, a
- * number, a cubic Bézier, a list of font families, a typography value, and an alias of another
+ * shadow, a number, a cubic Bézier, a list of font families, a typography value, and an alias of another
  * token, which becomes a reference to the custom property of that token.
  */
 
-import { THEMES, type Color, type Measure, type Typography } from "./document";
+import {
+  THEMES,
+  type Color,
+  type Measure,
+  type Shadow,
+  type ShadowLayer,
+  type Typography,
+} from "./document";
 
 /** One part of the CSS of a token: the suffix of its custom property ("" for none) and value. */
 export type Part = readonly [suffix: string, css: string];
@@ -22,13 +29,18 @@ export function aliasValue(alias: string): string {
   return `var(${customPropertyName(path)})`;
 }
 
-/** A color: its `hex`, or `rgb()` with its alpha when it has one. */
-export function colorValue(color: Color): readonly Part[] {
+/** The text of a color: its `hex`, or `rgb()` with its alpha when it has one. */
+function colorText(color: Color): string {
   if (color.alpha === undefined) {
-    return [["", color.hex]];
+    return color.hex;
   }
   const channels = color.components.map((component) => Math.round(component * 255)).join(" ");
-  return [["", `rgb(${channels} / ${color.alpha})`]];
+  return `rgb(${channels} / ${color.alpha})`;
+}
+
+/** A color. */
+export function colorValue(color: Color): readonly Part[] {
+  return [["", colorText(color)]];
 }
 
 /** The text of a size or a duration: the number followed by its unit. */
@@ -39,6 +51,18 @@ function measureText(measure: Measure): string {
 /** A size or a duration. */
 export function measureValue(measure: Measure): readonly Part[] {
   return [["", measureText(measure)]];
+}
+
+/** The text of a layer of a shadow: its two offsets, its blur, its spread and its color. */
+function layerText(layer: ShadowLayer): string {
+  const sizes = [layer.offsetX, layer.offsetY, layer.blur, layer.spread].map(measureText);
+  return [...sizes, colorText(layer.color)].join(" ");
+}
+
+/** A shadow: its layers, in order. */
+export function shadowValue(shadow: Shadow): readonly Part[] {
+  const layers: readonly ShadowLayer[] = "blur" in shadow ? [shadow] : shadow;
+  return [["", layers.map(layerText).join(", ")]];
 }
 
 /** A number, written as is. */

@@ -45,7 +45,7 @@ async fn body_of_every_method() -> Vec<u8> {
     let harness = Harness::metrics(&[]);
     let metrics = harness.export.metrics();
     metrics.request_done(Door::Program, "GET /folders/{folder}", Outcome::Ok, 0.2);
-    metrics.requests_in_progress(3);
+    let _in_progress = metrics.request_started();
     metrics.storage_request_done(
         StorageOperation::Read,
         Outcome::Error(ErrorClass::Internal),

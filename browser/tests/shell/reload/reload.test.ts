@@ -6,6 +6,7 @@ import { cleanup, fireEvent, render, within } from "@testing-library/svelte";
 import { flushSync } from "svelte";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
+import "../../base_components/resize_observer";
 import type { Ports } from "../../../src/server_client";
 import { versionHeardPorts } from "../../../src/server_client";
 import { startShell } from "../../../src/shell";
@@ -103,7 +104,7 @@ describe("the reload offer (ADM-11.2)", () => {
   });
 
   test("adm_11_2_the_shell_offers_to_reload_the_same_address_when_the_server_is_another_version", async () => {
-    const leave = vi.fn();
+    const leave = vi.fn<(address: string) => void>();
     const stop = await startShell(document, document.body, {
       ports: versionedPorts("99.0.0"),
       timeline: [{ entryType: "navigation", nextHopProtocol: "h2" }],

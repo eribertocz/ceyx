@@ -2,8 +2,9 @@
 // Folders (NAV-18, NAV-16.3, NAV-12.3): the tree, the open folder, its list in pages, the menu of
 // an item, the states, and the test cases of NAV-18 that a test in jsdom can show.
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
+import "../base_components/resize_observer";
 import FolderView from "../../src/administration/folders/FolderView.svelte";
 import { VisitView } from "../../src/administration/folders/visit.svelte";
 import type { FolderDocument } from "../../src/server_client/calls/index";
@@ -81,7 +82,8 @@ describe("the tree (NAV-18.1)", () => {
 function rowTexts(view: BoundQueries): string[] {
   const table = view.getByRole("table");
   return [...table.querySelectorAll("[role='row'][aria-rowindex]")].map(
-    (row) => row.querySelector("[role='cell'] .text")?.firstElementChild?.textContent?.trim() ?? "",
+    (row) =>
+      row.querySelector("[role='cell'] a, [role='cell'] [data-item]")?.textContent?.trim() ?? "",
   );
 }
 
@@ -110,11 +112,17 @@ describe("the tree and the open folder (NAV-18.1, NAV-18.2)", () => {
   });
 
   test("nav_18_1_the_test_case_3_under_1024_px_no_tree_its_folders_first_and_the_breadcrumb", async () => {
-    const { view } = await drawAt(threeLevels(), "f_sales", 900);
+    const { view: medium, test } = await drawAt(threeLevels(), "f_sales", 900);
     await waitFor(() => expect(rowTexts(screen)[0]).toContain("North"));
-    expect(view.queryByRole("tree")).toBeNull();
+    expect(medium.queryByRole("tree")).toBeNull();
+    // From 640 px the path is that of the top bar (NAV-21.1).
+    expect(medium.queryByRole("navigation", { name: "Folder path" })).toBeNull();
+    expect(test.paths.at(-1)).toEqual(["Dashboards", "Sales"]);
+    cleanup();
+    const { view } = await drawAt(threeLevels(), "f_sales", 390);
+    await waitFor(() => expect(rowTexts(screen)[0]).toContain("North"));
     const crumbs = view.getByRole("navigation", { name: "Folder path" });
-    expect(within(crumbs).getByRole("link", { name: "Folders" }).getAttribute("href")).toBe(
+    expect(within(crumbs).getByRole("link", { name: "Dashboards" }).getAttribute("href")).toBe(
       "/folders",
     );
   });
@@ -124,7 +132,7 @@ describe("the tree and the open folder (NAV-18.1, NAV-18.2)", () => {
     expect(first.view.getByRole("heading", { level: 1 }).textContent?.trim()).toBe("North");
     cleanup();
     const top = await drawAt(threeLevels(), undefined);
-    expect(top.view.getByRole("heading", { level: 1 }).textContent?.trim()).toBe("Folders");
+    expect(top.view.getByRole("heading", { level: 1 }).textContent?.trim()).toBe("Dashboards");
   });
 
   test("nav_18_2_the_test_case_4_a_folder_the_person_may_only_view", async () => {
@@ -215,6 +223,37 @@ describe("the list in pages (NAV-18.3, NAV-12.3)", () => {
     const row = view.getByText("Checked").closest("[role='row']");
     expect(row?.textContent).toContain("Reviewed");
     expect(row?.querySelector("[data-icon='badge-check']")).not.toBeNull();
+  });
+
+  test("nav_18_3_beside_the_tree_with_little_room_the_kind_stands_under_the_name", async () => {
+    const room = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(500);
+    const library = threeLevels();
+    library.entries.push(entry("d_a", "Alpha", "f_sales", ["view"]));
+    const { view } = await drawAt(library, "f_sales", 1024);
+    const name = await view.findByText("Alpha");
+    const headers = view.getAllByRole("columnheader").map((each) => each.textContent?.trim());
+    expect(headers).toEqual(["Name", "Last published", "Reviewed"]);
+    expect(name.closest(".ceyx-stack")?.textContent).toContain("Dashboard");
+    room.mockRestore();
+  });
+
+  test("nav_18_3_a_list_answered_after_its_screen_left_draws_nothing", async () => {
+    const observed = vi.fn<() => void>();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe = observed;
+        unobserve(): void {}
+        disconnect(): void {}
+      },
+    );
+    const { view } = await drawAt(threeLevels(), "f_sales");
+    view.unmount();
+    observed.mockClear();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(observed).not.toHaveBeenCalled();
+    expect(document.querySelector("[role='row']")).toBeNull();
+    vi.unstubAllGlobals();
   });
 
   test("nav_18_3_the_name_of_a_folder_is_a_link_and_of_an_entry_text_never_published", async () => {
@@ -383,9 +422,10 @@ describe("the states of Folders (NAV-18.5, NAV-18.7)", () => {
       expect(found).not.toBeNull();
       return found;
     });
-    expect(state?.textContent).toContain(
-      "Request identifier: 0194c3d2-1a2b-7c3d-8e4f-5a6b7c8d9e03",
-    );
+    expect(state?.textContent).toContain("Request identifier:");
+    expect(
+      within(state as HTMLElement).getByText("0194c3d2-1a2b-7c3d-8e4f-5a6b7c8d9e03"),
+    ).toBeTruthy();
     expect(await view.findByRole("tree")).toBeTruthy();
   });
 

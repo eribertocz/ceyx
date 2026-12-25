@@ -16,7 +16,7 @@ mod themes;
 mod vision;
 
 pub use color::BrandColor;
-pub use names::{BrandTest, Pair, Slot, Surface};
+pub use names::{BrandTest, Deep, Pair, Slot, Surface};
 pub use scale::{BrandScale, STEPS, brand_scale};
 pub use themes::Theme;
 pub use vision::Vision;
@@ -40,6 +40,13 @@ pub struct BrandRefusal {
 
 impl BrandRefusal {
     /// The first test that failed.
+    ///
+    /// ```
+    /// use ceyx_configuration::brand::{BrandColor, BrandTest, check_brand_color};
+    ///
+    /// let gray = BrandColor::new(0x80, 0x80, 0x80);
+    /// assert_eq!(check_brand_color(gray).unwrap_err().test(), BrandTest::Chroma);
+    /// ```
     #[must_use]
     pub const fn test(&self) -> BrandTest {
         self.test
@@ -47,6 +54,15 @@ impl BrandRefusal {
 
     /// The nearest color that passes: the brand with its hue moved by the fewest whole degrees
     /// (the lower hue on a tie), or `None` when no hue passes.
+    ///
+    /// ```
+    /// use ceyx_configuration::brand::{BrandColor, check_brand_color};
+    ///
+    /// let green = check_brand_color(BrandColor::new(0x0b, 0x7a, 0x3b)).unwrap_err();
+    /// assert_eq!(green.nearest(), Some(BrandColor::new(0x00, 0x76, 0x7f)));
+    /// let gray = check_brand_color(BrandColor::new(0x80, 0x80, 0x80)).unwrap_err();
+    /// assert_eq!(gray.nearest(), None);
+    /// ```
     #[must_use]
     pub const fn nearest(&self) -> Option<BrandColor> {
         self.nearest
@@ -54,6 +70,14 @@ impl BrandRefusal {
 }
 
 /// Checks the brand color `color` by the tests of DSG-2.5.
+///
+/// ```
+/// use ceyx_configuration::brand::{BrandColor, check_brand_color};
+///
+/// assert_eq!(check_brand_color(BrandColor::new(0x1f, 0x5f, 0xbf)), Ok(()));
+/// let refusal = check_brand_color(BrandColor::new(0x0b, 0x7a, 0x3b)).unwrap_err();
+/// assert_eq!(refusal.test().to_string(), "hue positive");
+/// ```
 ///
 /// # Errors
 ///

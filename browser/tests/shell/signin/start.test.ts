@@ -7,6 +7,7 @@
 import { cleanup, fireEvent, waitFor, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
+import "../../base_components/resize_observer";
 import type { Ports } from "../../../src/server_client";
 import { browserEnvironment, startShell, type ShellEnvironment } from "../../../src/shell";
 
@@ -95,7 +96,7 @@ describe("the Sign-in screen in place of the frame (NAV-1.8, NAV-13)", () => {
       await startShell(document, document.body, environment(NOT_SIGNED_IN, asked, ["de", "es"])),
     );
     const body = within(document.body);
-    expect(body.getByRole("heading", { level: 1 }).textContent).toBe("Iniciar sesión");
+    expect(await body.findByRole("button", { name: "Iniciar sesión" })).toBeDefined();
     expect(document.documentElement.lang).toBe("es");
     expect(body.getByRole("radiogroup", { name: "Idioma" })).toBeDefined();
     expect(body.queryByRole("navigation")).toBeNull();
@@ -103,11 +104,11 @@ describe("the Sign-in screen in place of the frame (NAV-1.8, NAV-13)", () => {
   });
 
   test("nav_13_2_the_button_goes_to_get_signin_with_the_current_path", async () => {
-    const leave = vi.fn();
+    const leave = vi.fn<(address: string) => void>();
     stops.push(
       await startShell(document, document.body, environment(NOT_SIGNED_IN, [], ["en"], "", leave)),
     );
-    await fireEvent.click(within(document.body).getByRole("button", { name: "Sign in" }));
+    await fireEvent.click(await within(document.body).findByRole("button", { name: "Sign in" }));
     expect(leave).toHaveBeenCalledWith("/signin?place=%2Fpreferences");
   });
 
@@ -121,8 +122,9 @@ describe("the Sign-in screen in place of the frame (NAV-1.8, NAV-13)", () => {
     );
     stops.push(await startShell(document, document.body, given));
     const body = within(document.body);
-    const card = document.body.querySelector<HTMLElement>('[data-part="card"]');
-    expect(card?.textContent).toContain("You do not have access to Ceyx. Ask your administrator.");
+    await body.findByRole("heading", { level: 1 });
+    const form = document.body.querySelector<HTMLElement>('[data-part="form"]');
+    expect(form?.textContent).toContain("You do not have access to Ceyx. Ask your administrator.");
     expect(body.queryByRole("button", { name: "Sign in" })).toBeNull();
     expect(asked).toEqual(["/installation"]);
   });
@@ -139,16 +141,16 @@ describe("the Sign-in screen in place of the frame (NAV-1.8, NAV-13)", () => {
   test("nav_6_5_a_reload_starts_again_in_the_browser_language", async () => {
     stops.push(await startShell(document, document.body, environment(NOT_SIGNED_IN, [], ["es"])));
     const body = within(document.body);
-    await fireEvent.click(within(body.getByRole("radiogroup")).getByText("English"));
+    await fireEvent.click(within(await body.findByRole("radiogroup")).getByText("English"));
     await waitFor(() => {
-      expect(body.getByRole("heading", { level: 1 }).textContent).toBe("Sign in");
+      expect(body.getByRole("button", { name: "Sign in" })).toBeDefined();
     });
     for (const stop of stops.splice(0)) {
       stop();
     }
     document.body.replaceChildren();
     stops.push(await startShell(document, document.body, environment(NOT_SIGNED_IN, [], ["es"])));
-    expect(body.getByRole("heading", { level: 1 }).textContent).toBe("Iniciar sesión");
+    expect(await body.findByRole("button", { name: "Iniciar sesión" })).toBeDefined();
     expect(localStorage.length).toBe(0);
     expect(sessionStorage.length).toBe(0);
   });

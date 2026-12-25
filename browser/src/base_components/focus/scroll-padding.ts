@@ -7,6 +7,7 @@
  * those areas, so an element that receives the focus under one is also scrolled clear of it, the
  * nearest way, within that same scroll padding.
  */
+import { whenResized } from "../resized";
 
 /** An edge of a scrolling area. */
 export type Edge = "top" | "bottom" | "left" | "right";
@@ -21,7 +22,10 @@ export const COVERS_ATTRIBUTE = "data-covers";
 export interface CoveringArea {
   /** The edge it covers. */
   readonly edge: Edge;
-  /** Its height for the top and bottom edges, its width for the left and right ones. */
+  /**
+   * Its height for the top and bottom edges, its width for the left and right ones, with the room
+   * between it and the edge when it floats.
+   */
   readonly size: number;
 }
 
@@ -49,7 +53,9 @@ export function coveringAreasOf(container: ParentNode): readonly CoveringArea[] 
     const edge = element.getAttribute(COVERS_ATTRIBUTE);
     if (isEdge(edge)) {
       const box = element.getBoundingClientRect();
-      areas.push({ edge, size: edge === "top" || edge === "bottom" ? box.height : box.width });
+      const size = edge === "top" || edge === "bottom" ? box.height : box.width;
+      const room = Number.parseFloat(getComputedStyle(element)[edge]);
+      areas.push({ edge, size: size + (Number.isFinite(room) ? room : 0) });
     }
   }
   return areas;
@@ -89,10 +95,7 @@ export function keepFocusClear(scrolling: HTMLElement): () => void {
     }
   };
   apply();
-  const observer = new ResizeObserver(apply);
-  for (const element of scrolling.querySelectorAll(`[${COVERS_ATTRIBUTE}]`)) {
-    observer.observe(element);
-  }
+  const stop = whenResized(scrolling.querySelectorAll(`[${COVERS_ATTRIBUTE}]`), apply);
   const reveal = (event: FocusEvent): void => {
     const target = event.target;
     if (target instanceof Element && isCovered(target, scrolling)) {
@@ -101,7 +104,7 @@ export function keepFocusClear(scrolling: HTMLElement): () => void {
   };
   scrolling.addEventListener("focusin", reveal);
   return () => {
-    observer.disconnect();
+    stop();
     scrolling.removeEventListener("focusin", reveal);
   };
 }

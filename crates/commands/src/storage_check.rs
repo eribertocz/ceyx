@@ -3,19 +3,18 @@
 
 use std::path::Path;
 
-use ceyx_configuration::{Registry, SecretSource};
 use ceyx_storage::store::named_store;
 
 use crate::arguments::RepairRequest;
-use crate::configuration_steps::read_configuration;
-use crate::lines::{LastLine, Lines, OutputBroken};
-use crate::ports::Ports;
+use crate::configuration_steps::read_inputs;
+use crate::lines::{Lines, OutputBroken};
 use crate::status::ExitStatus;
+use crate::storage_commands::Inputs;
 use crate::store_check_steps::run_store_check;
 
-/// Runs `ceyx storage check` on the configuration at `path`, read with `registry`, its secrets
-/// read from `secrets`, its store opened with `ports`, repairing as `repair` asks. When the
-/// step `configuration` or `secrets` fails, the command does not run (ADM-7.6).
+/// Runs `ceyx storage check` on the configuration at `path`, read and its store opened as
+/// `inputs` says, repairing as `repair` asks. When the step `configuration` or `secrets` fails,
+/// the command does not run (ADM-7.6).
 ///
 /// # Errors
 ///
@@ -23,20 +22,14 @@ use crate::store_check_steps::run_store_check;
 pub(crate) fn storage_check(
     path: &Path,
     repair: RepairRequest,
-    registry: &Registry,
-    secrets: &dyn SecretSource,
-    ports: &Ports<'_>,
+    inputs: &Inputs<'_, '_>,
     lines: &mut Lines<'_>,
 ) -> Result<ExitStatus, OutputBroken> {
-    let configuration = match read_configuration(path, registry, secrets, lines)? {
-        Ok(configuration) => configuration,
+    let read = match read_inputs(path, inputs, lines)? {
+        Ok(read) => read,
         Err(status) => return Ok(status),
     };
-    if run_store_check(named_store(&configuration), repair, ports, lines)? {
-        lines.last(LastLine::Passed)?;
-        Ok(ExitStatus::Passed)
-    } else {
-        lines.last(LastLine::Failed)?;
-        Ok(ExitStatus::Failed)
-    }
+    let named = named_store(&read.configuration);
+    let passed = run_store_check(named, repair, &read.reach, lines)?;
+    lines.verdict(passed)
 }

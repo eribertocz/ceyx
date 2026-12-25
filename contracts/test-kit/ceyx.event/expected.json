@@ -26,5 +26,13 @@
   "about_on_another_event.json": {
     "code": "CYX_CON_VALUE_INVALID",
     "pointer": "/about"
+  },
+  "read_only_changed_without_read_only.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/read_only"
+  },
+  "read_only_on_another_event.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/read_only"
   }
 }

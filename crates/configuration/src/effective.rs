@@ -13,6 +13,16 @@ use crate::kind::Value;
 /// their names, every key that has a value with its value as read or its default. A secret
 /// is written as its reference, never its value; durations and sizes as their text. The same
 /// configuration always gives the same bytes (ENG-4.1).
+///
+/// ```
+/// use ceyx_configuration::{Registry, effective_text, read};
+///
+/// let file = "[storage]\nendpoint = 'https://s3.example.com'\nbucket = 'ceyx'\n";
+/// let configuration = read(file, &Registry::installation()).unwrap();
+/// let text = effective_text(&configuration);
+/// assert!(text.starts_with("[observability]\nlogs = \"stdout\"\n\n[storage]\n"));
+/// assert!(text.contains("\nregion = \"us-east-1\"\n"));
+/// ```
 #[must_use]
 pub fn effective_text(configuration: &Configuration) -> String {
     let mut tables: BTreeMap<&str, Vec<(&str, &Value)>> = BTreeMap::new();
@@ -64,6 +74,17 @@ pub(crate) fn to_toml(value: &Value) -> toml::Value {
         }
         Value::Credentials(credentials) => credentials_toml(credentials),
         Value::ShareableGroup(shareable) => shareable_group_toml(shareable),
+        Value::Mapping(mapping) => mapping
+            .iter()
+            .map(|(group, word)| (group.clone(), toml::Value::String((*word).to_owned())))
+            .collect::<toml::Table>()
+            .into(),
+        Value::IssuerEntry(entry) => entry
+            .members()
+            .iter()
+            .map(|(name, value)| ((*name).to_owned(), to_toml(value)))
+            .collect::<toml::Table>()
+            .into(),
     }
 }
 

@@ -2,6 +2,7 @@
 
 use super::{TestFolder, code_and_wait, name, open};
 use crate::store::{CreateOutcome, FolderUse, ObjectName, ObjectStore, ReadOutcome};
+use crate::tree::{ReadFuture, Several};
 
 /// The texts of `names`.
 fn texts(names: &[ObjectName]) -> Vec<&str> {
@@ -81,6 +82,29 @@ async fn sto_1_1_a_list_gives_the_names_of_a_prefix_sorted_without_temporary_nam
 }
 
 #[tokio::test]
+async fn sto_1_1_sto_3_6_a_list_gives_every_name_its_prefix_begins_wherever_the_prefix_ends() {
+    let folder = TestFolder::new(70);
+    let store = open(folder.path(), FolderUse::Command);
+    let mut every = ["a/b/1", "a/b/2", "a/b-c/1", "a/bc/d/1", "a/c", "ab/1", "b"];
+    for text in every {
+        store.create(&name(text), vec![0]).await.unwrap();
+    }
+    every.sort_unstable();
+    for prefix in [
+        "", "a", "a/", "a/b", "a/b/", "a/b/1", "a/b/1/", "a/b-", "a/bc/d/", "a/c/", "ab", "b/",
+        "a//", "/", "../", "./a/", "A/",
+    ] {
+        let expected = every.iter().filter(|name| name.starts_with(prefix));
+        let expected: Vec<&str> = expected.copied().collect();
+        assert_eq!(
+            texts(&store.list(prefix).await.unwrap()),
+            expected,
+            "{prefix}"
+        );
+    }
+}
+
+#[tokio::test]
 async fn sto_1_1_a_delete_of_an_absent_name_succeeds() {
     let folder = TestFolder::new(8);
     let store = open(folder.path(), FolderUse::Command);
@@ -103,6 +127,24 @@ async fn sto_4_9_a_create_makes_each_missing_directory_of_its_name() {
     assert!(folder.path().join("a").join("b").is_dir());
     let read = store.read(&object, 16).await.unwrap();
     assert_eq!(read, ReadOutcome::Found(vec![4, 5]));
+}
+
+#[tokio::test]
+async fn sto_4_9_creates_at_once_in_one_new_directory_all_succeed() {
+    let folder = TestFolder::new(900);
+    let store = open(folder.path(), FolderUse::Command);
+    for round in 0..10 {
+        let names: Vec<ObjectName> = (0..64)
+            .map(|number| name(&format!("new{round}/a/b/{number}")))
+            .collect();
+        let creates = names
+            .iter()
+            .map(|name| -> ReadFuture<'_, _> { store.create(name, vec![1]) });
+        let mut creates = Several::new(creates);
+        while let Some(created) = creates.next().await {
+            assert_eq!(created.unwrap(), CreateOutcome::Created);
+        }
+    }
 }
 
 #[tokio::test]

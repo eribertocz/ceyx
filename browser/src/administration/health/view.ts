@@ -39,11 +39,22 @@ export interface HealthLine {
   readonly label: TextKey;
   /** The value. */
   readonly value: Shown;
+  /** Whether it is the main figure of its card (NAV-21.12). */
+  readonly isFigure?: boolean;
 }
 
-/** The state of the identity provider. */
-export function providerState(health: HealthDocument): HealthState {
-  return health.identity_provider.state === "reachable"
+/** An identity provider, where there are several (REL-5.8). */
+export type Provider = NonNullable<HealthDocument["identity_providers"]>[number];
+
+/** The identity providers of `health`, in their order, when there are several (REL-6.2). */
+export function providersOf(health: HealthDocument): readonly Provider[] {
+  const providers = health.identity_providers ?? [];
+  return providers.length > 1 ? providers : [];
+}
+
+/** The state of `provider`: whether its discovery document could be read. */
+export function providerState(provider: Pick<Provider, "state">): HealthState {
+  return provider.state === "reachable"
     ? { tone: "positive", text: "admin.health.reachable" }
     : { tone: "negative", text: "admin.health.unreachable" };
 }
@@ -66,6 +77,104 @@ export function damageState(health: HealthDocument): HealthState {
   return health.damage.length > 0 || (health.damaged ?? 0) > 0
     ? { tone: "negative", text: "admin.health.damage" }
     : { tone: "positive", text: "admin.health.no_damage" };
+}
+
+/** The icon of each card, for decoration. */
+export const CARD_ICONS = {
+  identity_provider: "key-round",
+  storage: "database",
+  servers: "server",
+  feeds: "rss",
+  index: "scroll-text",
+  damage: "shield-check",
+  limits: "gauge",
+} as const satisfies Readonly<Record<string, IconName>>;
+
+/** A card of Health. */
+export type HealthCard = keyof typeof CARD_ICONS;
+
+/** The title of each card. */
+export const CARD_TITLES = {
+  identity_provider: "admin.health.identity_provider",
+  storage: "admin.health.storage",
+  servers: "admin.health.servers",
+  feeds: "admin.health.feeds",
+  index: "admin.health.index",
+  damage: "admin.health.damage",
+  limits: "admin.health.limits",
+} as const satisfies Readonly<Record<HealthCard, TextKey>>;
+
+/** The cards, in their order. */
+export const HEALTH_CARDS: readonly HealthCard[] = [
+  "identity_provider",
+  "storage",
+  "servers",
+  "feeds",
+  "index",
+  "damage",
+  "limits",
+];
+
+/** The shape of a card while it is read: whether it has a main figure, and how many lines. */
+export interface CardShape {
+  /** Whether it starts with a main figure (NAV-21.12). */
+  readonly hasFigure: boolean;
+  /** How many lines it has, one for each field or row of an installation of one server. */
+  readonly lines: number;
+}
+
+/** The shape of each card. */
+export const SHAPES: Readonly<Record<HealthCard, CardShape>> = {
+  identity_provider: { hasFigure: false, lines: 1 },
+  storage: { hasFigure: false, lines: 2 },
+  servers: { hasFigure: true, lines: 2 },
+  feeds: { hasFigure: false, lines: 1 },
+  index: { hasFigure: true, lines: 1 },
+  damage: { hasFigure: false, lines: 0 },
+  limits: { hasFigure: true, lines: 1 },
+};
+
+/**
+ * The state of the card `card` of `health`; none for a card that has none, nor for several identity
+ * providers, whose rows have their own.
+ */
+export function stateOf(health: HealthDocument, card: HealthCard): HealthState | undefined {
+  switch (card) {
+    case "identity_provider":
+      return providersOf(health).length > 0 ? undefined : providerState(health.identity_provider);
+    case "storage":
+      return storageState(health);
+    case "damage":
+      return damageState(health);
+    default:
+      return undefined;
+  }
+}
+
+/** How severe each tone is: the worst has the highest. */
+const SEVERITY: Readonly<Record<StateTone, number>> = { positive: 0, warning: 1, negative: 2 };
+
+/** What sums up Health (NAV-21.12): the worst tone, and how many states are not good. */
+export interface HealthSummary {
+  /** The worst tone among the states; `positive` when every one is good. */
+  readonly tone: StateTone;
+  /** How many states are not good. */
+  readonly count: number;
+}
+
+/** The sum of `health`: the states of its cards, of each of several identity providers, and each server whose configuration differs. */
+export function summaryOf(health: HealthDocument): HealthSummary {
+  const cards = HEALTH_CARDS.flatMap((card) => stateOf(health, card)?.tone ?? []);
+  const servers = health.servers
+    .filter((server) => differs(health, server))
+    .map((): StateTone => "warning");
+  const providers = providersOf(health).map((provider) => providerState(provider).tone);
+  const bad = [...cards, ...providers, ...servers].filter((tone) => tone !== "positive");
+  const worst = bad.reduce<StateTone>(
+    (one, other) => (SEVERITY[other] > SEVERITY[one] ? other : one),
+    "positive",
+  );
+  return { tone: worst, count: bad.length };
 }
 
 /** The lines of each card that has lines, by the card. */
@@ -91,7 +200,7 @@ export function linesOf(health: HealthDocument, formats: string): HealthLines {
     ],
     feeds: [{ label: "admin.health.feeds_lag", value: seconds(health.feeds_lag_seconds) }],
     index: [
-      { label: "admin.health.index.entries", value: number(health.index.entries) },
+      { label: "admin.health.index.entries", value: number(health.index.entries), isFigure: true },
       {
         label: "admin.health.index.memory",
         value: { content: sizeText(health.index.memory_bytes, formats) },
@@ -101,6 +210,7 @@ export function linesOf(health: HealthDocument, formats: string): HealthLines {
       {
         label: "admin.health.limits.requests_per_minute",
         value: number(health.limits.requests_per_minute),
+        isFigure: true,
       },
       { label: "admin.health.limits.servers_alive", value: number(health.limits.servers_alive) },
     ],

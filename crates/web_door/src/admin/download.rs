@@ -3,14 +3,19 @@
 //! first (CON-67.7).
 //!
 //! The answer is streamed: the records of one day at a time are read and sent, never the whole
-//! range in memory. It is not an export and is not recorded.
+//! range in memory. It is read in the course of its request, and stops as soon as the answer is
+//! closed (STO-3.17). It is not an export and is not recorded.
 
-use ceyx_activity_log::read::{Filters, MOST_PER_PAGE, Position, ReadRecord, read_page};
+use ceyx_activity_log::read::{
+    Filters, KeptSteps, MOST_PER_PAGE, Position, ReadRecord, read_page_keeping,
+};
+use ceyx_clock_and_randomness::WallTime;
 use ceyx_contracts::document::canonical_bytes;
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{Instant, write_activity_record};
 use ceyx_http_server::{Delivery, Download, EventSender, Reply, ReplyBody, Status};
 use ceyx_storage::store::ObjectStore;
+use ceyx_telemetry::within_request;
 
 use super::days::DayRange;
 use super::query::Query;
@@ -35,23 +40,39 @@ impl AdminRoutes<'_, '_> {
             Ok(range) => range,
             Err(invalid) => return Ok(parameter_invalid(invalid.name())),
         };
-        let name = format!("ceyx-activity-{}-{}.ndjson", range.first(), range.last());
-        let (sender, download) =
-            Download::channel(RECORDS_MEDIA_TYPE, &name).ok_or_else(Failure::internal)?;
-        let store = self.store;
-        tokio::spawn(async move {
-            send_range(store, &range, &sender).await;
-        });
+        let download =
+            download_of(self.store, range, self.clock.wall_time()).ok_or_else(Failure::internal)?;
         Ok(Reply::new(Status::Ok, ReplyBody::Download(download)))
     }
 }
 
+/// The file of the records of `range` in `store`, asked at `now`, whose reads are calls of the
+/// request that asks; `None` should its name not be plain, which its form excludes.
+pub(super) fn download_of(
+    store: &'static dyn ObjectStore,
+    range: DayRange,
+    now: WallTime,
+) -> Option<Download> {
+    let name = format!("ceyx-activity-{}-{}.ndjson", range.first(), range.last());
+    Download::new(RECORDS_MEDIA_TYPE, &name, |sender| {
+        within_request(async move {
+            send_range(store, &range, now, &sender).await;
+        })
+    })
+}
+
 /// Sends the records of `range` through `sender`, one line each, oldest first, a day at a
-/// time; it stops at the first failure of the store or once the answer is closed, and the
-/// download then ends short.
-async fn send_range(store: &dyn ObjectStore, range: &DayRange, sender: &EventSender) {
+/// time; it stops at the first failure of the store, and the download then ends short. The server
+/// gives it up once the answer is closed.
+async fn send_range(
+    store: &dyn ObjectStore,
+    range: &DayRange,
+    now: WallTime,
+    sender: &EventSender,
+) {
+    let kept = KeptSteps::default();
     for day in range.days() {
-        let Ok(records) = records_of_day(store, day).await else {
+        let Ok(records) = records_of_day(store, (&kept, now), day).await else {
             return;
         };
         for record in records.iter().rev() {
@@ -64,13 +85,15 @@ async fn send_range(store: &dyn ObjectStore, range: &DayRange, sender: &EventSen
     }
 }
 
-/// The records of the UTC day `day`, newest first, as a reader receives them.
+/// The records of the UTC day `day`, newest first, as a reader receives them; the steps read are
+/// held in `kept`; `now` is when the download was asked.
 ///
 /// # Errors
 ///
 /// The failure of the store; [`Failure::internal`] for a day outside the years Ceyx writes.
 pub(super) async fn records_of_day(
     store: &dyn ObjectStore,
+    (kept, now): (&KeptSteps, WallTime),
     day: &str,
 ) -> Result<Vec<ReadRecord>, Failure> {
     let next = following_day(day).ok_or_else(Failure::internal)?;
@@ -83,7 +106,7 @@ pub(super) async fn records_of_day(
     };
     let mut records = Vec::new();
     loop {
-        let page = read_page(store, &filters, MOST_PER_PAGE).await?;
+        let page = read_page_keeping(store, kept, now, &filters, MOST_PER_PAGE).await?;
         records.extend(page.records);
         match page.next {
             Some(next) => {

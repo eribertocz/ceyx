@@ -3,6 +3,7 @@
 // navigation test case 35), at 1 440 px with the index and at 390 px without it.
 import AxeBuilder from "@axe-core/playwright";
 
+import { settled } from "../../base_components/gallery";
 import { expect, openPreferences, test } from "./preferences";
 
 /** The rule set of WCAG 2.2 at level AA, as the tags of the automatic checker. */
@@ -25,6 +26,7 @@ for (const width of [1440, 390]) {
       t("preferences.section.appearance"),
       t("preferences.sessions"),
     ]);
+    await settled(page);
     const results = await new AxeBuilder({ page }).withTags(wcagLevelAa).analyze();
     expect(
       results.violations.map((violation) => ({

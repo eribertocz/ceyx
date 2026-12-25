@@ -21,6 +21,8 @@
     value: string;
     /** What is done when the value is typed. */
     onInput: (value: string) => void;
+    /** What Enter does: it submits what the field is of, such as the act of its dialog. */
+    onEnter?: (() => void) | undefined;
     /** The most characters it takes, if it has a limit. */
     limit?: number | undefined;
     /** What to change, when the value cannot be used. */
@@ -29,9 +31,21 @@
     status?: FieldState;
     /** The name of the value in its form. */
     name?: string | undefined;
+    /** Whether it takes the first focus of its dialog, while it can be typed in. */
+    first?: boolean;
   }
 
-  const { label, value, onInput, limit, error, status = "enabled", name }: Properties = $props();
+  const {
+    label,
+    value,
+    onInput,
+    onEnter,
+    limit,
+    error,
+    status = "enabled",
+    name,
+    first = false,
+  }: Properties = $props();
 
   const catalog = catalogInUse();
   const id = $props.id();
@@ -45,7 +59,7 @@
 </script>
 
 <span class="ceyx-text-field" data-component="text-field">
-  <label class="label" for={id}>{textIn(catalog, label)}</label>
+  <label class="ceyx-label" for={id}>{textIn(catalog, label)}</label>
   <input
     class="ceyx-control field"
     {id}
@@ -53,6 +67,7 @@
     type="text"
     {value}
     maxlength={limit}
+    data-first-focus={first && status !== "disabled" ? "" : undefined}
     disabled={status === "disabled"}
     readonly={status === "read-only"}
     aria-disabled={status === "disabled" ? "true" : undefined}
@@ -60,6 +75,12 @@
     aria-describedby={described === "" ? undefined : described}
     oninput={(event) => {
       onInput(event.currentTarget.value);
+    }}
+    onkeydown={(event) => {
+      // Enter while a word is being composed ends the word, and nothing else.
+      if (event.key === "Enter" && !event.isComposing) {
+        onEnter?.();
+      }
     }}
   />
   {#if limitSaid && limit !== undefined}
@@ -81,12 +102,6 @@
     flex-direction: column;
     gap: var(--space-4);
     min-inline-size: 0;
-  }
-
-  .label {
-    font-size: var(--font-size-label-font-size);
-    font-weight: var(--font-size-label-font-weight);
-    line-height: var(--font-size-label-line-height);
   }
 
   .field {

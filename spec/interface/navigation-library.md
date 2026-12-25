@@ -70,7 +70,7 @@ of an item, its dialogs and the Trash bin are in
 - **NAV-17.1.** **Its parts in 0.3.0.** Home shows, in this order, the `h1` `screen.home`
   (visually hidden, NAV-6.6), the search field (NAV-17.3) and the section Favorites
   (NAV-17.2). The sections "Recent", "Shared with me" and "To repair" of NAV-12.1 are absent
-  until their rules enter. The text `home.empty` of 0.2.0 is not shown.
+  until their rules enter.
 - **NAV-17.2.** **Favorites.** The `h2` `home.favorites`, with the `id` `favorites`, then the
   items of `favorites` (CON-19.5) in the person's order, as Cards in a grid: in each, the icon of
   its kind, its name as the heading and a Link to its address (NAV-16.3), its place under it
@@ -86,10 +86,10 @@ of an item, its dialogs and the Trash bin are in
   address the field holds the text, and in place of the sections Home shows the `h2`
   `search.results` and a List with columns of the answer of `POST /search` (CON-16.5): name with
   the icon of its kind, kind (`kind.*`), folder (its name, read as in NAV-17.2) and last
-  published (`folders.published`, or `folders.never_published`), in the order of the answer,
+  published (as NAV-18.3 says it, or `folders.never_published`), in the order of the answer,
   with "Load more" for the next page. The polite live region says `search.count` when a page
   arrives. Choosing a row leads to its place (NAV-16.3). With no result:
-  `search.empty`, and the Link `search.back` to `/`. Escape in the field clears it and, on the
+  `search.empty`. Escape in the field clears it and, on the
   results, opens `/`.
 - **NAV-17.4.** **The phone.** Under 640 px the cards of Favorites are one column and the List
   with columns of the results shows the name with the folder under it; kind and last published
@@ -101,19 +101,18 @@ In the subset of ICU MessageFormat of ENG-3.17. The texts of the codes are those
 
 | Key | English | Spanish | Rule |
 |---|---|---|---|
-| `screen.folders` | Folders | Carpetas | NAV-16.2 |
+| `screen.folders` | Dashboards | Tableros | NAV-16.2 |
 | `screen.trash` | Trash bin | Papelera | NAV-20.1 |
 | `frame.search` | Search | Buscar | NAV-16.2 |
 | `frame.pinned` | Pinned | Fijados | NAV-16.4 |
 | `frame.pinned.error` | Pinned items could not be loaded. | No se pudieron cargar los elementos fijados. | NAV-16.4 |
-| `frame.retrying` | Too many requests at once. Trying again in {seconds, plural, one {# second} other {# seconds}}. | Demasiadas solicitudes a la vez. Se volverá a intentar en {seconds, plural, one {# segundo} other {# segundos}}. | NAV-16.5 |
+| `frame.retrying` | Too many requests at once. Trying again in {seconds, plural, one {# second} other {# seconds}}. | Demasiadas solicitudes a la vez. Se volverá a intentar en {seconds, plural, one {# segundo} many {# segundos} other {# segundos}}. | NAV-16.5 |
 | `home.favorites` | Favorites | Favoritos | NAV-17.2 |
 | `home.favorites.empty` | No favorites yet. Add one from the menu of a folder or a dashboard. | Aún no tiene favoritos. Agregue uno desde el menú de una carpeta o de un tablero. | NAV-17.2 |
 | `search.label` | Search the library | Buscar en la biblioteca | NAV-17.3 |
 | `search.results` | Results for “{text}” | Resultados para «{text}» | NAV-17.3 |
-| `search.count` | {count, plural, one {# result} other {# results}} shown | {count, plural, one {# resultado mostrado} other {# resultados mostrados}} | NAV-17.3 |
+| `search.count` | {count, plural, one {# result} other {# results}} shown | {count, plural, one {# resultado mostrado} many {# resultados mostrados} other {# resultados mostrados}} | NAV-17.3 |
 | `search.empty` | Nothing matches “{text}”. Check the spelling or search for fewer words. | Nada coincide con «{text}». Revise la ortografía o busque menos palabras. | NAV-17.3 |
-| `search.back` | Back to Home | Volver al inicio | NAV-17.3 |
 | `kind.folder` | Folder | Carpeta | NAV-17.3 |
 | `kind.dashboard` | Dashboard | Tablero | NAV-17.3 |
 | `kind.pattern` | Pattern | Patrón | NAV-17.3 |
@@ -135,5 +134,5 @@ In the subset of ICU MessageFormat of ENG-3.17. The texts of the codes are those
 | 10 | Home of a person with 23 favorites | 20 cards, then "Load 3 more"; no "Recent", no "Shared with me", no "To repair" | NAV-17.1, NAV-17.2 |
 | 11 | Home with no favorites | "No favorites yet…" in `text-muted`, not as an error | NAV-17.2, DSG-6.4 |
 | 12 | "  sales " and Enter in the top bar of Preferences | `/?search=sales`; the field holds "sales"; the results in a List with columns | NAV-17.3 |
-| 13 | A search with no result; then Escape in the field | "Nothing matches…" and "Back to Home"; then `/` | NAV-17.3 |
+| 13 | A search with no result; then Escape in the field | "Nothing matches…"; then `/` | NAV-17.3 |
 | 14 | The results at 390 px | Each row the name with its folder under it | NAV-17.4 |

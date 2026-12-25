@@ -73,7 +73,7 @@ export class ItemActions {
   #changeList(item: LibraryItem, act: "favorite" | "unfavorite" | "pin" | "unpin"): void {
     const change = listChangeOf(act, idOf(item), this.#ports.lists());
     this.#ports.changePerson({ [change.list]: change.items });
-    this.#ports.voice.say({ key: change.said, arguments: { name: nameOf(item) } });
+    this.#ports.voice.done({ key: change.said, arguments: { name: nameOf(item) } });
   }
 
   /** Marks `item` as reviewed, or removes the mark, and says it; a refusal is a notice. */
@@ -82,7 +82,7 @@ export class ItemActions {
     const name = nameOf(item);
     if (called.kind === "document") {
       this.#changed(called.value);
-      this.#ports.voice.say({
+      this.#ports.voice.done({
         key: act === "endorse" ? "item.endorsed" : "item.endorse.removed",
         arguments: { name },
       });

@@ -11,7 +11,8 @@
 //! [`person_at_sign_in`] gives the person, the pair of the issuer and `sub` (SGN-3.7,
 //! [`PersonIdentity`]), with the name and e-mail copied for display only, and works out their
 //! role from their groups before any session exists: someone in no configured group gets
-//! `CYX_SIGN_NO_ROLE` ([`NoRoleAtSignIn`], SGN-3.8).
+//! `CYX_SIGN_NO_ROLE` ([`NoRoleAtSignIn`], SGN-3.8). The groups are read with the prefix of the
+//! issuer entry that sent them ([`prefixed_groups`], REL-5.3).
 //!
 //! [`sign_in_person`] does that, then keeps the minimum of the person (ROL-8.4, CON-19) in the
 //! sequence [`person_sequence`] names (STO-2.3): after the roles, so that someone without a
@@ -23,7 +24,8 @@
 //!
 //! [`check_logout_token`] makes on a logout token the checks it shares with the ID token,
 //! SGN-3.9 to SGN-3.13 and SGN-3.15, without `azp`, `nonce` and `sub` (SGN-7.2): what passes is
-//! a [`CheckedLogoutToken`], whose other claims the back-channel sign-out reads.
+//! a [`CheckedLogoutToken`], whose other claims the back-channel sign-out reads. The issuer it is
+//! checked against is the entry its `iss` names ([`stated_issuer`], REL-5.6).
 //!
 //! Nothing here logs or prints a token or a claim (SGN-1.3, ENG-3.10).
 
@@ -38,8 +40,10 @@ mod record;
 mod validation;
 
 pub use check::{IdTokenCheck, IdTokenRefusal};
-pub use logout::{CheckedLogoutToken, LogoutTokenExpectations, check_logout_token};
-pub use person::{NoRoleAtSignIn, PersonIdentity, SignedInPerson, person_at_sign_in};
+pub use logout::{CheckedLogoutToken, LogoutTokenExpectations, check_logout_token, stated_issuer};
+pub use person::{
+    NoRoleAtSignIn, PersonIdentity, SignedInPerson, person_at_sign_in, prefixed_groups,
+};
 pub use record::{person_sequence, sign_in_person};
 pub use validation::{
     ExpectedNonce, IdTokenExpectations, MOST_TOKEN_BYTES, ValidatedIdToken, validate_id_token,

@@ -1,10 +1,11 @@
 /**
  * The screens the frame holds and the screen each address names, as the router reads it (NAV-1.7,
- * NAV-16.1, NAV-15.1): Home is `/`, Preferences `/preferences`, Folders `/folders`, the Trash bin
+ * NAV-16.1, NAV-15.1): Home is `/`, Search `/?search=<text>` (NAV-21.4), Preferences `/preferences`, Folders `/folders`, the Trash bin
  * `/trash`, Administration `/admin` and one's own activity `/activity`; any other address names
  * the notice screen "Not found" (NAV-1.3), and so does one of a screen the person's capabilities
  * do not hold (NAV-1.2). It also follows the addresses the router shows (NAV-1.7, NAV-16.1).
  */
+import { afterPaint } from "../../base_components";
 import { type Area, firstArea, shownArea } from "../../administration/areas/areas";
 import {
   type Address,
@@ -21,6 +22,7 @@ import type { LiveRootProperties } from "../preferences/live.svelte";
 /** The screens drawn inside the frame. */
 export const FRAMED_SCREENS = [
   "home",
+  "search",
   "preferences",
   "folders",
   "trash",
@@ -39,9 +41,9 @@ export function screenOf(path: string, query = ""): PathScreen {
   return addressOf(path, query).screen;
 }
 
-/** The search text of `address`, when it is Home with one (NAV-17.3). */
+/** The search text of `address`, when it is Search (NAV-21.4). */
 export function searchOf(address: Address): string | undefined {
-  return address.screen === "home" ? address.search : undefined;
+  return address.screen === "search" ? address.text : undefined;
 }
 
 /**
@@ -49,9 +51,12 @@ export function searchOf(address: Address): string | undefined {
  * it names, or the first they may see at `/admin`; none when they may see none of that name, which
  * is "Not found" (NAV-15.1).
  */
-export function areaOf(address: Address, areas: readonly string[]): Area | undefined {
+export function areaOf(address: Address, areas: readonly string[] | undefined): Area | undefined {
   if (address.screen !== "administration") {
     return undefined;
+  }
+  if (areas === undefined) {
+    return address.area;
   }
   return address.area === undefined ? firstArea(areas) : shownArea(address.area, areas);
 }
@@ -64,7 +69,7 @@ export function addressReads(calls: ServerCalls, capabilities: Capabilities): Ad
     entry: (id, signal) => library.entry(id, "act", signal),
     may: async () => {
       const called = await capabilities.ask("auto");
-      return called.kind === "document" ? called.value.may : [];
+      return called.kind === "document" ? { kind: "document", value: called.value.may } : called;
     },
   };
 }
@@ -85,13 +90,16 @@ export interface Followed {
 
 /**
  * Follows the addresses of the router in the properties of the root: each one shown is read for
- * what it shows, a later address replacing a read still running; and a press on a link of the
- * page to an address of a screen opens it without loading the page (NAV-1.7). A link to a part of
+ * what it shows, a later address replacing a read still running, and what the one before it showed
+ * stays until then; and a press on a link of the
+ * page to an address of a screen opens it without loading the page (NAV-1.7), once the page has
+ * shown that the link was pressed (UXQ-1.3). A link to a part of
  * the page shown is left to the browser, and the part of another page is told to the root, which
  * goes there once it is drawn (NAV-16.2).
  */
 export function followAddresses({ target, router, reads, properties }: Following): Followed {
   let running: AbortController | undefined;
+  let stopOpening: () => void = () => undefined;
   const again = (): void => {
     running?.abort();
     const current = new AbortController();
@@ -107,7 +115,6 @@ export function followAddresses({ target, router, reads, properties }: Following
     properties.path = path;
     properties.query = query;
     properties.fragment = "";
-    properties.shown = undefined;
     again();
   });
   const pressed = (event: MouseEvent): void => {
@@ -119,14 +126,18 @@ export function followAddresses({ target, router, reads, properties }: Following
       return;
     }
     event.preventDefault();
-    router.open(href);
-    properties.fragment = fragment;
+    stopOpening();
+    stopOpening = afterPaint(() => {
+      router.open(href);
+      properties.fragment = fragment;
+    });
   };
   target.addEventListener("click", pressed);
   again();
   return {
     again,
     stop: () => {
+      stopOpening();
       running?.abort();
       stopListening();
       target.removeEventListener("click", pressed);

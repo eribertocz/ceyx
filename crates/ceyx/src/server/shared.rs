@@ -1,10 +1,11 @@
 //! What every request and every round of one server share, for the life of its process: the
 //! store and the ports, the keys of the sessions, the index of sessions, the feed, the sessions
-//! held in memory and those kept renewed, the issuer, the event streams, the recorder of the
+//! held in memory and those kept renewed, the issuers, the event streams, the recorder of the
 //! activity log, the metrics, the servers alive and the state of the library.
 
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::AtomicUsize;
+use std::time::Duration;
 
 use ceyx_activity_log::record::Recorder;
 use ceyx_clock_and_randomness::{Clock, MonotonicInstant, Randomness};
@@ -20,10 +21,9 @@ use ceyx_sign_in::sign_out::SeenLogoutTokens;
 use ceyx_storage::feed::FeedWriter;
 use ceyx_storage::session::{HeldSessions, SealedSteps};
 use ceyx_telemetry::Metrics;
-use ceyx_web_door::sign_in::ProviderHolder;
-use tokio::sync::{Mutex as AsyncMutex, RwLock};
+use tokio::sync::{Mutex as AsyncMutex, RwLock, watch};
 
-use super::issuer::{IssuerSource, KnownIssuer};
+use super::issuer::{IssuerSource, KnownIssuer, KnownIssuers};
 use super::library_state::LibraryState;
 use super::proving::Proving;
 use super::renewing::RenewedSessions;
@@ -60,10 +60,8 @@ pub(crate) struct Shared {
     pub(crate) grants: RoleGrants,
     /// The calls to the identity provider (SGN-2.2).
     pub(crate) calls: Arc<dyn ProviderCalls>,
-    /// The provider as the attempts of sign-in know it (SGN-2.2).
-    pub(crate) provider: ProviderHolder,
-    /// The issuer as the rest of the server knows it (SGN-2.2).
-    pub(crate) issuer: KnownIssuer,
+    /// The issuers as the server knows them apart from the attempts of sign-in (SGN-2.2).
+    pub(crate) issuers: KnownIssuers,
     /// The index of sessions (SGN-4.10).
     pub(crate) index: SessionIndex,
     /// The feed of the server.
@@ -87,7 +85,7 @@ pub(crate) struct Shared {
     /// gives this server's share of the limits of requests (STO-7.5, ADM-5.3).
     pub(crate) alive: Arc<ServersAlive<Uuid>>,
     /// Whether the server is stopping (ADM-8.6).
-    pub(crate) stopping: AtomicBool,
+    pub(crate) stopping: watch::Sender<bool>,
     /// The requests in course (ADM-8.6).
     pub(crate) in_course: AtomicUsize,
 }
@@ -110,17 +108,39 @@ impl Shared {
             steps: self.sealed_steps(),
             index: &self.index,
             limits: self.values.session_limits,
+            issuers: &self.values.issuers,
         }
     }
 
-    /// Where the issuer is read from.
-    pub(crate) fn issuer_source(&self) -> IssuerSource<'_> {
-        IssuerSource {
+    /// The place among the entries of the one whose issuer is `issuer`, by exact text, or `None`
+    /// when none is (SGN-1.4, REL-5.6).
+    pub(crate) fn entry_of(&self, issuer: &str) -> Option<usize> {
+        self.values
+            .entries
+            .iter()
+            .position(|entry| entry.identity.issuer == issuer)
+    }
+
+    /// Reads the issuer of the entry `index` again when it is due (SGN-2.2, [`KnownIssuer::refresh`]).
+    ///
+    /// # Errors
+    ///
+    /// The failure of the read, when nothing is held after it; `CYX_INTERNAL` when there is no such
+    /// entry.
+    pub(crate) async fn refresh_issuer(&self, index: usize) -> Result<&KnownIssuer, Failure> {
+        let known = self.issuers.of(index).ok_or_else(Failure::internal)?;
+        let entry = self
+            .values
+            .entries
+            .get(index)
+            .ok_or_else(Failure::internal)?;
+        let source = IssuerSource {
             calls: self.calls.as_ref(),
-            issuer: &self.values.identity.issuer,
-            groups_from: self.values.identity.groups_from,
+            issuer: &entry.identity.issuer,
+            groups_from: entry.identity.groups_from,
             clock: self.clock,
-        }
+        };
+        known.refresh(&source).await.map(|()| known)
     }
 
     /// The start of the last complete round, `None` before the first.
@@ -130,7 +150,23 @@ impl Shared {
 
     /// Whether the server is stopping (ADM-8.6).
     pub(crate) fn is_stopping(&self) -> bool {
-        self.stopping.load(Ordering::SeqCst)
+        *self.stopping.borrow()
+    }
+
+    /// Says that the server is stopping: from now on it is "not ready", and what it does on its
+    /// own ends (ADM-8.6).
+    pub(crate) fn begin_stopping(&self) {
+        self.stopping.send_replace(true);
+    }
+
+    /// Waits for `duration` between two turns of a work the server does on its own, or less when
+    /// the server begins to stop.
+    pub(crate) async fn pause(&self, duration: Duration) {
+        let mut stopping = self.stopping.subscribe();
+        tokio::select! {
+            () = self.clock.sleep(duration) => {}
+            _ = stopping.wait_for(|stopping| *stopping) => {}
+        }
     }
 }
 

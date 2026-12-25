@@ -6,14 +6,7 @@
  * development-mode mark (ADM-8.8) and the notice of an HTTP/1.1 connection (ADM-8.11).
  */
 export { default as Root } from "./Root.svelte";
-export {
-  BAR_ITEMS,
-  barPlaceOf,
-  otherBarWidth,
-  type BarItem,
-  type BarPlace,
-  type BarWidth,
-} from "./frame/bars";
+export { barPlaceOf, otherBarWidth, type BarPlace, type BarWidth } from "./frame/bars";
 export { brandOf, type BrandMark, type BrandValues } from "./frame/brand";
 export {
   connectionOf,

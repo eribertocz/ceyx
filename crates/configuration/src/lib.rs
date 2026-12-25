@@ -11,8 +11,13 @@
 //! them: [`Registry::installation_0_2_0`] is the registry of 0.2.0 and
 //! [`Registry::installation_0_3_0`] that of 0.3.0, which adds the shareable groups
 //! ([`ShareableGroup`], CFG-3.8), the keys that sign (CFG-3.23), and the keeping times and
-//! limits of the library. [`schema_text`] writes the schema of the configuration of a
+//! limits of the library, and [`Registry::installation_0_4_0`] that of 0.4.0 (REL-3): one
+//! listening address and port, the issuer entries ([`IssuerEntry`]), the roles by group, the
+//! trusted authorities ([`TrustedAuthorities`]) and the keys that leave, each refused with the
+//! key that replaces it. [`schema_text`] writes the schema of the configuration of a
 //! registry (ADM-7.8).
+//!
+//! [`read_listening_address`] reads the two keys of `ceyx probe` alone (REL-4.2).
 //!
 //! A finding never holds a value that was written in the file, so it never holds a secret
 //! (CFG-1.2). Secrets are references (CFG-1.4), read only by [`read_secrets`]; a
@@ -33,6 +38,7 @@ mod forms;
 mod installation;
 mod key;
 mod kind;
+mod listening;
 mod read;
 mod registry;
 mod schema;
@@ -43,14 +49,16 @@ pub use configuration::Configuration;
 pub use duration::Duration;
 pub use effective::effective_text;
 pub use finding::{ConfigurationCode, ConfigurationRefusal, Finding};
-pub use forms::{Credentials, Destination, ShareableGroup};
+pub use forms::{Credentials, Destination, IssuerEntry, ShareableGroup};
 pub use key::KeyPath;
 pub use kind::{KeyDefault, KeySpec, Value, ValueKind};
+pub use listening::read_listening_address;
 pub use read::{read, read_file};
 pub use registry::{CrossRule, Registry, RegistryError};
 pub use schema::schema_text;
 pub use secret::{
-    SecretReference, SecretSource, SecretValue, Secrets, SystemSecretSource, read_secrets,
+    ClientProofSecret, SecretReference, SecretSource, SecretValue, Secrets, SystemSecretSource,
+    TrustedAuthorities, read_secrets, read_trusted_authorities,
 };
 pub use size::Size;
 

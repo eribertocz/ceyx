@@ -1,4 +1,4 @@
-//! The member `time` (ADM-6.9).
+//! The member `timestamp` (REL-4.6, ADM-6.9).
 
 use tracing::info;
 
@@ -12,16 +12,23 @@ fn line_at(nanoseconds: i128) -> String {
 }
 
 #[test]
-fn adm_6_9_time_left_out_outside_its_years() {
-    for nanoseconds in [-1_000_000, 253_402_300_800_000_000_000] {
+fn rel_4_6_a_clock_outside_its_years_is_written_as_their_nearest_end() {
+    for (nanoseconds, time) in [
+        (-1, "1970-01-01T00:00:00.000Z"),
+        (i128::MIN, "1970-01-01T00:00:00.000Z"),
+        (253_402_300_800_000_000_000, "9999-12-31T23:59:59.999Z"),
+        (i128::MAX, "9999-12-31T23:59:59.999Z"),
+    ] {
         let line = line_at(nanoseconds);
-        assert!(line.starts_with("{\"level\":\"information\""), "{line}");
-        assert!(!line.contains("\"time\""), "{line}");
+        assert!(
+            line.starts_with(&format!("{{\"timestamp\":\"{time}\",\"level\":\"info\",")),
+            "{line}"
+        );
     }
 }
 
 #[test]
-fn adm_6_9_time_written_in_utc_with_milliseconds() {
+fn rel_4_6_adm_6_9_time_written_in_utc_with_milliseconds() {
     for (nanoseconds, time) in [
         (253_402_300_799_999_000_000, "9999-12-31T23:59:59.999Z"),
         (1_709_210_096_789_000_000, "2024-02-29T12:34:56.789Z"),
@@ -29,7 +36,7 @@ fn adm_6_9_time_written_in_utc_with_milliseconds() {
     ] {
         let line = line_at(nanoseconds);
         assert!(
-            line.starts_with(&format!("{{\"time\":\"{time}\",")),
+            line.starts_with(&format!("{{\"timestamp\":\"{time}\",")),
             "{line}"
         );
     }

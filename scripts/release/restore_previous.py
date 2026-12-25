@@ -7,7 +7,7 @@ of it; then, with the new executable, `ceyx restore` of that archive into an emp
 of the command that failed.
 
 Each store is configured as its executable's version reads it. The secrets the configuration
-of 0.3.0 names are made for this run only and given in variables: a self-signed certificate of
+of 0.4.0 names are made for this run only and given in variables: a self-signed certificate of
 `ceyx.example` and a signing key by `openssl`, and random bits for the client and session keys. The identity
 provider is under `.invalid`: no command here calls it.
 
@@ -35,9 +35,24 @@ VERSION_0_2_0 = (
 VERSION_0_3_0 = VERSION_0_2_0.replace(
     "[{ env = \"SESSION_KEY\" }]\n", "[{ env = \"SESSION_KEY\" }]\nsigning = [{ env = \"SIGNING_KEY\" }]\n"
 )
+# 0.4.0 has one listening port, a list of issuers and the address of Accipiter (REL-3.1, REL-3.9).
+VERSION_0_4_0 = (
+    "[storage]\nfolder = '{folder}'\n\n"
+    "[server]\naddress = \"https://ceyx.example\"\nlisten_port = 8443\n"
+    "tls_certificate = { env = \"TLS_CERTIFICATE\" }\ntls_key = { env = \"TLS_KEY\" }\n\n"
+    "[[identity.issuers]]\nid = \"people\"\nissuer = \"https://issuer.invalid\"\n"
+    "client_id = \"ceyx\"\nclient_secret = { env = \"CLIENT_SECRET\" }\n\n"
+    "[keys]\nsessions = { env = \"SESSION_KEY\" }\nsigning = { env = \"SIGNING_KEY\" }\n\n"
+    "[accipiter]\naddress = \"https://accipiter.example\"\n"
+)
 # The configuration of a store folder as each version reads it.
-CONFIGURATIONS = {"0.1.0": STORAGE_ONLY, "0.2.0": VERSION_0_2_0, "0.3.0": VERSION_0_3_0}
-CURRENT_CONFIGURATION = VERSION_0_3_0
+CONFIGURATIONS = {
+    "0.1.0": STORAGE_ONLY,
+    "0.2.0": VERSION_0_2_0,
+    "0.3.0": VERSION_0_3_0,
+    "0.4.0": VERSION_0_4_0,
+}
+CURRENT_CONFIGURATION = VERSION_0_4_0
 
 
 class Step(NamedTuple):

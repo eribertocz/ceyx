@@ -4,12 +4,15 @@
 // menu opened by the screen, as Shift+F10 or the Menu key on a row asks.
 import { cleanup, fireEvent, render } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
+import "./resize_observer";
+import { REST_DELAY } from "../../src/base_components/timing";
 import ItemMenu from "./ItemMenu.svelte";
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
 });
 
 describe("the menu of an item (NAV-18.4)", () => {
@@ -27,7 +30,7 @@ describe("the menu of an item (NAV-18.4)", () => {
     const view = render(ItemMenu);
     await fireEvent.click(view.getByRole("button", { name: "Open from the row" }));
     await tick();
-    const menu = view.getByRole("menu", { hidden: true });
+    const menu = await view.findByRole("menu", { hidden: true });
     const order = [...menu.querySelectorAll("[role='separator'], [role='menuitem']")].map(
       (element) =>
         element.getAttribute("role") === "separator" ? "|" : (element.textContent ?? "").trim(),
@@ -46,12 +49,31 @@ describe("the menu of an item (NAV-18.4)", () => {
     const view = render(ItemMenu);
     await fireEvent.click(view.getByRole("button", { name: "Open from the row" }));
     await tick();
-    const pin = view.getByRole("menuitem", { name: "Pin to the side bar", hidden: true });
+    const pin = await view.findByRole("menuitem", { name: "Pin to the side bar", hidden: true });
     expect(pin.getAttribute("aria-disabled")).toBe("true");
     const describedBy = pin.getAttribute("aria-describedby") ?? "";
     expect(document.getElementById(describedBy)?.textContent).toContain(
       "You can pin up to 20 items. Unpin one first.",
     );
+  });
+
+  test("uxq_1_4_the_tooltip_of_a_menu_button_does_not_come_over_its_open_menu", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const view = render(ItemMenu);
+    const trigger = view.getByRole("button", { name: "Actions for Budget review" });
+    const holder = trigger.closest("[data-component='tooltip']") as HTMLElement;
+    const tip = (): boolean => !(holder.querySelector("[role='tooltip']") as HTMLElement).hidden;
+    const point = async (): Promise<void> => {
+      await fireEvent.pointerLeave(holder);
+      await fireEvent.pointerEnter(holder);
+      await vi.advanceTimersByTimeAsync(REST_DELAY * 2);
+    };
+    await point();
+    expect(tip()).toBe(true);
+    await fireEvent.click(view.getByRole("button", { name: "Open from the row" }));
+    await vi.waitFor(() => expect(trigger.getAttribute("aria-expanded")).toBe("true"));
+    await point();
+    expect(tip()).toBe(false);
   });
 
   test("nav_18_4_the_screen_opens_the_menu_as_shift_f10_on_a_row_does", async () => {
@@ -61,5 +83,32 @@ describe("the menu of an item (NAV-18.4)", () => {
     await fireEvent.click(view.getByRole("button", { name: "Open from the row" }));
     await tick();
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  test("dsg_10_3_arrow_down_opens_the_menu_and_another_key_does_not", async () => {
+    const view = render(ItemMenu);
+    const button = view.getByRole("button", { name: "Actions for Budget review" });
+    await fireEvent.keyDown(button, { key: "a" });
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    await fireEvent.keyDown(button, { key: "ArrowDown" });
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  test("dsg_10_3_a_second_press_closes_the_menu", async () => {
+    const view = render(ItemMenu);
+    const button = view.getByRole("button", { name: "Actions for Budget review" });
+    await fireEvent.pointerDown(button);
+    await fireEvent.click(button, { detail: 1 });
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    await fireEvent.click(button, { detail: 1 });
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  test("uxq_1_3_a_page_nobody_sees_opens_the_menu_without_waiting_for_a_paint", async () => {
+    const seen = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    const view = render(ItemMenu);
+    await fireEvent.click(view.getByRole("button", { name: "Open from the row" }));
+    expect(await view.findByRole("menuitem", { name: "Rename", hidden: true })).toBeTruthy();
+    seen.mockRestore();
   });
 });

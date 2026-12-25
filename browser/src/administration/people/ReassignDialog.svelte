@@ -1,7 +1,8 @@
 <!--
   Reassign a personal folder (NAV-15.4, ROL-8): the people in pages, but its owner, with a Search
   field that reads the pages left and keeps those whose name or e-mail holds the text, and a List
-  with columns whose rows are chosen, one at a time. The Primary Button names the person chosen.
+  with columns whose rows are chosen, one at a time. Where there are several identity providers, the
+  host of each person's is with their e-mail, and that of the owner over the list (REL-6.2). The Primary Button names the person chosen.
 -->
 <script lang="ts">
   import { onMount, untrack } from "svelte";
@@ -11,13 +12,15 @@
     Dialog,
     EmptyState,
     ErrorState,
+    Initials,
     ListWithColumns,
     LoadMore,
     SearchField,
   } from "../../base_components";
   import { countOf } from "../folders/dates";
+  import { hostOf } from "../folders/issuer";
+  import Issuer from "../folders/Issuer.svelte";
   import DialogButtons from "../folders/DialogButtons.svelte";
-  import { nothingToDo } from "../folders/items";
   import { PAGE_SIZE } from "../folders/paged.svelte";
   import type { FolderPorts } from "../folders/ports";
   import { ActRun } from "../folders/run.svelte";
@@ -40,11 +43,6 @@
   }
 
   const properties: Properties = $props();
-
-  /** The Empty state of the list, never drawn: "No results" takes the place of the list. */
-  const EMPTY_STATE = {
-    empty: { cause: "common.no_results", action: "common.retry", onAction: nothingToDo },
-  } as const;
 
   const formats = $derived(properties.ports.formats);
   const people = untrack(() => peopleList(properties.ports.calls, "name", properties.known));
@@ -78,6 +76,15 @@
     }
   }
 
+  /** What tells `person` from another of the same name: their e-mail, and whose they are. */
+  function detailOf(person: AdminPerson): string | undefined {
+    const parts = [
+      person.name === undefined ? undefined : person.email,
+      properties.ports.severalIssuers ? hostOf(person.id) : undefined,
+    ].filter((part) => part !== undefined);
+    return parts.length === 0 ? undefined : parts.join(" · ");
+  }
+
   /** Gives the folder to the person chosen, once. */
   async function act(): Promise<void> {
     const done = await run.sendWith(chosen, (person) =>
@@ -96,9 +103,11 @@
     key: "admin.people.reassign.title",
     arguments: { name: personText(properties.folder.owner) },
   }}
+  icon="folder-output"
   open={true}
   onClose={() => properties.onClose(false)}
 >
+  <Issuer id={properties.folder.owner.id} ports={properties.ports} />
   <SearchField
     label="admin.people.reassign.search"
     value={text}
@@ -117,25 +126,22 @@
   {:else}
     <ListWithColumns
       label="admin.area.people"
+      look="inside"
       columns={[{ key: "name", header: "admin.people.name" }]}
       items={rows}
       keyOf={personKey}
       selected={chosen === undefined ? [] : [personKey(chosen)]}
+      marksChosen={false}
       loading={people.state === "loading"}
-      rowsInView={5}
-      {...EMPTY_STATE}
     >
+      {#snippet lead(person: AdminPerson)}<Initials name={personText(person)} />{/snippet}
       {#snippet cell(person: AdminPerson)}
-        <span class="person">
-          <Checkbox
-            label={{ content: personText(person) }}
-            checked={chosen?.person === person.person}
-            onChange={(checked) => (chosen = checked ? person : undefined)}
-          />
-          {#if person.name !== undefined && person.email !== undefined}
-            <span class="email">{person.email}</span>
-          {/if}
-        </span>
+        <Checkbox
+          label={{ content: personText(person) }}
+          detail={detailOf(person)}
+          checked={chosen?.person === person.person}
+          onChange={(checked) => (chosen = checked ? person : undefined)}
+        />
       {/snippet}
     </ListWithColumns>
     {#if people.after !== undefined}
@@ -146,32 +152,16 @@
       />
     {/if}
   {/if}
-  <DialogButtons
-    act={chosen === undefined
-      ? "admin.people.reassign"
-      : { key: "admin.people.reassign.confirm", arguments: { name: personText(chosen) } }}
-    enabled={chosen !== undefined}
-    sending={run.sending}
-    refusal={run.atTop}
-    onAct={() => void act()}
-    onCancel={() => properties.onClose(false)}
-  />
+  {#snippet buttons()}
+    <DialogButtons
+      act={chosen === undefined
+        ? "admin.people.reassign"
+        : { key: "admin.people.reassign.confirm", arguments: { name: personText(chosen) } }}
+      enabled={chosen !== undefined}
+      sending={run.sending}
+      refusal={run.atTop}
+      onAct={() => void act()}
+      onCancel={() => properties.onClose(false)}
+    />
+  {/snippet}
 </Dialog>
-
-<style>
-  .person {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    gap: var(--space-12);
-    min-inline-size: 0;
-  }
-
-  .email {
-    overflow: hidden;
-    color: var(--color-text-muted);
-    font-size: var(--font-size-label-font-size);
-    line-height: var(--font-size-label-line-height);
-    text-overflow: ellipsis;
-  }
-</style>

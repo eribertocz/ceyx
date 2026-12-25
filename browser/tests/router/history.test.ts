@@ -2,7 +2,7 @@
 // search adds a step to the history; sorting a list, choosing list or cards and "Load more" add
 // none (NAV-8.2), so Back returns to the screen before the folder (navigation-library test case
 // 3). A press on a link of a screen of the same origin is opened by the router.
-import { describe, expect, test } from "vitest";
+import { assert, describe, expect, test } from "vitest";
 
 import {
   type Address,
@@ -72,7 +72,7 @@ describe("the history of the screens (NAV-16.1, NAV-8.2)", () => {
     const router = new Router(history);
     router.open("/folders/f_sales");
     router.open("/folders/f_sales?item=d_q3");
-    router.open({ screen: "home", search: "margin" });
+    router.open({ screen: "search", text: "margin" });
     expect(history.steps()).toEqual([
       "/",
       "/folders/f_sales",
@@ -146,14 +146,13 @@ describe("a link opened without loading the page (NAV-1.7)", () => {
     expect(routedHref(press("/folders", { modified: true }), origin)).toBeUndefined();
     expect(routedHref(press("/folders", { button: 1 }), origin)).toBeUndefined();
     expect(routedHref(press("/folders", { handled: true }), origin)).toBeUndefined();
-    if (link !== undefined) {
-      expect(routedHref({ ...press("/"), link: { ...link, target: "_blank" } }, origin)).toBe(
-        undefined,
-      );
-      expect(routedHref({ ...press("/"), link: { ...link, download: true } }, origin)).toBe(
-        undefined,
-      );
-    }
+    assert(link !== undefined);
+    expect(routedHref({ ...press("/"), link: { ...link, target: "_blank" } }, origin)).toBe(
+      undefined,
+    );
+    expect(routedHref({ ...press("/"), link: { ...link, download: true } }, origin)).toBe(
+      undefined,
+    );
     expect(routedHref({ button: 0, modified: false, handled: false }, origin)).toBeUndefined();
   });
 });

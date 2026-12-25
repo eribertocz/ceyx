@@ -1,14 +1,26 @@
 //! The forms of values of CFG-1.7: path, address, https address, destination, credentials,
 //! bucket, region and prefix (0.1.0); issuer, listening address, network and color (0.2.0,
-//! the last three in `network`); shareable group (0.3.0, in `shareable`).
+//! the last three in `network`); shareable group (0.3.0, in `shareable`); IP address, version,
+//! identifier, issuer entry and roles by group (0.4.0, the last two in `issuer_entry` and
+//! `mapping`).
 
+mod issuer_entry;
+mod mapping;
 mod network;
 mod shareable;
 
+use std::net::IpAddr;
 use std::path::{Path, PathBuf};
+
+use ceyx_contracts::document::Identifier;
 
 use crate::kind::{Value, ValueKind};
 
+pub use issuer_entry::IssuerEntry;
+pub(crate) use issuer_entry::{
+    ISSUER_ENTRY_REQUIRED, check_issuer_entry, issuer_entry_keys, repeated_entry,
+};
+pub(crate) use mapping::{LONGEST_GROUP, check_mapping};
 pub(crate) use network::{LONGEST_PORT, is_loopback, listening_address};
 pub use shareable::ShareableGroup;
 pub(crate) use shareable::{
@@ -22,6 +34,8 @@ const LONGEST_PATH: usize = 4_096;
 const LONGEST_STORAGE_NAME: usize = 63;
 /// The longest prefix, in characters (CFG-1.7).
 pub(crate) const LONGEST_PREFIX: u16 = 256;
+/// The longest version, in characters (CFG-1.7).
+pub(crate) const LONGEST_VERSION: u8 = 40;
 /// The word of a destination that is the standard output (CFG-2.9, ADM-6.8).
 pub(crate) const STANDARD_OUTPUT: &str = "stdout";
 /// The words of the credentials, in their order (CFG-1.7, CFG-5.5).
@@ -84,6 +98,9 @@ pub(crate) fn check_form(text: &str, kind: &ValueKind) -> Option<Value> {
         ValueKind::ListeningAddress => listening_address(text).is_some(),
         ValueKind::Network => network::is_network(text),
         ValueKind::Color => network::is_color(text),
+        ValueKind::IpAddress => text.parse::<IpAddr>().is_ok(),
+        ValueKind::Version => is_version(text),
+        ValueKind::Identifier => Identifier::parse(text).is_some(),
         _ => false,
     };
     accepted.then(|| match kind {
@@ -212,6 +229,24 @@ fn is_prefix(text: &str) -> bool {
             && text
                 .split('/')
                 .all(|segment| !segment.is_empty() && !segment.starts_with('.')))
+}
+
+/// Whether `text` is a version: three decimals without a leading zero separated by `.`, at most
+/// 40 characters in all (CFG-1.7).
+fn is_version(text: &str) -> bool {
+    let is_decimal = |part: &str| {
+        !part.is_empty()
+            && part.bytes().all(|digit| digit.is_ascii_digit())
+            && (part == "0" || !part.starts_with('0'))
+    };
+    text.len() <= usize::from(LONGEST_VERSION)
+        && text.split('.').count() == 3
+        && text.split('.').all(is_decimal)
+}
+
+/// The bounds a finding about an identifier gives: its shortest and its longest length.
+pub(crate) fn identifier_accepted() -> Vec<String> {
+    vec!["2".to_owned(), "64".to_owned()]
 }
 
 /// The bounds a finding about a bucket or a region gives: `1` and `63`.
