@@ -3,7 +3,34 @@
  * the browser reads one the first time it is drawn, in the middle of the task that draws it. Read
  * before, one after another while the page has nothing else to do, an icon costs a press nothing.
  */
-import { ICON_NAMES, iconAddress } from "./names";
+import { ICON_NAMES, iconAddress, type IconName } from "./names";
+
+/**
+ * The icons that a press draws and the screen before it did not: those of the menus of an item and
+ * of a folder, of the message that answers an act, of More, of the menu of the person and of the
+ * bar. They are read first, as the person may press at once, and what opens then moves (UXQ-5.3).
+ */
+const OPENED_BY_A_PRESS: readonly IconName[] = [
+  "star",
+  "pin",
+  "pencil",
+  "tag",
+  "folder-input",
+  "badge-check",
+  "users",
+  "trash",
+  "circle-check",
+  "x",
+  "shield",
+  "settings-2",
+  "activity",
+  "keyboard",
+  "log-out",
+  "panel-left-open",
+];
+
+/** Every icon once, in the order it is read. */
+const IN_ORDER: readonly IconName[] = [...new Set([...OPENED_BY_A_PRESS, ...ICON_NAMES])];
 
 /** Runs `next` when the page has nothing to do; a browser without idle time gives it a task. */
 function whenIdle(next: () => void): void {
@@ -21,7 +48,7 @@ function whenIdle(next: () => void): void {
  */
 export function readyIcons(
   settled: (next: () => void) => unknown,
-  addresses: readonly string[] = ICON_NAMES.map(iconAddress),
+  addresses: readonly string[] = IN_ORDER.map(iconAddress),
 ): () => void {
   let pictures: readonly HTMLImageElement[] | undefined = [];
   const read = (index: number): void => {

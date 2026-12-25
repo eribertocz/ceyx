@@ -3,7 +3,7 @@
 // them, one that fails stopping none, and none after the application is gone.
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-import { ICON_NAMES, readyIcons } from "../../src/icons";
+import { ICON_NAMES, iconAddress, readyIcons, type IconName } from "../../src/icons";
 
 const asked: HTMLImageElement[] = [];
 const idle: (() => void)[] = [];
@@ -75,6 +75,18 @@ describe("the icons made ready (UXQ-5.6)", () => {
       rest();
     }
     expect(new Set(asked.map((each) => each.src)).size).toBe(ICON_NAMES.length);
+  });
+
+  test("uxq_5_3_those_a_press_opens_are_read_before_the_others", () => {
+    const opened: readonly IconName[] = ["star", "pin", "pencil", "tag", "folder-input", "trash"];
+    readyIcons(atOnce);
+    rest();
+    while (asked.length < 16) {
+      asked.at(-1)?.dispatchEvent(new Event("load"));
+      rest();
+    }
+    const read = asked.map((each) => each.src);
+    expect(read).toEqual(expect.arrayContaining(opened.map(iconAddress)));
   });
 
   test("uxq_5_6_none_is_read_after_the_application_is_gone", () => {
