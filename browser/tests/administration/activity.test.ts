@@ -139,6 +139,19 @@ describe("the log of everyone (NAV-15.6, ADM-3.11)", () => {
     await waitFor(() => expect(test.said).toEqual(["1 more loaded"]));
   });
 
+  test("uxq_1_2_at_390_px_the_act_waits_for_the_name_before_it_which_would_move_it", async () => {
+    const library = log();
+    library.held.add("/admin/people");
+    draw(library, "activity", 390);
+    const act = await screen.findByText("Renamed");
+    const line = act.parentElement;
+    expect(line?.className).toContain("awaited");
+    expect(screen.queryByText("Ana Ruiz")).toBeNull();
+    library.release();
+    await screen.findByText("Ana Ruiz");
+    await waitFor(() => expect(line?.className).not.toContain("awaited"));
+  });
+
   test("nav_15_9_a_failed_list_retries_and_at_390_px_a_row_is_when_who_and_the_act", async () => {
     const library = log();
     library.refuse(

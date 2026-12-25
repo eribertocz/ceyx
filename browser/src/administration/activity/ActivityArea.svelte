@@ -115,6 +115,11 @@
     const who = whoOf(record, memory.people);
     return who === undefined ? "" : shownIn(catalog, who);
   }
+
+  /** Whether the name of who did `record` may still come. */
+  function isAwaited({ actor }: ActivityRecordDocument): boolean {
+    return actor.person !== undefined && memory.people.isAwaited(actor.person);
+  }
 </script>
 
 <svelte:window bind:innerWidth={viewportWidth} />
@@ -160,7 +165,8 @@
           {#if column === "when" && narrow}
             <span class="ceyx-stack">
               <span class="ceyx-strong">{moment(record.at)}</span>
-              <span class="ceyx-beside ceyx-second">
+              <!-- The act stands after the name, which would move it when it comes (UXQ-1.2). -->
+              <span class="ceyx-beside ceyx-second" class:awaited={isAwaited(record)}>
                 <span>{whoText(record)}</span>
                 <span>{textIn(catalog, actText(record.act))}</span>
               </span>
@@ -197,5 +203,9 @@
 <style>
   .person {
     align-items: center;
+  }
+
+  .awaited {
+    visibility: hidden;
   }
 </style>
