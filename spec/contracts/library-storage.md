@@ -369,13 +369,13 @@ chapter ends with its limits, constants of the contract version (CON-1.13).
 | `versions` | list ≤ 64 | Yes | 1 or more, each `version` (the Ceyx version, `MAJOR.MINOR.PATCH`) and `files` (the content name of its `ceyx.bundle_files`, CON-60), required, and `last_seen` (instant: when the cleaning turn last found none of its servers alive), in increasing order of version, each version once |
 
 - **CON-59.3.** A server, at start and before it serves, writes the files of its browser
-  application as content, several at once with a bound, and, when every one is stored, its
-  `ceyx.bundle_files`, then, unless `bundles` holds its version with those `files` and no
-  `last_seen`, the next step with them and without `last_seen`. The `condemn` turn of cleaning
-  (CON-53) creates the next step when it finds no server alive (STO-7.5) of a version without
-  `last_seen`, giving it the instant on its clock, or a version whose `last_seen` is older than
-  `keep.browser_bundles`, which it leaves out; the files of a version left out are named by no
-  kept step and go as STO-9 says. Limits (constants): a body is at most 64 KB; depth 4.
+  application as content, then its `ceyx.bundle_files`, then, unless `bundles` holds its
+  version with those `files` and no `last_seen`, the next step with them and without
+  `last_seen`. The `condemn` turn of cleaning (CON-53) creates the next step when it finds no
+  server alive (STO-7.5) of a version without `last_seen`, giving it the instant on its clock,
+  or a version whose `last_seen` is older than `keep.browser_bundles`, which it leaves out; the
+  files of a version left out are named by no kept step and go as STO-9 says. Limits
+  (constants): a body is at most 64 KB; depth 4.
 
 ## CON-60 `ceyx.bundle_files`
 
