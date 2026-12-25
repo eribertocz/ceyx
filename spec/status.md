@@ -11,6 +11,9 @@ and every figure on it has a verified receipt.
 
 Fourteen issues, one for each area, medium or large (FLU-4.3). A screen starts after the maintainer's
 yes to its sketch (FLU-6.6), so the sketches come first and hold no other area.
+On 2026-12-25 the maintainer approved, as the least each screen must reach, the sketch of the
+dashboard with figures (the KPI card, its states, the receipt, the windows to publish and of the
+history) and the one of the folder trees; both ask for a finish above the sketch (UXQ-6.4).
 
 | Wave | Area | Rules, by chapter | Size | Depends on |
 |---|---|---|---|---|
