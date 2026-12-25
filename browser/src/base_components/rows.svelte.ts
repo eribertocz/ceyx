@@ -15,7 +15,7 @@ import { whenResized } from "./resized";
 const MARGIN_ROWS = 6;
 
 /** The most rows drawn in one task. */
-const ROWS_AT_ONCE = 6;
+const ROWS_AT_ONCE = 4;
 
 /** The most rows drawn in one task while something moves, so that it takes less than a frame. */
 const ROWS_IN_A_FRAME = 2;
@@ -158,8 +158,14 @@ export class RowWindow {
     });
     this.#virtualizer = virtualizer;
     const stop = virtualizer._didMount();
+    let measured = height();
     const watched = whenResized([sample], () => {
-      virtualizer.measure();
+      // The first time it is told, nothing changed: to measure again would draw rows in that frame.
+      const now = height();
+      if (now !== measured) {
+        measured = now;
+        virtualizer.measure();
+      }
     });
     virtualizer._willUpdate();
     this.#read(virtualizer);

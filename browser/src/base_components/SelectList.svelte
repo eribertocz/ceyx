@@ -7,6 +7,7 @@
   import { Select, createListCollection, useSelect } from "@ark-ui/svelte";
   import { onMount } from "svelte";
 
+  import { afterPaint } from "./after_paint.svelte";
   import type { SelectItem, SelectMachine } from "./select";
   import SelectOptions from "./SelectOptions.svelte";
 
@@ -49,17 +50,24 @@
     },
   }));
 
-  onMount(() => {
-    onReady(select);
-  });
+  /** Whether the list is made: hidden, a task after the machine and one before it opens (PRF-3.26). */
+  let isMade = $state(false);
+
+  onMount(() =>
+    afterPaint(() => {
+      isMade = true;
+    }),
+  );
 </script>
 
-<Select.RootProvider value={select} class="made" lazyMount>
-  <Select.Positioner style="min-width: var(--reference-width)">
-    <Select.Content class="ceyx-layer ceyx-grows list">
-      <SelectOptions {items} {value} />
-    </Select.Content>
-  </Select.Positioner>
+<Select.RootProvider value={select} class="made">
+  {#if isMade}
+    <Select.Positioner style="min-width: var(--reference-width)">
+      <Select.Content class="ceyx-layer ceyx-grows list">
+        <SelectOptions {items} {value} onMade={() => onReady(select)} />
+      </Select.Content>
+    </Select.Positioner>
+  {/if}
 </Select.RootProvider>
 
 <style>

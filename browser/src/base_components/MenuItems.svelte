@@ -9,6 +9,7 @@
   import { Menu } from "@ark-ui/svelte";
 
   import { Icon } from "../icons";
+  import { afterPaint } from "./after_paint.svelte";
   import { linkOpening } from "./catalog/link";
   import { menuValueOf, type MenuAct, type MenuEntry } from "./menu";
   import { catalogInUse, shownIn, textIn } from "./texts";
@@ -66,7 +67,8 @@
   positioning={{ placement: `bottom-${side}`, gutter: 4, getAnchorElement: () => place }}
   onSelect={(details) => {
     if (!links.has(details.value)) {
-      onAct?.(details.value);
+      // The menu goes first: what the act changes, such as a list and the bar, is a task of its own.
+      afterPaint(() => onAct?.(details.value));
     }
   }}
 >

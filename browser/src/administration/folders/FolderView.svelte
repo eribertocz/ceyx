@@ -14,6 +14,7 @@
     Breadcrumb,
     ErrorState,
     Staged,
+    afterPaint,
     catalogInUse,
     textIn,
     type Shown,
@@ -175,6 +176,12 @@
   function done(finished: DialogDone, before: LibraryItem): void {
     actions.close();
     void focusMenuNamed(nameOf(finished.item));
+    // The dialog goes first: the list, the notice and the tree change in a task of their own.
+    afterPaint(() => show(finished, before));
+  }
+
+  /** Says what the act `finished` did, and reads again what it changed. */
+  function show(finished: DialogDone, before: LibraryItem): void {
     const said = saidAfter(finished);
     if (said !== undefined) {
       ports.voice.done(said);

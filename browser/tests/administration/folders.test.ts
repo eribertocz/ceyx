@@ -408,7 +408,7 @@ describe("the menu of an item (NAV-18.4)", () => {
       throw new Error("no favorite");
     }
     await fireEvent.click(add);
-    expect(test.changes).toHaveLength(1);
+    await waitFor(() => expect(test.changes).toHaveLength(1));
     expect(test.changes[0]?.favorites?.map((each) => each.text)).toEqual(["f_sales", "d_budget"]);
     expect(test.said).toContain("Budget review added to favorites.");
   });

@@ -142,7 +142,7 @@ describe("the cards, the keys of a row and the toolbar (NAV-18.3, NAV-18.4, NAV-
     const test = await drawFolders(sales(), "f_sales", 1440, visit);
     await screen.findAllByRole("article");
     await choose("Budget review", "Add to favorites");
-    expect(test.said).toContain("Budget review added to favorites.");
+    await waitFor(() => expect(test.said).toContain("Budget review added to favorites."));
   });
 
   test("nav_18_4_other_keys_on_a_row_open_nothing", async () => {

@@ -163,7 +163,7 @@ describe("the activity of one person (NAV-15.4, NAV-15.6)", () => {
       await within(people).findByRole("button", { name: "Actions for Ana Ruiz" }),
     );
     await fireEvent.click(await screen.findByRole("menuitem", { name: "See activity" }));
-    expect(test.opened).toEqual(["/admin/activity"]);
+    await waitFor(() => expect(test.opened).toEqual(["/admin/activity"]));
     await show("activity");
     const line = await screen.findByText("Activity of Ana Ruiz");
     await waitFor(() => {
