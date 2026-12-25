@@ -60,7 +60,8 @@ async function quiet(page: Page): Promise<void> {
       new Promise<void>((resolve) => {
         let looks = 0;
         const look = (): void => {
-          const waits = document.querySelector("[aria-busy=true]") !== null;
+          // A list is painted before its rows, which are not in sight until those in view are drawn.
+          const waits = document.querySelector("[aria-busy=true], [data-drawing]") !== null;
           // The marks of waiting turn without end: they are in what waits.
           const moves = document
             .getAnimations()
