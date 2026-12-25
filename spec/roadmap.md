@@ -162,6 +162,9 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 | RDM-5.42 | `ornis` | Answered: `ornis-delivery` is released (0.2.0, read on 2026-12-22). `keys.sessions` and `keys.signing` take the generated secrets of C6, `roles.mapping` its mapping of groups, and `accipiter.resource` and `accipiter.version` have a default, so no binding is missing (REL-2.3, REL-3) | Ceyx 0.4.0 | — |
 | RDM-5.43 | `ornis` | Asked on 2026-12-23: its provider gives a token only to a request with `resource`, sent from 0.4.0 (SGN-5.1), and one audience for each token. So the single token of SGN-8.4, for Ceyx and Accipiter at once, cannot exist there: SGN-8.4 is settled again before 0.15.0 | A program works beside `ornis` | What needs Accipiter answers `CYX_SIGN_ACCIPITER_AUDIENCE` |
 | RDM-5.44 | Nucifraga | Its manifest, with a small guest for the tests, and its format of the signature of a person (`Person-Proof`) with its test kit, published with its 0.5 (agreed on #828, no date yet) | The host tested against a real guest (0.17.0); the acts that only a person decides, done by a program (0.21.0) | 0.17.0 is tested with a guest Ceyx writes; the signed acts wait |
+| RDM-5.45 | Menura | The document `menura.permissions` (Menura 1.9.0, planned for 2027-04-30): when it is loaded, the model carries no permissions; a person in several groups sees what each group alone would show, added over the whole query and not table by table; a group that is not in it adds nothing; a restricted column is seen only by who has it in all the groups that give them rows of that table; and a function that takes the permissions out of a model into the document, with a report of what changes for a person in several groups | The window "Who sees what" (RDM-9.5) | Not offered: the permissions are written in the model |
+| RDM-5.46 | Accipiter | The version that adopts RDM-5.45, with its date: it keeps, versions and activates the document as a model is, only from the active one and with its second approval; activates a model without permissions and its document in one step; applies a change to the sessions already open, in some 5 seconds; and writes `permissions_hash` in every receipt | The same window; a dashboard asked again whole when the hash changes (PRI-10) | The same |
+| RDM-5.47 | `ornis` | The list of groups of C6 1.3: always whole, with a number that only grows, a restore included; for each group its code, its name and its state, `active` or `removed`; brought by an order to the running service (its DLV-7.9). The code is the one the claim `groups` carries, for Ceyx and for Accipiter. With a provider that gives no list, a group is added by hand in `ornis` | The groups a folder is shared with (ROL-1.5), from 0.17.0; the window of RDM-9.5 | The groups declared in the configuration (ROL-1.5, CFG-1.5) |
 
 A need that is not met when its version starts does not stop the version: the function that
 depends on it stays out, named in the release notes, and the rule for it stays in the
@@ -286,3 +289,32 @@ ships only when its gates pass (RDM-1.2), and only the maintainer tags (CIN-4.1)
 | 0.19.0 | REQ-4.9: the model edited without losing what people wrote |
 | 0.20.0 | REQ-4.2, a live chart inside an answer; REQ-4.11, the signals of a guest; REQ-4.23, work on the same draft; REQ-4.24, point and ask |
 | 0.21.0 | REQ-4.4, publish and administer with the signature of the person; REQ-4.13, the screens to operate Accipiter; REQ-4.15, Administration read by program; REQ-4.22, the tray "For you" |
+- **RDM-9.5.** **Who sees what, and the review.** The agreement of the platform of 2026-12-25,
+  accepted by the maintainer. This table gives each part its version; the rules are written with
+  the version that brings each (RDM-2.2), and each screen after its sketch (FLU-6.6). Nothing of
+  it moves 1.0.0.
+
+| Version | What it brings |
+|---|---|
+| 0.15.0 | Orders to the running service of C6 1.2: `end_sessions` and `remove_persons` (#614). The review of dashboards, turned on for each folder: sending makes a fixed, numbered copy while the author goes on with the draft; who holds Manage on the folder approves or asks for changes with a comment; nobody approves their own; what is published is exactly what was approved, and is reviewed again when the published version changed meanwhile. It is a permission of the folder, not a role (ROL-1.4) |
+| 0.17.0 | The list of groups of `ornis` read without a restart (RDM-5.47); ROL-1.5 and CFG-1.5 change with it |
+| 0.19.0 | The review of a draft of the model. One that touches the permissions written in the model is published only by an administrator |
+| 0.21.0 | "My changes", inside the tray "For you": what each module has pending. Each module publishes its own, and Mergus keeps who sent and who approved in its own |
+| The first after 1.0.0 | The window "Who sees what", on the document of RDM-5.45 alone, for the administrator, with a record of each change |
+| After 1.0.0, no date | A dashboard over data not published yet, if Accipiter offers it: for its author and its reviewers, with the active permissions and never those of the draft; the whole dashboard on that version (PRI-10); its receipt says so; no export and no sharing. WSP-1.9 changes then, not before |
+
+  The window:
+  1. chooses a column and a value from lists, with only the values the administrator may see,
+     and says the result in one sentence;
+  2. writes for each group and table one of three things: a condition, "Sees everything" chosen
+     on purpose, or nothing, which gives no access;
+  3. says, before it is saved, which groups a first condition would leave without the table;
+  4. when a group has access to a table that reaches another with conditions for each group, asks
+     what that group sees of that other table too: without it the document does not load;
+  5. names the restricted columns that a person of this group and of another would stop seeing;
+  6. marks the rules of a removed group and never deletes them by itself;
+  7. shows the report of RDM-5.45 before the permissions of a model go to the document.
+
+  What each group sees is shown only to the administrator, also where a folder is shared, because
+  it reveals values (PRI-8). Ceyx puts nobody in a group (ROL-1.1): it leads to `ornis` or to the
+  provider of the company.
