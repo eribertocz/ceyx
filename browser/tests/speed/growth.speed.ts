@@ -8,6 +8,7 @@
 import { test, type CDPSession, type Page } from "@playwright/test";
 
 import { controlsOf, shown } from "./controls";
+import { heldElements } from "./detached";
 import { figuresOf } from "./figures";
 import { heapOf, type Memory } from "./heap";
 import { judge, tellWhatBroke } from "./judge";
@@ -20,9 +21,6 @@ const WALKS = 50;
 
 /** The walk whose memory the last is compared with. */
 const FIRST_KEPT = 5;
-
-/** The type of a node that is an element (DOM, `Node.ELEMENT_NODE`). */
-const ELEMENT = 1;
 
 /**
  * How many times what nothing holds is let go before the memory is read. For about a second after
@@ -90,11 +88,7 @@ for (const screen of WALKED) {
     }
     const last = await memory(page, session);
     const { detachedNodes } = await session.send("DOM.getDetachedDomNodes");
-    // An empty text that marks a place in the page is no element, and a `template` never was in
-    // it: Svelte reads its markup in one.
-    const names = detachedNodes
-      .filter(({ treeNode }) => treeNode.nodeType === ELEMENT && treeNode.nodeName !== "TEMPLATE")
-      .map(({ treeNode }) => [treeNode.nodeName, ...(treeNode.attributes ?? [])].join(" "));
+    const names = heldElements(detachedNodes.map(({ treeNode }) => treeNode));
     for (const name of names) {
       console.log(`  held after it left the page: ${name}`);
     }

@@ -137,6 +137,14 @@ export function lateFrames(frames: Frames, lasted: number): number {
   return due === 0 ? 0 : (1 - (frames.count * frames.inTime) / due) * 100;
 }
 
+/**
+ * The time `time` between two frames, in milliseconds, as the refreshes of the screen it took: the
+ * instant of a frame wavers by a part of a millisecond around them (`framesOf`).
+ */
+export function inRefreshes(time: number): number {
+  return (Math.round(time / FRAME) * 1_000) / 60;
+}
+
 /** What was drawn of a movement. */
 export interface Moved {
   /** Its frames. */

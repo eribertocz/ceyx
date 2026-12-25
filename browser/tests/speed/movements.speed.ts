@@ -12,7 +12,15 @@ import { judge, tellWhatBroke } from "./judge";
 import { opened, settled, slowed, traced } from "./phone";
 import { LISTS, MOVEMENTS, type LongList, type Movement } from "./screens";
 import { SIGNED_OUT } from "./server";
-import { framesOf, lateFrames, movedOf, together, type Frames, type Moved } from "./trace";
+import {
+  framesOf,
+  inRefreshes,
+  lateFrames,
+  movedOf,
+  together,
+  type Frames,
+  type Moved,
+} from "./trace";
 
 /** The items of a long list. */
 const ITEMS = 10_000;
@@ -38,7 +46,7 @@ function smoothness(
   frames: Frames,
   lasted: number,
 ): { late_frames: number; longest_frame: number } {
-  return { late_frames: lateFrames(frames, lasted), longest_frame: frames.longest };
+  return { late_frames: lateFrames(frames, lasted), longest_frame: inRefreshes(frames.longest) };
 }
 
 /** Scrolls the list `list` of `page` as far as a phone does in the time: its frames and its rows. */
@@ -96,6 +104,9 @@ async function moved(page: Page, movement: Movement): Promise<Moved> {
     await opened(page, address);
     await before?.(page);
     await settled(page);
+    // The first time in a document, Playwright brings its own script, 20 ms of work: before the
+    // movement, or it would take a frame of it, which no person loses.
+    await page.waitForFunction(() => true);
     const events = await traced(page, WATCHED, async () => {
       await start(page);
       await page.waitForFunction(() => true);

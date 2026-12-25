@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import {
   eventsOf,
   framesOf,
+  inRefreshes,
   lateFrames,
   movedOf,
   percentile95,
@@ -122,6 +123,12 @@ describe("the frames of a movement", () => {
     expect(lateFrames(framesOf([]), 5_000)).toBe(100);
     expect(lateFrames(framesOf(frames(refreshes(151))), 5_000)).toBeCloseTo(50, 0);
   });
+});
+
+test("uxq_5_3_the_longest_frame_is_told_in_whole_refreshes_three_pass_and_four_do_not", () => {
+  expect([46.1, 49.4, 50.04, 51].map(inRefreshes)).toEqual([50, 50, 50, 50]);
+  expect(inRefreshes(17)).toBeCloseTo(1_000 / 60);
+  expect(inRefreshes(60)).toBeGreaterThan(50);
 });
 
 test("prf_8_5_the_95th_percentile_of_the_presses", () => {
