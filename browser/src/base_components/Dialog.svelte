@@ -82,9 +82,20 @@
   });
   $effect(() => (open && answered.current && !SCROLLS_ANYWAY ? lockScroll(document) : undefined));
 
-  /** What takes the first focus, when the dialog marks it. */
+  /**
+   * What takes the first focus: what the person already pressed in the dialog, which was in sight a
+   * moment before, as what they type next goes there; else what the dialog marks, if it does.
+   */
   function firstFocus(): HTMLElement | null {
     const dialog = body?.closest(".ceyx-dialog");
+    const pressed = document.activeElement;
+    if (
+      pressed instanceof HTMLElement &&
+      pressed !== dialog &&
+      dialog?.contains(pressed) === true
+    ) {
+      return pressed;
+    }
     return dialog?.querySelector<HTMLElement>("[data-first-focus]") ?? null;
   }
 </script>
