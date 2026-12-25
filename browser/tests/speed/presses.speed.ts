@@ -14,6 +14,15 @@ import { judge, tellWhatBroke } from "./judge";
 import { SCREENS, type Screen } from "./screens";
 import { percentile95, pressOf, type Press } from "./trace";
 
+/** What a page has with `--expose-gc` (`playwright.config.ts`). */
+interface Collecting {
+  /**
+   * Collects all the garbage, and nothing else: `HeapProfiler.collectGarbage` also throws away the code
+   * the engine compiled, which the press would then compile again.
+   */
+  readonly gc: () => void;
+}
+
 /** How long what a press does is watched once it was answered, in milliseconds. */
 const WATCHED = 600;
 
@@ -34,6 +43,11 @@ async function pressed(page: Page, screen: Screen, control: Control): Promise<Pr
   const { kind } = found[control.number] ?? {};
   expect(kind, "the screen has the same controls each time").toBe(control.kind);
   const target = await shown(page, control);
+  // What the opening and the presses before it left is not of this press. A collection that still
+  // falls inside it counts whole, as a person feels it.
+  await page.evaluate(() => {
+    (globalThis as unknown as Collecting).gc();
+  });
   const events = await traced(page, WATCHED, async () => {
     await target.tap({ noWaitAfter: true });
     // A press may take longer than it is watched: its answer is waited for, however late.
@@ -67,9 +81,10 @@ async function pressesOf(page: Page, screen: Screen): Promise<Press[]> {
     const longestTask = Math.max(...own.map((press) => press.longestTask));
     const unanswered = own.filter((press) => !press.isVisible).length;
     const silent = unanswered === 0 ? "" : `, ${String(unanswered)} without a visible answer`;
-    console.log(
-      `  ${control.name}: ${answered} ms, longest task ${longestTask.toFixed(0)} ms${silent}`,
-    );
+    const collected = Math.max(...own.map((press) => press.collected));
+    const garbage = collected === 0 ? "" : `, MajorGC ${collected.toFixed(0)} ms`;
+    const longest = `longest task ${longestTask.toFixed(0)} ms`;
+    console.log(`  ${control.name}: ${answered} ms, ${longest}${silent}${garbage}`);
   }
   return presses;
 }

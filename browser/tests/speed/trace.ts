@@ -53,6 +53,8 @@ export interface Press {
   readonly isVisible: boolean;
   /** The longest task of the main thread from the press on, in milliseconds. */
   readonly longestTask: number;
+  /** How long the browser collected all its garbage meanwhile, in milliseconds; 0 when it did not. */
+  readonly collected: number;
 }
 
 /** The events of the trace `bytes`. */
@@ -91,10 +93,14 @@ export function pressOf(events: readonly TraceEvent[]): Press | undefined {
         event.name === "RunTask" && isBeside(event, first) && event.ts + (event.dur ?? 0) >= start,
     )
     .map((event) => (event.dur ?? 0) / 1_000);
+  const collections = events
+    .filter((event) => event.name === "MajorGC" && isBeside(event, first) && event.ts >= start)
+    .map((event) => (event.dur ?? 0) / 1_000);
   return {
     answered: Math.max(...timings.map((event) => event.args?.data?.duration ?? 0)),
     isVisible: timings.some((event) => event.args?.data?.commitFinishTime !== undefined),
     longestTask: Math.max(0, ...tasks),
+    collected: collections.reduce((sum, time) => sum + time, 0),
   };
 }
 

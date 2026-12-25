@@ -57,12 +57,19 @@ describe("a press in the trace", () => {
       task(2_000, 62_000),
       task(2_000, 300_000, 9),
     ]);
-    expect(press).toEqual({ answered: 80, isVisible: true, longestTask: 90 });
+    expect(press).toEqual({ answered: 80, isVisible: true, longestTask: 90, collected: 0 });
   });
 
   test("prf_3_26_a_task_that_ended_before_the_press_is_not_its_own", () => {
     const press = pressOf([task(0, 90_000), timing(100_000, 20, 7), task(110_000, 5_000)]);
     expect(press?.longestTask).toBe(5);
+  });
+
+  test("prf_3_26_a_collection_of_the_garbage_inside_the_press_counts_and_is_named", () => {
+    const collection = { ...task(100_500, 373_000), name: "MajorGC" };
+    const press = pressOf([timing(100_000, 20, 7), task(100_400, 375_000), collection]);
+    expect(press?.longestTask).toBe(375);
+    expect(press?.collected).toBe(373);
   });
 
   test("uxq_1_3_a_press_that_draws_nothing_has_no_visible_answer", () => {
