@@ -18,7 +18,7 @@ const MARGIN_ROWS = 6;
 const ROWS_AT_ONCE = 6;
 
 /** The most rows drawn in one task with the rest of a screen that comes in. */
-const ROWS_AT_FIRST = 4;
+const ROWS_AT_FIRST = 3;
 
 /** The most rows drawn in one task while something moves, so that it takes less than a frame. */
 const ROWS_IN_A_FRAME = 2;
