@@ -9,18 +9,20 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { figuresOf } from "./figures";
 import { withFixedWork } from "./fixed_work";
 import { judge, tellWhatBroke } from "./judge";
-import { opened, settled, slowed, traced } from "./phone";
+import { collected, opened, settled, slowed, traced } from "./phone";
 import { LISTS, MOVEMENTS, type LongList, type Movement } from "./screens";
 import { SIGNED_OUT } from "./server";
 import {
-  framesOf,
   inRefreshes,
   lateFrames,
   movedOf,
+  scrollOf,
   together,
+  WHEEL_CATEGORY,
   type Frames,
   type Moved,
 } from "./trace";
+import type { Figure } from "./verdict";
 
 /** The items of a long list. */
 const ITEMS = 10_000;
@@ -65,19 +67,27 @@ async function scrolled(
   await settled(page);
   const from = await page.evaluate(() => scrollY);
   const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
-  const events = await traced(page, 0, () =>
-    session.send("Input.synthesizeScrollGesture", {
-      x: width / 2,
-      y: height / 2,
-      yDistance: -(SPEED * SCROLLED) / 1_000,
-      speed: SPEED,
-      // A finger leaves the window of a phone before 5 seconds of one movement: a wheel does not.
-      gestureSourceType: "mouse",
-    }),
+  const events = await traced(
+    page,
+    0,
+    () =>
+      session.send("Input.synthesizeScrollGesture", {
+        x: width / 2,
+        y: height / 2,
+        yDistance: -(SPEED * SCROLLED) / 1_000,
+        speed: SPEED,
+        // A finger leaves the window of a phone before 5 seconds of one movement: a wheel does not.
+        gestureSourceType: "mouse",
+      }),
+    [WHEEL_CATEGORY],
   );
   const to = await page.evaluate(() => scrollY);
   expect(to - from, "the list was scrolled").toBeGreaterThan(SPEED);
-  return { frames: framesOf(events), rows: await list.getByRole("row").count() };
+  const frames = scrollOf(events);
+  if (frames === undefined) {
+    throw new Error("the trace holds no turn of the wheel");
+  }
+  return { frames, rows: await list.getByRole("row").count() };
 }
 
 /**
@@ -107,6 +117,9 @@ async function moved(page: Page, movement: Movement): Promise<Moved> {
     // The first time in a document, Playwright brings its own script, 20 ms of work: before the
     // movement, or it would take a frame of it, which no person loses.
     await page.waitForFunction(() => true);
+    // What the openings before it left is not of this movement. A collection that still falls inside
+    // it counts whole, as a person feels it.
+    await collected(page);
     const events = await traced(page, WATCHED, async () => {
       await start(page);
       await page.waitForFunction(() => true);
@@ -118,6 +131,25 @@ async function moved(page: Page, movement: Movement): Promise<Moved> {
     all.push(one);
   }
   return together(all);
+}
+
+/**
+ * Tells the collection that fell inside a movement and, when its longest frame, of its `figures`, is
+ * on its bound or over it, what ran in that time: what stops a movement once at night may not come back.
+ */
+function tellWhatRan(
+  { frames, collected: garbage, stall }: Moved,
+  figures: readonly Figure[],
+): void {
+  if (garbage > 0) {
+    console.log(`  MajorGC ${garbage.toFixed(0)} ms`);
+  }
+  const longest = figures.find(({ name }) => name.endsWith(".longest_frame"));
+  if (longest !== undefined && longest.value >= longest.bound) {
+    const task = `longest task ${stall.longestTask.toFixed(0)} ms`;
+    const collection = `MajorGC ${stall.collected.toFixed(0)} ms`;
+    console.log(`  no frame for ${frames.longest.toFixed(0)} ms: ${task}, ${collection}`);
+  }
 }
 
 tellWhatBroke();
@@ -137,8 +169,12 @@ for (const list of LISTS) {
 for (const movement of MOVEMENTS) {
   test(`uxq_5_3_a_movement_is_smooth: ${movement.name}`, async ({ page }) => {
     const { measured, fixedWork } = await withFixedWork(page, () => moved(page, movement));
-    judge(figuresOf("movement", movement.name, smoothness(measured.frames, measured.lasted)), {
-      fixedWork,
-    });
+    const figures = figuresOf(
+      "movement",
+      movement.name,
+      smoothness(measured.frames, measured.lasted),
+    );
+    tellWhatRan(measured, figures);
+    judge(figures, { fixedWork });
   });
 }

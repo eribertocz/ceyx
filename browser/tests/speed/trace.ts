@@ -42,6 +42,9 @@ export const CATEGORIES = [
   "toplevel",
 ];
 
+/** The category that tells when the wheel turns: only a scroll needs it. */
+export const WHEEL_CATEGORY = "input";
+
 /** The time between two frames of a screen of 60 Hz, in milliseconds. */
 const FRAME = 1_000 / 60;
 
@@ -120,11 +123,25 @@ export interface Frames {
  * refresh, and late when it missed one.
  */
 export function framesOf(events: readonly TraceEvent[]): Frames {
-  const drawn = events
+  return framesAt(instantsOf(events));
+}
+
+/** The instants of the frames of the trace `events`, in their order, in milliseconds. */
+function instantsOf(events: readonly TraceEvent[]): number[] {
+  return events
     .filter((event) => event.name === "DrawFrame")
     .map((event) => event.ts / 1_000)
     .sort((one, other) => one - other);
-  const times = drawn.slice(1).map((instant, index) => instant - (drawn[index] ?? instant));
+}
+
+/** The time between each two of `instants` that follow each other. */
+function timesBetween(instants: readonly number[]): number[] {
+  return instants.slice(1).map((instant, index) => instant - (instants[index] ?? instant));
+}
+
+/** The frames drawn at `instants`. */
+function framesAt(instants: readonly number[]): Frames {
+  const times = timesBetween(instants);
   const inTime = times.filter((time) => Math.round(time / FRAME) <= 1).length;
   return {
     count: times.length,
@@ -151,12 +168,41 @@ export function inRefreshes(time: number): number {
   return (Math.round(time / FRAME) * 1_000) / 60;
 }
 
+/** What Chromium writes when it hands a turn of the wheel to the page. */
+const WHEEL = "RenderWidgetHostImpl::ForwardWheelEvent";
+
+/**
+ * The frames of the scroll in the trace `events`, from the instant the first turn of the wheel
+ * reached the page: no frame is due before it, and all the wait for the first one is of the scroll,
+ * whatever held it back. None when no wheel turned.
+ */
+export function scrollOf(events: readonly TraceEvent[]): Frames | undefined {
+  const turned = Math.min(...events.filter(({ name }) => name === WHEEL).map(({ ts }) => ts));
+  if (turned === Infinity) {
+    return undefined;
+  }
+  const drawn = instantsOf(events).filter((instant) => instant > turned / 1_000);
+  return framesAt([turned / 1_000, ...drawn]);
+}
+
+/** What the main thread did while no frame was drawn. */
+export interface Stall {
+  /** The longest task that ran in it, whole, in milliseconds. */
+  readonly longestTask: number;
+  /** How long the browser collected all its garbage in it, in milliseconds. */
+  readonly collected: number;
+}
+
 /** What was drawn of a movement. */
 export interface Moved {
   /** Its frames. */
   readonly frames: Frames;
   /** How long it lasted, in milliseconds. */
   readonly lasted: number;
+  /** How long the browser collected all its garbage in the middle of it, in milliseconds. */
+  readonly collected: number;
+  /** What ran in the longest time between two of its frames. */
+  readonly stall: Stall;
 }
 
 /**
@@ -166,43 +212,78 @@ export interface Moved {
  */
 export function movedOf(events: readonly TraceEvent[], moves: RegExp): Moved | undefined {
   const animations = events.filter((event) => event.name === "Animation");
-  const spans = animations
-    .filter((event) => event.ph === "b" && moves.test(event.args?.data?.nodeName ?? ""))
-    .flatMap((begun) => {
-      const own = animations.filter(
-        (event) =>
-          event.pid === begun.pid && event.id2?.local === begun.id2?.local && event.ts >= begun.ts,
-      );
-      const end = own.find((event) => event.ph === "e")?.ts;
-      const ran = own.find((event) => event.ph === "n" && event.ts <= (end ?? 0))?.ts;
-      return end === undefined ? [] : [{ start: ran ?? begun.ts, end }];
-    });
-  if (spans.length === 0) {
+  const moving = animations.filter(
+    (event) => event.ph === "b" && moves.test(event.args?.data?.nodeName ?? ""),
+  );
+  const spans = moving.flatMap((begun) => {
+    const own = animations.filter(
+      (event) =>
+        event.pid === begun.pid && event.id2?.local === begun.id2?.local && event.ts >= begun.ts,
+    );
+    const end = own.find((event) => event.ph === "e")?.ts;
+    const ran = own.find((event) => event.ph === "n" && event.ts <= (end ?? 0))?.ts;
+    return end === undefined ? [] : [{ start: ran ?? begun.ts, end }];
+  });
+  const [first] = moving;
+  if (first === undefined || spans.length === 0) {
     return undefined;
   }
-  const start = Math.min(...spans.map((span) => span.start));
-  const end = Math.max(...spans.map((span) => span.end));
+  const start = Math.min(...spans.map((span) => span.start)) / 1_000;
+  const end = Math.max(...spans.map((span) => span.end)) / 1_000;
+  const inside = instantsOf(events).filter((instant) => instant > start && instant < end);
+  const instants = [start, ...inside, end];
+  const main = events.filter((event) => isBeside(event, first));
   return {
-    frames: framesBetween(events, start / 1_000, end / 1_000),
-    lasted: (end - start) / 1_000,
+    frames: framesOfMovement(instants),
+    lasted: end - start,
+    collected: stallOf(main, { from: start, to: end }).collected,
+    stall: stallOf(main, longestGap(instants)),
   };
 }
 
+/** A part of the trace, in milliseconds. */
+interface Gap {
+  readonly from: number;
+  readonly to: number;
+}
+
+/** The longest time between two of `instants`. */
+function longestGap(instants: readonly number[]): Gap {
+  const times = timesBetween(instants);
+  const at = times.indexOf(Math.max(...times));
+  return { from: instants[at] ?? 0, to: instants[at + 1] ?? 0 };
+}
+
+/** The work of a collection of all the garbage: its marking, and the sweeping it left for later. */
+const COLLECTION = /^(MajorGC|V8\.GC_(MC_|MARK_COMPACTOR|HEAP_ENSURE_SWEEPING).*)$/;
+
+/** What the main thread, whose events are `main`, did in `gap`. */
+function stallOf(main: readonly TraceEvent[], { from, to }: Gap): Stall {
+  const within = main
+    .map(({ name, ts, dur = 0 }) => ({ name, start: ts / 1_000, end: (ts + dur) / 1_000 }))
+    .filter(({ start, end }) => end > from && start < to)
+    .sort((one, other) => one.start - other.start);
+  const tasks = within.filter(({ name }) => name === "RunTask");
+  let collected = 0;
+  // The parts of a collection are inside each other: each moment counts once.
+  let counted = from;
+  for (const { start, end } of within.filter(({ name }) => COLLECTION.test(name))) {
+    collected += Math.max(0, Math.min(end, to) - Math.max(start, counted));
+    counted = Math.max(counted, end);
+  }
+  return { longestTask: Math.max(0, ...tasks.map(({ start, end }) => end - start)), collected };
+}
+
 /**
- * The frames of a movement that ran from `start` to `end`, in milliseconds. It has few, so a part of
- * one at its two ends would weigh as a frame that is late: what is counted is the refreshes of the
- * screen that passed without a frame, before the first and after the last one too.
+ * The frames of a movement drawn at `instants`, its start and its end among them. It has few, so a
+ * part of one at its two ends would weigh as a frame that is late: what is counted is the refreshes
+ * of the screen that passed without a frame, before the first and after the last one too.
  */
-function framesBetween(events: readonly TraceEvent[], start: number, end: number): Frames {
-  const drawn = events
-    .filter((event) => event.name === "DrawFrame")
-    .map((event) => event.ts / 1_000)
-    .filter((instant) => instant > start && instant < end)
-    .sort((one, other) => one - other);
-  const instants = [start, ...drawn, end];
-  const times = instants.slice(1).map((instant, index) => instant - (instants[index] ?? instant));
+function framesOfMovement(instants: readonly number[]): Frames {
+  const times = timesBetween(instants);
+  const lasted = (instants.at(-1) ?? 0) - (instants[0] ?? 0);
   const missed = times.reduce((sum, time) => sum + Math.max(0, Math.round(time / FRAME) - 1), 0);
-  const count = Math.max(1, Math.round((end - start) / FRAME), missed);
+  const count = Math.max(1, Math.round(lasted / FRAME), missed);
   return { count, inTime: 1 - missed / count, longest: Math.max(0, ...times) };
 }
 
@@ -210,13 +291,16 @@ function framesBetween(events: readonly TraceEvent[], start: number, end: number
 export function together(all: readonly Moved[]): Moved {
   const count = all.reduce((sum, { frames }) => sum + frames.count, 0);
   const inTime = all.reduce((sum, { frames }) => sum + frames.count * frames.inTime, 0);
+  const [worst] = [...all].sort((one, other) => other.frames.longest - one.frames.longest);
   return {
     frames: {
       count,
       inTime: count === 0 ? 0 : inTime / count,
-      longest: Math.max(0, ...all.map(({ frames }) => frames.longest)),
+      longest: worst?.frames.longest ?? 0,
     },
     lasted: all.reduce((sum, { lasted }) => sum + lasted, 0),
+    collected: Math.max(0, ...all.map(({ collected }) => collected)),
+    stall: worst?.stall ?? { longestTask: 0, collected: 0 },
   };
 }
 

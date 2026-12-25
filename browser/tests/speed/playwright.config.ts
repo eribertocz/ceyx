@@ -34,7 +34,7 @@ export default defineConfig({
         locale: "en",
         timezoneId: "UTC",
         trace: "off",
-        // A press collects the garbage of what came before it (`presses.speed.ts`).
+        // What is measured starts without the garbage of what came before it (`collected`).
         launchOptions: { args: ["--js-flags=--expose-gc"] },
       },
     },

@@ -8,6 +8,7 @@ import {
   movedOf,
   percentile95,
   pressOf,
+  scrollOf,
   together,
   type TraceEvent,
 } from "./trace";
@@ -95,6 +96,50 @@ describe("the frames of a movement", () => {
     expect(measured.longest).toBeCloseTo(60 + 1_000 / 60);
   });
 
+  /** The first turn of the wheel at `at` milliseconds. */
+  function wheel(at: number): TraceEvent {
+    const name = "RenderWidgetHostImpl::ForwardWheelEvent";
+    return { name, ph: "X", pid: 9, tid: 3, ts: at * 1_000 };
+  }
+
+  test("uxq_5_3_a_scroll_is_measured_from_the_first_turn_of_the_wheel", () => {
+    const turns = [wheel(34), wheel(50)];
+    const smooth = scrollOf([...frames([0, 5]), ...turns, ...frames([48, 64, 80])]);
+    expect(smooth).toEqual({ count: 3, inTime: 1, longest: 16 });
+  });
+
+  test("uxq_5_3_a_scroll_that_begins_late_after_its_wheel_is_late", () => {
+    const began = { name: "InputHandlerProxy::HandleGestureScrollBegin", ph: "X", pid: 1, tid: 3 };
+    const events = [...frames([0, 5]), wheel(34), { ...began, ts: 130_000 }, ...frames([134, 150])];
+    expect(scrollOf(events)).toEqual({ count: 2, inTime: 0.5, longest: 100 });
+  });
+
+  test("uxq_5_3_a_trace_without_a_turn_of_the_wheel_measures_no_scroll", () => {
+    expect(scrollOf(frames([0, 16, 32]))).toBeUndefined();
+  });
+
+  test("uxq_5_3_what_ran_while_a_movement_stopped_is_told", () => {
+    const run = (name: string, at: number, dur: number, tid = 1): TraceEvent => {
+      return { name, ph: "X", pid: 1, tid, ts: at * 1_000, dur: dur * 1_000 };
+    };
+    const events = [
+      animation("1", "b", 0, "MAIN"),
+      animation("1", "e", 200),
+      ...frames([16, 32, 132, 148, 164, 180]),
+      run("RunTask", 10, 8),
+      run("RunTask", 30, 95),
+      run("V8.GC_HEAP_ENSURE_SWEEPING_COMPLETED", 31, 60),
+      run("V8.GC_MC_SWEEP", 40, 20),
+      run("MajorGC", 100, 20),
+      run("MajorGC", 150, 5),
+      run("MajorGC", 40, 90, 7),
+    ];
+    const bar = movedOf(events, /MAIN/);
+    expect(bar?.frames.longest).toBe(100);
+    expect(bar?.stall).toEqual({ longestTask: 95, collected: 79 });
+    expect(bar?.collected).toBe(85);
+  });
+
   test("uxq_5_3_a_movement_is_measured_from_when_it_ran_until_it_ended_and_alone", () => {
     const events = [
       ...frames([0, 60, 100, 116, 133, 150, 260]),
@@ -119,11 +164,16 @@ describe("the frames of a movement", () => {
   });
 
   test("uxq_5_3_a_movement_made_several_times_is_one_with_every_frame", () => {
-    const one = { frames: { count: 10, inTime: 1, longest: 17 }, lasted: 170 };
-    const other = { frames: { count: 10, inTime: 0.8, longest: 40 }, lasted: 200 };
-    const both = together([one, other]);
-    expect(both).toEqual({ frames: { count: 20, inTime: 0.9, longest: 40 }, lasted: 370 });
-    expect(together([])).toEqual({ frames: { count: 0, inTime: 0, longest: 0 }, lasted: 0 });
+    const none = { longestTask: 0, collected: 0 };
+    const stall = { longestTask: 30, collected: 0 };
+    const smooth = { count: 10, inTime: 1, longest: 17 };
+    const one = { frames: smooth, lasted: 170, collected: 5, stall: none };
+    const late = { count: 10, inTime: 0.8, longest: 40 };
+    const other = { frames: late, lasted: 200, collected: 0, stall };
+    const frames = { count: 20, inTime: 0.9, longest: 40 };
+    expect(together([one, other])).toEqual({ frames, lasted: 370, collected: 5, stall });
+    const nothing = { count: 0, inTime: 0, longest: 0 };
+    expect(together([])).toEqual({ frames: nothing, lasted: 0, collected: 0, stall: none });
   });
 
   test("uxq_5_3_a_frame_that_was_never_drawn_is_late", () => {

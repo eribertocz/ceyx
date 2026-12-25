@@ -7,21 +7,12 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { controlsOf, shown, type Control } from "./controls";
-import { opened, settled, slowed, traced } from "./phone";
+import { collected, opened, settled, slowed, traced } from "./phone";
 import { figuresOf } from "./figures";
 import { withFixedWork } from "./fixed_work";
 import { judge, tellWhatBroke } from "./judge";
 import { SCREENS, type Screen } from "./screens";
 import { percentile95, pressOf, type Press } from "./trace";
-
-/** What a page has with `--expose-gc` (`playwright.config.ts`). */
-interface Collecting {
-  /**
-   * Collects all the garbage, and nothing else: `HeapProfiler.collectGarbage` also throws away the code
-   * the engine compiled, which the press would then compile again.
-   */
-  readonly gc: () => void;
-}
 
 /** How long what a press does is watched once it was answered, in milliseconds. */
 const WATCHED = 600;
@@ -45,9 +36,7 @@ async function pressed(page: Page, screen: Screen, control: Control): Promise<Pr
   const target = await shown(page, control);
   // What the opening and the presses before it left is not of this press. A collection that still
   // falls inside it counts whole, as a person feels it.
-  await page.evaluate(() => {
-    (globalThis as unknown as Collecting).gc();
-  });
+  await collected(page);
   const events = await traced(page, WATCHED, async () => {
     await target.tap({ noWaitAfter: true });
     // A press may take longer than it is watched: its answer is waited for, however late.
