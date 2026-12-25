@@ -28,6 +28,8 @@ export interface MovementPlayed {
   readonly easing: string;
   /** How long after now it starts, in milliseconds, where it stays until then; at once if absent. */
   readonly delay?: number;
+  /** Whether it stays where it ends, as a layer of its own, until it is cancelled. */
+  readonly isHeld?: boolean;
 }
 
 /** The frame of `state`, without what reduced motion does not move. */
@@ -52,5 +54,6 @@ export function play(element: Element, movement: MovementPlayed): Animation | un
     duration: isReduced ? Math.min(movement.duration, TOUCH_DURATION) : movement.duration,
     easing: movement.easing,
     ...(movement.delay === undefined ? {} : { delay: movement.delay, fill: "backwards" }),
+    ...(movement.isHeld === true ? { fill: "forwards" } : {}),
   });
 }

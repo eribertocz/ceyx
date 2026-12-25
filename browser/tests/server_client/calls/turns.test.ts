@@ -100,7 +100,7 @@ describe("the reading of a long answer (PRF-3.26)", () => {
     countPaints((draw) => {
       draw();
     });
-    const read = vi.fn();
+    const read = vi.fn<() => void>();
     const reading = callsOf(3).library().folders({ limit: 3 }, "act").then(read);
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(read).not.toHaveBeenCalled();

@@ -108,7 +108,16 @@ describe("a movement (UXQ-5.1, DSG-7.3)", () => {
       { opacity: 0, transform: "translateY(8px)" },
       { opacity: 1, transform: "none" },
     ]);
-    expect(played[0]?.options).toEqual({ duration: OPEN_DURATION, easing: EASING_ENTER });
+    const enter = { duration: OPEN_DURATION, easing: EASING_ENTER };
+    expect(played[0]?.options).toEqual({ ...enter, fill: "forwards" });
+  });
+
+  test("uxq_5_3_another_screen_stays_a_layer_until_nothing_else_moves", () => {
+    screenArrives(drawn("<main></main>"));
+    const arriving = played[0]?.animation;
+    expect(arriving?.isCanceled).toBe(false);
+    arriving?.dispatchEvent(new Event("finish"));
+    expect(arriving?.isCanceled).toBe(true);
   });
 
   test("uxq_5_4_the_test_case_18_under_reduced_motion_only_opacity_changes_for_less_time", () => {

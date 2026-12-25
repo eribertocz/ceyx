@@ -15,7 +15,10 @@ import { whenResized } from "./resized";
 const MARGIN_ROWS = 6;
 
 /** The most rows drawn in one task. */
-const ROWS_AT_ONCE = 4;
+const ROWS_AT_ONCE = 6;
+
+/** The most rows drawn in one task with the rest of a screen that comes in. */
+const ROWS_AT_FIRST = 4;
 
 /** The most rows drawn in one task while something moves, so that it takes less than a frame. */
 const ROWS_IN_A_FRAME = 2;
@@ -83,9 +86,12 @@ export function nextRows(
   return { first: kept.first - above - rest, last: kept.last + below };
 }
 
-/** How many rows are drawn in one task now. */
-function rowsAtOnce(): number {
-  return isAnythingMoving() ? ROWS_IN_A_FRAME : ROWS_AT_ONCE;
+/** How many rows are drawn in one task now; `isDrawn` once those in view were drawn. */
+function rowsAtOnce(isDrawn: boolean): number {
+  if (isAnythingMoving()) {
+    return ROWS_IN_A_FRAME;
+  }
+  return isDrawn ? ROWS_AT_ONCE : ROWS_AT_FIRST;
 }
 
 /** The height of a comfortable row in CSS px, from the tokens document, for a page not drawn. */
@@ -213,7 +219,7 @@ export class RowWindow {
     }
     const wanted = { first: first.index, last: last.index };
     const next = this.#isLaidOut
-      ? nextRows(rowsOf(this.drawn), wanted, this.inView, rowsAtOnce())
+      ? nextRows(rowsOf(this.drawn), wanted, this.inView, rowsAtOnce(this.isDrawn))
       : wanted;
     if (next.first !== this.drawn[0]?.index || rowCount(next) !== this.drawn.length) {
       // A row that stays keeps its object, so that nothing in it is worked out again.

@@ -157,21 +157,15 @@ export function slideFrom(
 }
 
 /**
- * The content of another screen comes in. It stays a layer of its own until nothing moves: made part
- * of the page again when it ends, it would be painted whole in the middle of what still moves, such as
- * the mark of the tabs (UXQ-5.3).
+ * The content of another screen comes in. Once there it stays a layer of its own while something else
+ * moves, such as the mark of the tabs: made part of the page again, it would be painted whole in the
+ * middle of that movement (UXQ-5.3).
  */
 export function screenArrives(content: HTMLElement): void {
-  const arriving = play(content, ARRIVAL);
-  if (arriving === undefined) {
-    return;
-  }
-  content.style.willChange = "opacity, transform";
-  const release = (): void => {
+  const arriving = play(content, { ...ARRIVAL, isHeld: true });
+  arriving?.addEventListener("finish", () => {
     afterMovement(() => {
-      content.style.removeProperty("will-change");
+      arriving.cancel();
     });
-  };
-  arriving.addEventListener("finish", release);
-  arriving.addEventListener("cancel", release);
+  });
 }
