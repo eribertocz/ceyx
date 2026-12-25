@@ -3,6 +3,32 @@
 The plan of the version in course, that of the next one, and the state of each of its rows. The hand-over is
 `.claude/handoff.md` and the recipe `.claude/lessons.md` (FLU-14).
 
+## Plan of 0.5.0 (draft, not approved: no issue exists yet)
+
+Needs Accipiter 0.8.0 or later (RDM-4.4), released. Theme: First figure (RDM-2). 223 rules
+(`coverage/0.5.0.md`). At the end a person publishes an imported dashboard of KPI cards and opens it,
+and every figure on it has a verified receipt.
+
+Fourteen issues, one for each area, medium or large (FLU-4.3). A screen starts after the maintainer's
+yes to its sketch (FLU-6.6), so the sketches come first and hold no other area.
+
+| Wave | Area | Rules, by chapter | Size | Depends on |
+|---|---|---|---|---|
+| 1 | Shapes: the contracts of a call and its answer, the new crates and browser modules with their doors, the keys of the configuration | CON-1, the fields of CON-9 and CON-10, CON-13, CON-32 (frames), CFG | Large | Release of 0.4.0 |
+| 1 | Laboratory of speed: fixtures, the test implementation of Accipiter, the three kinds of test | PRF-2, PRF-7 | Large | Release of 0.4.0 |
+| 2 | Accipiter client: calls, limits of time, retries, errors that keep their name, tickets, readiness | SGN-5, PRF-4, PRF-5, ERR-3, ADM-4, ADM-6 | Large | Shapes |
+| 2 | Receipt check: signature, fingerprint, the end of a stream | RCT-1, RCT-2, PRF-3 (server) | Large | Shapes |
+| 2 | Delivery and the catalog of a person | ROL, SGN-6, CON-12, CON-16.15, CON-16.16, DSG-9 | Medium | Shapes |
+| 2 | KPI card and its sheet | KPI, UXQ-3, DSG-4 | Large | Shapes, its sketch |
+| 2 | Sign-in that explains itself: why it was refused, for the person and for who runs the server | The rules `ornis` asked for (ornis#614), to be written | Medium | Release of 0.4.0 |
+| 3 | Planner: from the asks of a screen to the fewest queries, and what Ceyx calculates | CON-9 (parts, dates), CON-10 (calculated), KPI (queries) | Large | Accipiter client, Delivery |
+| 3 | Viewing: the opening, the call, the queue of each person, new data | CON-9 (opening), CON-14.7, STO-7.9, PRF-6 (queue, session) | Large | Accipiter client, Receipt check |
+| 3 | Overload: what is refused first, and readiness | ADM-5, PRF-6 (maximums), CFG-2 | Medium | Accipiter client |
+| 3 | Publishing: the first stages of the check, versions, restore, the definition as a file | CON-16, ROL-5, EXP-7, CON-14 (events) | Large | Delivery |
+| 4 | Dashboard screen: the eight states, the header of a panel, the receipt in plain words | DSH-5, DSH-6, RCT-3, ERR-5, NAV, PRF-3 (browser), SGN-4.11 | Large | Viewing, Planner, KPI card, its sketch |
+| 4 | Library screens: publish, history, thumbnails, recents | NAV-12, CON-16, CON-19.5 | Medium | Publishing, its sketch |
+| 5 | The whole path against a real Accipiter, and its records | PRF-7.8, PRF-8, the walks (UXQ-1) | Medium | Every area before it |
+
 ## Plan of 0.4.0 (approved 2026-12-23)
 
 Needs `ornis-delivery` of `ornis` 0.2.0, released; no version of Accipiter beyond 0.2.0, released.
