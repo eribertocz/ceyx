@@ -20,7 +20,7 @@ const ROWS_AT_ONCE = 6;
 /** The most rows drawn in one task with the rest of a screen that comes in. */
 const ROWS_AT_FIRST = 3;
 
-/** The most rows drawn in one task while something moves, so that it takes less than a frame. */
+/** The most rows drawn in one task while a screen comes in, so that it takes less than a frame. */
 const ROWS_IN_A_FRAME = 2;
 
 /** The size of a `rem` in CSS px while the page has drawn nothing. */
@@ -86,12 +86,16 @@ export function nextRows(
   return { first: kept.first - above - rest, last: kept.last + below };
 }
 
-/** How many rows are drawn in one task now; `isDrawn` once those in view were drawn. */
+/**
+ * How many rows are drawn in one task now; `isDrawn` once those in view were drawn. From then on
+ * a person who scrolls far sees the room of the rows still to draw, so nothing that moves, such as
+ * the name of a person that comes late in a row, makes them wait.
+ */
 function rowsAtOnce(isDrawn: boolean): number {
-  if (isAnythingMoving()) {
-    return ROWS_IN_A_FRAME;
+  if (isDrawn) {
+    return ROWS_AT_ONCE;
   }
-  return isDrawn ? ROWS_AT_ONCE : ROWS_AT_FIRST;
+  return isAnythingMoving() ? ROWS_IN_A_FRAME : ROWS_AT_FIRST;
 }
 
 /** The height of a comfortable row in CSS px, from the tokens document, for a page not drawn. */

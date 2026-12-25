@@ -28,7 +28,17 @@ function rowsInView(page: Page): Promise<number[]> {
 async function scrollPage(page: Page, top: number): Promise<void> {
   await page.evaluate(async (to) => {
     scrollTo(0, to);
-    for (let frame = 0; frame < 10; frame += 1) {
+    const isWhole = (): boolean => {
+      const rows = [...document.querySelectorAll("[role='row'][aria-rowindex]")];
+      const last = rows.at(-1);
+      const table = last?.closest("[role='table']");
+      return (
+        last !== undefined &&
+        (last.getBoundingClientRect().bottom >= innerHeight ||
+          last.getAttribute("aria-rowindex") === table?.getAttribute("aria-rowcount"))
+      );
+    };
+    for (let frame = 0; frame < 10 || !isWhole(); frame += 1) {
       await new Promise(requestAnimationFrame);
       await new Promise((resolve) => setTimeout(resolve));
     }
@@ -66,6 +76,49 @@ for (const size of ["100%", "200%"]) {
     }
   });
 }
+
+/** How many rows are drawn after a jump to `top`, each time some are, until those in view are. */
+function rowsAfterJump(page: Page, top: number): Promise<number[]> {
+  return page.evaluate(async (to) => {
+    const counts: number[] = [];
+    const rowsNow = (): Element[] => [...document.querySelectorAll("[role='row'][aria-rowindex]")];
+    const observer = new MutationObserver(() => {
+      const count = rowsNow().length;
+      if (count !== counts.at(-1)) {
+        counts.push(count);
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    scrollTo(0, to);
+    do {
+      await new Promise(requestAnimationFrame);
+      await new Promise((resolve) => setTimeout(resolve));
+    } while (
+      counts.length === 0 ||
+      (rowsNow().at(-1)?.getBoundingClientRect().bottom ?? 0) < innerHeight
+    );
+    observer.disconnect();
+    return counts;
+  }, top);
+}
+
+test("dsg_10_3_uxq_5_3_a_jump_far_down_fills_the_view_at_one_pace_whatever_moves", async ({
+  page,
+}) => {
+  await openScene(page, "admin-folders-long", 1440);
+  await expect(page.getByRole("button", { name: "Folder 0001", exact: true })).toBeVisible();
+  const height = await rowHeight(page);
+  await scrollPage(page, height * 200);
+  // Something small moves for the whole test, as the name of a person that comes late does.
+  await page.evaluate(() => {
+    document.querySelector("h1")?.animate({ opacity: [0.9, 1] }, { duration: 600_000 });
+  });
+  const counts = await rowsAfterJump(page, height * 1000);
+  const steps = counts.slice(1).map((count, index) => count - (counts[index] ?? 0));
+  expect(steps.length).toBeGreaterThan(0);
+  // All but the last step draw as many rows as when nothing moves.
+  expect(new Set(steps.slice(0, -1))).toEqual(new Set([6]));
+});
 
 test("dsg_10_3_every_row_of_a_list_of_2000_is_seen_once_by_scrolling_to_its_end", async ({
   page,
