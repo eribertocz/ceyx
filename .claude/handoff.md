@@ -26,8 +26,8 @@ One page, rewritten whole at each release (FLU-14.2). Read with `AGENTS.md` and
 
 ## Neighbors (RDM-9.1)
 
-- Read on 2026-12-23: Accipiter 0.5.1, Menura 1.6.2, Mergus 0.8.0, `ornis` 0.2.1.
-- 0.5.0 waits for Accipiter 0.7.0, "Discover", estimated for 2026-12-31.
+- Read on 2026-12-25: Accipiter 0.8.0, Menura 1.7.0, Mergus 0.8.0, `ornis` 0.2.2.
+- 0.5.0 needs Accipiter 0.8.0 (RDM-4.4), released: nothing holds it back.
 - Mergus: we owe it signed statements in the test kit, and the icons map, play, settings and
   layers, before 0.17.0, and a manifest field for the tree before 0.19.0. It owes us its trial in
   Firefox and WebKit (its 0.10) and its measured size (its 0.11).
