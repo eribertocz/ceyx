@@ -591,6 +591,10 @@ instead of a case.
 | UXQ | 0.4.0 |
 | UXQ-3 | 0.5.0 |
 | UXQ-4 | 0.10.0 |
+| UXQ-7 | 0.5.0 |
+| UXQ-7.1 | exempt | Review of the sketch and of the real screen by the maintainer (FLU-6.6, FLU-6.7) |
+| UXQ-7.3 | exempt | Review of the sketch and of the real screen by the maintainer (FLU-6.6, FLU-6.7) |
+| UXQ-7.7 | exempt | Review of the sketch and of the real screen by the maintainer (FLU-6.6, FLU-6.7) |
 | UXQ-6.4 | exempt | Review of every pull request with visible work (FLU-6.4), written in it by the specification author |
 | UXQ-2 | exempt | Review of every specification pull request (FLU-6.3) and the release gate Excellence (RDM-3) |
 | REL-1 | exempt | The release workflow and its tests (CIN-4.3), and `ornis-delivery check` in it (REL-1.8) |

@@ -2,7 +2,7 @@
 
 # Exempt rules
 
-Rules that a check of CI or a review covers instead of a case: 318.
+Rules that a check of CI or a review covers instead of a case: 321.
 
 | File | Rules |
 |---|---|
@@ -18,7 +18,7 @@ Rules that a check of CI or a review covers instead of a case: 318.
 | [`engineering/records.md`](../engineering/records.md) | PRF-8.1, PRF-8.2, PRF-8.3, PRF-8.4, PRF-8.5, PRF-8.6, PRF-9.1, PRF-9.2, PRF-9.3, PRF-9.4 |
 | [`engineering/standards.md`](../engineering/standards.md) | ENG-1.1, ENG-1.2, ENG-1.3, ENG-1.4, ENG-2.1, ENG-2.2, ENG-3.1, ENG-3.2, ENG-3.3, ENG-3.4, ENG-3.5, ENG-3.6, ENG-3.7, ENG-3.8, ENG-3.9, ENG-3.10, ENG-3.11, ENG-3.12, ENG-3.13, ENG-3.14, ENG-3.15, ENG-3.16, ENG-3.17, ENG-3.18, ENG-4.1, ENG-4.2, ENG-4.3, ENG-4.4, ENG-4.5, ENG-5.1, ENG-5.2, ENG-5.3, ENG-5.4, ENG-5.5, ENG-5.6, ENG-5.7, ENG-5.8, ENG-5.9, ENG-6.1, ENG-6.2, ENG-6.3, ENG-6.4, ENG-7.1, ENG-7.2, ENG-7.3, ENG-7.4, ENG-8.1 |
 | [`engineering/testing-and-ci.md`](../engineering/testing-and-ci.md) | TST-1.1, TST-1.2, TST-1.3, TST-1.4, TST-1.5, TST-1.6, TST-1.7, TST-1.8, TST-1.9, TST-2.1, TST-2.2, TST-2.3, TST-2.4, TST-2.5, TST-2.6, TST-2.7, TST-3.1, TST-3.2, TST-3.3, TST-3.4, TST-3.5, CFS-1.1, CFS-1.2, CFS-1.3, CFS-1.4, CIN-1.1, CIN-1.2, CIN-1.3, CIN-1.4, CIN-1.5, CIN-2.1, CIN-3.1, CIN-3.2, CIN-3.3, CIN-3.4, CIN-3.5, CIN-3.6, CIN-3.7, CIN-3.8, CIN-3.9, CIN-3.10, CIN-3.11, CIN-3.12, CIN-3.13, CIN-3.14, CIN-3.15, CIN-3.16, CIN-3.17, CIN-3.18, CIN-3.19, CIN-4.1, CIN-4.2, CIN-4.3, CIN-4.4, CIN-4.5, CIN-4.6, CIN-4.7, CIN-5.1 |
-| [`interface/excellence.md`](../interface/excellence.md) | UXQ-2.1, UXQ-2.2, UXQ-2.3, UXQ-2.4, UXQ-6.4 |
+| [`interface/excellence.md`](../interface/excellence.md) | UXQ-2.1, UXQ-2.2, UXQ-2.3, UXQ-2.4, UXQ-6.4, UXQ-7.1, UXQ-7.3, UXQ-7.7 |
 | [`roadmap.md`](../roadmap.md) | RDM-1.1, RDM-1.2, RDM-1.3, RDM-1.4, RDM-1.5, RDM-1.6, RDM-1.7, RDM-1.8, RDM-1.9, RDM-2.1, RDM-2.2, RDM-3, RDM-4.1, RDM-4.2, RDM-4.3, RDM-4.4, RDM-4.5, RDM-5.1, RDM-5.2, RDM-5.3, RDM-5.4, RDM-5.5, RDM-5.6, RDM-5.7, RDM-5.8, RDM-5.9, RDM-5.10, RDM-5.11, RDM-5.12, RDM-5.13, RDM-5.14, RDM-5.15, RDM-5.16, RDM-5.17, RDM-5.18, RDM-5.19, RDM-5.20, RDM-5.21, RDM-5.22, RDM-5.23, RDM-5.24, RDM-5.25, RDM-5.26, RDM-5.27, RDM-5.28, RDM-5.29, RDM-5.30, RDM-5.32, RDM-5.33, RDM-5.34, RDM-5.35, RDM-5.36, RDM-5.37, RDM-5.38, RDM-5.39, RDM-5.40, RDM-5.41, RDM-5.42, RDM-5.43, RDM-5.44, RDM-5.45, RDM-5.46, RDM-5.47, RDM-6, RDM-7, RDM-8.1, RDM-8.2, RDM-8.3, RDM-8.4, RDM-8.5, RDM-8.6, RDM-8.7, RDM-8.8, RDM-8.9, RDM-8.10, RDM-8.11, RDM-8.12, RDM-8.13, RDM-9.1, RDM-9.2, RDM-9.3, RDM-9.4, RDM-9.5 |
 
 ## What covers them
@@ -46,3 +46,6 @@ Rules that a check of CI or a review covers instead of a case: 318.
 | TST | The CI jobs that run the tests (CIN-1.4, CIN-2.1) |
 | UXQ-2 | Review of every specification pull request (FLU-6.3) and the release gate Excellence (RDM-3) |
 | UXQ-6.4 | Review of every pull request with visible work (FLU-6.4), written in it by the specification author |
+| UXQ-7.1 | Review of the sketch and of the real screen by the maintainer (FLU-6.6, FLU-6.7) |
+| UXQ-7.3 | Review of the sketch and of the real screen by the maintainer (FLU-6.6, FLU-6.7) |
+| UXQ-7.7 | Review of the sketch and of the real screen by the maintainer (FLU-6.6, FLU-6.7) |

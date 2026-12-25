@@ -28,6 +28,7 @@ yes to its sketch (FLU-6.6), so the sketches come first and hold no other area.
 | 4 | Dashboard screen: the eight states, the header of a panel, the receipt in plain words | DSH-5, DSH-6, RCT-3, ERR-5, NAV, PRF-3 (browser), SGN-4.11 | Large | Viewing, Planner, KPI card, its sketch |
 | 4 | Library screens: publish, history, thumbnails, recents | NAV-12, CON-16, CON-19.5 | Medium | Publishing, its sketch |
 | 4 | The folder trees of Folders and of Administration: an arrow that is easy to see and press, a level that opens softly, thin guide lines; Administration gets the arrow and one button to close or open all (its sketch was approved on 2026-12-25) | NAV-18.1, NAV-21.10, DSG-10.3 | Medium | Release of 0.4.0 |
+| 4 | Simple at first sight: the walk counts what a screen shows, and the screens that exist are counted and corrected | UXQ-7 | Medium | The folder trees |
 | 5 | The whole path against a real Accipiter, and its records | PRF-7.8, PRF-8, the walks (UXQ-1) | Medium | Every area before it |
 
 ## Plan of 0.4.0 (approved 2026-12-23)

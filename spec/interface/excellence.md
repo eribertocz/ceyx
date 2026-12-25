@@ -177,6 +177,39 @@ says how a screen looks, and this section how it behaves in the hand.
   detail, is a blocking finding (FLU-6.2). A finish above it needs no new sketch while no part, text
   or place changes.
 
+## UXQ-7 Simple at first sight
+
+The maintainer asked for it on 2026-12-25, for every screen, from 0.5.0: a screen never
+overwhelms; at first sight it shows only what is most used and what is required, and it is easy,
+friendly and understood without help.
+
+- **UXQ-7.1.** **One question for each screen.** The sketch of a screen (FLU-6.6) opens with one
+  sentence that says what the person comes to do or to know there. What answers it is what stands
+  out: the largest text or the Primary Button. A screen that needs two sentences is two screens,
+  or a screen and a dialog.
+- **UXQ-7.2.** **Few things in sight.** Without a press, the content of a screen shows at most 5
+  controls of its own, and each row or card of a list at most its name, 4 facts and 2 controls,
+  its menu among them. The frame, the areas of Administration, the rows, the fields of a form and
+  what an author placed on a dashboard are not counted. The walk of the screen counts them
+  (UXQ-1.1). The editor follows EDT-26 instead.
+- **UXQ-7.3.** **The rest is one press away.** What is less used is in the menu of its item, under
+  "More" or behind an arrow that opens it, always where the person expects it and with a name that
+  says what is inside. Nothing is taken away: UXQ-1.9 still holds.
+- **UXQ-7.4.** **What is never hidden to look simple.** An error, a refusal, the moment of the data
+  and the mark of data that is past or stale (PRI-11), the mark of a figure that was not verified
+  (PRI-4), what an act will change before it is done, and that a list holds more than it shows.
+  Each says it in one short line, and its detail is one press away.
+- **UXQ-7.5.** **Plain words.** A text at first sight has at most 20 words in one sentence, uses the
+  words of a person who works with the figures and no word of how Ceyx is made. A code, an
+  identifier or a technical name shows only in a detail the person opens. An empty screen says
+  what it is for and offers the first step.
+- **UXQ-7.6.** **Long things start short.** A hierarchy opens with its first level and the way to the
+  chosen item; a list says how many items it holds when it knows, and searches or filters when it
+  has more than 50.
+- **UXQ-7.7.** **Checked with the sketch and with the real screen.** Both are shown to the maintainer
+  with the sentence of UXQ-7.1 and the count of UXQ-7.2. The screens that existed before 0.5.0 are
+  counted in 0.5.0; one over a bound is corrected in that version, after its sketch.
+
 ## Test cases
 
 | # | Input | Expected | Rule |
@@ -204,3 +237,7 @@ says how a screen looks, and this section how it behaves in the hand.
 | 20 | The walk of each screen done 50 times in one window | No detached element; memory without compiled code at most 10 % above the 5th | UXQ-6.2 |
 | 21 | A pull request that adds 3 % to a screen without a reason | The check fails and names the screen and its bytes | UXQ-6.3 |
 | 22 | Every screen opened from the built application, with the policy of ADM-8.9 on its document | Every icon and the logo drawn; nothing refused by the browser; no address `data:` in the scripts or the style sheets | UXQ-5.6 |
+| 23 | A test page with 6 controls of its own at first sight; one with 5; one whose rows show 5 facts | Fails and gives the count; passes; fails and names the row | UXQ-7.2 |
+| 24 | A list of Administration of 300 folders in three levels, opened | The first level in sight, the rest closed, each with its arrow | UXQ-7.6 |
+| 25 | A catalog text of a screen at first sight with a sentence of 21 words, in English and in Spanish | The check fails and names the text | UXQ-7.5 |
+| 26 | A dashboard with stale data, at 390 and 1 440 px | The mark of stale data in sight without a press | UXQ-7.4 |
