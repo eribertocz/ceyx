@@ -20,7 +20,7 @@ const ROWS_AT_ONCE = 6;
 /** The most rows drawn in one task with the rest of a screen that comes in. */
 const ROWS_AT_FIRST = 3;
 
-/** The most rows drawn in one task while a screen comes in, so that it takes less than a frame. */
+/** The most rows drawn in one task while something moves, so that it takes less than a frame. */
 const ROWS_IN_A_FRAME = 2;
 
 /** The size of a `rem` in CSS px while the page has drawn nothing. */
@@ -86,16 +86,32 @@ export function nextRows(
   return { first: kept.first - above - rest, last: kept.last + below };
 }
 
+/** What a list drew until now, which says how many rows come next. */
+interface Drawing {
+  /** Whether a row was drawn. */
+  readonly isStarted: boolean;
+  /** Whether the rows in view were drawn once. */
+  readonly isDrawn: boolean;
+  /** Whether a row in view is still to draw. */
+  readonly isViewMissing: boolean;
+}
+
 /**
- * How many rows are drawn in one task now; `isDrawn` once those in view were drawn. From then on
- * a person who scrolls far sees the room of the rows still to draw, so nothing that moves, such as
- * the name of a person that comes late in a row, makes them wait.
+ * How many rows are drawn in one task now. The first one comes alone, as its task also makes the
+ * list. Once a list was drawn, a person who scrolls far sees the room of the rows still to draw,
+ * so nothing that moves, such as the name of a person that comes late in a row, makes them wait.
  */
-function rowsAtOnce(isDrawn: boolean): number {
-  if (isDrawn) {
+function rowsAtOnce({ isStarted, isDrawn, isViewMissing }: Drawing): number {
+  if (!isStarted) {
+    return 1;
+  }
+  if (isDrawn && isViewMissing) {
     return ROWS_AT_ONCE;
   }
-  return isAnythingMoving() ? ROWS_IN_A_FRAME : ROWS_AT_FIRST;
+  if (isAnythingMoving()) {
+    return ROWS_IN_A_FRAME;
+  }
+  return isDrawn ? ROWS_AT_ONCE : ROWS_AT_FIRST;
 }
 
 /** The height of a comfortable row in CSS px, from the tokens document, for a page not drawn. */
@@ -119,6 +135,8 @@ export class RowWindow {
   #virtualizer: Virtualizer<HTMLElement, HTMLElement> | undefined;
   /** Whether the page is laid out; else every row is drawn at once. */
   #isLaidOut = false;
+  /** Whether the first row may be drawn. */
+  #hasBegun = false;
   /** Stops drawing the rows still to draw. */
   #stopGrowing: (() => void) | undefined;
 
@@ -163,7 +181,9 @@ export class RowWindow {
         };
       },
       onChange: (instance) => {
-        this.#read(instance);
+        if (this.#hasBegun) {
+          this.#read(instance);
+        }
       },
     });
     this.#virtualizer = virtualizer;
@@ -178,12 +198,13 @@ export class RowWindow {
       }
     });
     virtualizer._willUpdate();
-    this.#read(virtualizer);
+    this.#begin(virtualizer);
     return () => {
       watched();
       stop();
       this.#stopGrowing?.();
       this.#virtualizer = undefined;
+      this.#hasBegun = false;
       this.drawn = [];
     };
   }
@@ -207,7 +228,36 @@ export class RowWindow {
     }
     virtualizer.setOptions({ ...virtualizer.options, count });
     virtualizer._willUpdate();
-    this.#read(virtualizer);
+    if (this.#hasBegun) {
+      this.#read(virtualizer);
+    }
+  }
+
+  /**
+   * Draws the first rows, once the list itself was painted with the room of them all: made in one
+   * task, the two are long the first time a list is opened (PRF-3.26).
+   */
+  #begin(virtualizer: Virtualizer<HTMLElement, HTMLElement>): void {
+    const begin = (): void => {
+      this.#hasBegun = true;
+      this.#read(virtualizer);
+    };
+    if (this.#isLaidOut) {
+      this.room = { before: 0, after: virtualizer.getTotalSize() };
+      this.#stopGrowing = afterPaint(begin);
+    } else {
+      begin();
+    }
+  }
+
+  /** What was drawn until now. */
+  #drawing(): Drawing {
+    const drawn = rowsOf(this.drawn);
+    return {
+      isStarted: drawn !== undefined,
+      isDrawn: this.isDrawn,
+      isViewMissing: drawn === undefined || !holds(drawn, this.inView),
+    };
   }
 
   #read(virtualizer: Virtualizer<HTMLElement, HTMLElement>): void {
@@ -223,7 +273,7 @@ export class RowWindow {
     }
     const wanted = { first: first.index, last: last.index };
     const next = this.#isLaidOut
-      ? nextRows(rowsOf(this.drawn), wanted, this.inView, rowsAtOnce(this.isDrawn))
+      ? nextRows(rowsOf(this.drawn), wanted, this.inView, rowsAtOnce(this.#drawing()))
       : wanted;
     if (next.first !== this.drawn[0]?.index || rowCount(next) !== this.drawn.length) {
       // A row that stays keeps its object, so that nothing in it is worked out again.

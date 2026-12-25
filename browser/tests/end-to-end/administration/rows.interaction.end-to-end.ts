@@ -120,6 +120,36 @@ test("dsg_10_3_uxq_5_3_a_jump_far_down_fills_the_view_at_one_pace_whatever_moves
   expect(new Set(steps.slice(0, -1))).toEqual(new Set([6]));
 });
 
+test("prf_3_26_a_list_is_painted_before_its_first_row_and_the_first_row_comes_alone", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const seen: { paint: number; rows: number }[] = [];
+    (globalThis as unknown as { seen: typeof seen }).seen = seen;
+    let paint = 0;
+    const count = (): void => {
+      paint += 1;
+      requestAnimationFrame(count);
+    };
+    requestAnimationFrame(count);
+    new MutationObserver(() => {
+      const table = document.querySelector("[role='table'][aria-rowcount]");
+      const rows = table?.querySelectorAll("[role='row'][aria-rowindex]").length ?? 0;
+      if (table !== null && table.ariaBusy !== "true" && rows !== seen.at(-1)?.rows) {
+        seen.push({ paint, rows });
+      }
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await openScene(page, "admin-folders-long", 1440);
+  await expect(page.getByRole("button", { name: "Folder 0009", exact: true })).toBeVisible();
+  const seen = await page.evaluate(
+    () => (globalThis as unknown as { seen: { paint: number; rows: number }[] }).seen,
+  );
+  const [list, first] = seen;
+  expect([list?.rows, first?.rows]).toEqual([0, 1]);
+  expect(first?.paint).toBeGreaterThan(list?.paint ?? Infinity);
+});
+
 test("dsg_10_3_every_row_of_a_list_of_2000_is_seen_once_by_scrolling_to_its_end", async ({
   page,
 }) => {
