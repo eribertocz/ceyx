@@ -32,10 +32,10 @@ interface Place {
   readonly reach?: (page: Page) => Promise<void>;
 }
 
-/** Chooses the act `act` in the menu of the row that holds `name`, in the last list that has one. */
-function choosing(name: string, act: string): (page: Page) => Promise<void> {
+/** Chooses the act `act` in the menu of the row that holds `name`, in the list `list` of the screen. */
+function choosing(name: string, act: string, list = 0): (page: Page) => Promise<void> {
   return async (page) => {
-    const row = page.getByRole("row").filter({ hasText: name }).last();
+    const row = page.getByRole("table").nth(list).getByRole("row").filter({ hasText: name });
     await row.locator(".acts button").click();
     await page.locator(`[role='menu']:not([hidden]) [data-value='${act}']`).click();
     await expect(page.getByRole("dialog").getByRole("table")).toBeVisible();
@@ -79,7 +79,7 @@ const LISTS_IN_DIALOGS: readonly Place[] = [
     name: "Reassign",
     at: "/admin/people",
     scene: "admin-people",
-    reach: choosing("Ana Ruiz", "reassign"),
+    reach: choosing("Ana Ruiz", "reassign", 1),
   },
 ];
 
@@ -251,7 +251,7 @@ test("uxq_1_5_nav_1_5_a_dialog_drawn_from_the_top_bar_stands_over_the_bars", asy
 test("uxq_1_5_a_dialog_of_a_screen_stands_over_the_bars", async ({ page }) => {
   await open(page, { name: "Reassign", at: "/admin/people", scene: "admin-people" }, "es", 800);
   await giveBar(page, "expanded");
-  await choosing("Ana Ruiz", "reassign")(page);
+  await choosing("Ana Ruiz", "reassign", 1)(page);
   const found: string[] = [];
   for (const width of [390, ...WIDTHS, 1440]) {
     await resize(page, width);

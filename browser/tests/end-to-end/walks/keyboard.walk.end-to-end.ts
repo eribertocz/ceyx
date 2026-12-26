@@ -88,7 +88,12 @@ async function openOn(
   name: (typeof DIALOGS)[number],
 ): Promise<void> {
   await page.setViewportSize({ width, height });
-  await page.goto("/walks/application.html?at=%2Ffolders%2Ff_sales&scene=folders&language=en");
+  // In the language of the project, whose texts `t` gives.
+  await page.goto("about:blank");
+  const language = (await page.evaluate(() => navigator.language)).slice(0, 2);
+  await page.goto(
+    `/walks/application.html?at=%2Ffolders%2Ff_sales&scene=folders&language=${language}`,
+  );
   await openDialog(page, t, name);
   await settled(page);
   const field = page.getByRole("dialog").getByRole("textbox").first();
