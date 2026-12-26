@@ -204,24 +204,20 @@
   });
 
   let isFirst = true;
-  let isGone = false;
   /** What stops each wait for the paint of a screen, which takes the focus after it. */
   const waits = new Set<() => void>();
   onDestroy(() => {
-    isGone = true;
     waits.forEach((stop) => stop());
   });
 
   /** Waits until the screen is painted; for ever once the root is gone, with nothing left to run. */
   function painted(): Promise<void> {
     return new Promise((resolve) => {
-      if (!isGone) {
-        const stop = afterPaint(() => {
-          waits.delete(stop);
-          resolve();
-        });
-        waits.add(stop);
-      }
+      const stop = afterPaint(() => {
+        waits.delete(stop);
+        resolve();
+      });
+      waits.add(stop);
     });
   }
 
@@ -260,13 +256,14 @@
    * (NAV-16.2) or, after a navigation, to the heading of the screen (NAV-6.2).
    */
   async function focusOn(isNavigation: boolean): Promise<void> {
+    const paint = painted();
     await tick();
     if (screen === "search") {
       focusSearch();
       return;
     }
     // Once painted: asked for before, the focus would lay the screen out in the task that draws it.
-    await painted();
+    await paint;
     const main = document.querySelector("main");
     if (screen === "home" && properties.fragment === FAVORITES) {
       document.querySelector<HTMLElement>(FAVORITES)?.focus();

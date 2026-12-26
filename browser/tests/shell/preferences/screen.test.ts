@@ -433,8 +433,7 @@ describe("the section in view is marked as current (NAV-14.6)", () => {
 });
 
 test("nav_6_2_a_screen_taken_away_before_it_is_painted_asks_the_page_for_nothing_more", async () => {
-  const { view } = await drawPreferences();
-  // What waits for a paint is held until the screen is gone.
+  // No paint comes until the test says so.
   const frames = new Map<number, FrameRequestCallback>();
   let last = 0;
   vi.stubGlobal("requestAnimationFrame", (act: FrameRequestCallback) => {
@@ -443,15 +442,12 @@ test("nav_6_2_a_screen_taken_away_before_it_is_painted_asks_the_page_for_nothing
     return last;
   });
   vi.stubGlobal("cancelAnimationFrame", (frame: number) => frames.delete(frame));
-  view.unmount();
-  const again = await drawPreferences();
+  const { view } = await drawPreferences();
   await tick();
   expect(frames.size).toBeGreaterThan(0);
-  again.view.unmount();
+  view.unmount();
   const asked = vi.spyOn(document, "querySelector");
-  for (const act of frames.values()) {
-    act(0);
-  }
+  frames.forEach((act) => act(0));
   await new Promise((resolve) => setTimeout(resolve, 20));
   expect(asked.mock.calls.filter(([selector]) => selector === "main")).toEqual([]);
   asked.mockRestore();

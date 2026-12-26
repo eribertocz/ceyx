@@ -159,6 +159,20 @@ describe("the bars of the application (NAV-2.7, NAV-16.2, NAV-16.4)", () => {
   });
 });
 
+describe("the focus after a navigation (NAV-6.2)", () => {
+  test("nav_6_2_once_the_new_screen_is_painted_its_heading_has_the_focus", async () => {
+    await open("/folders");
+    const first = await heading("Dashboards");
+    expect(document.activeElement).not.toBe(first);
+    const bar = screen.getByRole("navigation", { name: english("frame.bar.label") });
+    await fireEvent.click(within(bar).getByRole("link", { name: english("screen.home") }));
+    const next = await heading(english("home.question"));
+    await waitFor(() => {
+      expect(document.activeElement).toBe(next);
+    });
+  });
+});
+
 describe("the menu of an item on Home (NAV-17.2, NAV-18.4)", () => {
   test("nav_18_4_moving_an_item_from_home_reads_the_tree_and_opens_its_dialog", async () => {
     await open("/");
