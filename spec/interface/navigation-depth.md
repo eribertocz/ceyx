@@ -16,7 +16,8 @@ does not name stays: the addresses, the acts, the order of the keyboard and the 
   `screen.folders` has the icon `layout-dashboard`. The top bar holds the Breadcrumb of the screen
   at its start (in Administration, `screen.administration` and the open area; on any other screen
   than those of NAV-18, its name), then the Search field, except on Home and Search, which have
-  their own, and the person's menu. It stays in sight while the content moves under it.
+  their own, and the person's menu. All stand on one line: the Search field gives up its room first,
+  then the Breadcrumb has its form of under 640 px. It stays in sight while the content moves under it.
 - **NAV-21.2.** **The phone.** Under 640 px the top bar holds the logo and the person's menu. The
   bottom bar holds Home, `screen.folders`, Search and More, in columns of equal width; More holds
   Favorites, the Trash bin for a person who may open it, Administration and the pinned items.
