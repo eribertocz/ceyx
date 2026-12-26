@@ -58,7 +58,13 @@ describe("a press in the trace", () => {
       task(2_000, 62_000),
       task(2_000, 300_000, 9),
     ]);
-    expect(press).toEqual({ answered: 80, isVisible: true, longestTask: 90, collected: 0 });
+    expect(press).toEqual({
+      answered: 80,
+      isVisible: true,
+      longestTask: 90,
+      collected: 0,
+      within: "",
+    });
   });
 
   test("prf_3_26_a_task_that_ended_before_the_press_is_not_its_own", () => {
@@ -71,6 +77,25 @@ describe("a press in the trace", () => {
     const press = pressOf([timing(100_000, 20, 7), task(100_400, 375_000), collection]);
     expect(press?.longestTask).toBe(375);
     expect(press?.collected).toBe(373);
+  });
+
+  test("prf_3_26_what_the_longest_task_of_a_press_did_is_told_in_its_order", () => {
+    const part = (name: string, ts: number, dur: number, data = {}): TraceEvent => {
+      return { name, ph: "X", pid: 1, tid: 1, ts, dur, args: { data } };
+    };
+    const press = pressOf([
+      timing(1_000, 30, 7),
+      task(2_000, 60_000),
+      part("Layout", 40_000, 9_000),
+      part("EventDispatch", 3_000, 30_000, { type: "click" }),
+      part("FunctionCall", 4_000, 20_000, { functionName: "draw" }),
+      part("Paint", 50_000, 400),
+      part("Paint", 70_000, 9_000),
+      task(70_000, 10_000),
+    ]);
+    expect(press?.within).toBe(
+      "EventDispatch click at 2 for 30, FunctionCall draw at 3 for 20, Layout at 39 for 9",
+    );
   });
 
   test("uxq_1_3_a_press_that_draws_nothing_has_no_visible_answer", () => {

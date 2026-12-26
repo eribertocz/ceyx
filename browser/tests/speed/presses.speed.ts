@@ -13,6 +13,7 @@ import { withFixedWork } from "./fixed_work";
 import { judge, tellWhatBroke } from "./judge";
 import { SCREENS, type Screen } from "./screens";
 import { percentile95, pressOf, type Press } from "./trace";
+import type { Figure } from "./verdict";
 
 /** How long what a press does is watched once it was answered, in milliseconds. */
 const WATCHED = 600;
@@ -78,6 +79,16 @@ async function pressesOf(page: Page, screen: Screen): Promise<Press[]> {
   return presses;
 }
 
+/** Tells what the longest task of each of `presses` that is over its bound did, among `figures`. */
+function tellWhatRan(presses: readonly Press[], figures: readonly Figure[]): void {
+  const longest = figures.find(({ name }) => name.endsWith(".longest_task"));
+  for (const press of presses) {
+    if (longest !== undefined && press.longestTask >= longest.bound) {
+      console.log(`  a task of ${press.longestTask.toFixed(0)} ms: ${press.within}`);
+    }
+  }
+}
+
 tellWhatBroke();
 
 for (const screen of SCREENS) {
@@ -85,13 +96,12 @@ for (const screen of SCREENS) {
     const { measured: presses, fixedWork } = await withFixedWork(page, () =>
       pressesOf(page, screen),
     );
-    judge(
-      figuresOf("press", screen.name, {
-        answered: percentile95(presses.map((press) => press.answered)) ?? Infinity,
-        longest_task: Math.max(...presses.map((press) => press.longestTask)),
-        unanswered: presses.filter((press) => !press.isVisible).length,
-      }),
-      { fixedWork },
-    );
+    const figures = figuresOf("press", screen.name, {
+      answered: percentile95(presses.map((press) => press.answered)) ?? Infinity,
+      longest_task: Math.max(...presses.map((press) => press.longestTask)),
+      unanswered: presses.filter((press) => !press.isVisible).length,
+    });
+    tellWhatRan(presses, figures);
+    judge(figures, { fixedWork });
   });
 }
