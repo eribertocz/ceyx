@@ -68,7 +68,8 @@ sheet itself belongs to C6 and is not repeated.
   all `ORN_DLV_SIGNATURE_MISSING`.
 - **REL-1.9.** **The previous release.** The restore of CIN-4.7 takes the program of the previous
   release from its files: for 0.3.0 the executable and `SHA256SUMS` of CIN-4.5; from 0.4.0, the
-  archive of `linux-x86-64` and its checksums.
+  archive of `linux-x86-64` and its checksums, whose signature is verified first, for the tag of
+  that version (ENG-7.5).
 
 ## REL-2 The release sheet
 

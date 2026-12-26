@@ -9,7 +9,7 @@ Needs Accipiter 0.8.0 or later (RDM-4.4), released. Theme: First figure (RDM-2).
 (`coverage/0.5.0.md`). At the end a person publishes an imported dashboard of KPI cards and opens it,
 and every figure on it has a verified receipt.
 
-Sixteen issues, one for each area, medium or large (FLU-4.3). A screen starts after the maintainer's
+Seventeen issues, one for each area, medium or large (FLU-4.3). A screen starts after the maintainer's
 yes to its sketch (FLU-6.6), so the sketches come first and hold no other area.
 On 2026-12-25 the maintainer approved, as the least each screen must reach, the sketch of the
 dashboard with figures (the KPI card, its states, the receipt, the windows to publish and of the
@@ -19,6 +19,7 @@ history) and the one of the folder trees; both ask for a finish above the sketch
 |---|---|---|---|---|
 | 1 | Shapes: the contracts of a call and its answer, the new crates and browser modules with their doors, the keys of the configuration | CON-1, the fields of CON-9 and CON-10, CON-13, CON-32 (frames), CFG | Large | Release of 0.4.0 |
 | 1 | Laboratory of speed: fixtures, the test implementation of Accipiter, the three kinds of test | PRF-2, PRF-7 | Large | Release of 0.4.0 |
+| 1 | CI: every program from outside checked before it runs, `wrangler` first; no check repeated on `main` for a tree that already passed; the checks an edit of a description starts again | ENG-7.5, REL-1.9, CIN-3.6, CIN-3.17 | Medium | Release of 0.4.0 |
 | 2 | Accipiter client: calls, limits of time, retries, errors that keep their name, tickets, readiness | SGN-5, PRF-4, PRF-5, ERR-3, ADM-4, ADM-6 | Large | Shapes |
 | 2 | Receipt check: signature, fingerprint, the end of a stream | RCT-1, RCT-2, PRF-3 (server) | Large | Shapes |
 | 2 | Delivery and the catalog of a person | ROL, SGN-6, CON-12, CON-16.15, CON-16.16, DSG-9 | Medium | Shapes |

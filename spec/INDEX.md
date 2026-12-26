@@ -248,7 +248,7 @@ Where every chapter and every rule lives.
 | ENG-4 | Determinism | [`engineering/standards.md`](engineering/standards.md) | ENG-4.1, ENG-4.2, ENG-4.3, ENG-4.4, ENG-4.5 |
 | ENG-5 | Testing | [`engineering/standards.md`](engineering/standards.md) | ENG-5.1, ENG-5.2, ENG-5.3, ENG-5.4, ENG-5.5, ENG-5.6, ENG-5.7, ENG-5.8, ENG-5.9 |
 | ENG-6 | Decisions and changes | [`engineering/standards.md`](engineering/standards.md) | ENG-6.1, ENG-6.2, ENG-6.3, ENG-6.4 |
-| ENG-7 | Dependencies | [`engineering/standards.md`](engineering/standards.md) | ENG-7.1, ENG-7.2, ENG-7.3, ENG-7.4 |
+| ENG-7 | Dependencies | [`engineering/standards.md`](engineering/standards.md) | ENG-7.1, ENG-7.2, ENG-7.3, ENG-7.4, ENG-7.5 |
 | ENG-8 | Never | [`engineering/standards.md`](engineering/standards.md) | ENG-8.1 |
 | ERR-1 | Principles | [`behavior/errors.md`](behavior/errors.md) | ERR-1.1, ERR-1.2, ERR-1.3, ERR-1.4, ERR-1.5, ERR-1.6, ERR-1.7, ERR-1.8 |
 | ERR-2 | Classes | [`behavior/errors.md`](behavior/errors.md) | ERR-2.1, ERR-2.2, ERR-2.3 |
