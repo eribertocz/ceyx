@@ -435,3 +435,4 @@ The specification author keeps every session moving:
 | 2026-12-20 | Issue #697 | Approved without the paths of the closed list of contract names; replaced by #703 | Lesson 9 |
 | 2026-12-21 | Issues #716, #744 | The paired schemas did not build with the generated reader, broke CON-1.15 against v0.2.0 and left `ceyx.feed_records` and `ceyx.page` out; three replacements and about 20 hours with the quota | Lessons 10 and 12 |
 | 2026-12-21 | Issues #738, #747 | `Dialog.svelte` and `matrix.ts` were not in "Files"; the unstable image cost three full runs | Lessons 11 and 13 |
+| 2026-12-26 | 0.4.0 | The maintainer pasted messages into the sessions by hand, for days, because the rule of 2026-12-13 forbade messages; its reason, a stop for approval each time, no longer held | AGENTS.md: a short message wakes a session, and what counts stays on GitHub. Try the reason of a rule again when it costs the maintainer work |
