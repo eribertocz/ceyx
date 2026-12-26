@@ -5,11 +5,11 @@ The plan of the version in course, that of the next one, and the state of each o
 
 ## Plan of 0.5.0 (draft, not approved: no issue exists yet)
 
-Needs Accipiter 0.8.0 or later (RDM-4.4), released. Theme: First figure (RDM-2). 239 rules
+Needs Accipiter 0.8.0 or later (RDM-4.4), released. Theme: First figure (RDM-2). 246 rules
 (`coverage/0.5.0.md`). At the end a person publishes an imported dashboard of KPI cards and opens it,
 and every figure on it has a verified receipt.
 
-Eighteen issues, one for each area, medium or large (FLU-4.3). A screen starts after the maintainer's
+Nineteen issues, one for each area, medium or large (FLU-4.3). A screen starts after the maintainer's
 yes to its sketch (FLU-6.6), so the sketches come first and hold no other area.
 On 2026-12-25 the maintainer approved, as the least each screen must reach, the sketch of the
 dashboard with figures (the KPI card, its states, the receipt, the windows to publish and of the
@@ -21,6 +21,7 @@ history) and the one of the folder trees; both ask for a finish above the sketch
 | 1 | Laboratory of speed: fixtures, the test implementation of Accipiter, the three kinds of test | PRF-2, PRF-7 | Large | Release of 0.4.0 |
 | 1 | CI: every program from outside checked before it runs, `wrangler` first, by `npm ci` from its `package-lock.json`; the signature of the list of `ornis` that the SHA-256 in use came from, verified and written beside it; no check repeated on `main` for a tree that already passed; the checks an edit of a description starts again | ENG-7.5, REL-1.9, CIN-3.6, CIN-3.17 | Medium | Release of 0.4.0 |
 | 1 | Identity of Ceyx: the logo and its files, the indigo and the grays, the chart palette, the logo that says "wait", every reference image drawn again | IDY, DSG-2.3, DSG-2.6, DSG-3.1, NAV-13.4, NAV-1.8 | Large | Release of 0.4.0 |
+| 1 | The two measures 0.4.0 left above their bound: a start with 100 000 items that reads each body once, and the first press of the menu "More" | STO-12.7, PRF-8.5, TST-1.3 | Medium | Release of 0.4.0 |
 | 2 | Accipiter client: calls, limits of time, retries, errors that keep their name, tickets, readiness | SGN-5, PRF-4, PRF-5, ERR-3, ADM-4, ADM-6 | Large | Shapes |
 | 2 | Receipt check: signature, fingerprint, the end of a stream | RCT-1, RCT-2, PRF-3 (server) | Large | Shapes |
 | 2 | Delivery and the catalog of a person | ROL, SGN-6, CON-12, CON-16.15, CON-16.16, DSG-9 | Medium | Shapes |
