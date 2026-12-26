@@ -1,6 +1,6 @@
 // The frame of 0.2.0 in a real browser (ENG-5.7): the skip link (NAV-6.1), the bars at 1 024 px
 // and at 390 px (NAV-2.1, NAV-2.3, navigation test case 41), the person's menu with Help and
-// "Keyboard shortcuts" (NAV-1.5, navigation test case 40), the logo in its box (ADM-10.3,
+// "Keyboard shortcuts" absent (NAV-1.5, navigation test case 40), the logo in its box (ADM-10.3,
 // administration test case 32), the development-mode mark (ADM-8.8) and the notice of an
 // HTTP/1.1 connection (ADM-8.11, administration test cases 28 and 40). Another origin is answered
 // by the test itself, so that no test leaves the machine.
@@ -62,7 +62,7 @@ test.describe("the bars of 0.2.0 (NAV-2.1, NAV-2.3, navigation test case 41)", (
 });
 
 test.describe("the person's menu (NAV-1.5, navigation test case 40)", () => {
-  test("nav_1_5_help_opens_in_a_new_tab_between_preferences_and_keyboard_shortcuts", async ({
+  test("nav_1_5_help_opens_in_a_new_tab_between_preferences_and_sign_out", async ({
     page,
     context,
     t,
@@ -80,7 +80,6 @@ test.describe("the person's menu (NAV-1.5, navigation test case 40)", () => {
     await expect(items).toHaveText([
       t("screen.preferences"),
       t("frame.menu.help"),
-      t("frame.menu.shortcuts"),
       t("frame.menu.sign_out"),
     ]);
     const [tab] = await Promise.all([
@@ -92,19 +91,14 @@ test.describe("the person's menu (NAV-1.5, navigation test case 40)", () => {
     expect(new URL(page.url()).searchParams.get("fixture")).toBe("frame");
   });
 
-  test("nav_1_5_without_help_keyboard_shortcuts_shows_no_results", async ({ page, t }) => {
+  test("nav_1_5_without_help_and_without_shortcuts_the_menu_has_neither", async ({ page, t }) => {
     await openFrame(page);
     await page.getByRole("button", { name: t("frame.menu.label") }).click();
     await expect(page.getByRole("menuitem")).toHaveText([
       t("screen.preferences"),
-      t("frame.menu.shortcuts"),
       t("frame.menu.sign_out"),
     ]);
-    await page.getByRole("menuitem", { name: t("frame.menu.shortcuts") }).click();
-    const dialog = page.getByRole("dialog", { name: t("frame.menu.shortcuts") });
-    await expect(dialog.getByText(t("common.no_results"))).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(dialog).toHaveCount(0);
     await expect(page.getByRole("button", { name: t("frame.menu.label") })).toBeFocused();
   });
 });

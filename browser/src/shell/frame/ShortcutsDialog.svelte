@@ -1,20 +1,24 @@
 <!--
   "Keyboard shortcuts" (NAV-1.5): a dialog titled with its name that lists the shortcuts of the
-  current screen. No screen of 0.2.0 has one (NAV-10.6 enters later), so it shows the state Empty
-  with `common.no_results`, and its Close.
+  current screen (NAV-10.6), each with its keys, and its Close.
 -->
 <script lang="ts">
-  import { Button, Dialog, EmptyState } from "../../base_components";
+  import { Button, Dialog, catalogInUse, textIn } from "../../base_components";
+  import type { ScreenShortcut } from "./menu";
 
   /** The properties of the dialog. */
   interface Properties {
     /** Whether it is open. */
     open: boolean;
+    /** The shortcuts of the screen. */
+    shortcuts: readonly ScreenShortcut[];
     /** What is done when it closes. */
     onClose: () => void;
   }
 
   const properties: Properties = $props();
+
+  const catalog = catalogInUse();
 </script>
 
 <Dialog
@@ -23,7 +27,14 @@
   open={properties.open}
   onClose={properties.onClose}
 >
-  <EmptyState place="dialog" />
+  <ul class="ceyx-lines">
+    {#each properties.shortcuts as shortcut (shortcut.keys)}
+      <li>
+        <span class="words">{textIn(catalog, shortcut.text)}</span>
+        <kbd class="ceyx-strong">{shortcut.keys}</kbd>
+      </li>
+    {/each}
+  </ul>
   {#snippet buttons()}
     <Button text="common.close" onActivate={properties.onClose} />
   {/snippet}

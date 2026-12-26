@@ -7,7 +7,7 @@ import { barPlaceOf, barWidthOf, otherBarWidth } from "../../../src/shell/frame/
 import { barBrandOf, brandOf } from "../../../src/shell/frame/brand";
 import { connectionOf, navigationProtocol } from "../../../src/shell/frame/connection";
 import { HOME_ALONE } from "../../../src/shell/frame/items";
-import { personMenuOf } from "../../../src/shell/frame/menu";
+import { personMenuOf, withShortcuts } from "../../../src/shell/frame/menu";
 import { placeOf } from "../../../src/shell/frame/place";
 import { addressOf } from "../../../src/router";
 import { FRAMED_SCREENS, areaOf, screenOf, searchOf } from "../../../src/shell/frame/screens";
@@ -67,17 +67,25 @@ describe("the screens of the frame (NAV-1.1, NAV-1.2)", () => {
 describe("the person's menu (NAV-1.5)", () => {
   const help = "https://help.example.org/start";
 
-  test("nav_1_5_help_and_keyboard_shortcuts_come_after_preferences_and_before_sign_out", () => {
+  test("nav_1_5_help_comes_after_preferences_and_before_sign_out", () => {
     expect(personMenuOf(help)).toEqual([
       { href: "/preferences", text: "screen.preferences", icon: "settings-2" },
       { href: help, text: "frame.menu.help", icon: "circle-question-mark" },
-      { value: "shortcuts", text: "frame.menu.shortcuts", icon: "keyboard" },
       { value: "sign-out", text: "frame.menu.sign_out", icon: "log-out", separated: true },
     ]);
   });
 
-  test("nav_1_5_without_a_help_address_help_is_absent_and_keyboard_shortcuts_stays", () => {
+  test("nav_1_5_without_a_help_address_help_is_absent", () => {
     expect(personMenuOf(undefined)).toEqual([
+      { href: "/preferences", text: "screen.preferences", icon: "settings-2" },
+      { value: "sign-out", text: "frame.menu.sign_out", icon: "log-out", separated: true },
+    ]);
+  });
+});
+
+describe("the shortcuts of a screen (NAV-1.5, NAV-10.6)", () => {
+  test("nav_1_5_keyboard_shortcuts_stands_before_sign_out_on_a_screen_with_some", () => {
+    expect(withShortcuts(personMenuOf(undefined))).toEqual([
       { href: "/preferences", text: "screen.preferences", icon: "settings-2" },
       { value: "shortcuts", text: "frame.menu.shortcuts", icon: "keyboard" },
       { value: "sign-out", text: "frame.menu.sign_out", icon: "log-out", separated: true },

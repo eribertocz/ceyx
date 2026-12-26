@@ -20,7 +20,6 @@
     catalogInUse,
     textIn,
   } from "../../base_components";
-  import { widthOf } from "../../design_layer";
   import type { AccessPreviewDocument, Grant, GrantLevel } from "../../server_client/calls/index";
   import { setGrants, tryGrants } from "./acts";
   import DialogButtons from "./DialogButtons.svelte";
@@ -63,7 +62,6 @@
   const properties: Properties = $props();
 
   const catalog = catalogInUse();
-  let viewportWidth = $state(globalThis.innerWidth);
   let grants: readonly Grant[] = $state(untrack(() => grantsOf(properties.item)));
   let group = $state("");
   let level: GrantLevel = $state("view");
@@ -79,7 +77,6 @@
     },
   );
 
-  const narrow = $derived(widthOf(viewportWidth) === "narrow");
   /** The refusal of what was tried that names the group, under its field. */
   const underGroup = $derived(tried.refusal?.field === undefined ? undefined : tried.refusal.text);
   const full = $derived(grants.length >= MOST_GRANTS);
@@ -87,15 +84,11 @@
   const effective = $derived(
     effectiveRows(properties.item, (id) => properties.tree.byId.get(id)?.name),
   );
-  const columns = $derived(
-    narrow
-      ? [{ key: "group" as const, header: "access.group" as const }]
-      : [
-          { key: "group" as const, header: "access.group" as const },
-          { key: "level" as const, header: "access.level" as const },
-          { key: "from" as const, header: "access.source" as const },
-        ],
-  );
+  const COLUMNS = [
+    { key: "group", header: "access.group" },
+    { key: "level", header: "access.level" },
+    { key: "from", header: "access.source" },
+  ] as const;
   const shown = $derived(tried.answer === undefined ? undefined : previewOf(tried.answer));
 
   /** What the dialog shows of `answer`. */
@@ -142,8 +135,6 @@
   }
 </script>
 
-<svelte:window bind:innerWidth={viewportWidth} />
-
 <Dialog
   title={{ key: "dialog.access.title", arguments: { name: nameOf(properties.item) } }}
   icon="users"
@@ -154,15 +145,15 @@
     <ListWithColumns
       label={{ key: "dialog.access.title", arguments: { name: nameOf(properties.item) } }}
       look="inside"
-      {columns}
+      columns={COLUMNS}
       items={effective}
       keyOf={(row: EffectiveRow) => `${row.group} ${row.level}`}
     >
-      {#snippet cell(row: EffectiveRow, column: "group" | "level" | "from")}
+      {#snippet cell(row: EffectiveRow, column: "group" | "level" | "from", isAlone: boolean)}
         {#if column === "group"}
           <span class="ceyx-stack">
             <span class="ceyx-strong">{row.group}</span>
-            {#if narrow}<span class="ceyx-second">
+            {#if isAlone}<span class="ceyx-second">
                 {textIn(catalog, LEVEL_TEXTS[row.level])}
               </span>{/if}
           </span>

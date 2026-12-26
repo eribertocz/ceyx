@@ -66,7 +66,7 @@ test("nav_6_1_the_skip_link_comes_first_in_reading_order", async ({ page, t }) =
 });
 
 test("nav_1_5_the_open_menu_and_the_shortcuts_dialog_pass_the_checker", async ({ page, t }) => {
-  await openFrame(page, { help: "https://help.example.org/start" });
+  await openFrame(page, { shortcuts: true });
   await page.getByRole("button", { name: t("frame.menu.label") }).click();
   await expect(page.getByRole("menu")).toBeVisible();
   expect(await violations(page, "[role='menu']")).toEqual([]);

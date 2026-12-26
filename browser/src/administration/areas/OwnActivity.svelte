@@ -22,8 +22,8 @@
     textIn,
     afterPaint,
   } from "../../base_components";
-  import { widthOf } from "../../design_layer";
   import type { ActivityRecordDocument } from "../../server_client/calls/index";
+  import Moment from "../activity/Moment.svelte";
   import { countOf, momentsIn } from "../folders/dates";
   import { PAGE_SIZE } from "../folders/paged.svelte";
   import {
@@ -56,25 +56,14 @@
   const timeZone = deviceTimeZone();
   let filters: ActivityFilters = $state(FIRST_FILTERS);
   let list = $state(listOf(FIRST_FILTERS));
-  let viewportWidth = $state(globalThis.innerWidth);
   let heading: HTMLElement | undefined = $state();
-  const narrow = $derived(widthOf(viewportWidth) === "narrow");
-  const columns = $derived(
-    narrow
-      ? [{ key: "when" as const, header: "activity.when" as const, hasFigures: true }]
-      : [
-          {
-            key: "when" as const,
-            header: "activity.when" as const,
-            width: "wide" as const,
-            hasFigures: true,
-          },
-          { key: "act" as const, header: "activity.act" as const },
-          { key: "object" as const, header: "activity.object" as const },
-          { key: "outcome" as const, header: "activity.outcome" as const },
-          { key: "door" as const, header: "activity.door" as const, width: "narrow" as const },
-        ],
-  );
+  const COLUMNS = [
+    { key: "when", header: "activity.when", width: "wide", hasFigures: true },
+    { key: "act", header: "activity.act" },
+    { key: "object", header: "activity.object" },
+    { key: "outcome", header: "activity.outcome" },
+    { key: "door", header: "activity.door", width: "narrow" },
+  ] as const;
   const RANGE_TEXTS = {
     today: "activity.range.today",
     "7_days": "activity.range.7_days",
@@ -104,8 +93,6 @@
     reload();
   }
 </script>
-
-<svelte:window bind:innerWidth={viewportWidth} />
 
 <div class="ceyx-screen">
   <div class="ceyx-stack">
@@ -149,16 +136,16 @@
   {:else}
     <ListWithColumns
       label="screen.activity"
-      {columns}
+      columns={COLUMNS}
       items={list.items}
       keyOf={(record: ActivityRecordDocument) => record.record_id}
       loading={list.state === "loading"}
     >
       {#snippet lead(record: ActivityRecordDocument)}<Tile icon={actIcon(record.act)} />{/snippet}
-      {#snippet cell(record: ActivityRecordDocument, column: Column)}
-        {#if column === "when" && narrow}
+      {#snippet cell(record: ActivityRecordDocument, column: Column, isAlone: boolean)}
+        {#if column === "when" && isAlone}
           <span class="ceyx-stack">
-            <span class="ceyx-strong">{moment(record.at)}</span>
+            <Moment {record} text={moment(record.at)} />
             <span class="ceyx-second">{textIn(catalog, actText(record.act))}</span>
           </span>
         {:else if column === "when"}

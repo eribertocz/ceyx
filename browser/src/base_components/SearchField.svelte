@@ -126,6 +126,7 @@
     background-color: transparent;
     color: inherit;
     font: inherit;
+    text-overflow: ellipsis;
     appearance: none;
   }
 

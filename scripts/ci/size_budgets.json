@@ -71,8 +71,8 @@
       "budget_bytes": 100000,
       "bytes": 3588,
       "raised": {
-        "to": 3988,
-        "why": "Every key of a text is declared where it is used, so that the check of the texts finds it (ENG-3.17, #793): the texts of the acts, the objects and the outcomes are now tables."
+        "to": 4220,
+        "why": "The Chip of an act that was refused or failed stands beside its moment where that stands alone (NAV-15.9). Before: every key of a text is declared where it is used, so that the check of the texts finds it (ENG-3.17, #793): the texts of the acts, the objects and the outcomes are now tables."
       }
     },
     {
@@ -81,8 +81,8 @@
       "source": "src/shell/screens/PreferencesScreen.svelte",
       "bytes": 4574,
       "raised": {
-        "to": 4697,
-        "why": "Its cards are drawn one after another, so that no task is long (PRF-3.26)."
+        "to": 5090,
+        "why": "The control of a row goes under its label where that or its hint would take more than two lines beside it (NAV-14.3). Before: its cards are drawn one after another, so that no task is long (PRF-3.26)."
       }
     },
     {
