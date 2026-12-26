@@ -77,29 +77,39 @@ for (const size of ["100%", "200%"]) {
   });
 }
 
-/** How many rows are drawn after a jump to `top`, each time some are, until those in view are. */
-function rowsAfterJump(page: Page, top: number): Promise<number[]> {
-  return page.evaluate(async (to) => {
-    const counts: number[] = [];
-    const rowsNow = (): Element[] => [...document.querySelectorAll("[role='row'][aria-rowindex]")];
-    const observer = new MutationObserver(() => {
-      const count = rowsNow().length;
-      if (count !== counts.at(-1)) {
-        counts.push(count);
-      }
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
-    scrollTo(0, to);
-    do {
-      await new Promise(requestAnimationFrame);
-      await new Promise((resolve) => setTimeout(resolve));
-    } while (
-      counts.length === 0 ||
-      (rowsNow().at(-1)?.getBoundingClientRect().bottom ?? 0) < innerHeight
-    );
-    observer.disconnect();
-    return counts;
-  }, top);
+/**
+ * How many rows are drawn after a jump down to the row `row`, each `height` px high, each time some
+ * are, until those in view are. Those of the place before are not counted: a slow machine may still
+ * be drawing the last of them.
+ */
+function rowsAfterJump(page: Page, row: number, height: number): Promise<number[]> {
+  return page.evaluate(
+    async ({ target, top }) => {
+      const counts = [0];
+      const rowsNow = (): Element[] =>
+        [...document.querySelectorAll("[role='row'][aria-rowindex]")].filter(
+          (drawn) => Number(drawn.getAttribute("aria-rowindex")) > target / 2,
+        );
+      const observer = new MutationObserver(() => {
+        const count = rowsNow().length;
+        if (count !== counts.at(-1)) {
+          counts.push(count);
+        }
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+      scrollTo(0, top);
+      do {
+        await new Promise(requestAnimationFrame);
+        await new Promise((resolve) => setTimeout(resolve));
+      } while (
+        counts.length === 1 ||
+        (rowsNow().at(-1)?.getBoundingClientRect().bottom ?? 0) < innerHeight
+      );
+      observer.disconnect();
+      return counts;
+    },
+    { target: row, top: row * height },
+  );
 }
 
 test("dsg_10_3_uxq_5_3_a_jump_far_down_fills_the_view_at_one_pace_whatever_moves", async ({
@@ -113,7 +123,7 @@ test("dsg_10_3_uxq_5_3_a_jump_far_down_fills_the_view_at_one_pace_whatever_moves
   await page.evaluate(() => {
     document.querySelector("h1")?.animate({ opacity: [0.9, 1] }, { duration: 600_000 });
   });
-  const counts = await rowsAfterJump(page, height * 1000);
+  const counts = await rowsAfterJump(page, 1000, height);
   const steps = counts.slice(1).map((count, index) => count - (counts[index] ?? 0));
   expect(steps.length).toBeGreaterThan(0);
   // All but the last step draw as many rows as when nothing moves.
