@@ -71,8 +71,8 @@
       "budget_bytes": 100000,
       "bytes": 3588,
       "raised": {
-        "to": 3988,
-        "why": "Every key of a text is declared where it is used, so that the check of the texts finds it (ENG-3.17, #793): the texts of the acts, the objects and the outcomes are now tables."
+        "to": 4220,
+        "why": "The Chip of an act that was refused or failed stands beside its moment where that stands alone (NAV-15.9). Before: every key of a text is declared where it is used, so that the check of the texts finds it (ENG-3.17, #793): the texts of the acts, the objects and the outcomes are now tables."
       }
     },
     {

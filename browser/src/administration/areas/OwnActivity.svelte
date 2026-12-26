@@ -23,6 +23,7 @@
     afterPaint,
   } from "../../base_components";
   import type { ActivityRecordDocument } from "../../server_client/calls/index";
+  import Moment from "../activity/Moment.svelte";
   import { countOf, momentsIn } from "../folders/dates";
   import { PAGE_SIZE } from "../folders/paged.svelte";
   import {
@@ -144,7 +145,7 @@
       {#snippet cell(record: ActivityRecordDocument, column: Column, isAlone: boolean)}
         {#if column === "when" && isAlone}
           <span class="ceyx-stack">
-            <span class="ceyx-strong">{moment(record.at)}</span>
+            <Moment {record} text={moment(record.at)} />
             <span class="ceyx-second">{textIn(catalog, actText(record.act))}</span>
           </span>
         {:else if column === "when"}

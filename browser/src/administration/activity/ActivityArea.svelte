@@ -42,6 +42,7 @@
   import Filters from "./Filters.svelte";
   import { activityLog, whoOf } from "./log.svelte";
   import RangeActs from "./RangeActs.svelte";
+  import Moment from "./Moment.svelte";
 
   /** A column of the list. */
   type Column = "when" | "who" | "act" | "object" | "outcome" | "door";
@@ -154,7 +155,7 @@
         {#snippet cell(record: ActivityRecordDocument, column: Column, isAlone: boolean)}
           {#if column === "when" && isAlone}
             <span class="ceyx-stack">
-              <span class="ceyx-strong">{moment(record.at)}</span>
+              <Moment {record} text={moment(record.at)} />
               <!-- The act stands after the name, which would move it when it comes (UXQ-1.2). -->
               <span class="ceyx-beside ceyx-second" class:awaited={isAwaited(record)}>
                 <span>{whoText(record)}</span>
