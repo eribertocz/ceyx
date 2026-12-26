@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The time budget of CI (CIN-3.10).
 
-`--summary` (the job `timing` of `ci`): writes to the summary of the run, for each of its
+`--summary` (the job `timing` of `ci`, or the job `changes` for the kind `text`): writes to the summary of the run, for each of its
 checks, how long it waited in the queue (from its creation to its start) and how long it ran
 (from its start to its end), in seconds. The legs of `full-matrix`, outside the budget
 (CIN-3.12) and run after the others (CIN-3.13), are left out.
@@ -42,6 +42,10 @@ TEST_JOB = "test"
 SKIPPED = "skipped"
 CANCELLED = "cancelled"
 COMPLETED = "completed"
+IN_PROGRESS = "in_progress"
+# The checks of the kind `text`, each a step of the job `changes` (CIN-3.9).
+TEXT_CHECKS = ("scope", "co-author", "issue-label", "language", "rule-coverage-issue",
+               "spec-structure", "rule-coverage", "error-registry")
 SLOWEST = 5
 DAYS = 7
 LABEL = "spec-defect"
@@ -77,8 +81,23 @@ def measured(job):
     return job["name"] != TIMING_JOB and not job["name"].startswith(FULL_MATRIX)
 
 
+def check_steps(job):
+    """Return (name, seconds) of each step of `job` that ended and is a check of the kind `text`."""
+    return [(step["name"], seconds_between(step["started_at"], step["completed_at"]))
+            for step in job.get("steps") or []
+            if step["name"] in TEXT_CHECKS and step.get("started_at") and step.get("completed_at")]
+
+
 def run_summary(jobs):
-    """Return the summary of one run: the wait and run time of each measured job."""
+    """Return the summary of one run: the wait and run time of each measured job. The checks that
+    ran as steps of the job that writes it, those of the kind `text` (CIN-3.9), each have the wait
+    of that job and their own time."""
+    running = [(job, check_steps(job)) for job in jobs if job.get("status") == IN_PROGRESS]
+    running = [(job, steps) for job, steps in running if steps]
+    if running:
+        [(job, steps)] = running
+        wait = seconds_between(job["created_at"], job["started_at"])
+        return summary_of([f"| {name} | {wait} | {seconds} |" for name, seconds in steps])
     rows = []
     for job in jobs:
         if not measured(job):
@@ -88,6 +107,11 @@ def run_summary(jobs):
             rows.append(f"| {job['name']} | {SKIPPED} | {SKIPPED} |")
         else:
             rows.append(f"| {job['name']} | {times[0]} | {times[1]} |")
+    return summary_of(rows)
+
+
+def summary_of(rows):
+    """Return the summary that holds `rows`, one for each check."""
     return "\n".join(["## Time of each check (CIN-3.10)", "", TABLE_HEADER, *rows, ""])
 
 
