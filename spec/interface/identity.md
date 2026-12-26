@@ -79,7 +79,12 @@ DSG-2.3 and DSG-2.6 stay in force; that issue changes the tables they are in.
   | `surface-raised-1`, `surface-raised-2` | `#ffffff` | `#232632` | `#ffffff` | `#000000` |
   | `text-dimmed`, `text-muted` | `#595d6c` | `#a1a4b2` | `#343746` | `#c7cad5` |
   | `text-on-action` | `#ffffff` | `#121540` | `#ffffff` | `#000000` |
-- **IDY-2.3.** **What does not change:** the magnitude and two-direction scales of DSG-3.4 and `highlight`.
+- **IDY-2.3.** **The chart palette** `ceyx` of DSG-3.1, eight series in this order, approved by the maintainer
+  on 2026-12-26. Light: `#5057dc #b88303 #029393 #ae1b80 #7a793b #976bc6 #185f92 #924a03`. Dark:
+  `#6977f0 #d1a018 #0da5a9 #ab3f84 #74a869 #ab88da #1f709f #aa6838`. Every one is at least 3:1 on
+  its surface, so the two themes have no outline steps (DSG-3.5), and the separations of DSG-3.2
+  and the distances of DSG-3.8 pass. The two of high contrast do not change.
+- **IDY-2.4.** **What does not change:** the magnitude and two-direction scales of DSG-3.4 and `highlight`.
   A brand of the administrator still takes the place of the indigo, by the derivation of DSG-2.5.
 
 ## IDY-3 The logo that says "wait"
@@ -103,8 +108,8 @@ DSG-2.3 and DSG-2.6 stay in force; that issue changes the tables they are in.
 | 1 | The mark at 16, 24, 39, 40 and 64 px | The small drawing in the first three, the whole one in the others | IDY-1.2 |
 | 2 | The files the application serves | Byte for byte those of `reference/logo/` | IDY-1.2 |
 | 3 | The frame at 1 440 px and at 390 px, light and dark; forced colors | The dark drawing on the bar at the side; on the phone the light one, then the dark one; one ink | IDY-1.4, IDY-1.2 |
-| 4 | The tokens document in its four themes | The values of IDY-2.2; the check `palette` passes | IDY-2.1, IDY-2.2 |
-| 5 | An installation with brand `#0e7490` and no logo | Its scale in the interface; the colors of the logo unchanged | IDY-1.3, IDY-2.3 |
+| 4 | The tokens document in its four themes | The values of IDY-2.2 and IDY-2.3; the check `palette` passes | IDY-2.1, IDY-2.2, IDY-2.3 |
+| 5 | An installation with brand `#0e7490` and no logo | Its scale in the interface; the colors of the logo unchanged | IDY-1.3, IDY-2.4 |
 | 6 | `GET /installation` answered after 100 ms; after 450 ms; after 2 s | Never shown; shown at 400 ms and gone after 900 ms, the screen pressed from 450 ms on; shown at 400 ms until the answer | IDY-3.3 |
 | 7 | Five images of the movement | Each reflection as high as its bar | IDY-3.1 |
 | 8 | A dashboard of ten panels loading; a busy Button | Ten skeletons, no logo; its own sign | IDY-3.2 |

@@ -279,7 +279,7 @@ Where every chapter and every rule lives.
 | FLU-14 | Each version starts from a clean session, and is handed over | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-14.1, FLU-14.2, FLU-14.3, FLU-14.4, FLU-14.5, FLU-14.6, FLU-14.7 |
 | FLU-15 | Files delivered before 0.1.0 | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-15.1, FLU-15.2 |
 | IDY-1 | The logo | [`interface/identity.md`](interface/identity.md) | IDY-1.1, IDY-1.2, IDY-1.3, IDY-1.4, IDY-1.5 |
-| IDY-2 | The colors | [`interface/identity.md`](interface/identity.md) | IDY-2.1, IDY-2.2, IDY-2.3 |
+| IDY-2 | The colors | [`interface/identity.md`](interface/identity.md) | IDY-2.1, IDY-2.2, IDY-2.3, IDY-2.4 |
 | IDY-3 | The logo that says "wait" | [`interface/identity.md`](interface/identity.md) | IDY-3.1, IDY-3.2, IDY-3.3, IDY-3.4 |
 | KPI-1 | Rules | [`interface/kpi-card.md`](interface/kpi-card.md) | KPI-1.1, KPI-1.2, KPI-1.3, KPI-1.4, KPI-1.5, KPI-1.6, KPI-1.7, KPI-1.8, KPI-1.9, KPI-1.10, KPI-1.11, KPI-1.12, KPI-1.13, KPI-1.14, KPI-1.15, KPI-1.16, KPI-1.17, KPI-1.18, KPI-1.19, KPI-1.20, KPI-1.21, KPI-1.22, KPI-1.23, KPI-1.24, KPI-1.25, KPI-1.26 |
 | KPI-2 | Parts | [`interface/kpi-card.md`](interface/kpi-card.md) | KPI-2.1 |
