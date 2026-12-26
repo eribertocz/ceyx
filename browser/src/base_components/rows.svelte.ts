@@ -131,6 +131,8 @@ export class RowWindow {
 
   /** Whether the rows in view were drawn once: until then what was awaited is not whole. */
   isDrawn = $state(false);
+  /** The first rows drawn of those that came at the end of the list, so that they come in. */
+  added = $state.raw<RowsInView | undefined>();
 
   #virtualizer: Virtualizer<HTMLElement, HTMLElement> | undefined;
   /** Whether the page is laid out; else every row is drawn at once. */
@@ -220,17 +222,43 @@ export class RowWindow {
     }
   }
 
-  /** The list now has `count` rows. */
-  resize(count: number): void {
+  /**
+   * The list now has `count` rows. When what changed is only that some came at its end
+   * (`isLonger`), they are drawn in a task of their own.
+   */
+  resize(count: number, isLonger = false): void {
     const virtualizer = this.#virtualizer;
     if (virtualizer === undefined) {
       return;
     }
     virtualizer.setOptions({ ...virtualizer.options, count });
     virtualizer._willUpdate();
-    if (this.#hasBegun) {
+    if (!this.#hasBegun) {
+      return;
+    }
+    const drawn = rowsOf(this.drawn);
+    if (isLonger && this.#isLaidOut && drawn !== undefined) {
+      this.#lengthen(virtualizer, drawn);
+    } else {
       this.#read(virtualizer);
     }
+  }
+
+  /**
+   * Gives the list the room of the rows that came at its end, and draws them once it was painted:
+   * to compare its rows with where they were and to draw new ones is long in one task (PRF-3.26).
+   */
+  #lengthen(virtualizer: Virtualizer<HTMLElement, HTMLElement>, drawn: RowsInView): void {
+    const end = virtualizer.measurementsCache[drawn.last]?.end ?? 0;
+    this.room = { before: this.room.before, after: virtualizer.getTotalSize() - end };
+    this.#stopGrowing?.();
+    this.#stopGrowing = afterPaint(() => {
+      this.#read(virtualizer);
+      const now = rowsOf(this.drawn);
+      if (now !== undefined && now.last > drawn.last) {
+        this.added = { first: drawn.last + 1, last: now.last };
+      }
+    });
   }
 
   /**

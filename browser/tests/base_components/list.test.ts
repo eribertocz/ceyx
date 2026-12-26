@@ -11,6 +11,9 @@ import LongList from "./LongList.svelte";
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
+  Reflect.deleteProperty(Element.prototype, "animate");
+  Reflect.deleteProperty(Element.prototype, "getAnimations");
 });
 
 describe("the sort of a list (DSG-10.3)", () => {
@@ -84,5 +87,59 @@ describe("the List with columns (DSG-10.3)", () => {
     await fireEvent.click(view.getByRole("button", { name: "Go to Home" }));
     expect(onEmpty).toHaveBeenCalledOnce();
     expect(view.queryByRole("table")).toBeNull();
+  });
+});
+
+describe("a list that gets longer (PRF-3.26, UXQ-5.1)", () => {
+  /** The rows that came in with a fade, by their text. */
+  const entered: string[] = [];
+
+  /** The names of the rows of `table`. */
+  function namesIn(table: HTMLElement): (string | undefined)[] {
+    const rows = table.querySelectorAll("[role='row'][aria-rowindex]:not([data-leaving])");
+    return Array.from(rows, (row) => row.querySelector("[role='cell']")?.textContent?.trim());
+  }
+
+  /** The rows from `first` to `last`. */
+  function names(first: number, last: number): string[] {
+    return Array.from({ length: last - first + 1 }, (_, place) => `Item ${String(first + place)}`);
+  }
+
+  /** Draws a list of the rows 1 to 4 on a page that is laid out, whole. */
+  async function drawnWhole() {
+    vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(innerHeight);
+    Element.prototype.getAnimations = () => [];
+    Element.prototype.animate = function (this: Element, frames) {
+      if ((frames as Keyframe[])[0]?.opacity === 0) {
+        entered.push(this.querySelector("[role='cell']")?.textContent?.trim() ?? "");
+      }
+      return Object.assign(new EventTarget(), { cancel: () => undefined }) as unknown as Animation;
+    };
+    const view = render(LongList, { props: { first: 1, count: 4 } });
+    const table = view.getByRole("table");
+    await vi.waitFor(() => expect(namesIn(table)).toEqual(names(1, 4)));
+    entered.length = 0;
+    return { view, table };
+  }
+
+  test("prf_3_26_its_new_rows_are_drawn_in_a_task_of_their_own_and_come_in", async () => {
+    const { view, table } = await drawnWhole();
+    const room = (): number =>
+      Number.parseFloat(table.querySelector<HTMLElement>(".rows")?.style.paddingBlockEnd ?? "");
+    expect(room()).toBe(0);
+    await view.rerender({ count: 7 });
+    expect(table.getAttribute("aria-rowcount")).toBe("7");
+    expect(namesIn(table)).toEqual(names(1, 4));
+    expect(room()).toBeGreaterThan(0);
+    await vi.waitFor(() => expect(namesIn(table)).toEqual(names(1, 7)));
+    expect(room()).toBe(0);
+    await vi.waitFor(() => expect(entered).toEqual(names(5, 7)));
+  });
+
+  test("uxq_5_1_a_row_that_enters_above_the_others_takes_none_of_them_away", async () => {
+    const { view, table } = await drawnWhole();
+    await view.rerender({ first: 0, count: 5 });
+    expect(namesIn(table)).toEqual(names(0, 4));
+    expect(entered).toEqual(["Item 0"]);
   });
 });

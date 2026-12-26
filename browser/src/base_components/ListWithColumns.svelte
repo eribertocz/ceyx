@@ -149,12 +149,32 @@
     return untrack(() => rowWindow.attach(body, row, items.length));
   });
 
+  /** The last item of the list as it was, and its place in it. */
+  let last: { readonly index: number; readonly key: string } | undefined;
+
+  /** Whether the list only got longer at its end: the item that was its last is where it was. */
+  function isLonger(): boolean {
+    const item = last === undefined ? undefined : items[last.index];
+    return item !== undefined && last?.index !== items.length - 1 && keyOf(item) === last?.key;
+  }
+
   $effect.pre(() => {
     void items;
     untrack(() => {
       movement.keep(rows);
-      rowWindow.resize(items.length);
+      rowWindow.resize(items.length, isLonger());
+      const item = items.at(-1);
+      last = item === undefined ? undefined : { index: items.length - 1, key: keyOf(item) };
     });
+  });
+
+  $effect(() => {
+    const { added } = rowWindow;
+    if (added !== undefined) {
+      untrack(() => {
+        movement.enter(rows, new Set(items.slice(added.first, added.last + 1).map(keyOf)));
+      });
+    }
   });
 
   $effect(() => {
