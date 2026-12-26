@@ -34,9 +34,9 @@ of CHT-1.7): https://claude.ai/artifact/WsMKQGGBj3PRm2XkFt3CP4
   the sign-in, notice and public screens: always the same place, the same name and the same
   order. In the person's menu they are two items, after Preferences and before "Sign out":
   "Help", a link that opens the help address of the configuration (`help`) in a new tab, absent
-  when no address is configured; and "Keyboard shortcuts", always there, a dialog titled with its
-  name that lists the shortcuts of the current screen (NAV-10.6), or shows the Empty state with
-  `common.no_results` when there is none.
+  when no address is configured; and "Keyboard shortcuts", a dialog titled with its name that
+  lists the shortcuts of the current screen (NAV-10.6), absent when the screen has none, as every
+  screen until NAV-10.5 is built.
 
 - **NAV-1.6.** **The texts of 0.2.0.** The screens and the frame of 0.2.0 use exactly the keys of
   the table "The texts of the screens of 0.2.0" (`interface/navigation-texts.md`), with these values; the texts of the codes
@@ -459,7 +459,7 @@ stored state that is gone answers `CYX_VIEW_STORED_NOT_FOUND` (CON-8.6).
 | 37 | A notice on a screen, with a screen reader | Announced once by the polite live region; stays at least 10 s; the focus does not move | NAV-6.9 |
 | 38 | The catalogs `es` and `en` of 0.2.0 | Each holds exactly the keys of `interface/navigation-texts.md` and of ERR-5.10, with these values; `texts` fails on a key missing in one language | NAV-1.6 |
 | 39 | The Home screen in Spanish | The bar item and the title are the one key `screen.home`, "Inicio" | NAV-1.6, ERR-5.7 |
-| 40 | The person's menu with `help` configured and without it; "Keyboard shortcuts" on a screen with no shortcut | "Help" opens the address in a new tab, then "Keyboard shortcuts", then "Sign out"; without `help` no "Help"; a dialog with the Empty state and `common.no_results` | NAV-1.5 |
+| 40 | The person's menu with `help` configured and without it; "Keyboard shortcuts" on a screen with no shortcut | "Help" opens the address in a new tab, then "Sign out"; without `help` no "Help"; no "Keyboard shortcuts" | NAV-1.5 |
 | 41 | The frame of 0.2.0 at 1 024 px and at 390 px; the left bar expanded, another screen opened, the window reopened | Home alone on the left, the logo and the person's menu on top; on the phone the top bar stays and the bottom bar has no More; expanded, then collapsed after reopening | NAV-2.3, NAV-2.7 |
 | 42 | `/` and `/preferences` opened directly; Home clicked from Preferences; `/nothing-here` | Home; Preferences; Home without reloading the page, the address `/`; the "Not found" notice screen | NAV-1.7 |
 | 43 | `GET /installation` held for 5 s; then unreachable; then an unreadable answer | Nothing drawn while it waits; the "Offline" notice screen; the notice screen with its code's text | NAV-1.8 |

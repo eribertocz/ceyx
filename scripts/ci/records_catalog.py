@@ -3,8 +3,8 @@ the same whatever the value, one line for each record. `check_records.py` compar
 writes the page of the records from it.
 
 A record is a *count*, which does not depend on the load of the machine and is compared on every
-pull request, or varies from one run to another and is compared every night (PRF-8.3): a *time*,
-the median of 5 runs, or the whole memory of a window of the browser, in which the engine compiles
+pull request, or varies from one run to another and is compared every night (PRF-8.3): a *time* of
+the server, the median of 5 runs, compared with that of the reference in the same run, or the whole memory of a window of the browser, in which the engine compiles
 more or less code each time (UXQ-6.2). `arguments` are those of the program that measures it.
 """
 import dataclasses
@@ -12,7 +12,9 @@ import dataclasses
 PROGRAM = "crates/ceyx/examples/records"
 BROWSER_PROGRAM = "browser/tests/speed"
 COUNTS = "counts"
-# The measurement of the machine itself, and the member of a record that keeps it (PRF-8.3).
+# What the name of a time of the reference starts with, before the name of its record (PRF-8.3).
+REFERENCE = "reference."
+# The member of an open defect of the browser that keeps the time of the fixed work (PRF-8.3).
 FIXED_WORK = "fixed_work"
 SEED = 20_261_222
 WHOLE = {"items": 100_000, "folders": 10_000, "seed": SEED}
@@ -22,6 +24,39 @@ IN_BROWSER = {"items": 100_000, "folders": 10_000, "seed": None}
 EMPTY = {"items": 0, "folders": 0, "seed": None}
 # STO-12.6: 512 MiB for 100 000 items.
 MEMORY_BOUND = 512 * 1_024 * 1_024 / 100_000
+# What the page of the records says before its table, and before the list of the open defects.
+PAGE_HEAD = """# Records
+
+The best value Ceyx ever had of each thing it measures of itself (PRF-8). No version is worse
+than these: a count more than 1 % worse fails its pull request; a time, or the memory of the
+browser, more than 15 % worse fails the night and stops a release. A better value enters by a pull request.
+
+Every time is the median of 5 runs, and each run of requests its 95th percentile over 100
+requests, asked over HTTPS of a running server that holds the index, with its store beside it. A
+run of the start on an empty folder is the 95th percentile of 20 starts.
+A count is the same on every machine. A time is not, so no time of the server is compared with the
+one of another machine: a night also measures the reference, which is the program of the commit the
+times below name, on the same machine, store and data, in turns with the new program, and compares
+the two. The bounds are the same on every machine. The memory of the browser holds the code it
+compiled, which is not the same in every run.
+
+To repeat them all on this machine, which prints each value beside the one published here:
+
+    just records
+
+This page is written from `records.json` by `python3 scripts/ci/check_records.py write-page`.
+
+"""
+DEFECTS_HEAD = """
+## Not reached yet
+
+These measurements are over their bound. Each is an open defect, printed every night with its
+value until it is repaired; no bound is raised for it, and it fails the night when it is more
+than 15 % worse than the value here, the first one measured, or, for a time of the server, than
+that of the reference. No version is released while this list has a line. The names that start with
+`browser.` are what a person feels, measured in the browser by `npm --prefix browser run speed`.
+
+"""
 
 
 @dataclasses.dataclass(frozen=True)
@@ -41,9 +76,14 @@ class Entry:
         return BROWSER_PROGRAM if self.data is IN_BROWSER else PROGRAM
 
     @property
+    def is_time(self):
+        """Tell whether it is a time of the server, compared with that of the reference."""
+        return self.unit == "ms" and self.program == PROGRAM
+
+    @property
     def varies(self):
         """Tell whether the value changes from one run to another."""
-        return self.unit == "ms" or self.program == BROWSER_PROGRAM
+        return self.is_time or self.program == BROWSER_PROGRAM
 
     @property
     def arguments(self):

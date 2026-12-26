@@ -1,7 +1,8 @@
 //! The times of the records (PRF-8.4), asked of a running server as a browser asks: each value
-//! the median of 5 runs (PRF-8.3), and each run of requests its 95th percentile.
+//! the median of 5 runs (PRF-8.3), and each run of requests its 95th percentile. The programs are
+//! measured in turns, each run on a server of its own; one server runs at a time, so that none
+//! works while another is timed.
 
-use std::future::Future;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -12,14 +13,13 @@ use ceyx_storage::store::ObjectStore;
 
 use crate::installation::configuration::ADMINISTRATORS;
 use crate::installation::json::{library_request, with_text};
-use crate::measured::{Measured, RUNS, percentile_95};
+use crate::measured::{Measured, REQUESTS, RUNS, measurer, percentile_95};
 use crate::people::{TEAMS, team};
 use crate::person::Person;
+use crate::programs::{Program, Turn, in_turns};
 use crate::run::print;
-use crate::site::{Served, Site};
-
-/// The requests of a run.
-const REQUESTS: usize = 100;
+use crate::site::Site;
+use crate::starts::{Starts, starts_of};
 
 /// The steps of the snapshots (STO-5.5): without them, a server builds its index again.
 const SNAPSHOTS: &str = "work/snapshots/";
@@ -43,21 +43,33 @@ pub(crate) struct Asked {
     pub(crate) word: String,
 }
 
-/// The time a server needs to be ready on an empty folder, `RUNS` times, each on a folder of its
-/// own that `site` gives.
+/// The times of the record `name` of each of `programs`, whose runs are `runs`, in their order.
+fn of_each(programs: &[Program], name: &'static str, runs: &[Vec<Duration>]) -> Vec<Measured> {
+    let each = programs.iter().zip(runs);
+    each.map(|(program, runs)| Measured::times(program, name, runs))
+        .collect()
+}
+
+/// The time a server of each of `programs` needs to be ready on an empty folder, each start on a
+/// folder of its own that `site` gives for a number.
 ///
 /// # Errors
 ///
 /// Why a server did not start.
 pub(crate) async fn first_starts(
+    programs: &[Program],
     site: impl Fn(usize) -> std::io::Result<Site>,
-) -> Result<Measured, String> {
-    let mut runs = Vec::with_capacity(RUNS);
-    for run in 0..RUNS {
-        let site = site(run).map_err(|error| error.to_string())?;
-        runs.push(site.serve().await?.ready_after);
+) -> Result<Vec<Measured>, String> {
+    let starts = starts_of(programs, async |turn| {
+        let site = site(turn.number).map_err(|error| error.to_string())?;
+        Ok(site.serve(turn.program).await?.ready_after)
+    });
+    let starts = starts.await?;
+    for (program, starts) in programs.iter().zip(&starts) {
+        print(&starts.told(program));
     }
-    Ok(Measured::times("start.empty", &runs))
+    let runs: Vec<Vec<Duration>> = starts.iter().map(Starts::runs).collect();
+    Ok(of_each(programs, "start.empty", &runs))
 }
 
 /// The code of `failure`.
@@ -92,151 +104,206 @@ async fn snapshot_written(site: &Site, store: &dyn ObjectStore) -> Result<(), St
     Ok(())
 }
 
-/// Leaves the installation of `site` as one at rest, with a snapshot when it writes one: no
-/// time measured after holds the work a server does once.
+/// Leaves the installation of `site` as one at rest, with a snapshot when a server of `program`
+/// writes one: no time measured after holds the work a server does once.
 ///
 /// # Errors
 ///
 /// Why a server did not start, or the failure of the store.
-pub(crate) async fn at_rest(site: &Site, store: &Arc<dyn ObjectStore>) -> Result<(), String> {
-    let _server = site.serve().await?;
+pub(crate) async fn at_rest(
+    program: &Program,
+    site: &Site,
+    store: &Arc<dyn ObjectStore>,
+) -> Result<(), String> {
+    let _server = site.serve(program).await?;
     snapshot_written(site, &**store).await
 }
 
-/// The time the index needs to load at the start of a server of `site`, without a snapshot and
-/// with one (STO-12.7); and the last server, which goes on.
+/// The time the index needs to load at the start of a server of `site` of each of `programs`,
+/// without a snapshot and with one (STO-12.7).
 ///
 /// # Errors
 ///
 /// Why a server did not start, or the failure of the store.
 pub(crate) async fn index_starts(
+    programs: &[Program],
     site: &Site,
     store: &Arc<dyn ObjectStore>,
-) -> Result<([Measured; 2], Served), String> {
-    let mut without = Vec::with_capacity(RUNS);
-    let mut with = Vec::with_capacity(RUNS);
-    let mut last = None;
-    for _ in 0..RUNS {
-        drop(last.take());
+) -> Result<Vec<Measured>, String> {
+    let without = in_turns(programs, RUNS, async |turn| {
         without_snapshots(&**store).await?;
-        let served = site.serve().await?;
-        without.push(served.ready_after);
-        last = Some(served);
-    }
-    snapshot_written(site, &**store).await?;
-    for _ in 0..RUNS {
-        drop(last.take());
-        let served = site.serve().await?;
-        with.push(served.ready_after);
-        last = Some(served);
-    }
-    let measured = [
-        Measured::times("start.index_without_snapshot", &without),
-        Measured::times("start.index_with_snapshot", &with),
-    ];
-    Ok((measured, last.ok_or("no run")?))
+        Ok(site.serve(turn.program).await?.ready_after)
+    });
+    let without = without.await?;
+    let new = programs.last().ok_or("no program")?;
+    at_rest(new, site, store).await?;
+    let with = in_turns(programs, RUNS, async |turn| {
+        Ok(site.serve(turn.program).await?.ready_after)
+    });
+    let mut measured = of_each(programs, "start.index_without_snapshot", &without);
+    measured.extend(of_each(programs, "start.index_with_snapshot", &with.await?));
+    Ok(measured)
 }
 
-/// The record `name` of `RUNS` runs of `REQUESTS` requests each; `ask` makes the request of a
-/// number, each number once. The longest of all is told beside it: a 95th percentile hides one.
-async fn runs_of<Asking: Future<Output = Result<Duration, String>>>(
-    name: &'static str,
-    ask: impl Fn(usize) -> Asking,
-) -> Result<Measured, String> {
-    let mut runs = Vec::with_capacity(RUNS);
-    let mut longest = Duration::ZERO;
-    for run in 0..RUNS {
-        let mut times = Vec::with_capacity(REQUESTS);
-        for request in 0..REQUESTS {
-            times.push(ask(run * REQUESTS + request).await?);
+/// What a person asks of a server, one for each record.
+#[derive(Clone, Copy, Debug)]
+enum Request {
+    /// The first page of the folder of 1 000 items.
+    Folder,
+    /// The heaviest search.
+    Search,
+    /// A page of the activity log.
+    Activity,
+    /// An item renamed.
+    Rename,
+    /// An item moved.
+    Move,
+    /// A folder shared.
+    Share,
+}
+
+impl Request {
+    /// What a person reads.
+    const READS: [Self; 3] = [Self::Folder, Self::Search, Self::Activity];
+
+    /// What they change.
+    const ACTS: [Self; 3] = [Self::Rename, Self::Move, Self::Share];
+
+    /// The name of its record.
+    fn name(self) -> &'static str {
+        match self {
+            Self::Folder => "folder.first_page",
+            Self::Search => "search.heaviest",
+            Self::Activity => "activity.page",
+            Self::Rename => "act.rename",
+            Self::Move => "act.move",
+            Self::Share => "act.share",
         }
-        longest = times.iter().copied().fold(longest, Duration::max);
-        runs.push(percentile_95(times));
     }
-    let milliseconds = longest.as_millis();
-    print(&format!("the longest request of {name}: {milliseconds} ms"));
-    Ok(Measured::times(name, &runs))
+
+    /// The time `person` waits for it; each act has a `number` of its own, by which it finds the
+    /// item it changes.
+    async fn ask(
+        self,
+        person: &Person<'_>,
+        asked: &Asked,
+        number: usize,
+    ) -> Result<Duration, String> {
+        match self {
+            Self::Folder => {
+                let path = format!("/entries?folder={}&limit=200", asked.large.as_str());
+                person.read(Method::Get, &path, None, 200).await
+            }
+            Self::Search => {
+                let word = vec![with_text("text", &asked.word)];
+                let body = library_request("search", word);
+                person.read(Method::Post, "/search", Some(body), 50).await
+            }
+            Self::Activity => {
+                let path = "/activity?limit=200";
+                person.read(Method::Get, path, None, 200).await
+            }
+            Self::Rename => {
+                let name = with_text("name", &format!("Measured {number}"));
+                person
+                    .act(&asked.entry(number)?, "rename", vec![name])
+                    .await
+            }
+            Self::Move => {
+                let into = with_text("folder", asked.folder(number)?);
+                person.act(&asked.entry(number)?, "move", vec![into]).await
+            }
+            Self::Share => {
+                let path = format!("/folders/{}", asked.folder(number)?);
+                let grants = vec![grants_of(number)];
+                person.act(&path, "set_grants", grants).await
+            }
+        }
+    }
 }
 
-/// Measures what a person asks of the server `served` of `site`, what they read and then what
-/// they change, and gives each value to `tell` as soon as it has it.
+impl Asked {
+    /// The path of the item of the act `number`.
+    fn entry(&self, number: usize) -> Result<String, String> {
+        let entry = self.entries.get(number).ok_or("too few items")?;
+        Ok(format!("/entries/{}", entry.as_str()))
+    }
+
+    /// The folder of the act `number`.
+    fn folder(&self, number: usize) -> Result<&str, String> {
+        let folder = self.folders.get(number % self.folders.len().max(1));
+        folder.map(Identifier::as_str).ok_or("no folder".to_owned())
+    }
+}
+
+/// One run of each of `requests` at a server of `site` of the program of `turn`, on its own: the
+/// 95th percentile of each. The run is told as it ends, with the longest of all, which a percentile
+/// hides.
+async fn run_of(
+    requests: &[Request],
+    site: &Site,
+    asked: &Asked,
+    turn: Turn<'_>,
+) -> Result<Vec<Duration>, String> {
+    let served = site.serve(turn.program).await?;
+    let mut run = Vec::with_capacity(requests.len());
+    for request in requests {
+        let browser = &served.browser;
+        let measurer = measurer(request.name());
+        let session = browser.sign_in(&measurer, &[ADMINISTRATORS]);
+        let person = Person {
+            site,
+            browser,
+            session: session.await.ok_or("the administrator could not sign in")?,
+        };
+        let mut times = Vec::with_capacity(REQUESTS);
+        for number in 0..REQUESTS {
+            let number = turn.number * REQUESTS + number;
+            times.push(request.ask(&person, asked, number).await?);
+        }
+        let longest = times.iter().max().copied().unwrap_or_default();
+        let value = percentile_95(times);
+        print(&format!(
+            "run {} of {}{}: {} ms, the longest {} ms",
+            turn.number + 1,
+            turn.program.prefix(),
+            request.name(),
+            value.as_millis(),
+            longest.as_millis()
+        ));
+        run.push(value);
+    }
+    Ok(run)
+}
+
+/// Measures what a person asks of a server of `site` of each of `programs`: every run of what they
+/// read, and only then what they change. An act adds to the log of the day, which a read of it
+/// feels, so reads between acts would find another log in each run, and each program its own.
 ///
 /// # Errors
 ///
-/// What was not answered as it must be.
+/// Why a server did not start, or what was not answered as it must be.
 pub(crate) async fn requests(
+    programs: &[Program],
     site: &Site,
-    served: &Served,
     asked: &Asked,
-    tell: &(dyn Fn(&Measured) + Sync),
-) -> Result<(), String> {
-    let session = served.browser.sign_in("measurer", &[ADMINISTRATORS]).await;
-    let person = Person {
-        site,
-        browser: &served.browser,
-        session: session.ok_or("the administrator could not sign in")?,
-    };
-    reads(&person, asked, tell).await?;
-    acts(&person, asked, tell).await
-}
-
-/// Measures what `person` reads.
-async fn reads(
-    person: &Person<'_>,
-    asked: &Asked,
-    tell: &(dyn Fn(&Measured) + Sync),
-) -> Result<(), String> {
-    let folder = format!("/entries?folder={}&limit=200", asked.large.as_str());
-    let folder = runs_of("folder.first_page", |_| {
-        person.read(Method::Get, &folder, None, 200)
-    });
-    tell(&folder.await?);
-    let search = runs_of("search.heaviest", |_| {
-        let word = vec![with_text("text", &asked.word)];
-        let body = library_request("search", word);
-        person.read(Method::Post, "/search", Some(body), 50)
-    });
-    tell(&search.await?);
-    let activity = runs_of("activity.page", |_| {
-        person.read(Method::Get, "/activity?limit=200", None, 200)
-    });
-    tell(&activity.await?);
-    Ok(())
-}
-
-/// Measures what `person` changes: an item renamed and moved, and a folder shared.
-async fn acts(
-    person: &Person<'_>,
-    asked: &Asked,
-    tell: &(dyn Fn(&Measured) + Sync),
-) -> Result<(), String> {
-    let entry = |number: usize| -> Result<String, String> {
-        let entry = asked.entries.get(number).ok_or("too few items")?;
-        Ok(format!("/entries/{}", entry.as_str()))
-    };
-    let folder = |number: usize| {
-        let folder = asked.folders.get(number % asked.folders.len().max(1));
-        folder.map(Identifier::as_str).ok_or("no folder".to_owned())
-    };
-    let (entry, folder) = (&entry, &folder);
-    let rename = runs_of("act.rename", |number| async move {
-        let name = with_text("name", &format!("Measured {number}"));
-        person.act(&entry(number)?, "rename", vec![name]).await
-    });
-    tell(&rename.await?);
-    let moved = runs_of("act.move", |number| async move {
-        let into = with_text("folder", folder(number)?);
-        person.act(&entry(number)?, "move", vec![into]).await
-    });
-    tell(&moved.await?);
-    let share = runs_of("act.share", |number| async move {
-        let path = format!("/folders/{}", folder(number)?);
-        person
-            .act(&path, "set_grants", vec![grants_of(number)])
-            .await
-    });
-    tell(&share.await?);
-    Ok(())
+) -> Result<Vec<Measured>, String> {
+    let mut measured = Vec::new();
+    for requests in [Request::READS, Request::ACTS] {
+        let runs = in_turns(programs, RUNS, async |turn| {
+            run_of(&requests, site, asked, turn).await
+        });
+        let runs = runs.await?;
+        for (place, request) in requests.into_iter().enumerate() {
+            let own = |runs: &Vec<Vec<Duration>>| {
+                let runs = runs.iter();
+                runs.filter_map(|run| run.get(place).copied()).collect()
+            };
+            let own: Vec<Vec<Duration>> = runs.iter().map(own).collect();
+            measured.extend(of_each(programs, request.name(), &own));
+        }
+    }
+    Ok(measured)
 }
 
 /// The member `grants` of the request `number`: one grant, to a team.

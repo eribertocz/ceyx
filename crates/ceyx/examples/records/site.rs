@@ -13,6 +13,7 @@ use crate::installation::browser::Browser;
 use crate::installation::configuration;
 use crate::installation::process::{ServerProcess, free_port, write_configuration};
 use crate::people::{TEAMS, team};
+use crate::programs::Program;
 
 /// How often a server that starts is asked whether it is ready.
 const ASKED_EVERY: Duration = Duration::from_millis(5);
@@ -77,12 +78,12 @@ impl Site {
         self.clock.sleep(time).await;
     }
 
-    /// Starts a server on the store and waits until it is ready.
+    /// Starts a server of `program` on the store and waits until it is ready.
     ///
     /// # Errors
     ///
     /// Why it did not become ready.
-    pub(crate) async fn serve(&self) -> Result<Served, String> {
+    pub(crate) async fn serve(&self, program: &Program) -> Result<Served, String> {
         let told = |error: std::io::Error| error.to_string();
         let port = free_port().map_err(told)?;
         let teams: Vec<String> = (0..TEAMS).map(team).collect();
@@ -92,7 +93,8 @@ impl Site {
         let browser = Browser::new(http, port);
         let log = self.folder.join("server.log");
         let start = self.now();
-        let mut process = ServerProcess::start(&path, &log).map_err(told)?;
+        let process = ServerProcess::start_of(program.executable(), &path, &log);
+        let mut process = process.map_err(told)?;
         loop {
             let answer = browser.open("/readyz").await;
             if answer.is_ok_and(|answer| answer.is_done()) {

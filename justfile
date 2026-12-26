@@ -193,7 +193,8 @@ library-load:
 # of the server, on the S3-compatible store of the environment or, without one, on a folder of this
 # machine, whose servers hold the browser application, as a release does; then those of the browser,
 # in the Chromium of Playwright. With `server`, as the job `records` of the workflow `storage-load`
-# runs it, only the first. With `counts`, as the check `speed-budgets` runs it, only what does not
+# runs it, only the first; with the program of another commit in `CEYX_LOAD_REFERENCE`, which `build`
+# makes there, each time of it too, in turns with this one (PRF-8.3). With `counts`, as the check `speed-budgets` runs it, only what does not
 # depend on the load of the machine, which fails when it is worse than its record (PRF-8.3).
 records run="every":
     #!/usr/bin/env bash
@@ -206,6 +207,11 @@ records run="every":
         export CEYX_APPLICATION="{{justfile_directory()}}/target/browser"
     fi
     cargo build --locked --release -p ceyx --example records
+    if [ "{{run}}" = build ]; then
+        exit 0
+    fi
+    # What the builds wrote reaches the disk before a time is taken, not while it is.
+    sync
     target/release/examples/records "{{run}}" | tee target/records.txt
     if [ "{{run}}" = counts ]; then
         python3 scripts/ci/check_records.py compare counts target/records.txt

@@ -3,11 +3,7 @@
 
 use std::process::{Command, ExitCode};
 
-/// The variable that says the process is `ceyx`.
-const CHILD: &str = "CEYX_MEASURED_ROLE";
-
-/// Its value.
-const CEYX: &str = "ceyx";
+use super::role::{CEYX, CHILD, ceyx_of};
 
 /// The variable the door HTTP client reads the authorities it trusts from.
 const TRUSTED: &str = "SSL_CERT_FILE";
@@ -50,10 +46,5 @@ pub(crate) fn as_role(program: impl FnOnce() -> ExitCode) -> ExitCode {
 ///
 /// The error of the operating system that hides the path of the executable.
 pub(crate) fn ceyx() -> std::io::Result<Command> {
-    let mut command = Command::new(std::env::current_exe()?);
-    command
-        .env(CHILD, CEYX)
-        .envs(super::configuration::SECRETS)
-        .env_remove("CEYX_CONFIG");
-    Ok(command)
+    Ok(ceyx_of(&std::env::current_exe()?))
 }
