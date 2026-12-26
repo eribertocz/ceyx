@@ -9,6 +9,20 @@ stores the definitions of dashboards, the map resources and the little it needs 
 Ceyx is also the host of the platform's interface: it owns the frame, sign-in, navigation, search
 and theme, and mounts inside it, isolated, the screens other modules contribute (11.7).
 
+## Its name: calm and precision
+Every module of the platform has the name of a bird. *Ceyx* is a genus of small kingfishers, and
+the name fits the part of the platform that people see, for two reasons:
+
+| | The bird | The application |
+|---|---|---|
+| Calm | In the Greek myth, Ceyx and Alcyone become kingfishers, and for some days the winds stop and the sea is still: the halcyon days | A screen shows at first sight only what is used most, and never overloads the person (UXQ-7) |
+| Precision | It waits still, watches, and dives only when it sees its prey | A figure is shown only once its receipt is verified (PRI-4) |
+
+**In one sentence:** Ceyx is where a company sees its data on dashboards and can trust every
+figure. **As a motto:** calm to see, precision to decide.
+
+The logo, the palette and the drawings of Ceyx say these two things, calm and precision.
+
 ## Who it serves
 | Who | What they do |
 |---|---|
