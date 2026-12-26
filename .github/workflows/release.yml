@@ -481,12 +481,14 @@ jobs:
         with:
           name: release
           path: release
-      - name: Push the image
+      # A step of its own: a sign-in that fails stops the job here, so the script may take the answer
+      # `denied` of the registry for a package that does not exist yet.
+      - name: Sign in to the registry
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          skopeo login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
-          python3 scripts/release/push_image.py --version "$VERSION" --folder release
+        run: skopeo login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
+      - name: Push the image
+        run: python3 scripts/release/push_image.py --version "$VERSION" --folder release
 
   publish:
     name: publish

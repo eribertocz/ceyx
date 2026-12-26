@@ -60,17 +60,28 @@ class PushTest(unittest.TestCase):
             self.push(f"sha256:{'0' * 64}")
         self.assertEqual(self.copies, [])
 
-    def test_rel_1_6_an_answer_denied_is_a_refusal_and_never_an_absence(self):
-        for errors in ("requesting bearer token: denied: denied",
-                       "invalid status code from registry 403 (Forbidden): access DENIED"):
+    def test_rel_1_6_a_push_the_registry_refuses_stops_the_release(self):
+        denied = push_image.Answer(1, b"", "requesting bearer token: denied")
+        with self.assertRaisesRegex(push_image.PushStopped, "the push of .* failed\n.*denied"):
+            push_image.push("0.4.0", self.archive, DIGEST, lambda command: denied)
+
+    def test_rel_1_6_a_digest_that_cannot_be_read_back_stops_the_release(self):
+        for errors in ("requesting bearer token: denied", "manifest unknown",
+                       "invalid status code from registry 500"):
             with self.subTest(errors=errors):
-                self.held = push_image.Answer(1, b"", errors)
-                with self.assertRaisesRegex(push_image.PushStopped, "could not be read"):
-                    self.push()
-                self.assertEqual(self.copies, [])
+                self.copies, self.held = [], ABSENT
+                unread = push_image.Answer(1, b"", errors)
+
+                def registry(command):
+                    answer = self.registry(command)
+                    return unread if self.copies and command[1] == "inspect" else answer
+
+                with self.assertRaises(push_image.PushStopped):
+                    push_image.push("0.4.0", self.archive, DIGEST, registry)
+                self.assertEqual(len(self.copies), 1)
 
     def test_rel_1_6_a_package_that_does_not_exist_yet_is_made_by_the_push(self):
-        for errors in ("manifest unknown", "name unknown",
+        for errors in ("manifest unknown", "name unknown", "requesting bearer token: denied",
                        "invalid status code from registry 403 (Forbidden)"):
             with self.subTest(errors=errors):
                 self.copies, self.held = [], push_image.Answer(1, b"", errors)

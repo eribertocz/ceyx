@@ -4,11 +4,13 @@
 It pushes the image of the OCI archive of the release under the tag `<version>` and no other,
 without changing a byte of its manifest, then reads the manifest back: its digest must be the
 `image_digest` of the release sheet. A tag that exists is never pushed again: when it already
-holds that digest, a run that is repeated goes on; otherwise it stops. The registry may answer the
-status 403 for a package that does not exist yet; whoever may push may read, so a push after that
-answer either makes the package or fails. An answer `denied` is a refusal, such as that of a sign-in
-that failed, never an absence: it stops the push, as any other answer that does not say whether the
-tag exists.
+holds that digest, a run that is repeated goes on; otherwise it stops.
+
+The registry may answer `denied`, or the status 403, for a package that does not exist yet. The
+workflow signs in in a step before this one, which stops the job when it fails; whoever may push may
+read, so after that answer the push decides: it makes the package or it fails. Any other answer that
+does not say whether the tag exists stops the push. The manifest read back after the push has no
+such doubt: whatever is not the digest of the sheet stops the release.
 
 Usage: python3 scripts/release/push_image.py --version <X.Y.Z> --folder <files of the release>
 """
@@ -26,8 +28,7 @@ import oci_image  # noqa: E402  (after the path of this folder)
 import platforms  # noqa: E402
 
 IMAGE = "ghcr.io/eribertocz/ceyx"
-ABSENT = ("manifest unknown", "name unknown", "403 (forbidden)")
-REFUSED = "denied"
+ABSENT = ("manifest unknown", "name unknown", "403 (forbidden)", "denied")
 
 
 class PushStopped(ValueError):
@@ -49,15 +50,15 @@ def execute(command):
 
 
 def registry_digest(reference, run):
-    """Return the digest of the manifest the registry holds at `reference`, or None.
+    """Return the digest of the manifest the registry holds at `reference`, or None when it shows
+    none.
 
     Raises PushStopped when the registry does not say whether it exists.
     """
     answer = run(["skopeo", "inspect", "--raw", f"docker://{reference}"])
     if answer.code == 0:
         return f"sha256:{hashlib.sha256(answer.output).hexdigest()}"
-    errors = answer.errors.lower()
-    if REFUSED not in errors and any(text in errors for text in ABSENT):
+    if any(text in answer.errors.lower() for text in ABSENT):
         return None
     raise PushStopped(f"REL-1.6: {reference} could not be read\n{answer.errors}")
 

@@ -67,6 +67,15 @@ class ReleaseWorkflowTest(unittest.TestCase):
                               ("skopeo login", "push"), ("gh release upload", "publish")):
             self.assertEqual([name for name, job in self.jobs.items() if command in job], [only])
 
+    def test_rel_1_6_the_image_is_never_pushed_after_a_sign_in_that_failed(self):
+        steps = re.split(r"^      - ", self.jobs["push"].split("    steps:\n")[1], flags=re.MULTILINE)
+        commands = [step for step in steps if "skopeo" in step or "push_image.py" in step]
+        self.assertEqual([step.split("\n")[0] for step in commands],
+                         ["name: Sign in to the registry", "name: Push the image"])
+        # A step without a condition runs only when every step before it passed.
+        for passing in ("continue-on-error", " if: ", "||", "always()", "set +e"):
+            self.assertNotIn(passing, self.jobs["push"].split("    steps:\n")[1])
+
     def test_rel_1_8_the_check_waits_for_the_signatures_and_only_a_pull_request_lacks_them(self):
         condition = " ".join(self.jobs["check"].split("    if: >-\n")[1].split("    runs-on")[0].split())
         self.assertEqual(condition, (
