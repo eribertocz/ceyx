@@ -189,6 +189,18 @@
   text-overflow: ellipsis;
 }
 
+/* A chip there stays on that line, in the room the words before it leave. */
+.ceyx-list .cell > .ceyx-stack > .ceyx-second.ceyx-beside > .ceyx-chip {
+  flex: 0 1 auto;
+  white-space: nowrap;
+}
+
+.ceyx-list .ceyx-second.ceyx-beside > .ceyx-chip > :last-child {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* A chip may take the room between its column and the next one, and two lines before more. */
 .ceyx-list .cell .ceyx-named > .ceyx-chip,
 .ceyx-list .cell > .ceyx-chip {
