@@ -35,9 +35,11 @@ test("nav_14_3_the_control_goes_under_a_hint_of_more_than_two_lines_and_comes_ba
     throw new Error("no row");
   }
   let height = 40;
-  Range.prototype.getBoundingClientRect = () => new DOMRect(0, 0, 100, height);
+  for (const text of row.querySelectorAll("[data-part='label'], .hint")) {
+    text.getBoundingClientRect = () => new DOMRect(0, 0, 100, height);
+  }
   const stop = followBeside(row, room);
-  resized();
+  await new Promise(requestAnimationFrame);
   expect(row.hasAttribute("data-stacked")).toBe(false);
   height = 60;
   resized();

@@ -5,7 +5,7 @@
  * does not go back and forth between the two.
  */
 import { focusAfterRemoval } from "./focus/removal";
-import { whenResized } from "./resized";
+import { onceDrawnAndResized } from "./resized";
 
 /** How much of the width a column takes, beside the others. */
 export type ColumnWidth = "name" | "widest" | "wide" | "normal" | "narrow";
@@ -73,11 +73,11 @@ export class ColumnsRoom {
    * Follows `room`, an element as wide as the list that scrolls by itself, and `least`, a copy of the
    * columns at their least width. Neither changes with the form of the list. A form changes the
    * height of the page, and with it the scroll bar: the room is always counted as with the bar,
-   * which `room` has, or the bar would come and go with the form for ever. The browser tells of the
-   * first size before it paints it, so that no list is seen in the wrong form.
+   * which `room` has, or the bar would come and go with the form for ever. It is measured before the
+   * first painting, so that no list is seen in the wrong form.
    */
   follow(room: HTMLElement, least: HTMLElement): () => void {
-    return whenResized([room, least], () => {
+    return onceDrawnAndResized([room, least], () => {
       const width = hasScrollBar(room) ? room.offsetWidth : room.clientWidth;
       this.fits = width === 0 || least.offsetWidth <= width;
     });

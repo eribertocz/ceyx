@@ -72,7 +72,7 @@ describe("the columns of a list in its own room (DSG-10.3)", () => {
     expect(leastTemplate([{ width: "wide" }, {}])).toMatch(/^minmax\(.*, min-content\) minmax\(/u);
   });
 
-  test("dsg_10_3_they_fit_when_their_least_is_at_most_the_room_with_a_scroll_bar", () => {
+  test("dsg_10_3_they_fit_when_their_least_is_at_most_the_room_with_a_scroll_bar", async () => {
     stubResizes();
     const room = drawn("<div id='room'></div><div id='least'></div>", "#room");
     const least = document.querySelector<HTMLElement>("#least");
@@ -81,6 +81,7 @@ describe("the columns of a list in its own room (DSG-10.3)", () => {
     }
     const columns = new ColumnsRoom();
     const stop = columns.follow(room, least);
+    await new Promise(requestAnimationFrame);
     const fitsWith = (needed: number, whole: number, inside: number): boolean => {
       measure(least, { offsetWidth: needed });
       measure(room, { offsetWidth: whole, clientWidth: inside });
@@ -100,7 +101,7 @@ describe("the columns of a list in its own room (DSG-10.3)", () => {
     stop();
   });
 
-  test("dsg_10_3_in_a_dialog_the_scroll_bar_is_that_of_its_body", () => {
+  test("dsg_10_3_in_a_dialog_the_scroll_bar_is_that_of_its_body", async () => {
     stubResizes();
     const room = drawn(
       "<div id='body' style='overflow-y: auto'><div id='room'></div><div id='least'></div></div>",
@@ -112,6 +113,7 @@ describe("the columns of a list in its own room (DSG-10.3)", () => {
     }
     const columns = new ColumnsRoom();
     const stop = columns.follow(room, least);
+    await new Promise(requestAnimationFrame);
     measure(least, { offsetWidth: 490 });
     measure(room, { offsetWidth: 500, clientWidth: 485 });
     body.style.borderInlineWidth = "0px";

@@ -11,7 +11,7 @@
   import { Icon } from "../icons";
   import { breadcrumbItems, type PathFolder } from "./catalog/breadcrumb";
   import Link from "./Link.svelte";
-  import { whenResized } from "./resized";
+  import { onceDrawnAndResized } from "./resized";
   import { catalogInUse, shownIn, textIn, type Shown } from "./texts";
 
   /** The properties of a breadcrumb. */
@@ -34,14 +34,14 @@
   let fits = $state(true);
   const items = $derived(breadcrumbItems(path, widthOf(viewportWidth) === "narrow" || !fits));
 
-  // The browser tells of the first size before it paints it: no path is seen in the wrong form.
+  // It is measured before the first painting: no path is seen in the wrong form.
   $effect(() => {
     const [room, copy] = [own, whole];
     if (room === null || copy === null) {
       fits = true;
       return undefined;
     }
-    return whenResized([room, copy], () => {
+    return onceDrawnAndResized([room, copy], () => {
       // By their ends, as the copy starts before the room; a hundredth of a pixel is no lack.
       fits = copy.getBoundingClientRect().right <= room.getBoundingClientRect().right + 0.01;
     });
