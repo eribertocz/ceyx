@@ -5,6 +5,7 @@
  * moves anything, nor does a page a person makes larger with two fingers.
  */
 import { slideFrom } from "./movement";
+import { onceDrawnAndResized } from "./resized";
 
 /** What the browser says of the part of the page in sight. */
 export type InSight = Pick<VisualViewport, "height" | "offsetTop" | "scale">;
@@ -69,7 +70,8 @@ function showField(body: HTMLElement): void {
 /**
  * The dialog that holds `body` stands in what the keyboard leaves of the window, and slides there and
  * back (UXQ-5.1). Where so little is left that its field would not be in sight, its Buttons stand
- * beside its body (`data-low`).
+ * beside its body (`data-low`). What the body holds may be laid out again in the new place, or change
+ * while the person types: its field stays in sight then too.
  */
 export function standOverKeyboard(body: HTMLElement): { destroy: () => void } {
   const content = body.closest<HTMLElement>(".ceyx-dialog");
@@ -79,6 +81,7 @@ export function standOverKeyboard(body: HTMLElement): { destroy: () => void } {
     return { destroy: () => undefined };
   }
   let now = NOTHING;
+  let unfollow = (): void => undefined;
   const stand = (slides: boolean): void => {
     const height = positioner.offsetHeight + now.above + now.below;
     const next = besideKeyboard(height, sight);
@@ -97,6 +100,12 @@ export function standOverKeyboard(body: HTMLElement): { destroy: () => void } {
       (field !== undefined && body.clientHeight < field.getBoundingClientRect().height);
     positioner.toggleAttribute("data-low", isOver && isLow);
     showField(body);
+    unfollow();
+    if (isOver) {
+      unfollow = onceDrawnAndResized([body, ...body.children], () => {
+        showField(body);
+      });
+    }
     if (slides) {
       slideFrom([{ element: content, old }], "top");
     }
@@ -105,7 +114,12 @@ export function standOverKeyboard(body: HTMLElement): { destroy: () => void } {
   const stop = whenSightChanges(() => {
     stand(true);
   });
-  return { destroy: stop };
+  return {
+    destroy: () => {
+      stop();
+      unfollow();
+    },
+  };
 }
 
 /**

@@ -60,7 +60,9 @@ const LISTS: readonly Place[] = [
     scene: "admin-folders",
     reach: async (page) => {
       await page.getByRole("button", { name: "Sales", exact: true }).click();
-      await expect(page.getByText("Budget review")).toBeVisible();
+      await expect(
+        page.getByRole("table").getByText("Budget review", { exact: true }),
+      ).toBeVisible();
     },
   },
 ];
@@ -328,12 +330,12 @@ for (const scrollBar of ["over the page", "in the page"] as const) {
     }
     // In a window where only the columns make the page scroll, the bar they bring takes no room from
     // them that would bring the other form back.
-    const height = await page.evaluate(() => {
-      const last = document.querySelector("main .ceyx-screen")?.getBoundingClientRect();
-      return Math.ceil((last?.bottom ?? 0) + scrollY) + 60;
-    });
+    await resize(page, 740, 300);
+    await expect(page.locator("[data-alone]").first()).toBeVisible();
+    const height = 10 + (await page.evaluate(() => document.documentElement.scrollHeight));
     const scrolled = new Set<boolean>();
-    for (let width = 740; width <= 780; width += 4) {
+    // The columns come at 768 px, and at 784 px where the bar takes room, as in WebKit.
+    for (let width = 740; width <= 800; width += 4) {
       const seen = await watched(page, () => resize(page, width, height));
       expect(seen.forms.length).toBeLessThanOrEqual(2);
       scrolled.add(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight));
