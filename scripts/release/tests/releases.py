@@ -12,11 +12,14 @@ VERSION = "0.4.0"
 
 
 def tar(entries):
-    """Return a tar of the entries, each a file `(name, content)` or a link `(name, target, type)`."""
+    """Return a tar of the entries, each a file `(name, content)`, one with extended records
+    `(name, content, records)` or a link `(name, target, type)`."""
     raw = io.BytesIO()
     with tarfile.open(fileobj=raw, mode="w") as archive:
         for name, content, *kind in entries:
             member = tarfile.TarInfo(name)
+            if kind and isinstance(kind[0], dict):
+                member.pax_headers = kind.pop()
             if kind:
                 member.type, member.linkname = kind[0], content
                 archive.addfile(member)
@@ -33,7 +36,7 @@ def manifest(layer):
 
 
 def image(links=(), manifests=1, changed=False):
-    """Return an OCI image layout archive with one layer, which holds `links`.
+    """Return an OCI image layout archive with one layer, which holds the entries `links`.
 
     Its index names its manifest `manifests` times; when `changed`, the manifest is another one.
     """

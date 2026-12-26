@@ -64,8 +64,17 @@ class ReleaseWorkflowTest(unittest.TestCase):
             with self.subTest(job=name):
                 self.assertEqual(ONLY_ON_A_TAG in job, name in WRITES)
         for command, only in (("actions/attest", "sign"), ("push_image.py", "push"),
-                              ("skopeo login", "push"), ("gh release upload", "publish")):
+                              ("skopeo login", "push"), ("attach_files.py", "publish")):
             self.assertEqual([name for name, job in self.jobs.items() if command in job], [only])
+
+    def test_rel_1_6_the_image_is_never_pushed_after_a_sign_in_that_failed(self):
+        steps = re.split(r"^      - ", self.jobs["push"].split("    steps:\n")[1], flags=re.MULTILINE)
+        commands = [step for step in steps if "skopeo" in step or "push_image.py" in step]
+        self.assertEqual([step.split("\n")[0] for step in commands],
+                         ["name: Sign in to the registry", "name: Push the image"])
+        # A step without a condition runs only when every step before it passed.
+        for passing in ("continue-on-error", " if: ", "||", "always()", "set +e"):
+            self.assertNotIn(passing, self.jobs["push"].split("    steps:\n")[1])
 
     def test_rel_1_8_the_check_waits_for_the_signatures_and_only_a_pull_request_lacks_them(self):
         condition = " ".join(self.jobs["check"].split("    if: >-\n")[1].split("    runs-on")[0].split())
@@ -79,8 +88,8 @@ class ReleaseWorkflowTest(unittest.TestCase):
     def test_rel_1_8_only_a_pull_request_rehearses(self):
         text = WORKFLOW.read_text(encoding="utf-8")
         rehearsal = "      REHEARSAL: ${{ github.event_name == 'pull_request' && '--rehearsal' || '' }}\n"
-        self.assertEqual(text.count(rehearsal), 3)
-        self.assertEqual(text.count("--rehearsal"), 3)
+        self.assertEqual(text.count(rehearsal), 4)
+        self.assertEqual(text.count("'--rehearsal'"), 4)
 
     def test_rel_1_8_a_failure_inside_a_pipe_stops_its_step(self):
         self.assertIn("\ndefaults:\n  run:\n    shell: bash\n", WORKFLOW.read_text(encoding="utf-8"))
@@ -88,7 +97,14 @@ class ReleaseWorkflowTest(unittest.TestCase):
     def test_rel_1_8_nothing_changes_after_the_checksums(self):
         self.in_order("files", "traceability.py", "release_sheet.py", "checksums.py write", "name: release\n")
         self.in_order("publish", "checksums.py verify", "--bundles", "gh release view",
-                      "gh release edit", "gh release upload")
+                      "gh release edit", "attach_files.py")
+
+    def test_cin_4_4_the_workflow_says_how_a_tag_runs_again_and_no_line_of_it_uploads(self):
+        text = WORKFLOW.read_text(encoding="utf-8")
+        head = " ".join(text[:text.index("\nname: release\n")].replace("\n#", " ").split())
+        self.assertIn('use "Re-run failed jobs"', head)
+        self.assertIn('Never "Re-run all jobs" once `push` has passed', head)
+        self.assertNotIn("gh release upload", text)
 
     def test_cin_1_3_each_job_has_the_least_permissions(self):
         self.assertIn("\npermissions:\n  contents: read\n", WORKFLOW.read_text(encoding="utf-8"))
@@ -143,7 +159,14 @@ class ReleaseWorkflowTest(unittest.TestCase):
         self.assertIn("COPY --chown=65532:65532 data /data\n", text)
         image = self.jobs["image"]
         self.assertIn("'65532:65532 [\"/ceyx\"] [\"serve\"]'", image)
-        self.assertIn("podman run --rm --read-only --network none", image)
+        self.assertIn("podman $STORAGE run --rm --read-only --network none", image)
+
+    def test_rel_1_6_every_command_of_podman_uses_a_storage_that_writes_no_notes_in_the_image(self):
+        image = self.jobs["image"]
+        self.in_order("image", "STORAGE=--storage-driver vfs --root $RUNNER_TEMP/storage",
+                      "podman $STORAGE build")
+        commands = re.findall(r"podman (?=[^\n]*(?:build|inspect|run|save) )(\S+)", image)
+        self.assertEqual(commands, ["$STORAGE"] * 4)
 
     def test_rel_1_5_every_file_of_c6_has_a_bundle_with_itself_as_the_only_subject(self):
         sign = self.jobs["sign"]
@@ -159,6 +182,16 @@ class ReleaseWorkflowTest(unittest.TestCase):
                       "gh release download", "previous_release.py program",
                       'tar -xzf "release/ceyx-$VERSION-linux-x86-64.tar.gz" -C current ceyx',
                       "restore_previous.py --previous previous/ceyx", "--current current/ceyx")
+
+    def test_cin_4_2_a_known_defect_stops_a_tag_before_anything_is_built(self):
+        step = ('      - name: No known defect\n        run: python3 scripts/release/known_defects.py '
+                '${REHEARSAL:+"$REHEARSAL"}\n')
+        self.assertIn(step, self.jobs["check-tag"])
+        for name in ORDER[1:]:
+            self.assertIn("check-tag", self.before(name))
+
+    def test_tst_1_4_only_a_rehearsal_goes_on_with_a_rule_nothing_covers(self):
+        self.assertIn('-traceability.md" ${REHEARSAL:+"$REHEARSAL"}\n', self.jobs["files"])
 
     def test_cin_4_3_a_tag_without_release_notes_stops_before_anything_is_built(self):
         self.in_order("check-tag", "git merge-base --is-ancestor", 'spec/releases/$VERSION.md" ]')
