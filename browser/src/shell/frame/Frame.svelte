@@ -340,15 +340,16 @@
     overflow-anchor: none;
   }
 
-  /* On one line the Search field gives up its room first, and only then the path (NAV-21.1). */
+  /* The path takes its room whole, and the Search field what is left, down to its least (NAV-21.1). */
   .place {
     flex: 0 1 auto;
     min-inline-size: 0;
   }
 
   .search {
-    flex: 0 1000 calc(var(--frame-bar-expanded) + var(--space-48) * 2);
+    flex: 1 1 0;
     min-inline-size: calc(var(--space-48) + var(--space-32));
+    max-inline-size: calc(var(--frame-bar-expanded) + var(--space-48) * 2);
     margin-inline-start: auto;
   }
 

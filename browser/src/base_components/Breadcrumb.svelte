@@ -42,8 +42,8 @@
       return undefined;
     }
     return whenResized([room, copy], () => {
-      // By their ends, as the copy starts before the room; half a pixel is no lack of it.
-      fits = copy.getBoundingClientRect().right <= room.getBoundingClientRect().right + 0.5;
+      // By their ends, as the copy starts before the room; a hundredth of a pixel is no lack.
+      fits = copy.getBoundingClientRect().right <= room.getBoundingClientRect().right + 0.01;
     });
   });
 </script>

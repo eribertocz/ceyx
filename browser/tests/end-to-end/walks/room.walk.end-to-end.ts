@@ -202,7 +202,15 @@ for (const language of LANGUAGES) {
 
   test(`nav_21_1_the_top_bar_is_one_line_with_its_name_whole: ${language}`, async ({ page }) => {
     const found: string[] = [];
-    for (const at of ["/preferences", "/admin/people", "/trash", "/folders/f_north", "/activity"]) {
+    for (const at of [
+      "/preferences",
+      "/admin/people",
+      "/admin/library",
+      "/admin/activity",
+      "/trash",
+      "/folders/f_north",
+      "/activity",
+    ]) {
       await open(page, { name: at, at, scene: "folders" }, language);
       await everywhere(page, async (where) => {
         (await page.evaluate(brokenTopBar)).forEach((each) =>

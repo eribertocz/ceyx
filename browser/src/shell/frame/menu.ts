@@ -1,9 +1,9 @@
 /**
  * The person's menu of the frame (NAV-1.5): Preferences, a link to its screen (NAV-1.7); "Help",
- * a link to the help address of the configuration, absent when none is configured; and "Sign out", in
- * this order. "Keyboard shortcuts"
- * stands before it on a screen that has some (`withShortcuts`), and is absent on the others. In 0.3.0 `screen.activity`, a link to
- * `/activity`, follows Preferences (NAV-16.2, NAV-15.7).
+ * a link to the help address of the configuration, absent when none is configured; and "Sign out",
+ * in this order. On a screen with shortcuts "Keyboard shortcuts" stands before "Sign out"
+ * (`withShortcuts`); it is absent on the others. In 0.3.0 `screen.activity`, a link to `/activity`,
+ * follows Preferences (NAV-16.2, NAV-15.7).
  */
 import type { Text } from "../../base_components";
 import type { IconName } from "../../icons";

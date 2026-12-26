@@ -80,10 +80,14 @@ export function brokenTopBar(): string[] {
     const box = name.getBoundingClientRect();
     const range = document.createRange();
     range.selectNodeContents(name);
-    const text = range.getBoundingClientRect();
+    const { paddingInlineStart, paddingInlineEnd } = getComputedStyle(name);
+    const given =
+      box.width - Number.parseFloat(paddingInlineStart) - Number.parseFloat(paddingInlineEnd);
     const said = (name.textContent ?? "").trim();
-    if (text.width > box.width + 1) {
-      found.push(`"${said}" is cut`);
+    // In parts of a pixel: an ellipsis is drawn for any of them, and `scrollWidth` does not tell it.
+    const lack = range.getBoundingClientRect().width - given;
+    if (lack > 0.01) {
+      found.push(`"${said}" is cut: it lacks ${lack.toFixed(3)} px`);
     }
     if (end !== undefined && box.right > end.left + 1) {
       found.push(`"${said}" is under what follows it`);
