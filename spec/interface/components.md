@@ -55,7 +55,8 @@ Base components (8.6) over the library of 9.2, and its logic is plain TypeScript
 - **DSG-10.4.** **Sizes.** A component has one height per density, the row of DSG-5.4 (44 px
   comfortable, 32 px compact), and 44 px on a coarse pointer. Its text is the body size of
   DSG-4; its icon is 20 px (`icon.20`). A dialog is at most 560 px wide (`dialog.width`) on a wide screen and the whole
-  width under 640 px (DSG-5.6), where it opens as a sheet from the bottom.
+  width under 640 px (DSG-5.6), where it opens as a sheet from the bottom. While the keyboard of the device is open, a dialog
+  stands whole in the part of the window that is left, its focused field and its buttons in sight.
 
 - **DSG-10.5.** **Primary and busy Button.** A Button has an emphasis: standard, or Primary,
   which draws `text-on-action` on `action` with no border (in high contrast and forced colors,
