@@ -15,7 +15,7 @@ One page, rewritten whole at each release (FLU-14.2). Read with `AGENTS.md` and
 - **Started on 2026-12-23:** #816 (replaces #799), #773, #796 (replaces #777), #793 (replaces #778) and #824 (replaces #809); then #803 (replaces #774) and #819 (replaces #804),
   which need #816; #801 (defects of 0.3.0 the chaos found: feeds and activity log), and #810 (replaces #776), which needs #824;
   #805 (metrics and traces, never sent until now), which needs #803;
-  #830 (storage at size; replaces #806), #846 (CI and release; replaces #807) and #832 (records on any runner), which need the first wave, and #822 (fluidity), after #810.
+  #830 (storage at size; replaces #806), #846 (CI and release; replaces #807) and #832 (records on any runner), which need the first wave, #822 (fluidity), after #810, and #848 (lists on a tablet, from the manual check).
 - **Final sketches (FLU-6.6):** the 25 of the direction "Depth" (DSG-12) were approved on 2026-12-23
   as the least the screens must be; the link is in #779. The maintainer wants a page, never an image,
   and a finish that goes beyond it (UXQ-5, UXQ-6).

@@ -35,6 +35,7 @@ Thirteen issues, one for each area, medium or large (FLU-4.3): one session, one 
 | 3 | Observability | #805 | ADM-6.4, ADM-6.8 to ADM-6.15, CON-33.4 | Medium | — | #803, #801 |
 | 3 | Storage and library at size | #830 (replaces #806) | STO-3.13, STO-11.17, CON-17.9, PRF-8.4 | Medium | `spec/at-size` | #801, #803, #796 |
 | 3 | CI and release | #846 (replaces #807) | CIN-3.19, CIN-4.2 | Medium | — | #773, #793, #796 |
+| 3 | Lists on a tablet | #848 | UXQ-1.5, DSG-10.3 | Medium | — | #843 |
 | 3 | Records on any runner | #832 | PRF-8.3 | Medium | — | #796, #830 |
 | 3 | Fluidity | #843 (replaces #822 and #838) | PRF-8.5, UXQ-1.3, UXQ-5.3, UXQ-6.2 | Medium | — | #824, #810, #796 |
 
