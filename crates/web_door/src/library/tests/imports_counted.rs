@@ -24,6 +24,25 @@ impl OtlpSender for Destination {
     }
 }
 
+/// An export of metrics, and where they go.
+fn counting() -> (OtlpExport, Arc<Destination>) {
+    let destination = Arc::new(Destination::default());
+    let export = OtlpExport::start(
+        Arc::new(ManualClock::new(WallTime::from_unix_nanoseconds(
+            START_NANOSECONDS,
+        ))),
+        Arc::new(ScriptedRandomness::new(Vec::new())),
+        Arc::clone(&destination) as Arc<dyn OtlpSender>,
+        OtlpDestinations {
+            metrics: Some("https://collector.test".to_owned()),
+            ..OtlpDestinations::default()
+        },
+        "0.4.0",
+    )
+    .unwrap();
+    (export, destination)
+}
+
 /// The point of a counter of `value` whose one label is `outcome`, as it is sent.
 fn point(value: u64, outcome: &str) -> Vec<u8> {
     let length = u8::try_from(outcome.len()).unwrap();
@@ -62,20 +81,7 @@ async fn posted(
 async fn rel_4_9_an_import_is_each_request_with_valid_parameters() {
     let server = Server::new().await;
     let (folder, _) = create_folder(&server, "Sales").await;
-    let destination = Arc::new(Destination::default());
-    let export = OtlpExport::start(
-        Arc::new(ManualClock::new(WallTime::from_unix_nanoseconds(
-            START_NANOSECONDS,
-        ))),
-        Arc::new(ScriptedRandomness::new(Vec::new())),
-        Arc::clone(&destination) as Arc<dyn OtlpSender>,
-        OtlpDestinations {
-            metrics: Some("https://collector.test".to_owned()),
-            ..OtlpDestinations::default()
-        },
-        "0.4.0",
-    )
-    .unwrap();
+    let (export, destination) = counting();
     let metrics: &'static Metrics = kept(export.metrics());
     let import = format!("/api/v1/entries?way=import&folder={folder}");
     let zip = |file: Vec<u8>| ("application/zip", file);
