@@ -22,6 +22,7 @@
     keepFocusClear,
     slideFrom,
     textIn,
+    whenResized,
     type PathFolder,
     type Shown,
   } from "../../base_components";
@@ -86,16 +87,25 @@
   const screenWidth = $derived(widthOf(viewportWidth));
   const barPlace = $derived(barPlaceOf(screenWidth));
   const barWidth = $derived(barWidthOf(screenWidth, chosen));
+  /** Told apart from the other properties, which come anew all together with each screen. */
+  const isDevelopment = $derived(properties.development);
 
   $effect(() => {
     void barPlace;
     return keepFocusClear(document.documentElement);
   });
 
-  /** Measures the top bar `bar` as it is drawn: what sticks under it never waits for it. */
-  function measureTop(bar: HTMLElement): void {
-    void [viewportWidth, isReadOnly, properties.development];
-    topHeight = bar.offsetHeight;
+  /**
+   * Measures the top bar `bar` as it is drawn: what sticks under it never waits for it. Then only
+   * when it changes, as to measure it lays the page out in the middle of what a press does.
+   */
+  function measureTop(bar: HTMLElement): () => void {
+    void [viewportWidth, isReadOnly, isDevelopment];
+    const measure = (): void => {
+      topHeight = bar.offsetHeight;
+    };
+    measure();
+    return whenResized([bar], measure);
   }
 
   $effect(() => {
@@ -161,7 +171,7 @@
 </script>
 
 {#snippet development()}
-  {#if properties.development}
+  {#if isDevelopment}
     <Chip text="frame.development" icon="triangle-exclamation-point" tone="warning" />
   {/if}
 {/snippet}
@@ -206,7 +216,7 @@
         />
       </span>
     </div>
-    {#if properties.development && barPlace === "bottom"}
+    {#if isDevelopment && barPlace === "bottom"}
       <div class="told">{@render development()}</div>
     {/if}
     {#if isReadOnly}

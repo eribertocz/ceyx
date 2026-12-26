@@ -40,6 +40,20 @@
 
   const reach = $derived({ areas: properties.areas, isTrashOpen: properties.isTrashOpen ?? false });
   const pinned = new PinnedItems(untrack(() => properties.calls));
+  /** What the frame is given all together, anew with each address, as the application gives it. */
+  const frame = $derived({
+    contents: {
+      left: leftItems(reach),
+      bottom: BOTTOM_ITEMS,
+      more: moreItems(reach),
+      pinned: pinned.state,
+      current: currentOf(properties.path),
+      address: properties.path,
+      onRetryPinned: () => void pinned.read(properties.pinned),
+    },
+    development: properties.development ?? false,
+    ...(properties.readOnly === undefined ? {} : { readOnly: properties.readOnly }),
+  });
 
   onMount(() => {
     void pinned.read(properties.pinned);
@@ -53,20 +67,10 @@
 <Frame
   brand={{ kind: "name", name: "Andina" }}
   barBrand={{ brand: { kind: "name", name: "Andina" }, isOnPlate: false }}
-  contents={{
-    left: leftItems(reach),
-    bottom: BOTTOM_ITEMS,
-    more: moreItems(reach),
-    pinned: pinned.state,
-    current: currentOf(properties.path),
-    address: properties.path,
-    onRetryPinned: () => void pinned.read(properties.pinned),
-  }}
+  {...frame}
   place={[{ name: "screen.folders", href: "/folders" }]}
   person="Mariana Rojas"
   help={undefined}
-  development={properties.development ?? false}
-  {...properties.readOnly === undefined ? {} : { readOnly: properties.readOnly }}
   connection="current"
   onSignOut={() => undefined}
   {search}

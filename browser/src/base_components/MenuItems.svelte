@@ -1,12 +1,15 @@
 <!--
   The menu of a Menu button (DSG-10.3), drawn the first time it opens: a `menu` of `menuitem`,
   acts and links, with their separators and icons, and the reason an act cannot be done now as its
-  tooltip (NAV-18.4). It stands beside its button, `button`, and gives it the focus back.
+  tooltip (NAV-18.4). It stands beside its button, `button`, and gives it the focus back. Its entries
+  are made hidden, a few in each task, and shown by the next one, so that opening it is several short
+  tasks and not a long one (PRF-3.26).
 -->
 <script lang="ts">
   import { Menu } from "@ark-ui/svelte";
 
   import { Icon } from "../icons";
+  import { afterPaint, isLaidOut } from "./after_paint.svelte";
   import { linkOpening } from "./catalog/link";
   import { menuValueOf, type MenuAct, type MenuEntry } from "./menu";
   import { catalogInUse, shownIn, textIn } from "./texts";
@@ -46,7 +49,20 @@
     onAct,
   }: Properties = $props();
 
+  /** The most entries made in one task. */
+  const ENTRIES_AT_ONCE = 4;
+
   const catalog = catalogInUse();
+  let made = $state(isLaidOut() ? ENTRIES_AT_ONCE : Infinity);
+
+  $effect(() =>
+    made < acts.length
+      ? afterPaint(() => {
+          made += ENTRIES_AT_ONCE;
+        })
+      : undefined,
+  );
+
   const links = $derived(new Set(acts.flatMap((item) => ("href" in item ? [item.href] : []))));
 </script>
 
@@ -56,8 +72,7 @@
 {/snippet}
 
 <Menu.Root
-  {open}
-  lazyMount
+  open={open && made >= acts.length}
   onOpenChange={(details) => onOpen(details.open)}
   highlightedValue={highlighted}
   onHighlightChange={(details) => (highlighted = details.highlightedValue)}
@@ -65,13 +80,14 @@
   positioning={{ placement: `bottom-${side}`, gutter: 4, getAnchorElement: () => place }}
   onSelect={(details) => {
     if (!links.has(details.value)) {
-      onAct?.(details.value);
+      // The menu goes first: what the act changes, such as a list and the bar, is a task of its own.
+      afterPaint(() => onAct?.(details.value));
     }
   }}
 >
   <Menu.Positioner>
     <Menu.Content class="ceyx-layer ceyx-grows ceyx-menu" data-component="menu">
-      {#each acts as item (menuValueOf(item))}
+      {#each acts.slice(0, made) as item (menuValueOf(item))}
         {#if "href" in item}
           {@const opening = linkOpening(item.href, location.origin)}
           <Menu.Item class="ceyx-option" value={item.href}>

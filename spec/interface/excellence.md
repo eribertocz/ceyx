@@ -131,14 +131,19 @@ says how a screen looks, and this section how it behaves in the hand.
 | The choices of a screen that asks for one (REL-6.1) | The `h1`, the line under it and each choice fade and rise 8 px, 30 ms after the one before: `duration.move`, `easing.enter` |
 | A row that leads somewhere is pointed at | Its colors change and its chevron moves 4 px to the end: `duration.touch`. The surface behind it slides from the row before: `duration.open`, `easing.move` |
 | The light that follows a choice (REL-6.1) | It goes to the height of the row, and the drawing of the hero 6 px: `duration.move`, `easing.enter`. It comes and goes with a fade: `duration.open` |
+| An offer comes (NAV-21.17) | It rises 16 px and grows from 0.96, with its opacity: `duration.open`, `easing.enter`. The light behind it fades in, and its icon turns half a turn once: `duration.move`, `easing.enter`. Another count: its words fade and rise 6 px, and the icon turns once more |
+| An offer goes | The same way back: `duration.touch`, `easing.exit` |
+| An item another person changed is shown (NAV-21.17) | Its light comes with it, and fades: `duration.move`, `easing.exit` |
 | What was awaited arrives | It takes the place of its skeleton with a fade: `duration.touch` |
 
 - **UXQ-5.2.** **It is never in the way.** A movement reversed halfway goes back from where it is,
   without a jump, and none waits in a queue. Nothing moves by itself, repeats or calls attention,
-  except the marks of waiting. No movement delays the act it shows. A press answers at once,
+  except the marks of waiting and an offer, once for what it says. No movement delays the act it shows. A press answers at once,
   what it opens is drawn next, and the movement starts when that is drawn, at the latest 100 ms after
   the press. What a person did not ask for with that press, read behind, is drawn when the movement
-  ends; what they wait for is drawn when it arrives. Reduced motion is DSG-7.3.
+  ends. What they wait for is drawn at once when nothing moves; when it arrives during a movement,
+  drawing it would stop that movement for a moment, so it is drawn when the movement ends, at most
+  250 ms after it arrived. Reduced motion is DSG-7.3.
 - **UXQ-5.3.** **It is smooth on an ordinary phone.** Each movement of UXQ-5.1 and the scrolling of
   each list keep 60 frames per second (PRF-1.1) with the processor slowed 4 times and lists of
   10 000 items. Measured every night, beside PRF-8.5. [to measure before 0.4.0]
@@ -196,7 +201,7 @@ says how a screen looks, and this section how it behaves in the hand.
 | 13 | A tab of 50 panels; one dragged across it for 5 s, dropped, undone | 60 frames per second; undone within 100 ms, each panel back in its place | UXQ-4.1 |
 | 14 | Three panels placed by hand; a fourth added by typing; "Arrange" not pressed | The three where they were | UXQ-4.2 |
 | 15 | A menu opened and closed again at half its opening; a dialog closed with Escape at 25 % | Each goes back from where it was; no frame jumps; the act of the press is done at once | UXQ-5.2 |
-| 15a | A tab pressed: its answer before 100 ms; its answer in the middle of the slide; a page read behind in the middle of the slide | The mark slides once the answer is drawn; the answer drawn when it arrives; the page drawn after the slide | UXQ-5.2 |
+| 15a | A tab pressed: its answer before 100 ms; its answer in the middle of the slide; a page read behind in the middle of the slide | The mark slides once the answer is drawn; the answer drawn when the slide ends, and at once when nothing moves; the page drawn after the slide | UXQ-5.2 |
 | 16 | A component with a transition of its own, outside the grammar; a screen that sets a shadow | `styles` fails and names both | UXQ-5.1, UXQ-6.1 |
 | 17 | People, Folders and Activity with 10 000 items scrolled for 5 s, the processor slowed 4 times | 60 frames per second; at most 200 rows in the page | UXQ-5.3, UXQ-6.2 |
 | 18 | The five images of each movement in two themes; the same with reduced motion | Equal to the approved ones; only opacity changes | UXQ-5.4 |

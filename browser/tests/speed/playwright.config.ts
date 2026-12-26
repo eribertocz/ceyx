@@ -34,6 +34,8 @@ export default defineConfig({
         locale: "en",
         timezoneId: "UTC",
         trace: "off",
+        // What is measured starts without the garbage of what came before it (`collected`).
+        launchOptions: { args: ["--js-flags=--expose-gc"] },
       },
     },
   ],

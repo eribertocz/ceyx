@@ -1,5 +1,6 @@
 // What the tests of the Preferences screen share: the root drawn at `/preferences` over an
 // invented person, the sessions of `screen.test.ts` and an editor whose writes the test answers.
+import { FolderNews } from "../../../src/administration/folders/news";
 import { render } from "@testing-library/svelte";
 import { vi } from "vitest";
 
@@ -158,6 +159,7 @@ export async function drawPreferences(options: ScreenOptions = {}): Promise<Draw
       calls: new ServerCalls(new Library([]).ports()),
       announcer: new Announcer(() => undefined),
       lists: new ListsShown(() => undefined),
+      news: new FolderNews(),
       replaceSearch: () => undefined,
       open: () => undefined,
       again: () => undefined,

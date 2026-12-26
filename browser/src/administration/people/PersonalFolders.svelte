@@ -22,7 +22,7 @@
   import { PAGE_SIZE, type PagedList } from "../folders/paged.svelte";
   import Issuer from "../folders/Issuer.svelte";
   import { folderKey } from "./menu";
-  import { dayText, personText, type PersonalFolder } from "./person";
+  import { daysIn, personText, type PersonalFolder } from "./person";
 
   /** A column of the list. */
   type Column = "owner" | "last_used";
@@ -47,6 +47,7 @@
   const catalog = catalogInUse();
   let viewportWidth = $state(globalThis.innerWidth);
   const formats = $derived(properties.ports.formats);
+  const day = $derived(daysIn(formats));
   const columns = $derived([
     { key: "owner" as const, header: "admin.people.owner" as const },
     ...(properties.narrow
@@ -74,7 +75,7 @@
 
 {#snippet lastUsed(folder: PersonalFolder)}
   <span class="ceyx-beside">
-    <span class="ceyx-second">{dayText(folder.last_used, formats)}</span>
+    <span class="ceyx-second">{day(folder.last_used)}</span>
     {#if folder.unused}
       <Chip text="admin.people.unused" icon="triangle-exclamation-point" tone="warning" />
     {/if}

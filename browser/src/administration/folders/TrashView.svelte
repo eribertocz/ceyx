@@ -8,7 +8,7 @@
 <script lang="ts">
   import { onMount, tick, untrack } from "svelte";
 
-  import { EmptyState, catalogInUse, textIn } from "../../base_components";
+  import { EmptyState, Staged, afterPaint, catalogInUse, textIn } from "../../base_components";
   import { widthOf } from "../../design_layer";
   import type { EntryDocument, FolderDocument } from "../../server_client/calls/index";
   import { recover } from "./done";
@@ -77,8 +77,9 @@
   });
 
   onMount(() => {
-    heading?.focus();
     void lists.open();
+    // Once painted: before, the focus would lay the screen out in the task that draws it.
+    return afterPaint(() => heading?.focus());
   });
 </script>
 
@@ -102,15 +103,17 @@
       onRecover={(item) => void bringBack(item)}
     />
     {#if areFoldersRead}
-      <TrashSection
-        heading="trash.entries"
-        list={lists.entries}
-        itemOf={(value: EntryDocument) => entryItem(value)}
-        {narrow}
-        {names}
-        {ports}
-        onRecover={(item) => void bringBack(item)}
-      />
+      <Staged>
+        <TrashSection
+          heading="trash.entries"
+          list={lists.entries}
+          itemOf={(value: EntryDocument) => entryItem(value)}
+          {narrow}
+          {names}
+          {ports}
+          onRecover={(item) => void bringBack(item)}
+        />
+      </Staged>
     {/if}
   {/if}
 </div>

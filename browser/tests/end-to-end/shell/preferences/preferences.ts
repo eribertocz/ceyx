@@ -2,14 +2,14 @@
 // opened at `/preferences`, with the server answered by the test itself from invented data
 // (TST-1.5), so that no request leaves the machine; and the texts of the language of the project.
 import type { Page, Route } from "@playwright/test";
-import { fileURLToPath } from "node:url";
 
 import { expect } from "../../base_components/gallery";
+import { builtAddress } from "../../server";
 
 export { expect, test } from "../../base_components/gallery";
 
 /** The address of the application page, served by the test page's server from its own folder. */
-const APPLICATION = `/@fs${fileURLToPath(new URL("./application.html", import.meta.url))}`;
+const APPLICATION = builtAddress("application.html", import.meta.url);
 
 /** The invented installation values. */
 const INSTALLATION = {

@@ -11,9 +11,15 @@ use crate::sequence::{
     read_content, state_of,
 };
 use crate::store::{ObjectStore, ReadOutcome, corrupt};
+use crate::tree::{ReadFuture, Several};
 
 /// The most times a step of `bundles` is written again after another server took it first.
 const MOST_TURNS: usize = 10;
+
+/// The most files of the application written at once: enough that a start is not the sum of its
+/// writes (PRF-8.4), and few enough that a start asks little of the store and of the memory, as each
+/// write holds a copy of its file.
+pub(super) const FILES_AT_ONCE: usize = 16;
 
 /// What `bundles` holds: its last step and the versions its state lists, none before its
 /// first step.
@@ -103,10 +109,42 @@ pub async fn read_file(store: &dyn ObjectStore, file: &StoredFile) -> Result<Vec
     }
 }
 
+/// Stores each of `files` as content, at most [`FILES_AT_ONCE`] at once, and answers them in the
+/// order of `files`, whichever was stored first (ENG-4.1).
+///
+/// # Errors
+///
+/// The failure of the first of `files` that could not be stored; the writes in flight are then
+/// given up.
+async fn save_files(
+    store: &dyn ObjectStore,
+    condemned: &dyn CondemnedContent,
+    files: &[(String, Vec<u8>)],
+) -> Result<Vec<StoredFile>, Failure> {
+    let writes = files
+        .iter()
+        .map(|(path, bytes)| -> ReadFuture<'_, StoredFile> {
+            Box::pin(async move {
+                let content = save_content(store, bytes.clone(), condemned).await?;
+                Ok(StoredFile {
+                    path: path.clone(),
+                    content,
+                })
+            })
+        });
+    let mut writes = Several::at_most(FILES_AT_ONCE, writes);
+    let mut stored = Vec::with_capacity(files.len());
+    while let Some(file) = writes.next().await {
+        stored.push(file?);
+    }
+    Ok(stored)
+}
+
 /// Stores the browser application of `version`, the files `files` (path and bytes), at start
-/// and before the server serves (CON-59.3): each file as content, then its `ceyx.bundle_files`,
-/// then, unless `bundles` holds `version` with those files and no `last_seen`, the next step of
-/// `bundles` with them and without `last_seen`. It answers what `bundles` holds after.
+/// and before the server serves (CON-59.3): the files as content, several at once, then their
+/// `ceyx.bundle_files`, then, unless `bundles` holds `version` with those files and no
+/// `last_seen`, the next step of `bundles` with them and without `last_seen`. It answers what
+/// `bundles` holds after.
 ///
 /// # Errors
 ///
@@ -118,14 +156,7 @@ pub async fn store_application(
     version: Version,
     files: &[(String, Vec<u8>)],
 ) -> Result<HeldBundles, Failure> {
-    let mut stored = Vec::with_capacity(files.len());
-    for (path, bytes) in files {
-        let content = save_content(writer.store, bytes.clone(), condemned).await?;
-        stored.push(StoredFile {
-            path: path.clone(),
-            content,
-        });
-    }
+    let stored = save_files(writer.store, condemned, files).await?;
     let listed = files_bytes(version, &stored)?;
     let files = save_content(writer.store, listed, condemned).await?;
     let own = StoredVersion {

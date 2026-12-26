@@ -31,10 +31,16 @@ export type FormatOutcome =
 /** Chooses the plural category of a count, by the rules of one language. */
 export type PluralRule = (count: number) => PluralCategory;
 
-/** The plural rule of `locale`, from `Intl.PluralRules`. */
+/**
+ * The plural rule of `locale`, from `Intl.PluralRules`, which is made for the first count: few texts
+ * have one, and making it takes longer than formatting the text.
+ */
 export function pluralRuleOf(locale: string): PluralRule {
-  const rules = new Intl.PluralRules(locale);
-  return (count) => rules.select(count);
+  let rules: Intl.PluralRules | undefined;
+  return (count) => {
+    rules ??= new Intl.PluralRules(locale);
+    return rules.select(count);
+  };
 }
 
 /** A failure inside one formatting, carried to the outermost call. */

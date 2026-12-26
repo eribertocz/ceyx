@@ -29,6 +29,16 @@
   scale: none;
 }
 
+/* The light of what stands out fades (NAV-21.17); under it, the card shrinks with its item. */
+.ceyx-tints::before,
+.ceyx-tile > .ceyx-lit {
+  transition: opacity var(--duration-move) var(--easing-exit);
+}
+
+.ceyx-tints > .ceyx-presses:has(.ceyx-covers:active) {
+  scale: none !important;
+}
+
 /* The second shadow of a card, by the opacity of its layer (DSG-12.2). */
 .ceyx-raises::before {
   transition: opacity var(--duration-touch) var(--easing-enter);
@@ -170,6 +180,16 @@
   .ceyx-arrives {
     opacity: 0;
   }
+}
+
+/* A long list comes in once the part of it in sight is drawn, which would take frames of the way. */
+.ceyx-arrives[data-drawing] {
+  opacity: 0;
+}
+
+/* It stays a layer until nothing moves, so that it is not painted again in the middle (UXQ-5.3). */
+.ceyx-arrives[data-arriving] {
+  will-change: opacity;
 }
 
 /* The mark of waiting: one turn per `duration.move`, also under reduced motion (DSG-10.5). */

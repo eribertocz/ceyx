@@ -5,7 +5,7 @@
 // the choice of a company, its surface and its light (REL-6.1, delivery test cases 30, 30a, 30b).
 import type { Locator, Page } from "@playwright/test";
 
-import { settled } from "../../base_components/gallery";
+import { adoptStyle, settled } from "../../base_components/gallery";
 import { changedBy, hold, holdFromTheStart, prepareFilm } from "../../movement/film";
 import { answerLogo, formOf, expect, openSignIn, test } from "./signin";
 
@@ -287,17 +287,15 @@ async function sizeOf(page: Page): Promise<number[]> {
 async function contrastOf(page: Page, part: Locator): Promise<number> {
   const color = await part.evaluate((element) => getComputedStyle(element).color);
   const box = await part.boundingBox();
-  const style = await page.addStyleTag({
-    content: "h1, h2, p { color: transparent !important; }",
-  });
+  const remove = await adoptStyle(page, "h1, h2, p { color: transparent !important; }");
   const picture = await page.screenshot({
     clip: box ?? { x: 0, y: 0, width: 1, height: 1 },
     animations: "disabled",
   });
-  await style.evaluate((element) => {
-    (element as Element).remove();
-  });
-  return page.evaluate(
+  await remove();
+  // The policy of the page refuses a picture written into it, so an empty page reads this one.
+  const reader = await page.context().newPage();
+  const least = await reader.evaluate(
     async ({ encoded, text }) => {
       const image = new Image();
       image.src = `data:image/png;base64,${encoded}`;
@@ -329,6 +327,8 @@ async function contrastOf(page: Page, part: Locator): Promise<number> {
     },
     { encoded: picture.toString("base64"), text: color },
   );
+  await reader.close();
+  return least;
 }
 
 for (const width of [390, 1440]) {

@@ -56,6 +56,14 @@ const browserDevices: Record<Browser, (typeof devices)[string]> = {
  */
 const IMAGE_LAUNCH = { args: ["--disable-partial-raster", "--num-raster-threads=1"] };
 
+/**
+ * The options of the image projects. For each image Playwright writes an element `style` into the
+ * page, which stills the caret and has the page work out its colors again: the policy of the server
+ * refuses it. So the images alone are drawn without the policy; every screen is opened under it by the
+ * other projects, and by the test of the built application (UXQ-5.6).
+ */
+const IMAGE_USE = { launchOptions: IMAGE_LAUNCH, bypassCSP: true };
+
 /** The browsers a kind runs in: image tests in Chromium alone (TST-2.1), the others in all. */
 function browsersOf(kind: Kind): readonly Browser[] {
   return kind === "image" ? ["chromium"] : browsers;
@@ -114,7 +122,7 @@ function kindProjects(): Project[] {
             ...browserDevices[browser],
             ...appearanceOptions[appearance],
             locale: language,
-            ...(kind === "image" ? { launchOptions: IMAGE_LAUNCH } : {}),
+            ...(kind === "image" ? IMAGE_USE : {}),
           },
         })),
       ),

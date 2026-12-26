@@ -9,6 +9,12 @@ export const SPANISH_FINISH: Readonly<Record<keyof typeof ENGLISH_FINISH, string
   "home.question": "¿Qué quiere encontrar?",
   "home.question.what": "Carpetas y tableros de {name}.",
   "folders.personal": "Carpeta personal",
+  "folders.changed":
+    "{count, plural, one {# cambio en esta carpeta} many {# cambios en esta carpeta} other {# cambios en esta carpeta}}",
+  "folders.changed.unread": "Esta carpeta cambió",
+  "folders.changed.show": "Ver",
+  "folders.changed.added": "Nuevo",
+  "folders.changed.edited": "Cambió",
   "admin.folders.who": "Quién tiene acceso",
   "admin.folders.level": "{group}: {level}",
   "admin.folders.depth": "Nivel {level}",

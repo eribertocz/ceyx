@@ -52,6 +52,8 @@ test.describe("the focus ring (DSG-5.5)", () => {
     await openFixture(page, "gallery");
     await page.getByRole("button", { name: t("frame.more") }).focus();
     await page.keyboard.press("ArrowDown");
+    // The menu is shown first, and takes the focus of the keys then.
+    await expect(page.getByRole("menu")).toBeFocused();
     const item = page.getByRole("menuitem", { name: t("frame.menu.help") });
     const ring = await ringOf(item);
     expect([ring.style, ring.width, ring.offset, ring.color]).toEqual([

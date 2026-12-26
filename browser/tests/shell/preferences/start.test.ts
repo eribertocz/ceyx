@@ -167,6 +167,18 @@ describe("the interface language is the person's (DSG-9.2)", () => {
     });
   });
 
+  test("uxq_1_3_the_option_pressed_answers_first_and_the_page_changes_after_it", async () => {
+    await start("/preferences", ports({ language: "es" }, []));
+    const main = within(document.body).getByRole("main");
+    const option = await within(main).findByRole<HTMLInputElement>("radio", { name: "English" });
+    await fireEvent.click(option);
+    expect(option.checked).toBe(true);
+    expect(document.documentElement.lang).toBe("es");
+    await waitFor(() => {
+      expect(document.documentElement.lang).toBe("en");
+    });
+  });
+
   test("dsg_9_2_a_refused_change_of_language_is_undone_in_the_document", async () => {
     const sent: string[] = [];
     await start("/preferences", ports({ language: "es" }, sent, { refuse: true }));

@@ -12,6 +12,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 
+import { documentPolicy } from "../tests/policy";
 import { applicationVersion } from "../vite.config";
 
 const previewFolder = fileURLToPath(new URL("../../target/preview", import.meta.url));
@@ -25,9 +26,21 @@ const icons: Plugin = {
   },
 };
 
+/** The document holds the policy the server sends with it (UXQ-5.6): the host sends none of ours. */
+const policy: Plugin = {
+  name: "policy",
+  transformIndexHtml: () => [
+    {
+      tag: "meta",
+      attrs: { "http-equiv": "Content-Security-Policy", content: documentPolicy() },
+      injectTo: "head-prepend",
+    },
+  ],
+};
+
 export default defineConfig({
   root: fileURLToPath(new URL(".", import.meta.url)),
-  plugins: [icons, svelte({ compilerOptions: { runes: true } })],
+  plugins: [icons, policy, svelte({ compilerOptions: { runes: true } })],
   define: { __CEYX_VERSION__: JSON.stringify(applicationVersion) },
-  build: { outDir: previewFolder, emptyOutDir: true },
+  build: { outDir: previewFolder, emptyOutDir: true, assetsInlineLimit: 0 },
 });

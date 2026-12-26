@@ -27,6 +27,8 @@ export default defineConfig(({ mode }) => ({
     outDir: applicationFolder,
     emptyOutDir: true,
     manifest: "manifest.json",
+    // Every picture is a file Ceyx serves: its policy refuses one written as `data:` (UXQ-5.6).
+    assetsInlineLimit: 0,
     rollupOptions: { input: entry },
   },
 }));

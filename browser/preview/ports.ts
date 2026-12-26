@@ -8,7 +8,10 @@ import { PINNED, favoritesOf, libraryOf } from "../tests/end-to-end/administrati
 import { entry, errorAnswer, type Library } from "../tests/administration/library";
 import { ADMINISTRATOR, applicationPorts } from "../tests/shell/screens/application";
 import { issuersOf, modeEvent } from "../tests/shell/screens/delivery";
+import { AnotherPerson } from "../tests/shell/screens/another_person";
+import { EventFeed } from "../tests/shell/screens/feed";
 import type { Ports } from "../src/server_client";
+import { OTHERS, atWork } from "./others";
 
 /** The address of the preview for a person who signed out. */
 export const SIGNED_OUT = "/?signed-out";
@@ -69,14 +72,19 @@ function isRefused(url: string, { method = "GET" }: RequestInit): boolean {
 
 /**
  * The ports of the preview, as `asked`, the query of its address, says: `signed-out` for a person
- * who signed out, `issuers` for several identity providers and `read-only` for a server that is.
+ * who signed out, `issuers` for several identity providers, `read-only` for a server that is, and
+ * `others` for another person who works in the folder that opens (NAV-21.17).
  */
 export function previewPorts(asked: URLSearchParams): Ports {
   const isSignedOut = asked.has("signed-out");
   const isReadOnly = asked.has(READ_ONLY);
+  const library = company();
+  const feed = new EventFeed(modeEvent(isReadOnly));
+  const heard = asked.has(OTHERS) ? atWork(new AnotherPerson(library, feed)) : undefined;
   const isSpanish = navigator.language.startsWith("es");
-  const server = applicationPorts(company(), {
+  const server = applicationPorts(library, {
     ...ADMINISTRATOR,
+    feed,
     installation: {
       name: "Andina Retail",
       ...issuersOf(asked.has(SEVERAL_ISSUERS) ? ISSUERS : 1),
@@ -90,7 +98,6 @@ export function previewPorts(asked: URLSearchParams): Ports {
       pinned: PINNED,
       preferences: isSpanish ? { language: "es", formats: "es-ES" } : {},
     },
-    events: modeEvent(isReadOnly),
   });
   return {
     ...server,
@@ -99,6 +106,7 @@ export function previewPorts(asked: URLSearchParams): Ports {
       if (url.endsWith("/signout")) {
         return signedOut();
       }
+      heard?.(url);
       await wait(ANSWER_TIME);
       if (isReadOnly && isRefused(url, init)) {
         return errorAnswer("CYX_STO_READ_ONLY", "unavailable", UNAVAILABLE, READ_ONLY_WAIT);

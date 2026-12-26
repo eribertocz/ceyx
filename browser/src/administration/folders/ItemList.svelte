@@ -18,6 +18,8 @@
     type Sort,
   } from "../../base_components";
   import { widthOf } from "../../design_layer";
+  import ChangeChip from "./ChangeChip.svelte";
+  import type { ItemNews } from "./changes";
   import ItemMenu from "./ItemMenu.svelte";
   import { iconOf, keyOf, kindTextOf, nameOf, type LibraryItem } from "./items";
   import { rowMenuButton } from "./keys";
@@ -54,6 +56,8 @@
     lists: PersonLists;
     /** What is done when an act of a menu is chosen. */
     onAct: (item: LibraryItem, act: ItemAct) => void;
+    /** What another person changed among them, once shown (NAV-21.17). */
+    news?: ItemNews | undefined;
     /** Whether the entries are being read, so that the list shows its skeleton. */
     loading: boolean;
   }
@@ -126,10 +130,15 @@
     {sort}
     onSort={(next) => properties.onOrder(next.column === "published" ? "changed" : "name")}
     selected={properties.selected}
+    standingOut={properties.news}
     loading={properties.loading}
   >
     {#snippet lead(item)}
-      <Tile icon={iconOf(item)} tone={item.kind === "folder" ? "folder" : "item"} />
+      <Tile
+        icon={iconOf(item)}
+        tone={item.kind === "folder" ? "folder" : "item"}
+        news={properties.news?.holds(keyOf(item)) ?? false}
+      />
     {/snippet}
     {#snippet acts(item)}
       <ItemMenu
@@ -142,15 +151,18 @@
     {#snippet cell(item, column)}
       {#if column === "name"}
         <span class="ceyx-stack">
-          {#if item.kind === "folder" && properties.places !== undefined}
-            <Link
-              text={{ content: nameOf(item) }}
-              href={properties.places.folder(item.folder.id)}
-              names="row"
-            />
-          {:else}
-            <span class="ceyx-strong" data-item={keyOf(item)} tabindex="-1">{nameOf(item)}</span>
-          {/if}
+          <span class="ceyx-named">
+            {#if item.kind === "folder" && properties.places !== undefined}
+              <Link
+                text={{ content: nameOf(item) }}
+                href={properties.places.folder(item.folder.id)}
+                names="row"
+              />
+            {:else}
+              <span class="ceyx-strong" data-item={keyOf(item)} tabindex="-1">{nameOf(item)}</span>
+            {/if}
+            <ChangeChip change={properties.news?.changeOf(keyOf(item))} />
+          </span>
           {#if isKindUnder}
             <span class="ceyx-second">{textIn(catalog, kindTextOf(item))}</span>
           {/if}

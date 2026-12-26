@@ -135,6 +135,15 @@ describe("the bars of the application (NAV-2.7, NAV-16.2, NAV-16.4)", () => {
     );
   });
 
+  test("nav_21_4_the_field_of_search_takes_the_focus_after_what_it_holds", async () => {
+    await start(invented(), "/?search=st");
+    const main = screen.getByRole("main");
+    const field = await within(main).findByRole<HTMLInputElement>("searchbox");
+    // The person may go on typing: a browser may put the caret before the text.
+    await waitFor(() => expect(document.activeElement).toBe(field));
+    expect([field.value, field.selectionStart, field.selectionEnd]).toEqual(["st", 2, 2]);
+  });
+
   test("nav_17_3_nav_21_4_a_search_from_the_top_bar_opens_search_with_its_results", async () => {
     await open("/folders");
     await heading("Dashboards");

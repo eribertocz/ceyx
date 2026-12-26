@@ -7,6 +7,8 @@
 
   interface Properties {
     count: number;
+    /** The number of the first row. */
+    first?: number;
     loading?: boolean;
     selected?: readonly string[];
     onSort?: (sort: Sort<"name" | "size">) => void;
@@ -15,6 +17,7 @@
 
   const {
     count,
+    first = 0,
     loading = false,
     selected = [],
     onSort,
@@ -23,7 +26,10 @@
 
   let sort = $state<Sort<"name" | "size"> | undefined>(undefined);
   const items = $derived(
-    Array.from({ length: count }, (_, index) => ({ key: `row-${String(index)}`, index })),
+    Array.from({ length: count }, (_, place) => {
+      const index = first + place;
+      return { key: `row-${String(index)}`, index };
+    }),
   );
 </script>
 

@@ -3,10 +3,11 @@
 // of its locale. The test page loads this module itself, so that the page stays as it is.
 import { mount } from "svelte";
 
-import { designStylesheet, themeOf } from "../../../../src/design_layer";
+import { themeOf } from "../../../../src/design_layer";
 import { catalogOf } from "../../../../src/texts";
 import Harness from "./Harness.svelte";
 import Provider from "./Provider.svelte";
+import { adoptDesign } from "../../page/design";
 
 /** Draws the screen of the live region on the element `page`, in the place of what it holds. */
 export function mountHarness(): void {
@@ -15,9 +16,7 @@ export function mountHarness(): void {
     return;
   }
   target.replaceChildren();
-  const style = document.createElement("style");
-  style.textContent = designStylesheet();
-  document.head.append(style);
+  adoptDesign();
   const root = document.documentElement;
   root.dataset["theme"] = themeOf(
     { theme: "system" },

@@ -25,7 +25,7 @@
   import Issuer from "../folders/Issuer.svelte";
   import { orderOf, sortOf, type PeopleColumn } from "./listing.svelte";
   import { personKey, personMenu, whenPersonAct, type PersonAct } from "./menu";
-  import { dayText, groupsText, personText, roleText, type AdminPerson } from "./person";
+  import { daysIn, groupsIn, personText, roleText, type AdminPerson } from "./person";
 
   /** The properties of the list of people. */
   interface Properties {
@@ -47,6 +47,8 @@
 
   const catalog = catalogInUse();
   const formats = $derived(properties.ports.formats);
+  const day = $derived(daysIn(formats));
+  const groups = $derived(groupsIn(catalog.pluralLanguage));
   const name = {
     key: "name",
     header: "admin.people.name",
@@ -121,9 +123,9 @@
         {:else if column === "role"}
           <Chip text={roleText(person)} />
         {:else if column === "groups"}
-          <span class="ceyx-second">{groupsText(person, catalog.pluralLanguage)}</span>
+          <span class="ceyx-second">{groups(person)}</span>
         {:else if column === "last_sign_in"}
-          <span class="ceyx-second">{dayText(person.last_sign_in, formats)}</span>
+          <span class="ceyx-second">{day(person.last_sign_in)}</span>
         {:else}
           <span class="ceyx-second">{countOf(person.sessions_alive, formats).shown}</span>
         {/if}

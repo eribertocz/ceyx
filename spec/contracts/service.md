@@ -208,7 +208,7 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 | `data_published` | Accipiter has a newer publication, of data or of the model, than the one of an opening | News of Accipiter (CON-14.7) | No | Raises the new data notice (DSH-7.5); figures stay as they are until the person updates |
 | `export_ready`, `export_failed` | A long export finished | The server that polls the job (EXP-6.7); feed notice (STO-5.11) | Yes | Offers the download or shows the error |
 | `capabilities_changed` | Capabilities, permissions or the person's catalog changed | Feed | Yes | Asks for them again |
-| `library_changed` | What a folder the person may view holds, or the folder itself, changed (CON-14.13) | Feed | Yes | A list or a tree of that folder says that it changed and offers to load it again; it never loads again by itself |
+| `library_changed` | What a folder the person may view holds, or the folder itself, changed (CON-14.13) | Feed | Yes | The list of that folder says that it changed and offers to show it (NAV-21.17), and the tree reads it at the next opening of a folder (NAV-18.1); nothing on the screen changes by itself |
 | `session_ending` | The person's session is about to end | Session record (CON-14.8) | No | The warning of SGN-4.7; unsaved work is not lost |
 | `session_ended` | The session ended | Feed | No | Shows sign-in over the page (SGN-10) |
 | `read_only_changed` | Whether the server that holds the stream is read-only: first in every stream, and when it changes (from 0.4.0) | The stream itself | No | Shows the line of REL-6.3, or takes it away |

@@ -147,12 +147,12 @@ describe("the items and the tree (NAV-18.1, NAV-16.4, NAV-19.5)", () => {
   });
 
   test("nav_18_1_the_tree_is_read_from_every_page_and_knows_paths_and_what_is_under", async () => {
-    const many = Array.from({ length: 60 }, (_, index) =>
+    const many = Array.from({ length: 210 }, (_, index) =>
       folder(
-        `f_${String(index).padStart(2, "0")}`,
-        `Folder ${String(index).padStart(2, "0")}`,
+        `f_${String(index).padStart(3, "0")}`,
+        `Folder ${String(index).padStart(3, "0")}`,
         ["view"],
-        index > 0 ? { parent: "f_00" } : {},
+        index > 0 ? { parent: "f_000" } : {},
       ),
     );
     const library = new Library([
@@ -163,13 +163,16 @@ describe("the items and the tree (NAV-18.1, NAV-16.4, NAV-19.5)", () => {
     if (reading.kind !== "read") {
       throw new Error("not read");
     }
-    expect(reading.folders).toHaveLength(61);
+    expect(reading.folders).toHaveLength(211);
     expect(library.sent("GET", "/folders")).toHaveLength(2);
     const tree = folderTreeOf(reading.folders, PERSON);
-    expect(tree.roots.map((each) => each.name)).toEqual(["Folder 00", "Lost"]);
-    expect(pathTo(tree, id("f_05")).map((each) => each.name)).toEqual(["Folder 00", "Folder 05"]);
+    expect(tree.roots.map((each) => each.name)).toEqual(["Folder 000", "Lost"]);
+    expect(pathTo(tree, id("f_005")).map((each) => each.name)).toEqual([
+      "Folder 000",
+      "Folder 005",
+    ]);
     expect(pathTo(tree, id("f_none"))).toEqual([]);
-    expect(folderAndUnder(tree, id("f_00")).size).toBe(60);
+    expect(folderAndUnder(tree, id("f_000")).size).toBe(210);
     const failed = new Library([]);
     failed.refuse(
       () => true,

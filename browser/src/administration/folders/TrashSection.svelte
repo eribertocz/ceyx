@@ -17,7 +17,7 @@
     textIn,
     type Text,
   } from "../../base_components";
-  import { countOf } from "./dates";
+  import { countOf, datesIn } from "./dates";
   import { iconOf, itemMay, keyOf, nameOf, type LibraryItem } from "./items";
   import type { FolderNames } from "./names.svelte";
   import type { PagedList } from "./paged.svelte";
@@ -49,6 +49,7 @@
   const properties: Properties<T> = $props();
 
   const catalog = catalogInUse();
+  const date = $derived(datesIn(properties.ports.formats));
   const items = $derived(properties.list.items.map(properties.itemOf));
   const columns = $derived(
     properties.narrow
@@ -122,14 +123,12 @@
           <span class="ceyx-stack">
             <span class="ceyx-strong">{nameOf(item)}</span>
             {#if properties.narrow}
-              <span class="ceyx-second">{trashDate(item, "until", properties.ports.formats)}</span>
+              <span class="ceyx-second">{trashDate(item, "until", date)}</span>
             {/if}
           </span>
         {:else}
           <span class="ceyx-second">
-            {column === "where"
-              ? whereText(item)
-              : trashDate(item, column, properties.ports.formats)}
+            {column === "where" ? whereText(item) : trashDate(item, column, date)}
           </span>
         {/if}
       {/snippet}
