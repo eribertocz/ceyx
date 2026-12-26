@@ -14,7 +14,7 @@
   each text in place, without a reload (DSG-9.2).
 -->
 <script lang="ts">
-  import { onMount, tick, untrack } from "svelte";
+  import { onDestroy, onMount, tick, untrack } from "svelte";
 
   import { AREA_TEXTS } from "../administration/areas/areas";
   import { VisitView } from "../administration/folders/visit.svelte";
@@ -204,6 +204,26 @@
   });
 
   let isFirst = true;
+  let isGone = false;
+  /** What stops each wait for the paint of a screen, which takes the focus after it. */
+  const waits = new Set<() => void>();
+  onDestroy(() => {
+    isGone = true;
+    waits.forEach((stop) => stop());
+  });
+
+  /** Waits until the screen is painted; for ever once the root is gone, with nothing left to run. */
+  function painted(): Promise<void> {
+    return new Promise((resolve) => {
+      if (!isGone) {
+        const stop = afterPaint(() => {
+          waits.delete(stop);
+          resolve();
+        });
+        waits.add(stop);
+      }
+    });
+  }
 
   /** The content of a screen is drawn: it comes in after a navigation, and the focus follows. */
   function arrives(content: HTMLElement, shown: unknown): { update: (next: unknown) => void } {
@@ -246,7 +266,7 @@
       return;
     }
     // Once painted: asked for before, the focus would lay the screen out in the task that draws it.
-    await new Promise<void>((resolve) => afterPaint(resolve));
+    await painted();
     const main = document.querySelector("main");
     if (screen === "home" && properties.fragment === FAVORITES) {
       document.querySelector<HTMLElement>(FAVORITES)?.focus();
