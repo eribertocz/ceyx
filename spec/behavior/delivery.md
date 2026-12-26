@@ -243,7 +243,8 @@ sheet itself belongs to C6 and is not repeated.
   maintenance turn is one this server took, or one that failed. An import is each request with
   valid parameters. The records of the activity log are those of acts and refusals, not the marks
   the log writes of itself. A counter without labels is sent from the start, as 0; one with labels,
-  from its first event.
+  from its first event, except `ceyx_telemetry_dropped_total`: 0 from the start for each signal
+  with a destination, so that an alert on it has a value before anything is lost.
 
 ## REL-5 Several issuers
 
