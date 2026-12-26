@@ -44,9 +44,11 @@ interface Played {
 class FakeAnimation extends EventTarget {
   progress: number | null = 0;
   isCanceled = false;
-  readonly effect = {
-    getComputedTiming: () => ({ progress: this.progress }),
-  };
+  readonly effect: { target: Element; getComputedTiming: () => { progress: number | null } };
+  constructor(target: Element) {
+    super();
+    this.effect = { target, getComputedTiming: () => ({ progress: this.progress }) };
+  }
   cancel(): void {
     this.isCanceled = true;
     this.dispatchEvent(new Event("cancel"));
@@ -57,7 +59,7 @@ const played: Played[] = [];
 
 beforeEach(() => {
   Element.prototype.animate = function (this: Element, frames, options) {
-    const animation = new FakeAnimation();
+    const animation = new FakeAnimation(this);
     played.push({
       element: this,
       frames: frames as Keyframe[],
@@ -266,7 +268,7 @@ describe("the picture of what left (UXQ-5.2)", () => {
   test("uxq_6_2_it_leaves_the_page_when_its_movement_ends_or_is_canceled", () => {
     for (const end of ["finish", "cancel"]) {
       const ghost = drawn("<div></div>");
-      const movement = new FakeAnimation();
+      const movement = new FakeAnimation(document.body);
       removeAfter(ghost, movement as unknown as Animation);
       expect(ghost.isConnected).toBe(true);
       movement.dispatchEvent(new Event(end));
@@ -469,6 +471,19 @@ describe("the items of a list (UXQ-5.1, UXQ-5.2)", () => {
       { transform: "translate(0px, 40px)" },
       { transform: "translate(0px, -40px)" },
     ]);
+  });
+
+  test("prf_3_26_what_moves_in_a_list_is_asked_for_once_and_what_moves_inside_an_item_goes_on", () => {
+    const element = list("a", "b", "c");
+    const inside = document.createElement("i");
+    element.firstElementChild?.append(inside);
+    const mark = inside.animate([], {}) as unknown as FakeAnimation;
+    const asked = vi.spyOn(Element.prototype, "getAnimations");
+    const movement = new ListMovement();
+    movement.keep(element);
+    movement.move(element);
+    expect(asked).toHaveBeenCalledTimes(1);
+    expect(mark.isCanceled).toBe(false);
   });
 
   test("uxq_5_1_the_first_items_of_a_list_and_a_list_out_of_the_page_do_not_move", () => {

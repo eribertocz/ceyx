@@ -26,6 +26,7 @@ export interface TraceEvent {
     readonly data?: {
       readonly nodeName?: string;
       readonly type?: string;
+      readonly functionName?: string;
       readonly duration?: number;
       readonly interactionId?: number;
       readonly commitFinishTime?: number;
@@ -58,6 +59,8 @@ export interface Press {
   readonly longestTask: number;
   /** How long the browser collected all its garbage meanwhile, in milliseconds; 0 when it did not. */
   readonly collected: number;
+  /** What the longest task did, for the report: its longest parts, from when each ran. */
+  readonly within: string;
 }
 
 /** The events of the trace `bytes`. */
@@ -71,6 +74,31 @@ export function eventsOf(bytes: Uint8Array): readonly TraceEvent[] {
 /** Whether `event` is of the thread `other` is of. */
 function isBeside(event: TraceEvent, other: TraceEvent): boolean {
   return event.pid === other.pid && event.tid === other.tid;
+}
+
+/** The most parts of a task that are told. */
+const TOLD_PARTS = 12;
+
+/**
+ * What the longest of `tasks` did, by the events of its thread, `main`: the longest parts of it in
+ * the order they ran, each with its start from the press at `start` and how long it took. A part in
+ * the script is told by its function, and an event of the page by its type.
+ */
+function partsOf(main: readonly TraceEvent[], start: number, longest: TraceEvent): string {
+  const end = longest.ts + (longest.dur ?? 0);
+  const told = ({ name, args, ts, dur = 0 }: TraceEvent): string => {
+    const what = args?.data?.functionName ?? args?.data?.type ?? "";
+    const at = ((ts - start) / 1_000).toFixed(0);
+    return `${what === "" ? name : `${name} ${what}`} at ${at} for ${(dur / 1_000).toFixed(0)}`;
+  };
+  return main
+    .filter((event) => event !== longest && !event.name.includes("RunTask"))
+    .filter(({ ts, dur = 0 }) => dur >= 1_000 && ts >= longest.ts && ts + dur <= end)
+    .sort((one, other) => (other.dur ?? 0) - (one.dur ?? 0))
+    .slice(0, TOLD_PARTS)
+    .sort((one, other) => one.ts - other.ts)
+    .map(told)
+    .join(", ");
 }
 
 /**
@@ -90,20 +118,19 @@ export function pressOf(events: readonly TraceEvent[]): Press | undefined {
     return undefined;
   }
   const start = Math.min(...timings.map((event) => event.ts));
-  const tasks = events
-    .filter(
-      (event) =>
-        event.name === "RunTask" && isBeside(event, first) && event.ts + (event.dur ?? 0) >= start,
-    )
-    .map((event) => (event.dur ?? 0) / 1_000);
-  const collections = events
-    .filter((event) => event.name === "MajorGC" && isBeside(event, first) && event.ts >= start)
+  const main = events.filter((event) => isBeside(event, first));
+  const [longest] = main
+    .filter((event) => event.name === "RunTask" && event.ts + (event.dur ?? 0) >= start)
+    .sort((one, other) => (other.dur ?? 0) - (one.dur ?? 0));
+  const collections = main
+    .filter((event) => event.name === "MajorGC" && event.ts >= start)
     .map((event) => (event.dur ?? 0) / 1_000);
   return {
     answered: Math.max(...timings.map((event) => event.args?.data?.duration ?? 0)),
     isVisible: timings.some((event) => event.args?.data?.commitFinishTime !== undefined),
-    longestTask: Math.max(0, ...tasks),
+    longestTask: (longest?.dur ?? 0) / 1_000,
     collected: collections.reduce((sum, time) => sum + time, 0),
+    within: longest === undefined ? "" : partsOf(main, start, longest),
   };
 }
 

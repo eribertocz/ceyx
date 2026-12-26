@@ -19,7 +19,7 @@
   import { Icon, type IconName } from "../icons";
   import { widthOf } from "../design_layer";
   import { ariaSortOf, nextSort, type Sort } from "./catalog/sort";
-  import { afterMovement } from "./after_paint.svelte";
+  import { Arriving, afterMovement } from "./after_paint.svelte";
   import {
     ColumnsRoom,
     KeptFocus,
@@ -137,6 +137,7 @@
   const catalog = catalogInUse();
   const rowWindow = new RowWindow();
   const movement = new ListMovement();
+  const arriving = new Arriving(() => rowWindow.isDrawn);
   let rows: HTMLElement | null = $state(null);
   let sample: HTMLElement | null = $state(null);
   let place: HTMLElement | null = $state(null);
@@ -176,12 +177,32 @@
     return untrack(() => rowWindow.attach(body, row, items.length));
   });
 
+  /** The last item of the list as it was, and its place in it. */
+  let last: { readonly index: number; readonly key: string } | undefined;
+
+  /** Whether the list only got longer at its end: the item that was its last is where it was. */
+  function isLonger(): boolean {
+    const item = last === undefined ? undefined : items[last.index];
+    return item !== undefined && last?.index !== items.length - 1 && keyOf(item) === last?.key;
+  }
+
   $effect.pre(() => {
     void items;
     untrack(() => {
       movement.keep(rows);
-      rowWindow.resize(items.length);
+      rowWindow.resize(items.length, isLonger());
+      const item = items.at(-1);
+      last = item === undefined ? undefined : { index: items.length - 1, key: keyOf(item) };
     });
+  });
+
+  $effect(() => {
+    const { added } = rowWindow;
+    if (added !== undefined) {
+      untrack(() => {
+        movement.enter(rows, new Set(items.slice(added.first, added.last + 1).map(keyOf)));
+      });
+    }
   });
 
   $effect(() => {
@@ -321,6 +342,7 @@
         role="rowgroup"
         class={isUnseen ? "rows" : "rows ceyx-arrives"}
         data-drawing={rowWindow.isDrawn ? undefined : ""}
+        data-arriving={arriving.isLayer ? "" : undefined}
         style:padding-block-start={`${String(rowWindow.room.before)}px`}
         style:padding-block-end={`${String(rowWindow.room.after)}px`}
         bind:this={rows}

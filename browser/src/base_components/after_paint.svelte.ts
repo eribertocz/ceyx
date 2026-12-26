@@ -96,3 +96,32 @@ export class Following<Value> {
     });
   }
 }
+
+/**
+ * Whether what fades in as a whole, such as a list, is kept as a layer of its own: from when it comes
+ * until nothing moves any more. Its fade is shorter than the movement beside it, such as the mark that
+ * slides to "Cards": made part of the page again when it ends, it would be painted whole in the middle
+ * of that movement (UXQ-5.3).
+ */
+export class Arriving {
+  /** Whether it is a layer now. */
+  isLayer = $state(true);
+
+  /** Follow what comes in once `isDrawn`, for as long as the component that makes it lives. */
+  constructor(isDrawn: () => boolean) {
+    $effect(() => {
+      if (!isDrawn()) {
+        this.isLayer = true;
+        return undefined;
+      }
+      let cancel = afterPaint(() => {
+        cancel = afterMovement(() => {
+          this.isLayer = false;
+        });
+      });
+      return () => {
+        cancel();
+      };
+    });
+  }
+}

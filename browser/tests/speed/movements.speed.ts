@@ -120,6 +120,9 @@ async function moved(page: Page, movement: Movement): Promise<Moved> {
     // What the openings before it left is not of this movement. A collection that still falls inside
     // it counts whole, as a person feels it.
     await collected(page);
+    // The browser still tidies after a collection, outside the main thread, and lost the second
+    // frame of a movement that began at once: it has not begun yet, so nothing of it is left out.
+    await settled(page);
     const events = await traced(page, WATCHED, async () => {
       await start(page);
       await page.waitForFunction(() => true);

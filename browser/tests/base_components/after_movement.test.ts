@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 // Work nobody waits for gives way to a movement (UXQ-5.3): it runs when the movements of the page end,
 // at once when nothing moves, and as soon as the person presses something (UXQ-5.2).
+import { cleanup, render } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { afterMovement } from "../../src/base_components/after_paint.svelte";
+import LongList from "./LongList.svelte";
 
 /** A movement of the page, which the test ends. */
 class Movement {
@@ -38,6 +40,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  cleanup();
   moving.length = 0;
   act.mockReset();
   Reflect.deleteProperty(document, "getAnimations");
@@ -89,5 +92,21 @@ describe("work that waits for a movement (UXQ-5.3)", () => {
     dispatchEvent(new Event("pointerdown"));
     await settle();
     expect(act).not.toHaveBeenCalled();
+  });
+});
+
+describe("what fades in as a whole (UXQ-5.3)", () => {
+  test("uxq_5_3_a_list_stays_a_layer_of_its_own_until_nothing_moves", async () => {
+    const mark = new Movement();
+    moving.push(mark);
+    const view = render(LongList, { props: { count: 3 } });
+    const rows = view.getByRole("table").querySelector(".rows");
+    await settle();
+    expect(rows?.hasAttribute("data-arriving")).toBe(true);
+    moving.length = 0;
+    mark.end();
+    await settle();
+    await settle();
+    expect(rows?.hasAttribute("data-arriving")).toBe(false);
   });
 });
