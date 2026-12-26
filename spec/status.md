@@ -19,7 +19,7 @@ history) and the one of the folder trees; both ask for a finish above the sketch
 |---|---|---|---|---|
 | 1 | Shapes: the contracts of a call and its answer, the new crates and browser modules with their doors, the keys of the configuration | CON-1, the fields of CON-9 and CON-10, CON-13, CON-32 (frames), CFG | Large | Release of 0.4.0 |
 | 1 | Laboratory of speed: fixtures, the test implementation of Accipiter, the three kinds of test | PRF-2, PRF-7 | Large | Release of 0.4.0 |
-| 1 | CI: every program from outside checked before it runs, `wrangler` first; no check repeated on `main` for a tree that already passed; the checks an edit of a description starts again | ENG-7.5, REL-1.9, CIN-3.6, CIN-3.17 | Medium | Release of 0.4.0 |
+| 1 | CI: every program from outside checked before it runs, `wrangler` first, by `npm ci` from its `package-lock.json`; the signature of the list of `ornis` that the SHA-256 in use came from, verified and written beside it; no check repeated on `main` for a tree that already passed; the checks an edit of a description starts again | ENG-7.5, REL-1.9, CIN-3.6, CIN-3.17 | Medium | Release of 0.4.0 |
 | 2 | Accipiter client: calls, limits of time, retries, errors that keep their name, tickets, readiness | SGN-5, PRF-4, PRF-5, ERR-3, ADM-4, ADM-6 | Large | Shapes |
 | 2 | Receipt check: signature, fingerprint, the end of a stream | RCT-1, RCT-2, PRF-3 (server) | Large | Shapes |
 | 2 | Delivery and the catalog of a person | ROL, SGN-6, CON-12, CON-16.15, CON-16.16, DSG-9 | Medium | Shapes |
