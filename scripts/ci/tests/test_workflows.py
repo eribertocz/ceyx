@@ -739,13 +739,13 @@ class WorkflowsTest(unittest.TestCase):
                     self.assertFalse(command in path.read_text(encoding="utf-8"))
         publish = jobs(workflow("release.yml"))["publish"]
         positions = [publish.find(command) for command in ('gh release view "$GITHUB_REF_NAME"',
-                     'gh release edit "$GITHUB_REF_NAME"', 'gh release upload "$GITHUB_REF_NAME"')]
+                     'gh release edit "$GITHUB_REF_NAME"', 'attach_files.py --tag "$GITHUB_REF_NAME"')]
         self.assertNotIn(-1, positions, publish)
         self.assertEqual(positions, sorted(positions))
         edit = publish[positions[1]:positions[2]]
         self.assertIn("--notes-file", edit)
-        upload = publish[positions[2]:].split("\n", 1)[0]
-        self.assertNotIn("--clobber", upload)
+        for path in (WORKFLOWS / "release.yml", ROOT / "scripts" / "release" / "attach_files.py"):
+            self.assertNotIn("--clobber", path.read_text(encoding="utf-8"))
 
     def test_cin_3_17_cin_3_8_every_workflow_is_in_one_group_and_nothing_is_cancelled(self):
         """Test case 32: with a run in progress a second run waits and a third replaces it; the

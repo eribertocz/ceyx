@@ -64,7 +64,7 @@ class ReleaseWorkflowTest(unittest.TestCase):
             with self.subTest(job=name):
                 self.assertEqual(ONLY_ON_A_TAG in job, name in WRITES)
         for command, only in (("actions/attest", "sign"), ("push_image.py", "push"),
-                              ("skopeo login", "push"), ("gh release upload", "publish")):
+                              ("skopeo login", "push"), ("attach_files.py", "publish")):
             self.assertEqual([name for name, job in self.jobs.items() if command in job], [only])
 
     def test_rel_1_6_the_image_is_never_pushed_after_a_sign_in_that_failed(self):
@@ -97,7 +97,14 @@ class ReleaseWorkflowTest(unittest.TestCase):
     def test_rel_1_8_nothing_changes_after_the_checksums(self):
         self.in_order("files", "traceability.py", "release_sheet.py", "checksums.py write", "name: release\n")
         self.in_order("publish", "checksums.py verify", "--bundles", "gh release view",
-                      "gh release edit", "gh release upload")
+                      "gh release edit", "attach_files.py")
+
+    def test_cin_4_4_the_workflow_says_how_a_tag_runs_again_and_no_line_of_it_uploads(self):
+        text = WORKFLOW.read_text(encoding="utf-8")
+        head = " ".join(text[:text.index("\nname: release\n")].replace("\n#", " ").split())
+        self.assertIn('use "Re-run failed jobs"', head)
+        self.assertIn('Never "Re-run all jobs" once `push` has passed', head)
+        self.assertNotIn("gh release upload", text)
 
     def test_cin_1_3_each_job_has_the_least_permissions(self):
         self.assertIn("\npermissions:\n  contents: read\n", WORKFLOW.read_text(encoding="utf-8"))
