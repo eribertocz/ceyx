@@ -18,6 +18,7 @@
   import { FocusReturn } from "./focus";
   import IconButton from "./IconButton.svelte";
   import { dialogMovement } from "./movement";
+  import { SCROLLS_ANYWAY, lockScroll } from "./scroll_lock";
   import { catalogInUse, textIn, type Text } from "./texts";
   import Tile from "./Tile.svelte";
 
@@ -79,10 +80,22 @@
       }
     });
   });
+  $effect(() => (open && answered.current && !SCROLLS_ANYWAY ? lockScroll(document) : undefined));
 
-  /** What takes the first focus, when the dialog marks it. */
+  /**
+   * What takes the first focus: what the person already pressed in the dialog, which was in sight a
+   * moment before, as what they type next goes there; else what the dialog marks, if it does.
+   */
   function firstFocus(): HTMLElement | null {
     const dialog = body?.closest(".ceyx-dialog");
+    const pressed = document.activeElement;
+    if (
+      pressed instanceof HTMLElement &&
+      pressed !== dialog &&
+      dialog?.contains(pressed) === true
+    ) {
+      return pressed;
+    }
     return dialog?.querySelector<HTMLElement>("[data-first-focus]") ?? null;
   }
 </script>
@@ -97,6 +110,7 @@
   closeOnInteractOutside={false}
   restoreFocus={false}
   initialFocusEl={firstFocus}
+  preventScroll={SCROLLS_ANYWAY}
   lazyMount
   unmountOnExit
   onExitComplete={() => {
@@ -145,6 +159,14 @@
 </Dialog.Root>
 
 <style>
+  /*
+   * The scrim keeps the pointer from the page. The library also takes it from the body, which every
+   * element would inherit, so that the look of the whole page would be worked out again: it stops here.
+   */
+  :global(:where(body > *)) {
+    pointer-events: auto;
+  }
+
   :global(.ceyx-dialog-backdrop) {
     position: fixed;
     inset: 0;

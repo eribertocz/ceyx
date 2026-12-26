@@ -11,8 +11,8 @@ import { REST_DELAY } from "../../src/base_components/timing";
 import ItemMenu from "./ItemMenu.svelte";
 
 afterEach(() => {
-  cleanup();
   vi.useRealTimers();
+  cleanup();
 });
 
 describe("the menu of an item (NAV-18.4)", () => {
@@ -102,6 +102,17 @@ describe("the menu of an item (NAV-18.4)", () => {
     expect(button.getAttribute("aria-expanded")).toBe("true");
     await fireEvent.click(button, { detail: 1 });
     expect(button.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  test("prf_3_26_the_entries_are_made_before_the_menu_opens_and_nobody_reaches_them", async () => {
+    const view = render(ItemMenu);
+    const button = view.getByRole("button", { name: "Actions for Budget review" });
+    // A press that goes down makes the menu; it opens when the press ends.
+    await fireEvent.pointerDown(button);
+    const rename = await view.findByRole("menuitem", { name: "Rename", hidden: true });
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(rename.closest("[role='menu']")?.hasAttribute("hidden")).toBe(true);
+    expect(view.queryByRole("menuitem", { name: "Rename" })).toBeNull();
   });
 
   test("uxq_1_3_a_page_nobody_sees_opens_the_menu_without_waiting_for_a_paint", async () => {

@@ -8,7 +8,8 @@
   import { untrack } from "svelte";
 
   import Link from "./Link.svelte";
-  import { slideMark, type Place } from "./movement";
+  import { slideOnceDrawn, type Place } from "./movement";
+  import { whenResized } from "./resized";
   import { catalogInUse, textIn, type Text } from "./texts";
 
   /** An area. */
@@ -32,12 +33,14 @@
   const { label, tabs, open }: Properties = $props();
 
   const catalog = catalogInUse();
+  /** The address of the open one: a change around the tabs that leaves it moves nothing. */
+  const opened = $derived(open);
   let line: HTMLElement | null = $state(null);
   let old: Place | undefined;
 
   /** The mark of the open tab. */
-  function mark(): Element | undefined {
-    return line?.querySelector(".mark") ?? undefined;
+  function mark(): HTMLElement | undefined {
+    return line?.querySelector<HTMLElement>(".mark") ?? undefined;
   }
 
   /** Scrolls the line, and nothing else, until the open tab is in sight. */
@@ -49,19 +52,31 @@
     }
   }
 
+  // A tab changes size when its typeface comes: the open one is brought into sight again.
+  $effect(() => {
+    void opened;
+    if (line === null) {
+      return undefined;
+    }
+    const tabs = line;
+    return whenResized([tabs, ...tabs.children], () => {
+      reveal(tabs);
+    });
+  });
+
   $effect.pre(() => {
-    void open;
+    void opened;
     old = untrack(mark)?.getBoundingClientRect();
   });
 
   $effect(() => {
-    void open;
+    void opened;
     const now = untrack(mark);
     if (line !== null) {
       reveal(line);
     }
     if (now !== undefined && old !== undefined) {
-      slideMark(now, old);
+      slideOnceDrawn(now, old);
     }
   });
 </script>

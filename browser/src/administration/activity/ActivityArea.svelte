@@ -14,7 +14,9 @@
     ErrorState,
     ListWithColumns,
     LoadMore,
+    Staged,
     Tile,
+    afterPaint,
     catalogInUse,
     shownIn,
     textIn,
@@ -34,7 +36,7 @@
     outcomeLook,
     outcomeText,
   } from "../areas/records";
-  import { countOf, momentText } from "../folders/dates";
+  import { countOf, momentsIn } from "../folders/dates";
   import { PAGE_SIZE } from "../folders/paged.svelte";
   import { focusBeside } from "../people/focus";
   import { personText } from "../people/person";
@@ -57,6 +59,7 @@
 
   const catalog = catalogInUse();
   const ports = untrack(() => properties.ports);
+  const moment = momentsIn(ports.formats);
   const memory = untrack(() => properties.memory);
   const timeZone = deviceTimeZone();
   let filters: ActivityFilters = $state(FIRST_FILTERS);
@@ -80,8 +83,9 @@
 
   onMount(() => {
     memory.people.restart();
-    heading?.focus();
     void list.load();
+    // After the heading of the screen, which takes the focus once the screen is painted (NAV-6.2).
+    return afterPaint(() => heading?.focus());
   });
 
   /** The list `next` filters, of the person of the memory or of everyone. */
@@ -111,6 +115,11 @@
     const who = whoOf(record, memory.people);
     return who === undefined ? "" : shownIn(catalog, who);
   }
+
+  /** Whether the name of who did `record` may still come. */
+  function isAwaited({ actor }: ActivityRecordDocument): boolean {
+    return actor.person !== undefined && memory.people.isAwaited(actor.person);
+  }
 </script>
 
 <svelte:window bind:innerWidth={viewportWidth} />
@@ -134,62 +143,69 @@
       />
     </div>
   {/if}
-  {#if list.state === "failed" && list.failure !== undefined}
-    <ErrorState
-      cause={list.failure.cause}
-      requestId={list.failure.requestId}
-      onRetry={() => void list.load()}
-    />
-  {:else if list.state === "ready" && list.items.length === 0}
-    <EmptyState place="list" icon="clock" cause="activity.empty" />
-  {:else}
-    <ListWithColumns
-      label="admin.area.activity"
-      {columns}
-      items={list.items}
-      keyOf={(record: ActivityRecordDocument) => record.record_id}
-      loading={list.state === "loading"}
-    >
-      {#snippet lead(record: ActivityRecordDocument)}<Tile icon={actIcon(record.act)} />{/snippet}
-      {#snippet cell(record: ActivityRecordDocument, column: Column)}
-        {#if column === "when" && narrow}
-          <span class="ceyx-stack">
-            <span class="ceyx-strong">{momentText(record.at, ports.formats)}</span>
-            <span class="ceyx-beside ceyx-second">
-              <span>{whoText(record)}</span>
-              <span>{textIn(catalog, actText(record.act))}</span>
-            </span>
-          </span>
-        {:else if column === "when"}
-          <span class="ceyx-text ceyx-strong">{momentText(record.at, ports.formats)}</span>
-        {:else if column === "who"}
-          <span class="ceyx-text">{whoText(record)}</span>
-        {:else if column === "act"}
-          <span class="ceyx-text">{textIn(catalog, actText(record.act))}</span>
-        {:else if column === "object"}
-          {@const object = objectText(record)}
-          {#if object !== undefined}
-            <span class="ceyx-second">{textIn(catalog, object)}</span>
-          {/if}
-        {:else if column === "outcome"}
-          <Chip text={outcomeText(record)} {...outcomeLook(record)} />
-        {:else}
-          <span class="ceyx-second">{textIn(catalog, doorText(record))}</span>
-        {/if}
-      {/snippet}
-    </ListWithColumns>
-    {#if list.after !== undefined && list.state === "ready"}
-      <LoadMore
-        count={countOf(PAGE_SIZE, ports.formats)}
-        onLoad={async () => countOf(await list.more(), ports.formats)}
-        announce={(words) => ports.voice.say({ kind: "heading", heading: words })}
+  <Staged>
+    {#if list.state === "failed" && list.failure !== undefined}
+      <ErrorState
+        cause={list.failure.cause}
+        requestId={list.failure.requestId}
+        onRetry={() => void list.load()}
       />
+    {:else if list.state === "ready" && list.items.length === 0}
+      <EmptyState place="list" icon="clock" cause="activity.empty" />
+    {:else}
+      <ListWithColumns
+        label="admin.area.activity"
+        {columns}
+        items={list.items}
+        keyOf={(record: ActivityRecordDocument) => record.record_id}
+        loading={list.state === "loading"}
+      >
+        {#snippet lead(record: ActivityRecordDocument)}<Tile icon={actIcon(record.act)} />{/snippet}
+        {#snippet cell(record: ActivityRecordDocument, column: Column)}
+          {#if column === "when" && narrow}
+            <span class="ceyx-stack">
+              <span class="ceyx-strong">{moment(record.at)}</span>
+              <!-- The act stands after the name, which would move it when it comes (UXQ-1.2). -->
+              <span class="ceyx-beside ceyx-second" class:awaited={isAwaited(record)}>
+                <span>{whoText(record)}</span>
+                <span>{textIn(catalog, actText(record.act))}</span>
+              </span>
+            </span>
+          {:else if column === "when"}
+            <span class="ceyx-text ceyx-strong">{moment(record.at)}</span>
+          {:else if column === "who"}
+            <span class="ceyx-text">{whoText(record)}</span>
+          {:else if column === "act"}
+            <span class="ceyx-text">{textIn(catalog, actText(record.act))}</span>
+          {:else if column === "object"}
+            {@const object = objectText(record)}
+            {#if object !== undefined}
+              <span class="ceyx-second">{textIn(catalog, object)}</span>
+            {/if}
+          {:else if column === "outcome"}
+            <Chip text={outcomeText(record)} {...outcomeLook(record)} />
+          {:else}
+            <span class="ceyx-second">{textIn(catalog, doorText(record))}</span>
+          {/if}
+        {/snippet}
+      </ListWithColumns>
+      {#if list.after !== undefined && list.state === "ready"}
+        <LoadMore
+          count={countOf(PAGE_SIZE, ports.formats)}
+          onLoad={async () => countOf(await list.more(), ports.formats)}
+          announce={(words) => ports.voice.say({ kind: "heading", heading: words })}
+        />
+      {/if}
     {/if}
-  {/if}
+  </Staged>
 </div>
 
 <style>
   .person {
     align-items: center;
+  }
+
+  .awaited {
+    visibility: hidden;
   }
 </style>

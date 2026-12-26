@@ -5,6 +5,7 @@
 import type { Text } from "../../base_components";
 import { connectionChanged, type ConnectionEvent, type ConnectionStatus } from "./connection";
 import { focusHeadingOf } from "./focus";
+import type { ShownOffer } from "./offer";
 import {
   EMPTY_REGION,
   dismissNotice,
@@ -20,6 +21,8 @@ import {
 export class Announcer {
   /** What the live region holds. */
   content: RegionContent = $state(EMPTY_REGION);
+  /** What the screen offers to show, if anything (NAV-21.17). */
+  offered: ShownOffer | undefined = $state.raw();
 
   #status: ConnectionStatus = "connected";
 
@@ -77,8 +80,24 @@ export class Announcer {
     this.content = showAct(this.content, shown);
   }
 
+  /**
+   * The screen offers `offer`, or nothing more without one. Its message is said once, and again only
+   * when it is another (NAV-21.17).
+   */
+  offer(offer: ShownOffer | undefined): void {
+    if (offer !== undefined && !isSameText(offer.message, this.offered?.message)) {
+      this.say(offer.message);
+    }
+    this.offered = offer;
+  }
+
   /** The person dismissed the notice `identity` (NAV-6.9). */
   dismiss(identity: string): void {
     this.content = dismissNotice(this.content, identity);
   }
+}
+
+/** Whether `one` and `other` are the same text, with the same arguments. */
+function isSameText(one: Text, other: Text | undefined): boolean {
+  return JSON.stringify(one) === JSON.stringify(other);
 }

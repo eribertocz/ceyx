@@ -35,9 +35,13 @@ export { default as ListWithColumns } from "./ListWithColumns.svelte";
 export { default as LoadMore } from "./LoadMore.svelte";
 export { default as MenuButton } from "./MenuButton.svelte";
 export { default as Notice } from "./Notice.svelte";
+export { prepareLayers } from "./layers";
+export { default as Offer } from "./Offer.svelte";
 export { default as PanelDrawing } from "./PanelDrawing.svelte";
 export { default as RadioGroup } from "./RadioGroup.svelte";
 export { default as SearchField } from "./SearchField.svelte";
+export type { StandingOut } from "./standing_out";
+export { default as Staged } from "./Staged.svelte";
 export { default as SegmentedControl } from "./SegmentedControl.svelte";
 export { default as Select } from "./Select.svelte";
 export { default as Tabs } from "./Tabs.svelte";
@@ -63,7 +67,7 @@ export {
   type SegmentedOptions,
   type SegmentedOutcome,
 } from "./catalog/segmented";
-export { Following, afterPaint } from "./after_paint.svelte";
+export { Following, afterMovement, afterPaint } from "./after_paint.svelte";
 export { whenResized } from "./resized";
 export { OTHER_ORIGIN_RELATION, linkOpening, type LinkOpening } from "./catalog/link";
 export { breadcrumbItems, type BreadcrumbItems, type PathFolder } from "./catalog/breadcrumb";

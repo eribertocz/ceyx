@@ -60,7 +60,8 @@ async function quiet(page: Page): Promise<void> {
       new Promise<void>((resolve) => {
         let looks = 0;
         const look = (): void => {
-          const waits = document.querySelector("[aria-busy=true]") !== null;
+          // A list is painted before its rows, which are not in sight until those in view are drawn.
+          const waits = document.querySelector("[aria-busy=true], [data-drawing]") !== null;
           // The marks of waiting turn without end: they are in what waits.
           const moves = document
             .getAnimations()
@@ -97,17 +98,37 @@ export async function settled(page: Page): Promise<void> {
   await expect.poll(left, { message: "the screen asks for nothing more" }).toBe(0);
 }
 
-/** The events of the trace of `page` while `act` is done and `lasts` milliseconds after. */
+/** What a page has with `--expose-gc` (`playwright.config.ts`). */
+interface Collecting {
+  /**
+   * Collects all the garbage, and nothing else: `HeapProfiler.collectGarbage` also throws away the code
+   * the engine compiled, which the press would then compile again.
+   */
+  readonly gc: () => void;
+}
+
+/** Collects the garbage of `page`, so that what came before does not fall inside what is measured. */
+export async function collected(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    (globalThis as unknown as Collecting).gc();
+  });
+}
+
+/**
+ * The events of the trace of `page` while `act` is done and `lasts` milliseconds after, those of the
+ * categories `more` too.
+ */
 export async function traced(
   page: Page,
   lasts: number,
   act: () => Promise<unknown>,
+  more: readonly string[] = [],
 ): Promise<readonly TraceEvent[]> {
   const browser = page.context().browser();
   if (browser === null) {
     throw new Error("no browser to trace");
   }
-  await browser.startTracing(page, { categories: CATEGORIES });
+  await browser.startTracing(page, { categories: [...CATEGORIES, ...more] });
   await act();
   await page.waitForTimeout(lasts);
   return eventsOf(await browser.stopTracing());

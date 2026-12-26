@@ -20,22 +20,42 @@ const CHUNKS: Readonly<Record<FramedScreen, () => Promise<{ default: ScreenCompo
   preferences: () => import("./PreferencesScreen.svelte"),
 };
 
-/** The screens whose chunk was asked for, each asked for once. */
-export class ScreenChunks {
-  readonly #asked = new Map<FramedScreen, Promise<ScreenComponent>>();
+/** What there is of a screen: its component, or that its chunk could not be loaded. */
+export type ScreenState =
+  { readonly kind: "ready"; readonly component: ScreenComponent } | { readonly kind: "failed" };
 
-  /** The component of `screen`. */
-  load(screen: FramedScreen): Promise<ScreenComponent> {
-    const asked = this.#asked.get(screen);
-    if (asked !== undefined) {
-      return asked;
+/**
+ * The screens whose chunk was asked for, each asked for once. What is there of them is a state and not
+ * a promise a template waits for: such a template keeps the screen before it, whole, for as long as it
+ * is shown (UXQ-6.2).
+ */
+export class ScreenChunks {
+  readonly #asked = new Set<FramedScreen>();
+  #states: Partial<Readonly<Record<FramedScreen, ScreenState>>> = $state.raw({});
+
+  /** What there is of `screen` now; none while its chunk is being loaded. */
+  of(screen: FramedScreen): ScreenState | undefined {
+    return this.#states[screen];
+  }
+
+  /** Loads the chunk of `screen`, unless it was asked for; one that failed is asked for again. */
+  async load(screen: FramedScreen): Promise<void> {
+    if (this.#asked.has(screen)) {
+      return;
     }
-    const loading = CHUNKS[screen]().then((chunk) => chunk.default);
-    this.#asked.set(screen, loading);
-    loading.catch(() => {
+    this.#asked.add(screen);
+    try {
+      const { default: component } = await CHUNKS[screen]();
+      this.#keep(screen, { kind: "ready", component });
+    } catch {
       this.#asked.delete(screen);
-    });
-    return loading;
+      this.#keep(screen, { kind: "failed" });
+    }
+  }
+
+  /** Keeps `state` as what there is of `screen`. */
+  #keep(screen: FramedScreen, state: ScreenState): void {
+    this.#states = { ...this.#states, [screen]: state };
   }
 
   /** Prepares the screen a link of the page leads to, when `target` is in one. */
@@ -46,7 +66,7 @@ export class ScreenChunks {
     }
     const { screen } = addressOf(link.pathname, link.search);
     if (screen !== "not-found") {
-      void this.load(screen).catch(() => undefined);
+      void this.load(screen);
     }
   }
 }

@@ -4,21 +4,15 @@
 import type { Page } from "@playwright/test";
 import { createServer, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
-import { fileURLToPath } from "node:url";
 
 import { modeEvent } from "../../../shell/screens/delivery";
 import { expect } from "../../base_components/gallery";
+import { builtAddress, streamAddress } from "../../server";
 
 export { expect, test } from "../../base_components/gallery";
 
 /** The address of the application over the network of the browser, on the server of the test page. */
-const APPLICATION = `/@fs${fileURLToPath(new URL("application.html", import.meta.url))}`;
-
-/** What the browser asks for before it reads the stream of another origin, as this one is. */
-const OTHER_ORIGIN = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "*",
-};
+const APPLICATION = builtAddress("application.html", import.meta.url);
 
 /** The line of a server that is read-only. */
 export function lineOf(page: Page) {
@@ -54,15 +48,10 @@ export class StreamServer {
 
   /** A server that writes. */
   constructor() {
-    this.#server = createServer((request, answer) => {
-      if (request.method === "OPTIONS") {
-        answer.writeHead(204, OTHER_ORIGIN).end();
-        return;
-      }
+    this.#server = createServer((_, answer) => {
       answer.writeHead(200, {
         "Content-Type": "text/event-stream",
         "Cache-Control": "no-store",
-        ...OTHER_ORIGIN,
       });
       answer.write(modeEvent(this.#isReadOnly));
       this.#streams.add(answer);
@@ -70,7 +59,10 @@ export class StreamServer {
     });
   }
 
-  /** Listens, and gives the address of its event stream (CON-33.1). */
+  /**
+   * Listens, and gives the address of its event stream (CON-33.1): on the server of the test page, as
+   * the policy of the application lets it ask only the one that sent it (ADM-8.9).
+   */
   async listen(): Promise<string> {
     if (!this.#server.listening) {
       await new Promise<void>((resolve) => {
@@ -78,7 +70,7 @@ export class StreamServer {
       });
     }
     const { port } = this.#server.address() as AddressInfo;
-    return `http://127.0.0.1:${String(port)}/api/v1/events`;
+    return streamAddress(port);
   }
 
   /** How many streams it holds. */

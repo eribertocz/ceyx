@@ -65,6 +65,37 @@ test("nav_19_1_escape_closes_a_dialog_and_gives_the_focus_back_to_the_menu_butto
   await expect(button).toBeFocused();
 });
 
+test("uxq_1_6_a_field_pressed_as_soon_as_its_dialog_is_in_sight_keeps_the_focus", async ({
+  page,
+  t,
+}) => {
+  await openScene(page, "folders", 1440);
+  // A person quicker than the first focus of the dialog, which comes some frames after it is drawn.
+  await page.evaluate(() => {
+    new MutationObserver((_, observer) => {
+      const field = document.querySelector<HTMLElement>(".ceyx-dialog input[type='text']");
+      if (field !== null) {
+        observer.disconnect();
+        field.focus();
+      }
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  await page
+    .getByRole("button", { name: t("item.menu", { name: "North region" }) })
+    .first()
+    .click();
+  await page.getByRole("menuitem", { name: t("item.access"), exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  // The first focus is given long before the dialog has come in.
+  await dialog.evaluate((element) =>
+    Promise.allSettled(
+      element.getAnimations({ subtree: true }).map((animation) => animation.finished),
+    ),
+  );
+  await expect(dialog.getByRole("textbox", { name: t("access.group") })).toBeFocused();
+});
+
 test("nav_16_3_the_place_of_an_entry_has_its_row_first_and_focused", async ({ page }) => {
   await openScene(page, "place", 1440);
   const placed = page.getByRole("main").locator("[data-item='entry d_margin']");

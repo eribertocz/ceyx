@@ -8,7 +8,7 @@
 // application at that address (`application.ts`).
 import { mount } from "svelte";
 
-import { DENSITIES, designStylesheet, themeOf, type Density } from "../../../src/design_layer";
+import { DENSITIES, themeOf, type Density } from "../../../src/design_layer";
 import { catalogOf } from "../../../src/texts";
 import { mountApplication } from "./application";
 import { FIXTURES, isFixtureName } from "./fixtures";
@@ -16,6 +16,7 @@ import Frame from "./Frame.svelte";
 import { mountFrame } from "./frame";
 import { mountSignIn } from "./signin";
 import TestPage from "./TestPage.svelte";
+import { adoptDesign } from "./design";
 
 /** The density the address asks for. */
 function densityOf(parameters: URLSearchParams): Density {
@@ -25,9 +26,7 @@ function densityOf(parameters: URLSearchParams): Density {
 
 /** Draw the fixture `name` on `target`, with the design layer on the root of the document. */
 function mountFixture(target: HTMLElement, name: keyof typeof FIXTURES, density: Density): void {
-  const style = document.createElement("style");
-  style.textContent = designStylesheet();
-  document.head.append(style);
+  adoptDesign();
   const root = document.documentElement;
   root.dataset["theme"] = themeOf(
     { theme: "system" },

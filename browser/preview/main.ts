@@ -4,7 +4,8 @@
  * server, so that the maintainer uses every screen and sees every movement, on a phone too. What a
  * person does is kept until the page is loaded again. "Sign out" shows the Sign-in screen, and
  * "Sign in" comes back. `/?signed-out&issuers` and `/?issuers` are an installation with several
- * identity providers (REL-6.1, REL-6.2), and `/?read-only` a server that is read-only (REL-6.3).
+ * identity providers (REL-6.1, REL-6.2), `/?read-only` a server that is read-only (REL-6.3), and
+ * `/folders/f_north?others` shows what another person changes meanwhile (NAV-21.17).
  */
 import { browserEnvironment, startShell } from "../src/shell";
 import { SIGNED_OUT, previewPorts } from "./ports";

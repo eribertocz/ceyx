@@ -3,11 +3,13 @@
  * lists kept in memory with every change recorded, the polite live region recorded in English,
  * the places of the router, and every address opened.
  */
+import { FolderNews } from "../../src/administration/folders/news";
 import type { Text } from "../../src/base_components";
 import { parseIdentifier, type Identifier } from "../../src/contracts";
 import type {
   FolderPorts,
   ScreenNotice,
+  ScreenOffer,
   WrittenWords,
 } from "../../src/administration/folders/ports";
 import { hrefOf, placeOfEntry } from "../../src/router";
@@ -41,6 +43,10 @@ export class TestPorts {
   readonly paths: string[][] = [];
   /** The notices shown. */
   readonly notices: ScreenNotice[] = [];
+  /** What the screen offers now (NAV-21.17). */
+  offered: ScreenOffer | undefined;
+  /** What the event stream says of the folders. */
+  readonly news = new FolderNews();
   /** The addresses opened. */
   readonly opened: string[] = [];
   /** The changes of the person's record sent. */
@@ -86,6 +92,9 @@ export class TestPorts {
         notice: (notice) => {
           this.notices.push(notice);
         },
+        offer: (offer) => {
+          this.offered = offer;
+        },
       },
       places: {
         folder: (folder) =>
@@ -96,6 +105,10 @@ export class TestPorts {
         },
         trash: "/trash",
       },
+      again: () => {
+        this.opened.push("again");
+      },
+      news: this.news,
       open: (href) => {
         this.opened.push(href);
       },

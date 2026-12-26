@@ -7,6 +7,7 @@
 -->
 <script lang="ts">
   import { EmptyState, ErrorState, Following, LoadMore } from "../../base_components";
+  import type { ItemNews } from "./changes";
   import { countOf } from "./dates";
   import ItemCards from "./ItemCards.svelte";
   import ItemList from "./ItemList.svelte";
@@ -33,6 +34,8 @@
     parentMay: readonly string[];
     /** The names of the folders. */
     names: FolderNames;
+    /** What another person changed among them, once shown (NAV-21.17). */
+    news?: ItemNews | undefined;
     /** What the screen is drawn with. */
     ports: FolderPorts;
     /** What is done when an act of a menu is chosen. */
@@ -47,7 +50,7 @@
   /** How the items are drawn, a paint after the choice, which answers first (UXQ-1.3). */
   const view = new Following(() => properties.view);
   const rows = $derived(listing.rows);
-  const loading = $derived(listing.entries.state === "loading" && listing.folder !== undefined);
+  const loading = $derived(listing.isLoading);
   const selected = $derived(
     listing.placed === undefined ? [] : [keyOf({ kind: "entry", entry: listing.placed })],
   );
@@ -73,6 +76,7 @@
     order={listing.order}
     onOrder={(order: EntryOrder) => void listing.sort(order)}
     {selected}
+    news={properties.news}
     narrow={properties.narrow}
     places={properties.ports.places}
     parentMay={properties.parentMay}
@@ -86,6 +90,7 @@
     narrow={properties.narrow}
     places={properties.ports.places}
     names={properties.names}
+    news={properties.news}
     parentMay={properties.parentMay}
     lists={properties.ports.lists()}
     onAct={properties.onAct}

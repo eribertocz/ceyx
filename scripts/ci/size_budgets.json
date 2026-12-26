@@ -5,7 +5,7 @@
       "chunk": "Entry: frame, home, a dashboard drawn with the own engine",
       "source": "index.html",
       "budget_bytes": 200000,
-      "bytes": 192092
+      "bytes": 185263
     },
     {
       "rule": "UXQ-6.3",
@@ -39,8 +39,8 @@
       "source": "src/shell/screens/FoldersScreen.svelte",
       "bytes": 14627,
       "raised": {
-        "to": 14946,
-        "why": "The corrections the walks asked for (UXQ-1.2, UXQ-1.5): 1.4 % of it. The rest is how the same code compresses with the short names the build gives after the choices of Sign-in (REL-6.1): not one byte more before Brotli."
+        "to": 15909,
+        "why": "What another person changed in the open folder is offered and shown (NAV-21.17), and the folders of the library are kept for the visit and read behind (NAV-18.1). Before: the corrections the walks asked for (UXQ-1.2, UXQ-1.5)."
       }
     },
     {
@@ -60,8 +60,8 @@
       "budget_bytes": 100000,
       "bytes": 24431,
       "raised": {
-        "to": 25900,
-        "why": "Whose person each one is, and the providers in Health, when there are several (REL-6.2); Enter submits, and what is typed is never lost (UXQ-1.6, UXQ-1.9). Before: every key of a text is declared where it is used (ENG-3.17, #793)."
+        "to": 27266,
+        "why": "What another person changed in the open folder is offered and shown (NAV-21.17). Before: whose person each one is, and the providers in Health, when there are several (REL-6.2); Enter submits, and what is typed is never lost (UXQ-1.6, UXQ-1.9)."
       }
     },
     {
@@ -79,7 +79,17 @@
       "rule": "UXQ-6.3",
       "chunk": "Preferences",
       "source": "src/shell/screens/PreferencesScreen.svelte",
-      "bytes": 4574
+      "bytes": 4574,
+      "raised": {
+        "to": 4697,
+        "why": "Its cards are drawn one after another, so that no task is long (PRF-3.26)."
+      }
+    },
+    {
+      "rule": "UXQ-6.3",
+      "chunk": "What opens over the page: a menu, the list of a Select",
+      "source": "src/base_components/opened.ts",
+      "bytes": 26798
     }
   ]
 }

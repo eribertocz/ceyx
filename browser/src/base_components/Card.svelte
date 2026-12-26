@@ -50,7 +50,7 @@
     level: HeadingLevel;
     /** The icon before its title, when it holds a part of a screen. */
     icon?: IconName | undefined;
-    /** What stands at the end of its title, such as the chip of a state. */
+    /** What stands at the end of its title, or beside it on the card of an item: the chip of a state. */
     state?: Snippet | undefined;
     /** What makes it the card of an item. */
     item?: ItemCard | undefined;
@@ -84,9 +84,12 @@
     <Cover icon={item.cover.kind === "folder" ? item.cover.icon : undefined} />
     <div class="foot">
       <div class="words">
-        <svelte:element this={`h${String(level)}`} class="ceyx-text title" {id}>
-          <Link text={title} href={item.href} names="card" />
-        </svelte:element>
+        <div class="ceyx-named">
+          <svelte:element this={`h${String(level)}`} class="ceyx-text title" {id}>
+            <Link text={title} href={item.href} names="card" />
+          </svelte:element>
+          {@render state?.()}
+        </div>
         {@render children?.()}
       </div>
       {#if item.star !== undefined}

@@ -6,6 +6,7 @@
  * screen does, one after another.
  */
 import { motionIsReduced } from "../../design_layer";
+import { afterDrawn, afterMovement } from "../after_paint.svelte";
 import {
   EASING_ENTER,
   EASING_MOVE,
@@ -43,19 +44,46 @@ export function choicesArrive(choices: readonly Element[]): void {
   });
 }
 
-/** The mark slides from `old`, where it was, to where it is now. */
-export function slideMark(mark: Element, old: Place): void {
+/** The way of a mark from `old`, where it was, to where it is now; none when it has no size. */
+function wayOf(mark: Element, old: Place): MovementPlayed | undefined {
   const now = mark.getBoundingClientRect();
   if (now.width === 0 || old.width === 0) {
-    return;
+    return undefined;
   }
   const by = `translate(${String(old.left - now.left)}px, ${String(old.top - now.top)}px)`;
   const size = `scale(${String(old.width / now.width)}, ${String(old.height / now.height)})`;
-  play(mark, {
+  return {
     from: { transform: `${by} ${size}` },
     to: { transform: "none" },
     duration: OPEN_DURATION,
     easing: EASING_MOVE,
+  };
+}
+
+/** The mark slides from `old`, where it was, to where it is now. */
+export function slideMark(mark: Element, old: Place): void {
+  const way = wayOf(mark, old);
+  if (way !== undefined) {
+    play(mark, way);
+  }
+}
+
+/**
+ * The mark slides from `old` once what the press opened is drawn: drawing it would take frames of the
+ * way (UXQ-5.2, UXQ-5.3). Until then it stays where it was. Where it is now is measured in the frame that
+ * draws it, so that the press never lays out the page by itself (PRF-3.26).
+ */
+export function slideOnceDrawn(mark: HTMLElement, old: Place): void {
+  requestAnimationFrame(() => {
+    const way = wayOf(mark, old);
+    if (way === undefined || typeof mark.animate !== "function" || motionIsReduced(mark)) {
+      return;
+    }
+    mark.style.transform = way.from.transform ?? "";
+    afterDrawn(() => {
+      mark.style.removeProperty("transform");
+      play(mark, way);
+    });
   });
 }
 
@@ -128,7 +156,16 @@ export function slideFrom(
   return sliding;
 }
 
-/** The content of another screen comes in. */
-export function screenArrives(content: Element): void {
-  play(content, ARRIVAL);
+/**
+ * The content of another screen comes in. Once there it stays a layer of its own while something else
+ * moves, such as the mark of the tabs: made part of the page again, it would be painted whole in the
+ * middle of that movement (UXQ-5.3).
+ */
+export function screenArrives(content: HTMLElement): void {
+  const arriving = play(content, { ...ARRIVAL, isHeld: true });
+  arriving?.addEventListener("finish", () => {
+    afterMovement(() => {
+      arriving.cancel();
+    });
+  });
 }

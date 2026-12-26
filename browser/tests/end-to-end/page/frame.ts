@@ -5,10 +5,11 @@
 // theme its appearance gives. `path=<path>` names the screen (`/` when absent).
 import { mount } from "svelte";
 
-import { designStylesheet, themeOf } from "../../../src/design_layer";
+import { themeOf } from "../../../src/design_layer";
 import type { InstallationDocument } from "../../../src/server_client/calls/index";
 import { Root } from "../../../src/shell";
 import { catalogOf } from "../../../src/texts";
+import { adoptDesign } from "./design";
 
 /** The installation values the address gives, in `language`. */
 function installationOf(parameters: URLSearchParams, language: "en" | "es"): InstallationDocument {
@@ -29,9 +30,7 @@ function installationOf(parameters: URLSearchParams, language: "en" | "es"): Ins
 
 /** Draws the frame on `target` with the values of `parameters`. */
 export function mountFrame(target: HTMLElement, parameters: URLSearchParams): void {
-  const style = document.createElement("style");
-  style.textContent = designStylesheet();
-  document.head.append(style);
+  adoptDesign();
   const root = document.documentElement;
   const theme = themeOf(
     { theme: "system" },

@@ -6,13 +6,14 @@
 // `retry=<seconds>`, and `issuers=<count>` identity providers (REL-6.1). Each address the button goes to is written in the output `left`.
 import { mount } from "svelte";
 
-import { designStylesheet, themeOf } from "../../../src/design_layer";
+import { themeOf } from "../../../src/design_layer";
 import type { InstallationDocument } from "../../../src/server_client/calls/index";
 import { issuersOf } from "../../shell/screens/delivery";
 import { Root } from "../../../src/shell";
 import { type Issuer, noticeOfFragment, signInAddress } from "../../../src/shell/signin";
 import { catalogOf } from "../../../src/texts";
 import { parseIdentifier } from "../../../src/contracts";
+import { adoptDesign } from "./design";
 
 /** The installation values the address gives, in `language`. */
 function installationOf(parameters: URLSearchParams, language: "en" | "es"): InstallationDocument {
@@ -56,9 +57,7 @@ function fragmentOf(parameters: URLSearchParams): string {
 
 /** Draws the Sign-in screen on `target` with the values of `parameters`. */
 export function mountSignIn(target: HTMLElement, parameters: URLSearchParams): void {
-  const style = document.createElement("style");
-  style.textContent = designStylesheet();
-  document.head.append(style);
+  adoptDesign();
   const root = document.documentElement;
   const theme = themeOf(
     { theme: "system" },

@@ -55,6 +55,25 @@ function leave(list: HTMLElement, place: Place): void {
   removeAfter(ghost, play(ghost, { from: { opacity: 1 }, to: { opacity: 0 }, ...WAY }));
 }
 
+/** Shows `element`, which is new in its list, coming in. */
+function enter(element: HTMLElement): void {
+  play(element, { from: { opacity: 0 }, to: { opacity: 1 }, ...WAY });
+}
+
+/**
+ * Stops what moves of `list` itself, the items at `places`: asked for once for them all, as each
+ * question makes the browser look at the whole page (PRF-3.26).
+ */
+function stop(list: HTMLElement, places: Iterable<Place>): void {
+  const items = new Set<unknown>(Array.from(places, ({ element }) => element));
+  for (const running of list.getAnimations({ subtree: true })) {
+    const { effect } = running;
+    if (effect !== null && "target" in effect && items.has(effect.target)) {
+      running.cancel();
+    }
+  }
+}
+
 /**
  * The movement of one list, whose element places its children (`position: relative`). A list that
  * is not in the page, or has left it, does not move.
@@ -77,18 +96,14 @@ export class ListMovement {
     if (list === undefined || list === null || before === undefined || before.size === 0) {
       return;
     }
-    for (const { element } of before.values()) {
-      for (const running of element.getAnimations()) {
-        running.cancel();
-      }
-    }
+    stop(list, before.values());
     const after = placesOf(list);
     for (const [key, place] of after) {
       const old = before.get(key);
       const left = (old?.left ?? place.left) - place.left;
       const top = (old?.top ?? place.top) - place.top;
       if (old === undefined) {
-        play(place.element, { from: { opacity: 0 }, to: { opacity: 1 }, ...WAY });
+        enter(place.element);
       } else if (left !== 0 || top !== 0) {
         const from = { transform: `translate(${String(left)}px, ${String(top)}px)` };
         play(place.element, { from, to: { transform: "none" }, ...WAY });
@@ -97,6 +112,18 @@ export class ListMovement {
     for (const [key, place] of before) {
       if (!after.has(key)) {
         leave(list, place);
+      }
+    }
+  }
+
+  /** The items of `list` whose keys are `keys` were drawn after the list changed: they come in. */
+  enter(list: HTMLElement | null, keys: ReadonlySet<string>): void {
+    if (typeof list?.animate !== "function") {
+      return;
+    }
+    for (const element of list.querySelectorAll<HTMLElement>(`[${KEY_ATTRIBUTE}]`)) {
+      if (keys.has(element.getAttribute(KEY_ATTRIBUTE) ?? "")) {
+        enter(element);
       }
     }
   }

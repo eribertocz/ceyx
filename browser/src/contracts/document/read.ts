@@ -27,22 +27,28 @@ export class ReadDocument {
   readonly version: ContractVersion;
   /** The tree; its root is an object. */
   readonly tree: ObjectNode;
-  /** The raw tree, which holds the positions of the values. */
-  readonly #raw: RawObject;
+  /** The raw tree, which holds the positions of the values; none for a document in another. */
+  readonly #raw: RawObject | undefined;
 
   /** The document of `contract` in `version`, whose tree is `tree`, parsed as `raw`. */
-  constructor(contract: ContractName, version: ContractVersion, tree: ObjectNode, raw: RawObject) {
+  constructor(contract: ContractName, version: ContractVersion, tree: ObjectNode, raw?: RawObject) {
     this.contract = contract;
     this.version = version;
     this.tree = tree;
     this.#raw = raw;
   }
 
-  /** The position of `place` in the document, to order findings (CON-1.19). */
+  /**
+   * The position of `place` in the document, to order findings (CON-1.19); its start for a document
+   * read inside another (`readInside`).
+   */
   positionOf(place: JsonPointer): DocumentPosition {
-    return positionIn(this.#raw, place);
+    return this.#raw === undefined ? START : positionIn(this.#raw, place);
   }
 }
+
+/** The position of the start of a document. */
+const START = new DocumentPosition(0, false);
 
 /** The outcome of reading: the document, or its findings (at least one). */
 export type ReadResult =
@@ -115,6 +121,28 @@ export function readMarked(
         (finding) => !values.findings.some((value) => value.place.isWithin(finding.place)),
       );
   return { ok: false, findings: findingsFrom([...values.findings, ...kept]) };
+}
+
+/**
+ * The document of the contract `expected`, in one of `supportedVersions`, that `tree` is: an object
+ * kept as strict reading accepted it inside another document, such as an item of a page (CON-64.2).
+ * It was parsed and its values were checked there, so neither is done again; `undefined` when its
+ * envelope is another.
+ */
+export function readInside(
+  tree: ObjectNode,
+  expected: ContractName,
+  supportedVersions: readonly ContractVersion[],
+): ReadDocument | undefined {
+  const textOf = (name: string): string | undefined => {
+    const node = tree.properties.find((property) => property.name === name)?.node;
+    return node?.kind === "text" ? node.value : undefined;
+  };
+  const versionText = textOf("contract_version");
+  const version = supportedVersions.find((supported) => supported.text === versionText);
+  return version === undefined || textOf("contract") !== expected
+    ? undefined
+    : new ReadDocument(expected, version, tree);
 }
 
 /** The refusal of the one finding `code` at `place`, with the limit `limit` when one is over. */

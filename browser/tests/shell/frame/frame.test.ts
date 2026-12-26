@@ -428,7 +428,7 @@ function environment(
 /** Opens the person's menu of `body` and chooses "Sign out". */
 async function chooseSignOut(body: HTMLElement): Promise<void> {
   await fireEvent.click(within(body).getByRole("button", { name: /Your menu/u }));
-  const items = await within(body).findAllByRole("menuitem", { hidden: true });
+  const items = await within(body).findAllByRole("menuitem");
   const signOut = items.find((item) => item.textContent?.trim() === "Sign out");
   if (signOut !== undefined) {
     await fireEvent.click(signOut);
@@ -531,6 +531,8 @@ describe("the environment of the browser (NAV-1.1)", () => {
   test("nav_1_1_the_entry_of_the_application_starts_the_shell_in_the_body", async () => {
     vi.stubGlobal("matchMedia", () => ({ matches: false }));
     vi.stubGlobal("fetch", () => Promise.resolve(answer(200, installationIn("en"))));
+    // Nothing stops the application of the page, so what it leaves for after a paint never comes.
+    vi.stubGlobal("requestAnimationFrame", () => 0);
     await import("../../../src/main");
     await waitFor(() => {
       expect(within(document.body).getByRole("heading", { level: 1 }).textContent?.trim()).toBe(

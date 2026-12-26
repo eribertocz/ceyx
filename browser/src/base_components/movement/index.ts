@@ -15,6 +15,7 @@ export {
   showMark,
   slideFrom,
   slideMark,
+  slideOnceDrawn,
   type LitRow,
   type Place,
 } from "./slide";

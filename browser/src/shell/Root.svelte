@@ -20,12 +20,16 @@
   import { VisitView } from "../administration/folders/visit.svelte";
   import {
     ErrorState,
+    afterMovement,
+    afterPaint,
+    prepareLayers,
     provideCatalog,
     provideVoice,
     screenArrives,
     type PathFolder,
     type Shown,
   } from "../base_components";
+  import { readyIcons } from "../icons";
   import { addressOf } from "../router";
   import { LiveRegion, watchConnection } from "./announce";
   import type { BarContents } from "./frame/bars";
@@ -44,7 +48,7 @@
   import { screenPorts, type RootProperties } from "./properties";
   import { ReloadNotice } from "./reload";
   import type { ScreenContext } from "./screens/context";
-  import { ScreenChunks } from "./screens/loading";
+  import { ScreenChunks } from "./screens/loading.svelte";
   import { WarningDialog } from "./session";
 
   /** The part of Home the bars lead to (NAV-16.2). */
@@ -147,6 +151,23 @@
     }
   });
 
+  onMount(() => signedIn?.news.hear((folder) => visit.changed(folder)));
+
+  onMount(() => {
+    // What a press may need later is made ready once the first screen came in and nothing moves.
+    const stops: (() => void)[] = [];
+    const afterFirstScreen = (): void => {
+      prepareLayers();
+      stops.push(readyIcons(afterMovement));
+    };
+    stops.push(afterPaint(() => stops.push(afterMovement(afterFirstScreen))));
+    return () => {
+      for (const stop of stops) {
+        stop();
+      }
+    };
+  });
+
   onMount(() =>
     signedIn === undefined
       ? undefined
@@ -176,6 +197,12 @@
    */
   const drawing = $derived(screen === "folders" ? read : screen);
 
+  $effect.pre(() => {
+    if (signedIn !== undefined && screen !== "not-found") {
+      void chunks.load(screen);
+    }
+  });
+
   let isFirst = true;
 
   /** The content of a screen is drawn: it comes in after a navigation, and the focus follows. */
@@ -199,16 +226,30 @@
   }
 
   /**
+   * The field of Search takes the focus at once, as the person may go on typing, after what it holds:
+   * a browser may put the caret before it.
+   */
+  function focusSearch(): void {
+    const field = document.querySelector<HTMLInputElement>(SEARCH_FIELD);
+    field?.focus();
+    field?.setSelectionRange(field.value.length, field.value.length);
+  }
+
+  /**
    * The screen shown is drawn: the focus goes to the field of Search, to what the bars ask of Home
    * (NAV-16.2) or, after a navigation, to the heading of the screen (NAV-6.2).
    */
   async function focusOn(isNavigation: boolean): Promise<void> {
     await tick();
-    const isFavorites = screen === "home" && properties.fragment === FAVORITES;
-    const sought = screen === "search" ? SEARCH_FIELD : isFavorites ? FAVORITES : undefined;
+    if (screen === "search") {
+      focusSearch();
+      return;
+    }
+    // Once painted: asked for before, the focus would lay the screen out in the task that draws it.
+    await new Promise<void>((resolve) => afterPaint(resolve));
     const main = document.querySelector("main");
-    if (sought !== undefined) {
-      document.querySelector<HTMLElement>(sought)?.focus();
+    if (screen === "home" && properties.fragment === FAVORITES) {
+      document.querySelector<HTMLElement>(FAVORITES)?.focus();
     } else if (isNavigation && main !== null) {
       signedIn?.announcer.navigated(main);
     }
@@ -221,11 +262,12 @@
 />
 
 {#snippet drawn(named: FramedScreen, context: ScreenContext)}
-  {#await chunks.load(named) then Screen}
-    <div use:arrives={properties.shown}><Screen {context} /></div>
-  {:catch}
+  {@const chunk = chunks.of(named)}
+  {#if chunk?.kind === "ready"}
+    <div use:arrives={properties.shown}><chunk.component {context} /></div>
+  {:else if chunk?.kind === "failed"}
     <ErrorState cause="connection.lost" onRetry={() => location.reload()} />
-  {/await}
+  {/if}
 {/snippet}
 
 {#snippet content()}

@@ -105,6 +105,11 @@
   background-color: var(--color-surface-sunken);
 }
 
+/* A lit row has the light alone: the ring says where the focus is (NAV-21.17). */
+.ceyx-list .item.ceyx-tints[data-tinted] {
+  background-color: transparent;
+}
+
 .ceyx-list .item[aria-current="true"],
 .ceyx-list .item[aria-current="true"]:hover {
   background-color: var(--color-selection);
@@ -125,7 +130,7 @@
  * A row holds two lines: a name and the line under it, or a text of two lines. What is longer is
  * cut there, and whole for a screen reader.
  */
-.ceyx-list .cell > .ceyx-stack > :not(.ceyx-beside, .ceyx-hidden) {
+.ceyx-list .cell > .ceyx-stack > :not(.ceyx-beside, .ceyx-hidden, .ceyx-named) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -136,6 +141,13 @@
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+
+/* A name with a chip beside it is cut before it. */
+.ceyx-list .cell .ceyx-named > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* The words beside one another under a name stay on its second line. */
@@ -151,6 +163,7 @@
 }
 
 /* A chip may take the room between its column and the next one, and two lines before more. */
+.ceyx-list .cell .ceyx-named > .ceyx-chip,
 .ceyx-list .cell > .ceyx-chip {
   max-inline-size: calc(100% + var(--space-16));
   padding-inline: var(--space-8);

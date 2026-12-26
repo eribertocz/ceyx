@@ -8,6 +8,7 @@ import { Administration, type AdministrationPorts, type Area } from "../../src/a
 import { daysOf } from "../../src/administration/activity/range_acts";
 import { hrefOf } from "../../src/router";
 import { person, personId, verificationOf } from "./administration";
+import { chooseIn } from "../base_components/select";
 import { Library, errorAnswer, type Sent } from "./library";
 import { TestPorts, english } from "./ports.svelte";
 
@@ -78,12 +79,7 @@ function rowOf(text: string): string {
 /** Chooses `option` in the Select `label`. */
 async function choose(label: string, option: string): Promise<void> {
   const select = screen.getByRole("combobox", { name: new RegExp(label, "u") });
-  await fireEvent.click(select);
-  const list = document.getElementById(select.getAttribute("aria-controls") ?? "");
-  const found = within(list ?? document.body)
-    .getAllByRole("option", { hidden: true })
-    .find((each) => each.textContent?.trim() === option);
-  await fireEvent.click(found as HTMLElement);
+  await chooseIn(select, option);
 }
 
 /** Whether the list holds a record whose act is `text`. */
@@ -143,6 +139,19 @@ describe("the log of everyone (NAV-15.6, ADM-3.11)", () => {
     await waitFor(() => expect(test.said).toEqual(["1 more loaded"]));
   });
 
+  test("uxq_1_2_at_390_px_the_act_waits_for_the_name_before_it_which_would_move_it", async () => {
+    const library = log();
+    library.held.add("/admin/people");
+    draw(library, "activity", 390);
+    const act = await screen.findByText("Renamed");
+    const line = act.parentElement;
+    expect(line?.className).toContain("awaited");
+    expect(screen.queryByText("Ana Ruiz")).toBeNull();
+    library.release();
+    await screen.findByText("Ana Ruiz");
+    await waitFor(() => expect(line?.className).not.toContain("awaited"));
+  });
+
   test("nav_15_9_a_failed_list_retries_and_at_390_px_a_row_is_when_who_and_the_act", async () => {
     const library = log();
     library.refuse(
@@ -167,10 +176,12 @@ describe("the activity of one person (NAV-15.4, NAV-15.6)", () => {
       await within(people).findByRole("button", { name: "Actions for Ana Ruiz" }),
     );
     await fireEvent.click(await screen.findByRole("menuitem", { name: "See activity" }));
-    expect(test.opened).toEqual(["/admin/activity"]);
+    await waitFor(() => expect(test.opened).toEqual(["/admin/activity"]));
     await show("activity");
     const line = await screen.findByText("Activity of Ana Ruiz");
-    expect(document.activeElement).toBe(line);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(line);
+    });
     await waitFor(() => expect(listed("Renamed")).toBe(true));
     expect(listed("Signed out")).toBe(false);
     expect(library.sent("GET", "/activity")[0]?.query.get("person")).toBe(

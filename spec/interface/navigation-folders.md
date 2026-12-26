@@ -15,12 +15,11 @@ The addresses and the bars are NAV-16; the acts and their answers are CON-16 and
   A folder opened in the tree before its folders are known asks for them at once with `parent`;
   until they are known it keeps the mark of a level that opens. At the top, which no `parent`
   asks for, the pages are what the screen shows. Without a tree, below the top, the pages are not
-  read. After an act of
-  the person, the folders the act touched are read again. An event `library_changed` marks the folder
-  it names, and `resync` marks all: what is marked is read again the next time the person opens
-  a folder, and nothing on the screen changes by itself. The offer to load again (CON-14.13)
-  comes with its text and its place in a later version. A personal folder of another person is not in
-  it (ROL-9.6; NAV-15.4 lists them). Choosing a folder opens its address; the open folder is
+  read. After an act of the
+  person, the folders the act touched are read again. An event `library_changed` marks the folder it
+  names, and `resync` marks all: what is marked is read again the next time the person opens a
+  folder, and nothing on the screen changes by itself; for the open folder, NAV-21.17. A personal
+  folder of another person is not in it (ROL-9.6; NAV-15.4 lists them). Choosing a folder opens its address; the open folder is
   the selected item, and its ancestors are expanded. Under 1 024 px there is no tree: the
   folders of the open folder are the first rows of its list, and the Breadcrumb leads up.
 - **NAV-18.2.** **The open folder.** The `h1` is the name of the open folder, or
