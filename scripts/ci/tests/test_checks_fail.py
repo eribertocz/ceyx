@@ -71,7 +71,7 @@ class ToolChecksTest(CrateCase):
     def test_tst_1_8_eng_4_1_a_platform_that_writes_other_bytes_fails_platforms(self):
         commands = [block for block in run_blocks(jobs(workflow("ci.yml"))["platforms"])
                     if re.match(r"cargo (build|test) ", block)]
-        self.assertIn("cargo test --locked --all-targets", commands)
+        self.assertIn("cargo test --locked --all-targets --no-fail-fast", commands)
         self.assert_fails_only_on(OTHER_BYTES, commands)
 
 

@@ -22,9 +22,10 @@
 # the `red-main` issue (`red-main.yml`, CIN-3.7).
 #
 # The first job, `changes`, reads the paths a pull request changes (CIN-3.9): when they are all
-# text paths only the guards, `rule-coverage`, `error-registry` and `spec-structure` run, and
-# when the rest are only of the browser every check runs but `platforms`; a check that does not
-# run reports as skipped. `changes` also gives the targets `platforms` skips: both macOS targets
+# text paths only the guards, `rule-coverage`, `error-registry` and `spec-structure` run, as steps
+# of `changes` on its one runner: the job of a check that passed there reports as skipped, and
+# that of any other runs under its own name. When the rest are only of the browser
+# every check runs but `platforms`; a check that does not run reports as skipped. `changes` also gives the targets `platforms` skips: both macOS targets
 # on a pull request, none in any other run. On `main` every check runs. The job `timing` writes
 # the wait and the run time of each check to the summary of the run (CIN-3.10). The last jobs,
 # `full-matrix end-to-end` and `full-matrix conformance`, run the whole matrix on a pull request
@@ -43,7 +44,8 @@ permissions:
 
 # CIN-3.17: one run at a time in the whole repository, every workflow in the same group, with two
 # exceptions: a run for a branch `spec/` has the group `specification`, so that a run of a minute
-# never waits behind one of half an hour, and `storage-load` has a group of its own. A run in progress is never cancelled; while it runs only
+# never waits behind one of half an hour, and `storage-load` has a group of its own. `requeue` and
+# `preview-publish` are outside it (CIN-3.19). A run in progress is never cancelled; while it runs only
 # the newest waiting run of its group is kept, and the one it replaces reports as cancelled.
 concurrency:
   group: ${{ startsWith(github.head_ref, 'spec/') && 'specification' || github.repository }}
@@ -54,12 +56,30 @@ jobs:
     name: changes
     # CIN-3.9: the kind of change of a pull request (`text`, `browser` or `full`), read from
     # the paths it changes; `full` for every other event. And the targets of `platforms`:
-    # Windows only on a pull request, all three in every other run (`platforms_exclude`).
+    # Windows only on a pull request, all three in every other run (`platforms_exclude`). For the
+    # kind `text` it also runs every check of that kind, a step each, so that the pull request
+    # waits for one runner; a step that fails does not stop the others. A skipped job counts as
+    # passed, so the job of each check is skipped only when the output of its step here says that
+    # it passed: it runs when the step failed, was cancelled or did not run, and when this job
+    # ended before it, whatever the kind.
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      actions: read
+      issues: read
+      pull-requests: read
     outputs:
       kind: ${{ steps.kind.outputs.kind }}
       platforms_exclude: ${{ steps.kind.outputs.platforms_exclude }}
+      scope: ${{ steps.scope.outcome }}
+      co-author: ${{ steps.co-author.outcome }}
+      issue-label: ${{ steps.issue-label.outcome }}
+      language: ${{ steps.language.outcome }}
+      rule-coverage-issue: ${{ steps.rule-coverage-issue.outcome }}
+      spec-structure: ${{ steps.spec-structure.outcome }}
+      rule-coverage: ${{ steps.rule-coverage.outcome }}
+      error-registry: ${{ steps.error-registry.outcome }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -70,6 +90,73 @@ jobs:
           python-version: "3.13"
       - id: kind
         run: python3 scripts/ci/changed_paths.py
+      - name: Rust toolchain of rust-toolchain.toml
+        if: ${{ !cancelled() && steps.kind.outputs.kind == 'text' }}
+        run: rustup toolchain install
+      - name: Cache the Cargo registry and the build
+        if: ${{ !cancelled() && steps.kind.outputs.kind == 'text' }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-error-registry-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
+      - name: Cache just 1.59.0
+        id: cache-just
+        if: ${{ !cancelled() && steps.kind.outputs.kind == 'text' }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/just
+          key: ${{ runner.os }}-just-1.59.0
+      - name: Install just 1.59.0
+        if: ${{ !cancelled() && steps.kind.outputs.kind == 'text' && steps.cache-just.outputs.cache-hit != 'true' }}
+        run: cargo install --locked just --version 1.59.0
+      - name: scope
+        id: scope
+        if: ${{ !cancelled() && steps.kind.outputs.kind == 'text' }}
+        run: python3 scripts/ci/check_scope.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: co-author
+        id: co-author
+        if: ${{ !cancelled() && steps.kind.outputs.kind == 'text' }}
+        run: python3 scripts/ci/check_co_author.py
+      - name: issue-label
+        id: issue-label
+        if: ${{ !cancelled() && steps.kind.outputs.kind == 'text' }}
+        run: python3 scripts/ci/check_issue_label.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: language
+        id: language
+        if: ${{ !cancelled() && steps.kind.outputs.kind == 'text' }}
+        run: python3 scripts/ci/check_language.py
+      - name: rule-coverage-issue
+        id: rule-coverage-issue
+        if: ${{ !cancelled() && steps.kind.outputs.kind == 'text' }}
+        run: python3 scripts/ci/check_rule_coverage.py --pull-request
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: spec-structure
+        id: spec-structure
+        if: ${{ !cancelled() && steps.kind.outputs.kind == 'text' }}
+        run: just spec-structure
+      - name: rule-coverage
+        id: rule-coverage
+        if: ${{ !cancelled() && steps.kind.outputs.kind == 'text' }}
+        run: just rule-coverage
+      - name: error-registry
+        id: error-registry
+        if: ${{ !cancelled() && steps.kind.outputs.kind == 'text' }}
+        run: just error-registry
+      # CIN-3.10: for the kind `text`, in place of the job `timing`.
+      - name: The time of each check
+        if: ${{ !cancelled() && steps.kind.outputs.kind == 'text' }}
+        run: python3 scripts/ci/ci_time.py --summary
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   format:
     name: format
     needs: changes
@@ -406,6 +493,8 @@ jobs:
       - run: just boundaries
   rule-coverage:
     name: rule-coverage
+    needs: changes
+    if: ${{ always() && needs.changes.outputs.rule-coverage != 'success' }}
     # TST-1.1, CFS-1.3
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -430,6 +519,8 @@ jobs:
       - run: just rule-coverage
   error-registry:
     name: error-registry
+    needs: changes
+    if: ${{ always() && needs.changes.outputs.error-registry != 'success' }}
     # ERR-1.2
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -514,6 +605,8 @@ jobs:
       - run: just types
   spec-structure:
     name: spec-structure
+    needs: changes
+    if: ${{ always() && needs.changes.outputs.spec-structure != 'success' }}
     # CIN-1.5
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -579,6 +672,15 @@ jobs:
         if: steps.cache-cargo-fuzz.outputs.cache-hit != 'true'
         run: cargo install --locked cargo-fuzz --version 0.13.2
       - run: just ci-scripts
+      # Also after a failure of the step before it, so that one run names every failure. The release
+      # workflow runs them too; here none is seen for the first time at a release.
+      - name: Tests of the release scripts
+        if: ${{ !cancelled() }}
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --require-hashes --no-deps \
+            -r conformance/requirements.txt
+          .venv/bin/python -m unittest discover -s scripts/release/tests -t .
   size-budget:
     name: size-budget
     needs: changes
@@ -686,7 +788,8 @@ jobs:
             target
           key: ${{ runner.os }}-${{ runner.arch }}-cargo-platforms-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
       - run: cargo build --locked
-      - run: cargo test --locked --all-targets
+      # Every failure of every crate in one run, not only those of the first that fails.
+      - run: cargo test --locked --all-targets --no-fail-fast
   contracts:
     name: contracts
     needs: changes
@@ -706,6 +809,7 @@ jobs:
         with:
           python-version: "3.13"
       - name: Install the check's packages
+        id: packages
         run: |
           python -m venv .venv
           .venv/bin/python -m pip install --require-hashes --no-deps -r conformance/requirements.txt
@@ -713,8 +817,11 @@ jobs:
       - name: Tests of the check
         run: python -m unittest discover -s scripts/contracts/tests -t .
       - name: Check the contracts
+        # Also after a failure of a step before it, so that one run names every failure.
+        if: ${{ !cancelled() && steps.packages.outcome == 'success' }}
         run: python scripts/contracts/check_contracts.py
       - name: Compare with the last release
+        if: ${{ !cancelled() && steps.packages.outcome == 'success' }}
         run: python scripts/contracts/compatibility.py
   conformance:
     name: conformance
@@ -750,6 +857,7 @@ jobs:
       - name: Build the server
         run: cargo build --locked -p ceyx
       - name: Install the runner's packages
+        id: packages
         run: |
           python -m venv .venv
           .venv/bin/python -m pip install --require-hashes --no-deps -r conformance/requirements.txt
@@ -757,10 +865,14 @@ jobs:
       - name: Tests of the runner
         run: python -m unittest discover -s conformance/tests -t .
       - name: Validate every case
+        # Also after a failure of a step before it, so that one run names every failure.
+        if: ${{ !cancelled() && steps.packages.outcome == 'success' }}
         run: conformance/run --check
       - name: Smoke list
+        if: ${{ !cancelled() && steps.packages.outcome == 'success' }}
         run: conformance/run --smoke
       - name: Against Keycloak and Ory Hydra
+        if: ${{ !cancelled() && steps.packages.outcome == 'success' }}
         run: python -m unittest discover -s conformance/identity -t .
   security:
     name: security
@@ -950,7 +1062,8 @@ jobs:
   # The guards of the pull request (CIN-1.4, CIN-3.5): the branch, its issue, the files it
   # changes, the commits and the language, each one script of `scripts/ci/`. Text of the pull
   # request reaches the scripts only through the event file. They run on a pull request only,
-  # always in full, whatever the paths (CIN-3.9), with read permissions only.
+  # always in full, whatever the paths (CIN-3.9), with read permissions only; for the kind `text`,
+  # as steps of `changes`.
   #
   # `scope` (FLU-3.3, FLU-3.5, FLU-5.1, CIN-3.5, FLU-4.9): the branch name; one issue named with
   # `Closes #<number>`; a spec/ branch changes only the specification scope and an issue- branch
@@ -963,7 +1076,8 @@ jobs:
   # issue names has a test or a case, and no rule loses its last test.
   scope:
     name: scope
-    if: ${{ github.event_name == 'pull_request' }}
+    needs: changes
+    if: ${{ always() && github.event_name == 'pull_request' && needs.changes.outputs.scope != 'success' }}
     # FLU-3.3, FLU-3.5, FLU-5.1, CIN-3.5, FLU-4.9, CIN-3.11
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -986,7 +1100,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   co-author:
     name: co-author
-    if: ${{ github.event_name == 'pull_request' }}
+    needs: changes
+    if: ${{ always() && github.event_name == 'pull_request' && needs.changes.outputs.co-author != 'success' }}
     # FLU-3.4
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -1001,7 +1116,8 @@ jobs:
       - run: python3 scripts/ci/check_co_author.py
   issue-label:
     name: issue-label
-    if: ${{ github.event_name == 'pull_request' }}
+    needs: changes
+    if: ${{ always() && github.event_name == 'pull_request' && needs.changes.outputs.issue-label != 'success' }}
     # FLU-4.1
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -1021,7 +1137,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   language:
     name: language
-    if: ${{ github.event_name == 'pull_request' }}
+    needs: changes
+    if: ${{ always() && github.event_name == 'pull_request' && needs.changes.outputs.language != 'success' }}
     # FLU-10.1
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -1036,7 +1153,8 @@ jobs:
       - run: python3 scripts/ci/check_language.py
   rule-coverage-issue:
     name: rule-coverage-issue
-    if: ${{ github.event_name == 'pull_request' }}
+    needs: changes
+    if: ${{ always() && github.event_name == 'pull_request' && needs.changes.outputs.rule-coverage-issue != 'success' }}
     # CIN-1.4
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -1060,7 +1178,7 @@ jobs:
     # CIN-3.10: the wait in the queue and the run time of each check, in the summary of the run;
     # `full-matrix` is outside the budget (CIN-3.12) and comes after it.
     needs: [changes, format, lint, unsafe, size, test, dependencies, coverage, dependency-graph, doors, boundaries, rule-coverage, error-registry, texts, types, spec-structure, ci-scripts, size-budget, fuzz, platforms, contracts, conformance, security, image, interaction, accessibility, speed-budgets, preview, scope, co-author, issue-label, language, rule-coverage-issue]
-    if: always()
+    if: ${{ always() && needs.changes.outputs.kind != 'text' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -1112,6 +1230,9 @@ jobs:
       - run: npm --prefix browser ci --no-audit --no-fund
       - env:
           PART: ${{ matrix.part }}
+          # The cases of each part that take the same time, from the times of two runs
+          # (`scripts/ci/end_to_end_parts.py`): by number alone they took from 8 to 21 minutes.
+          PWTEST_SHARD_WEIGHTS: "1962:1552:1158:861:823:1010:715:858"
         run: npm --prefix browser run full-matrix -- "--shard=${PART}/8"
       # TST-2.7: only when a part fails, one artifact of that part kept 7 days with the images it
       # drew, the references they were compared with and the differences; a reference image is
@@ -1159,7 +1280,9 @@ jobs:
         run: |
           set -euo pipefail
           shopt -s nullglob
+          failed=0
           for path in conformance/cases/*/*.json; do
             case="$(basename "${path}" .json)"
-            conformance/run "${case}"
+            conformance/run "${case}" || failed=1
           done
+          exit "${failed}"
