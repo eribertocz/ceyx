@@ -82,7 +82,7 @@ DSG-2.3 and DSG-2.6 stay in force; that issue changes the tables they are in.
 - **IDY-2.3.** **The chart palette** `ceyx` of DSG-3.1, eight series in this order, approved by the maintainer
   on 2026-12-26. Light: `#5057dc #b88303 #029393 #ae1b80 #7a793b #976bc6 #185f92 #924a03`. Dark:
   `#6977f0 #d1a018 #0da5a9 #ab3f84 #74a869 #ab88da #1f709f #aa6838`. Every one is at least 3:1 on
-  its surface, so the two themes have no outline steps (DSG-3.5), and the separations of DSG-3.2
+  its surface, so the two themes have no outline steps (DSG-3.6), and the separations of DSG-3.2
   and the distances of DSG-3.8 pass. The two of high contrast do not change.
 - **IDY-2.4.** **What does not change:** the magnitude and two-direction scales of DSG-3.4 and `highlight`.
   A brand of the administrator still takes the place of the indigo, by the derivation of DSG-2.5.
