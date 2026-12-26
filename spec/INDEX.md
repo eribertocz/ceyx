@@ -16,6 +16,7 @@ Where every chapter and every rule lives.
 | 6 | Place in the platform | [`product/platform.md`](product/platform.md) |
 | 7 | Glossary | [`product/glossary.md`](product/glossary.md) |
 | 8 | Architecture | [`architecture/architecture.md`](architecture/architecture.md) |
+| 8.2 | Sign-in (continued): a sign-in that explains itself | [`behavior/sign-in-reasons.md`](behavior/sign-in-reasons.md) |
 | 9 | Technology | [`engineering/technology.md`](engineering/technology.md) |
 | 10.1 | Design system (continued): the base components | [`interface/components.md`](interface/components.md) |
 | 10.1 | Design system | [`interface/design-system.md`](interface/design-system.md) |
@@ -380,6 +381,7 @@ Where every chapter and every rule lives.
 | SGN-9 | The public identity | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-9.1, SGN-9.2, SGN-9.3, SGN-9.4 |
 | SGN-10 | What the person sees | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-10.1 |
 | SGN-11 | Keys of Ceyx | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-11.1, SGN-11.2, SGN-11.3 |
+| SGN-12 | The reason in the log | [`behavior/sign-in-reasons.md`](behavior/sign-in-reasons.md) | SGN-12.1, SGN-12.2, SGN-12.3, SGN-12.4, SGN-12.5, SGN-12.6, SGN-12.7 |
 | STO-1 | Principles | [`behavior/storage.md`](behavior/storage.md) | STO-1.1, STO-1.2, STO-1.3, STO-1.4, STO-1.5, STO-1.6, STO-1.7, STO-1.8 |
 | STO-2 | What is stored | [`behavior/storage.md`](behavior/storage.md) | STO-2.1, STO-2.2, STO-2.3 |
 | STO-3 | Objects, steps and how an act is decided | [`behavior/storage.md`](behavior/storage.md) | STO-3.1, STO-3.2, STO-3.3, STO-3.4, STO-3.5, STO-3.6, STO-3.7, STO-3.8, STO-3.9, STO-3.10, STO-3.11, STO-3.12, STO-3.13, STO-3.14, STO-3.15, STO-3.16, STO-3.17 |

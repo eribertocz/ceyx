@@ -25,7 +25,7 @@ history) and the one of the folder trees; both ask for a finish above the sketch
 | 2 | Receipt check: signature, fingerprint, the end of a stream | RCT-1, RCT-2, PRF-3 (server) | Large | Shapes |
 | 2 | Delivery and the catalog of a person | ROL, SGN-6, CON-12, CON-16.15, CON-16.16, DSG-9 | Medium | Shapes |
 | 2 | KPI card and its sheet | KPI, UXQ-3, DSG-4 | Large | Shapes, its sketch |
-| 2 | Sign-in that explains itself: why it was refused, for the person and for who runs the server | The rules `ornis` asked for (ornis#614), to be written | Medium | Release of 0.4.0 |
+| 2 | Sign-in that explains itself: why it was refused, for the person and for who runs the server | SGN-12, and the audience of SGN-5.2 (asked by `ornis`, #614) | Medium | Release of 0.4.0 |
 | 3 | Planner: from the asks of a screen to the fewest queries, and what Ceyx calculates | CON-9 (parts, dates), CON-10 (calculated), KPI (queries) | Large | Accipiter client, Delivery |
 | 3 | Viewing: the opening, the call, the queue of each person, new data | CON-9 (opening), CON-14.7, STO-7.9, PRF-6 (queue, session) | Large | Accipiter client, Receipt check |
 | 3 | Overload: what is refused first, and readiness | ADM-5, PRF-6 (maximums), CFG-2 | Medium | Accipiter client |
