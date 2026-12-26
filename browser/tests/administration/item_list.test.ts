@@ -23,7 +23,6 @@ test("nav_18_3_the_list_is_drawn_on_a_page_that_watches_no_size", () => {
       order: "name",
       onOrder: () => undefined,
       selected: [],
-      narrow: false,
       parentMay: [],
       lists: new TestPorts(new Library([])).ports.lists(),
       onAct: () => undefined,

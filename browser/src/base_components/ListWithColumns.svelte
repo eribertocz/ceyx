@@ -9,22 +9,29 @@
   end, on one axis (DSG-11.2). In a list that is a tree each row has its level as an indent, which
   the screen says after the name (NAV-21.10). Its states: hover and focus inside a row (`surface-sunken` behind it),
   selected (`selection` behind it, a check mark, `aria-current`), loading (a skeleton of its rows,
-  `aria-busy`), empty (the state Empty, DSG-6.3). Its rows move as UXQ-5.1 says.
+  `aria-busy`), empty (the state Empty, DSG-6.3). Its rows move as UXQ-5.1 says. Where its columns do
+  not fit in its own room, and under 640 px, its first column stands alone (`columns.svelte.ts`), and
+  its cells and controls are told so.
 -->
 <script lang="ts" generics="Item, Column extends string">
   import { untrack, type Snippet } from "svelte";
 
   import { Icon, type IconName } from "../icons";
+  import { widthOf } from "../design_layer";
   import { ariaSortOf, nextSort, type Sort } from "./catalog/sort";
   import { afterMovement } from "./after_paint.svelte";
+  import {
+    ColumnsRoom,
+    KeptFocus,
+    columnsTemplate,
+    leastTemplate,
+    type ColumnWidth,
+  } from "./columns.svelte";
   import EmptyState from "./EmptyState.svelte";
   import { ListMovement } from "./movement";
   import { RowWindow } from "./rows.svelte";
   import type { StandingOut } from "./standing_out";
   import { catalogInUse, textIn, type Text } from "./texts";
-
-  /** How much of the width a column takes, beside the others. */
-  type ColumnWidth = "wide" | "normal" | "narrow";
 
   /** A column of the list. */
   interface ListColumn {
@@ -66,13 +73,13 @@
     keyOf: (item: Item) => string;
     /** How many items the list has, read or not; the items read when not given. */
     total?: number | undefined;
-    /** The cell of an item in a column. */
-    cell: Snippet<[Item, Column]>;
+    /** The cell of an item in a column, told whether the column stands alone. */
+    cell: Snippet<[Item, Column, boolean]>;
     /** What a row starts with: the square of its kind or the initials of a person. */
     lead?: Snippet<[Item]> | undefined;
-    /** The controls of a row, at its end. */
-    acts?: Snippet<[Item]> | undefined;
-    /** The room of those controls: one icon, or one Button with its text. */
+    /** The controls of a row, at its end, told whether its first column stands alone. */
+    acts?: Snippet<[Item, boolean]> | undefined;
+    /** The room of those controls beside the columns: one icon, or one Button with its text. */
     actsRoom?: "icon" | "button";
     /** The depth of an item in a tree, from 1; none in a list that is no tree. */
     levelOf?: ((item: Item) => number) | undefined;
@@ -90,6 +97,8 @@
     loading?: boolean;
     /** How many lines the tallest row has: a name and what stands under it (DSG-11.2). */
     lines?: number;
+    /** The same while its first column stands alone. */
+    linesAlone?: number;
     /** The state Empty, drawn when there is no item; none when the screen draws its own. */
     empty?: Empty | undefined;
     /** Whether it is a panel of its own, or stands inside a card. */
@@ -116,6 +125,7 @@
     marksChosen = true,
     loading = false,
     lines = 2,
+    linesAlone = lines,
     empty,
     look = "panel",
     onView,
@@ -123,13 +133,6 @@
 
   /** The rows of the skeleton. */
   const SKELETON_ROWS = [0, 1, 2, 3, 4];
-
-  /** The part of the width of each kind of column. */
-  const WIDTHS: Readonly<Record<ColumnWidth, string>> = {
-    wide: "minmax(calc(var(--space-48) * 3), 2fr)",
-    normal: "minmax(calc(var(--space-48) + var(--space-32) + var(--space-8)), 1fr)",
-    narrow: "minmax(calc(var(--space-48) + var(--space-32) + var(--space-8)), 0.7fr)",
-  };
 
   const catalog = catalogInUse();
   const rowWindow = new RowWindow();
@@ -139,7 +142,31 @@
   let place: HTMLElement | null = $state(null);
   /** Whether the skeleton is drawn: under the window it stays until a movement ends (UXQ-5.3). */
   let isWaiting = $state(untrack(() => loading));
-  const template = $derived(columns.map((column) => WIDTHS[column.width ?? "normal"]).join(" "));
+  let viewportWidth = $state(globalThis.innerWidth);
+  let room: HTMLElement | null = $state(null);
+  let least: HTMLElement | null = $state(null);
+  const columnsRoom = new ColumnsRoom();
+  const focus = new KeptFocus();
+  /** Whether the first column stands alone: under 640 px, or without room for the others. */
+  const isAlone = $derived(widthOf(viewportWidth) === "narrow" || !columnsRoom.fits);
+  const shown = $derived(isAlone ? columns.slice(0, 1) : columns);
+
+  $effect(() => {
+    const [own, copy] = [room, least];
+    return own === null || copy === null ? undefined : columnsRoom.follow(own, copy);
+  });
+
+  $effect.pre(() => {
+    void isAlone;
+    untrack(() => {
+      focus.keep(place);
+    });
+  });
+
+  $effect(() => {
+    void isAlone;
+    focus.give();
+  });
 
   $effect(() => {
     const [body, row] = [rows, sample];
@@ -211,6 +238,8 @@
   }
 </script>
 
+<svelte:window bind:innerWidth={viewportWidth} />
+
 {#if !isWaiting && items.length === 0 && empty !== undefined}
   {#if empty.icon === undefined && empty.action !== undefined && empty.onAction !== undefined}
     <EmptyState cause={empty.cause} action={empty.action} onAction={empty.onAction} />
@@ -231,17 +260,18 @@
     data-component="list-with-columns"
     data-lead={lead === undefined ? undefined : ""}
     data-acts={acts === undefined ? undefined : actsRoom}
-    style:--template={template}
-    style:--lines={lines}
+    data-alone={isAlone ? "" : undefined}
+    style:--template={columnsTemplate(shown)}
+    style:--lines={isAlone ? linesAlone : lines}
     role="table"
     aria-label={textIn(catalog, label)}
     aria-rowcount={total ?? items.length}
     aria-busy={isWaiting ? "true" : undefined}
     bind:this={place}
   >
-    <div role="rowgroup" class="head" data-sticks class:alone={columns.length === 1}>
+    <div role="rowgroup" class="head" data-sticks class:alone={shown.length === 1}>
       <div role="row" class="row">
-        {#each columns as column (column.key)}
+        {#each shown as column (column.key)}
           <div
             role="columnheader"
             class="cell ceyx-label"
@@ -264,11 +294,18 @@
       </div>
     </div>
     <span class="sample" aria-hidden="true" bind:this={sample}></span>
+    <div class="room" aria-hidden="true" bind:this={room}>
+      <div class="row" style:--template={leastTemplate(columns)} bind:this={least}>
+        {#each columns as column (column.key)}
+          <span class="ceyx-label ceyx-copied" data-text={textIn(catalog, column.header)}></span>
+        {/each}
+      </div>
+    </div>
     {#if isWaiting}
       <div role="rowgroup">
         {#each SKELETON_ROWS as index (index)}
           <div role="row" class="row waiting" aria-hidden="true">
-            {#each columns as column, place (column.key)}
+            {#each shown as column, place (column.key)}
               <span class="cell">
                 {#if place === 0 && lead !== undefined}
                   <span class="ceyx-skeleton square" data-shape="panel"></span>
@@ -301,7 +338,7 @@
               aria-rowindex={drawn.index + 1}
               aria-current={chosen ? "true" : undefined}
             >
-              {#each columns as column, index (column.key)}
+              {#each shown as column, index (column.key)}
                 <div
                   role="cell"
                   class="cell"
@@ -311,12 +348,12 @@
                 >
                   {#if index === 0 && lead !== undefined}{@render lead(item)}{/if}
                   {#if index === 0 && chosen && marksChosen}<Icon name="check" />{/if}
-                  {@render cell(item, column.key)}
+                  {@render cell(item, column.key, isAlone)}
                 </div>
               {/each}
               {#if acts !== undefined}
                 <div role="cell" class="acts">
-                  {@render acts(item)}
+                  {@render acts(item, isAlone)}
                 </div>
               {/if}
             </div>

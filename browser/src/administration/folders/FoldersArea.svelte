@@ -18,7 +18,6 @@
     catalogInUse,
     textIn,
   } from "../../base_components";
-  import { widthOf } from "../../design_layer";
   import type { FolderDocument } from "../../server_client/calls/index";
   import type { KnownPeople } from "../people/known.svelte";
   import type { PersonalFolder } from "../people/person";
@@ -58,7 +57,6 @@
   let reassigning: { readonly folder: PersonalFolder; readonly name: string } | undefined =
     $state.raw();
   let area: HTMLElement | undefined = $state();
-  let viewportWidth = $state(globalThis.innerWidth);
   const actions = new ItemActions(ports, () => void refresh());
   /** How many of the person's acts are being read again. */
   let refreshing = $state(0);
@@ -69,7 +67,6 @@
     shown: (keys, seek) => void focusNews(keys, seek),
     unread: () => void refresh(),
   });
-  const narrow = $derived(widthOf(viewportWidth) === "narrow");
   const name = $derived(open?.name ?? textIn(catalog, "folders.top"));
   const read = $derived(everyone.tree.isWhole ? everyone.tree : undefined);
   /** The folder above the open one, where its Button goes back to; the list when it has none. */
@@ -164,8 +161,6 @@
   }
 </script>
 
-<svelte:window bind:innerWidth={viewportWidth} />
-
 <div class="ceyx-part" bind:this={area}>
   <div class="ceyx-head">
     {#if open === undefined}
@@ -202,7 +197,6 @@
     <EveryFolder
       tree={read}
       {ports}
-      {narrow}
       onOpen={(folder) => void choose(folder)}
       onAct={(item, act) => actions.act(item, act)}
       onReassign={reassign}
@@ -226,7 +220,6 @@
           onOrder={(order) => void listing.sort(order)}
           selected={[]}
           news={offered}
-          {narrow}
           parentMay={open.may}
           lists={ports.lists()}
           onAct={(item, act) => actions.act(item, act)}

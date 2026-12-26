@@ -90,7 +90,7 @@ test("nav_14_3_nav_14_6_at_390_px_each_control_under_its_label_at_full_width_and
   }
 });
 
-test("nav_14_3_nav_14_6_at_1024_px_the_control_at_the_end_of_its_row_and_the_index_at_the_start", async ({
+test("nav_14_3_nav_14_6_with_room_the_control_at_the_end_of_its_row_and_the_index_at_the_start", async ({
   page,
   t,
 }) => {
@@ -103,6 +103,8 @@ test("nav_14_3_nav_14_6_at_1024_px_the_control_at_the_end_of_its_row_and_the_ind
     t("preferences.sessions"),
   ]);
   await expect(index.getByRole("link").first()).toHaveAttribute("aria-current", "true");
+  // Beside its control the hint would take more than two lines at 1 024 px, where the bar and the index are.
+  await page.setViewportSize({ width: 1440, height: 800 });
   const row = page.locator(".row").filter({ hasText: t("preferences.high_contrast") });
   const label = await row
     .getByText(t("preferences.high_contrast"), { exact: true })
@@ -113,6 +115,7 @@ test("nav_14_3_nav_14_6_at_1024_px_the_control_at_the_end_of_its_row_and_the_ind
     .or(row.locator(".ceyx-segmented .ceyx-segments"))
     .boundingBox();
   expect((control?.x ?? 0) > (label?.x ?? 0) + (label?.width ?? 0)).toBe(true);
+  await page.setViewportSize({ width: 1024, height: 800 });
   const column = await page.locator(".column").boundingBox();
   expect(((await index.boundingBox())?.x ?? 0) < (column?.x ?? 0)).toBe(true);
   await index.getByRole("link", { name: t("preferences.sessions") }).click();

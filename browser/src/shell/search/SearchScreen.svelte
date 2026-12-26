@@ -9,7 +9,6 @@
   import { onDestroy, untrack } from "svelte";
 
   import { SearchField, catalogInUse, textIn } from "../../base_components";
-  import { widthOf } from "../../design_layer";
   import type { HomeSource } from "../home/source";
   import Results from "./Results.svelte";
   import { Search } from "./live.svelte";
@@ -37,8 +36,6 @@
     },
   });
   let typed = $state(untrack(() => properties.text));
-  let viewportWidth = $state(globalThis.innerWidth);
-  const narrow = $derived(widthOf(viewportWidth) === "narrow");
 
   $effect.pre(() => {
     const text = properties.text;
@@ -54,8 +51,6 @@
     search.stop();
   });
 </script>
-
-<svelte:window bind:innerWidth={viewportWidth} />
 
 <div class="screen">
   <h1 class="ceyx-title">{textIn(catalog, "frame.search")}</h1>
@@ -73,7 +68,7 @@
     onSearch={(text) => search.entered(text)}
     onClear={() => source.open("/")}
   />
-  <Results {search} {source} {narrow} />
+  <Results {search} {source} />
 </div>
 
 <style>

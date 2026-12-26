@@ -18,37 +18,23 @@
   interface Properties {
     /** What was read. */
     health: HealthDocument;
-    /** Whether a row is the name with the version under it (under 640 px). */
-    narrow: boolean;
     /** The person's formats. */
     formats: string;
   }
 
-  const { health, narrow, formats }: Properties = $props();
+  const { health, formats }: Properties = $props();
 
-  const name = { key: "name", header: "admin.health.server.name" } as const;
-  const columns = $derived(
-    narrow
-      ? [name]
-      : [
-          name,
-          {
-            key: "version" as const,
-            header: "admin.health.server.version" as const,
-            width: "narrow" as const,
-          },
-          {
-            key: "configuration" as const,
-            header: "admin.health.server.configuration" as const,
-            width: "wide" as const,
-          },
-          {
-            key: "life" as const,
-            header: "admin.health.server.last_sign_of_life" as const,
-            hasFigures: true,
-          },
-        ],
-  );
+  /** The columns: an identifier and the mark of a configuration that differs stand on one line. */
+  const columns = $derived([
+    { key: "name", header: "admin.health.server.name" },
+    { key: "version", header: "admin.health.server.version", width: "narrow" },
+    {
+      key: "configuration",
+      header: "admin.health.server.configuration",
+      width: health.configurations_differ ? "widest" : "wide",
+    },
+    { key: "life", header: "admin.health.server.last_sign_of_life", hasFigures: true },
+  ] as const);
 </script>
 
 {#snippet mark(server: Server)}
@@ -65,11 +51,11 @@
   items={health.servers}
   keyOf={(server: Server) => server.name}
 >
-  {#snippet cell(server: Server, column: Column)}
+  {#snippet cell(server: Server, column: Column, isAlone: boolean)}
     {#if column === "name"}
       <span class="ceyx-stack">
         <span class="ceyx-strong">{server.name}</span>
-        {#if narrow}
+        {#if isAlone}
           <span class="ceyx-beside ceyx-second">
             <span>{server.version}</span>{@render mark(server)}
           </span>

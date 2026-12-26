@@ -7,7 +7,6 @@
 <script lang="ts">
   import { onMount, tick, untrack } from "svelte";
 
-  import { widthOf } from "../../design_layer";
   import type { PeopleOrder } from "../../server_client/calls/administration";
   import AreaHead from "../areas/AreaHead.svelte";
   import type { AdministrationMemory } from "../areas/memory.svelte";
@@ -44,8 +43,6 @@
   const folders = personalFolderList(ports.calls);
   let dialog: OpenDialog | undefined = $state();
   let area: HTMLElement | undefined = $state();
-  let viewportWidth = $state(globalThis.innerWidth);
-  const narrow = $derived(widthOf(viewportWidth) === "narrow");
 
   // The personal folders stand under the people, however many they are: drawn once those are there,
   // they never move (UXQ-1.2).
@@ -95,17 +92,14 @@
   }
 </script>
 
-<svelte:window bind:innerWidth={viewportWidth} />
-
 <div class="ceyx-screen" bind:this={area}>
   <div class="ceyx-part">
     <AreaHead area="people" />
-    <PeopleList list={people} {order} {narrow} {ports} onOrder={sort} onAct={choose} />
+    <PeopleList list={people} {order} {ports} onOrder={sort} onAct={choose} />
   </div>
   {#if isPeopleRead}
     <PersonalFolders
       list={folders}
-      {narrow}
       {ports}
       onReassign={(folder) => (dialog = { kind: "reassign", folder })}
     />

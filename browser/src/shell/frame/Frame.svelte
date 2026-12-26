@@ -32,7 +32,7 @@
   import type { BarBrand, BrandMark } from "./brand";
   import type { Connection } from "./connection";
   import Logo from "./Logo.svelte";
-  import type { PersonMenuItem } from "./menu";
+  import type { PersonMenuItem, ScreenShortcut } from "./menu";
   import PersonMenu from "./PersonMenu.svelte";
   import { ReadOnlyLine } from "../read_only";
 
@@ -64,6 +64,8 @@
     search?: Snippet | undefined;
     /** The items of the person's menu; those of 0.2.0 when absent. */
     menuItems?: readonly PersonMenuItem[] | undefined;
+    /** The shortcuts of the screen shown, if it has any (NAV-1.5). */
+    shortcuts?: readonly ScreenShortcut[] | undefined;
   }
 
   const properties: Properties = $props();
@@ -201,7 +203,7 @@
       {#if barPlace === "bottom"}
         <Logo brand={properties.brand} />
       {:else}
-        <span class="place"><Breadcrumb path={properties.place} nested /></span>
+        <span class="place"><Breadcrumb path={properties.place} nested inBar /></span>
       {/if}
       {#if barPlace === "left"}{@render development()}{/if}
       {#if properties.search !== undefined && barPlace === "left"}
@@ -213,6 +215,7 @@
           help={properties.help}
           onSignOut={properties.onSignOut}
           items={properties.menuItems}
+          shortcuts={properties.shortcuts}
         />
       </span>
     </div>
@@ -288,6 +291,12 @@
     z-index: var(--layer-1);
   }
 
+  /* What it holds starts and ends where the content does (DSG-11.3). */
+  .row,
+  .told {
+    padding-inline: max(var(--space-32), calc((100% - var(--content)) / 2 + var(--space-32)));
+  }
+
   /* The line under the bar is part of its height. */
   .row {
     display: flex;
@@ -296,12 +305,13 @@
     box-sizing: border-box;
     min-block-size: calc(var(--row-comfortable) + var(--space-24) - var(--stroke-1));
     padding-block: var(--space-8);
-    /* What it holds starts and ends where the content does (DSG-11.3). */
-    padding-inline: max(var(--space-32), calc((100% - var(--content)) / 2 + var(--space-32)));
   }
 
   .frame[data-place="bottom"] .row {
     min-block-size: calc(var(--row-comfortable) + var(--space-16) - var(--stroke-1));
+  }
+
+  .frame[data-place="bottom"] :is(.row, .told) {
     padding-inline: var(--space-16);
   }
 
@@ -321,14 +331,8 @@
     max-block-size: calc(100dvh - var(--over) - var(--space-24));
   }
 
-  /* The line ends where the content does. */
   .told {
     padding-block-end: var(--space-8);
-    padding-inline: max(var(--space-32), calc((100% - var(--content)) / 2 + var(--space-32)));
-  }
-
-  .frame[data-place="bottom"] .told {
-    padding-inline: var(--space-16);
   }
 
   /* The content is pushed, and not the window scrolled with it, while the line comes or goes. */
@@ -336,14 +340,15 @@
     overflow-anchor: none;
   }
 
+  /* On one line the Search field gives up its room first, and only then the path (NAV-21.1). */
   .place {
     flex: 0 1 auto;
     min-inline-size: 0;
   }
 
   .search {
-    flex: 0 1 calc(var(--frame-bar-expanded) + var(--space-48) * 2);
-    min-inline-size: calc(var(--space-48) * 3);
+    flex: 0 1000 calc(var(--frame-bar-expanded) + var(--space-48) * 2);
+    min-inline-size: calc(var(--space-48) + var(--space-32));
     margin-inline-start: auto;
   }
 
@@ -368,13 +373,9 @@
     inline-size: var(--frame-bar-expanded);
   }
 
-  .frame[data-moving] :is(.top, .content) {
+  .frame[data-moving] .content {
     position: relative;
     z-index: var(--layer-1);
-  }
-
-  .frame[data-moving] .top {
-    position: sticky;
   }
 
   .frame[data-place="bottom"] .bar {

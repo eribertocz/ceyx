@@ -33,8 +33,6 @@
     list: PagedList<AdminPerson>;
     /** Their order. */
     order: PeopleOrder;
-    /** Whether a row is the name with the role under it (under 640 px). */
-    narrow: boolean;
     /** What the area is drawn with. */
     ports: AdministrationPorts;
     /** What is done when a header sorts. */
@@ -49,34 +47,19 @@
   const formats = $derived(properties.ports.formats);
   const day = $derived(daysIn(formats));
   const groups = $derived(groupsIn(catalog.pluralLanguage));
-  const name = {
-    key: "name",
-    header: "admin.people.name",
-    sortable: true,
-    width: "wide",
-  } as const;
-  const columns = $derived(
-    properties.narrow
-      ? [name]
-      : [
-          name,
-          { key: "role" as const, header: "admin.people.role" as const },
-          { key: "groups" as const, header: "admin.people.groups" as const },
-          {
-            key: "last_sign_in" as const,
-            header: "admin.people.last_sign_in" as const,
-            hasFigures: true,
-            width: "narrow" as const,
-            sortable: true,
-          },
-          {
-            key: "sessions" as const,
-            header: "admin.people.sessions_alive" as const,
-            width: "narrow" as const,
-            isNumber: true,
-          },
-        ],
-  );
+  const COLUMNS = [
+    { key: "name", header: "admin.people.name", sortable: true, width: "wide" },
+    { key: "role", header: "admin.people.role" },
+    { key: "groups", header: "admin.people.groups" },
+    {
+      key: "last_sign_in",
+      header: "admin.people.last_sign_in",
+      hasFigures: true,
+      width: "narrow",
+      sortable: true,
+    },
+    { key: "sessions", header: "admin.people.sessions_alive", width: "narrow", isNumber: true },
+  ] as const;
 </script>
 
 {#if properties.list.state === "failed" && properties.list.failure !== undefined}
@@ -91,7 +74,7 @@
   <div class="ceyx-part">
     <ListWithColumns
       label="admin.area.people"
-      {columns}
+      columns={COLUMNS}
       items={properties.list.items}
       keyOf={personKey}
       sort={sortOf(properties.order)}
@@ -109,12 +92,12 @@
           onAct={(value) => whenPersonAct(value, (act) => properties.onAct(person, act))}
         />
       {/snippet}
-      {#snippet cell(person: AdminPerson, column: PeopleColumn)}
+      {#snippet cell(person: AdminPerson, column: PeopleColumn, isAlone: boolean)}
         {#if column === "name"}
           <span class="ceyx-stack">
             <span class="ceyx-strong">{personText(person)}</span>
             <Issuer id={person.id} ports={properties.ports} />
-            {#if properties.narrow}
+            {#if isAlone}
               <span class="ceyx-second">{textIn(catalog, roleText(person))}</span>
             {:else if person.name !== undefined && person.email !== undefined}
               <span class="ceyx-second">{person.email}</span>

@@ -17,6 +17,7 @@ import type { Ports } from "../../../src/server_client";
 import type { InstallationDocument } from "../../../src/server_client/calls/index";
 import { Root, browserEnvironment, startShell, type ShellEnvironment } from "../../../src/shell";
 import { catalogOf } from "../../../src/texts";
+import MenuWithShortcuts from "./MenuWithShortcuts.svelte";
 
 /** What removes each Shell a test started. */
 const stops: (() => void)[] = [];
@@ -195,13 +196,12 @@ describe("the person's menu (NAV-1.5, navigation test case 40)", () => {
     return view.findAllByRole("menuitem");
   }
 
-  test("nav_1_5_with_help_the_menu_is_preferences_help_keyboard_shortcuts_sign_out", async () => {
+  test("nav_1_5_with_help_the_menu_is_preferences_help_sign_out", async () => {
     const view = drawRoot(installation({ help: HELP }));
     const items = await menuItems(view);
     expect(items.map((item) => item.textContent?.trim())).toEqual([
       "Preferences",
       "Help",
-      "Keyboard shortcuts",
       "Sign out",
     ]);
     const help = items[1];
@@ -213,36 +213,40 @@ describe("the person's menu (NAV-1.5, navigation test case 40)", () => {
   test("nav_1_5_without_help_the_menu_has_no_help", async () => {
     const view = drawRoot();
     const items = await menuItems(view);
-    expect(items.map((item) => item.textContent?.trim())).toEqual([
-      "Preferences",
-      "Keyboard shortcuts",
-      "Sign out",
-    ]);
+    expect(items.map((item) => item.textContent?.trim())).toEqual(["Preferences", "Sign out"]);
   });
 
-  test("nav_1_5_keyboard_shortcuts_on_a_screen_without_any_is_a_dialog_with_no_results", async () => {
+  test("nav_1_5_keyboard_shortcuts_is_absent_from_a_screen_without_any", async () => {
     const view = drawRoot();
-    const items = await menuItems(view);
-    const shortcuts = items.find((item) => item.textContent?.trim() === "Keyboard shortcuts");
-    expect(shortcuts).toBeDefined();
-    if (shortcuts !== undefined) {
-      await fireEvent.click(shortcuts);
+    await menuItems(view);
+    expect(view.queryByRole("menuitem", { name: "Keyboard shortcuts" })).toBeNull();
+    expect(view.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("the shortcuts of a screen (NAV-1.5, NAV-10.6)", () => {
+  test("nav_1_5_on_a_screen_with_some_a_dialog_lists_them_and_the_menu_still_signs_out", async () => {
+    const onSignOut = vi.fn<() => void>();
+    // Its Button and the one in its corner.
+    for (const close of [0, 1]) {
+      const view = render(MenuWithShortcuts, { onSignOut });
+      await fireEvent.click(view.getByRole("button", { name: /Your menu/u }));
+      await fireEvent.click(await view.findByRole("menuitem", { name: "Keyboard shortcuts" }));
+      const dialog = await view.findByRole("dialog", { name: "Keyboard shortcuts" });
+      expect(within(dialog).getByRole("listitem").textContent).toMatch(/Search\s*Ctrl\+K/u);
+      await fireEvent.click(
+        within(dialog).getAllByRole("button", { name: "Close" })[close] ?? dialog,
+      );
+      await waitFor(() => {
+        expect(view.queryByRole("dialog")).toBeNull();
+      });
+      view.unmount();
     }
-    await tick();
-    const dialog = await view.findByRole("dialog", { name: "Keyboard shortcuts" });
-    expect(within(dialog).getByText("No results")).toBeTruthy();
-    await fireEvent.click(within(dialog).getAllByRole("button", { name: "Close" })[0] ?? dialog);
+    const again = render(MenuWithShortcuts, { onSignOut });
+    await fireEvent.click(again.getByRole("button", { name: /Your menu/u }));
+    await fireEvent.click(await again.findByRole("menuitem", { name: "Sign out" }));
     await waitFor(() => {
-      expect(view.queryByRole("dialog")).toBeNull();
-    });
-    for (const item of await menuItems(view)) {
-      if (item.textContent?.trim() === "Keyboard shortcuts") {
-        await fireEvent.click(item);
-      }
-    }
-    await fireEvent.keyDown(await view.findByRole("dialog"), { key: "Escape" });
-    await waitFor(() => {
-      expect(view.queryByRole("dialog")).toBeNull();
+      expect(onSignOut).toHaveBeenCalledOnce();
     });
   });
 });

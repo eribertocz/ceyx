@@ -70,7 +70,6 @@ export const MEANINGS: Readonly<Record<string, Meaning>> = {
   "folder-plus": { means: "a new folder", texts: ["New folder"] },
   globe: { means: "languages and formats", texts: ["Language and formats"] },
   house: { means: "Home", texts: ["Home"] },
-  keyboard: { means: "the keyboard", texts: ["Keyboard shortcuts"] },
   "layout-dashboard": { means: "dashboards", texts: ["Dashboards"] },
   "log-in": { means: "signs in", texts: ["Sign in"] },
   "log-out": { means: "signs out", texts: ["Sign out"] },

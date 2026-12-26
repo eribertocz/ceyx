@@ -201,7 +201,6 @@ describe("the items of the bars (NAV-16.2, NAV-2.7)", () => {
       "Preferences",
       "Your activity",
       "Help",
-      "Keyboard shortcuts",
       "Sign out",
     ]);
     expect(personMenuOf030(undefined)[1]).toEqual({

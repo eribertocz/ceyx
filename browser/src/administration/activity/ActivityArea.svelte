@@ -21,7 +21,6 @@
     shownIn,
     textIn,
   } from "../../base_components";
-  import { widthOf } from "../../design_layer";
   import type { ActivityRecordDocument } from "../../server_client/calls/index";
   import { FIRST_FILTERS, type ActivityFilters } from "../areas/activity.svelte";
   import AreaHead from "../areas/AreaHead.svelte";
@@ -65,21 +64,14 @@
   let filters: ActivityFilters = $state(FIRST_FILTERS);
   let list = $state(listOf(FIRST_FILTERS));
   let heading: HTMLElement | undefined = $state();
-  let viewportWidth = $state(globalThis.innerWidth);
-  const narrow = $derived(widthOf(viewportWidth) === "narrow");
-  const when = { key: "when", header: "activity.when", width: "wide", hasFigures: true } as const;
-  const columns = $derived(
-    narrow
-      ? [when]
-      : [
-          when,
-          { key: "who" as const, header: "activity.who" as const },
-          { key: "act" as const, header: "activity.act" as const },
-          { key: "object" as const, header: "activity.object" as const },
-          { key: "outcome" as const, header: "activity.outcome" as const },
-          { key: "door" as const, header: "activity.door" as const, width: "narrow" as const },
-        ],
-  );
+  const COLUMNS = [
+    { key: "when", header: "activity.when", width: "wide", hasFigures: true },
+    { key: "who", header: "activity.who" },
+    { key: "act", header: "activity.act" },
+    { key: "object", header: "activity.object" },
+    { key: "outcome", header: "activity.outcome" },
+    { key: "door", header: "activity.door", width: "narrow" },
+  ] as const;
 
   onMount(() => {
     memory.people.restart();
@@ -122,8 +114,6 @@
   }
 </script>
 
-<svelte:window bind:innerWidth={viewportWidth} />
-
 <div class="ceyx-part">
   <AreaHead area="activity">
     <RangeActs range={filters.range} {timeZone} {ports} />
@@ -155,14 +145,14 @@
     {:else}
       <ListWithColumns
         label="admin.area.activity"
-        {columns}
+        columns={COLUMNS}
         items={list.items}
         keyOf={(record: ActivityRecordDocument) => record.record_id}
         loading={list.state === "loading"}
       >
         {#snippet lead(record: ActivityRecordDocument)}<Tile icon={actIcon(record.act)} />{/snippet}
-        {#snippet cell(record: ActivityRecordDocument, column: Column)}
-          {#if column === "when" && narrow}
+        {#snippet cell(record: ActivityRecordDocument, column: Column, isAlone: boolean)}
+          {#if column === "when" && isAlone}
             <span class="ceyx-stack">
               <span class="ceyx-strong">{moment(record.at)}</span>
               <!-- The act stands after the name, which would move it when it comes (UXQ-1.2). -->

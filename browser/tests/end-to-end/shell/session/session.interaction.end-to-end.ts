@@ -4,6 +4,8 @@
 // act and leaves the page as it was (SGN-4.4); before the longest life it goes in the same tab to
 // Sign-in with the place, replacing the page (SGN-4.7, SGN-7.3); a warning not answered sends no
 // act (SGN-4.8). The server is answered by the test itself.
+import { settled } from "../../base_components/gallery";
+import { underTheBars } from "../../walks/room";
 import { PLACE, type Received, expect, languageOf, openWarning, test } from "./session";
 
 /** The requests for the capabilities that are acts: the Shell asks for them once as it starts. */
@@ -80,4 +82,16 @@ test("nav_1_6_the_time_left_follows_the_time_and_stays_at_0", async ({ page, loc
     t("session.ending.seconds", { seconds: { count: 0, shown: "0" } }),
   );
   expect(actsOf(received)).toEqual([]);
+});
+
+test("sgn_4_7_uxq_1_5_the_warning_stands_over_the_bars_at_every_width", async ({
+  page,
+  locale,
+}) => {
+  await openWarning(page, languageOf(locale), 120, "idle");
+  for (const width of [390, 640, 800, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await settled(page);
+    expect(await page.evaluate(underTheBars)).toEqual([]);
+  }
 });

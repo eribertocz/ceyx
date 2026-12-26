@@ -16,6 +16,8 @@ export interface FrameValues {
   readonly help?: string;
   /** Development mode. */
   readonly development?: boolean;
+  /** Whether the screen has shortcuts. */
+  readonly shortcuts?: boolean;
   /** The protocol of the navigation of the document. */
   readonly protocol?: string;
 }
@@ -31,6 +33,9 @@ export async function openFrame(page: Page, values: FrameValues = {}): Promise<v
   }
   if (values.development === true) {
     parameters.set("development", "1");
+  }
+  if (values.shortcuts === true) {
+    parameters.set("shortcuts", "1");
   }
   await page.goto(`/?${parameters.toString()}`);
   await expect(page.getByRole("main")).toBeVisible();

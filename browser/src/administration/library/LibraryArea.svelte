@@ -4,7 +4,7 @@
   `admin.library.all` and `admin.library.trash`, the trash bin of everyone. The menu of a row holds
   `admin.library.open_folder`, which opens its folder in Folders, and, in the trash bin,
   `admin.library.recover`. With nothing, `admin.library.empty` or `admin.library.trash.empty`.
-  Under 640 px a row is the name with the kind under it; the menu keeps only its acts.
+  Where the columns do not fit a row is the name with the kind under it; the menu keeps only its acts.
 -->
 <script lang="ts">
   import { onMount, untrack } from "svelte";
@@ -21,7 +21,6 @@
     catalogInUse,
     textIn,
   } from "../../base_components";
-  import { widthOf } from "../../design_layer";
   import type { EntryDocument } from "../../server_client/calls/index";
   import AreaHead from "../areas/AreaHead.svelte";
   import { countOf } from "../folders/dates";
@@ -51,18 +50,12 @@
   let listed: LibraryShown = $state("all");
   let cancel = (): void => undefined;
   let list = $state(libraryList(ports.calls, "all"));
-  let viewportWidth = $state(globalThis.innerWidth);
-  const narrow = $derived(widthOf(viewportWidth) === "narrow");
-  const columns = $derived(
-    narrow
-      ? [{ key: "name" as const, header: "folders.name" as const }]
-      : [
-          { key: "name" as const, header: "folders.name" as const, width: "wide" as const },
-          { key: "kind" as const, header: "folders.kind" as const, width: "narrow" as const },
-          { key: "folder" as const, header: "admin.library.folder" as const },
-          { key: "published" as const, header: "folders.last_published" as const },
-        ],
-  );
+  const COLUMNS = [
+    { key: "name", header: "folders.name", width: "wide" },
+    { key: "kind", header: "folders.kind", width: "narrow" },
+    { key: "folder", header: "admin.library.folder" },
+    { key: "published", header: "folders.last_published" },
+  ] as const;
 
   onMount(() => {
     void list.load();
@@ -87,8 +80,6 @@
     return names.nameOrTop(folderOfEntry(entry), textIn(catalog, "folders.top"));
   }
 </script>
-
-<svelte:window bind:innerWidth={viewportWidth} />
 
 <div class="ceyx-part">
   <AreaHead area="library">
@@ -118,7 +109,7 @@
   {:else}
     <ListWithColumns
       label={listed === "trash" ? "admin.library.trash" : "admin.library.all"}
-      {columns}
+      columns={COLUMNS}
       items={list.items}
       keyOf={(entry: EntryDocument) => entry.id.text}
       loading={list.state === "loading"}
@@ -136,11 +127,11 @@
             )}
         />
       {/snippet}
-      {#snippet cell(entry: EntryDocument, column: Column)}
+      {#snippet cell(entry: EntryDocument, column: Column, isAlone: boolean)}
         {#if column === "name"}
           <span class="ceyx-stack">
             <span class="ceyx-strong">{entry.name}</span>
-            {#if narrow}
+            {#if isAlone}
               <span class="ceyx-second">{textIn(catalog, kindTextOf(entryItem(entry)))}</span>
             {/if}
           </span>

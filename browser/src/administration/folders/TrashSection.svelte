@@ -36,8 +36,6 @@
     list: PagedList<T>;
     /** Each item of the list as an item of the library. */
     itemOf: (value: T) => LibraryItem;
-    /** Whether a row is its name with the date under it (under 640 px). */
-    narrow: boolean;
     /** The names of the folders where items were. */
     names: FolderNames;
     /** What the screen is drawn with. */
@@ -51,16 +49,12 @@
   const catalog = catalogInUse();
   const date = $derived(datesIn(properties.ports.formats));
   const items = $derived(properties.list.items.map(properties.itemOf));
-  const columns = $derived(
-    properties.narrow
-      ? [{ key: "name" as const, header: "folders.name" as const }]
-      : [
-          { key: "name" as const, header: "folders.name" as const, width: "wide" as const },
-          { key: "where" as const, header: "trash.where" as const },
-          { key: "since" as const, header: "trash.since" as const, hasFigures: true },
-          { key: "until" as const, header: "trash.until" as const, hasFigures: true },
-        ],
-  );
+  const COLUMNS = [
+    { key: "name", header: "folders.name", width: "wide" },
+    { key: "where", header: "trash.where" },
+    { key: "since", header: "trash.since", hasFigures: true },
+    { key: "until", header: "trash.until", hasFigures: true },
+  ] as const;
 
   /** Where `item` was, as text. */
   function whereText(item: LibraryItem): string {
@@ -93,19 +87,19 @@
     <h2 class="ceyx-heading">{textIn(catalog, properties.heading)}</h2>
     <ListWithColumns
       label={properties.heading}
-      {columns}
+      columns={COLUMNS}
       {items}
       {keyOf}
       loading={properties.list.state === "loading"}
-      actsRoom={properties.narrow ? "icon" : "button"}
+      actsRoom="button"
     >
       {#snippet lead(item: LibraryItem)}
         <Tile icon={iconOf(item)} tone={item.kind === "folder" ? "folder" : "item"} />
       {/snippet}
-      {#snippet acts(item: LibraryItem)}
+      {#snippet acts(item: LibraryItem, isAlone: boolean)}
         {#if itemMay(item, "delete")}
           {@const recover = () => properties.onRecover(item)}
-          {#if properties.narrow}
+          {#if isAlone}
             <IconButton
               text="item.recover"
               icon="undo-2"
@@ -118,11 +112,11 @@
           {/if}
         {/if}
       {/snippet}
-      {#snippet cell(item: LibraryItem, column: Column)}
+      {#snippet cell(item: LibraryItem, column: Column, isAlone: boolean)}
         {#if column === "name"}
           <span class="ceyx-stack">
             <span class="ceyx-strong">{nameOf(item)}</span>
-            {#if properties.narrow}
+            {#if isAlone}
               <span class="ceyx-second">{trashDate(item, "until", date)}</span>
             {/if}
           </span>
