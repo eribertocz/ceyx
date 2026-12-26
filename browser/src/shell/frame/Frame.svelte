@@ -342,7 +342,6 @@
 
   /* The path takes its room whole, and the Search field what is left, down to its least (NAV-21.1). */
   .place {
-    flex: 0 1 auto;
     min-inline-size: 0;
   }
 
