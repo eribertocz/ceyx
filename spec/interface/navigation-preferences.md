@@ -29,8 +29,8 @@ themselves in CON-19.6.
      (`.hint` keys);
   4. `preferences.sessions`, with `preferences.sessions.hint`, and the list of NAV-14.5.
 - **NAV-14.3.** **Rows.** At 640 px or more the label and its hint are at the start and the
-  control at the end of the row; under 640 px the control is under the label at the full width
-  of the card.
+  control at the end of the row; under 640 px, or where the label or its hint would take more
+  than two lines beside it, the control is under the label at the full width of the card.
 - **NAV-14.4.** **Saving.** A change applies at once to the screen, the language included
   without a reload (DSG-9.2), and is saved (CON-19.8). Once saved, `preferences.saved` shows
   beside the `h1` with a check mark in `positive`, stays until the next change, and is announced once in
