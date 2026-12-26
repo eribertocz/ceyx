@@ -1231,8 +1231,8 @@ jobs:
       - env:
           PART: ${{ matrix.part }}
           # The cases of each part that take the same time, from the times of two runs
-          # (`scripts/ci/end_to_end_parts.py`): by number alone they took from 11 to 29 minutes.
-          PWTEST_SHARD_WEIGHTS: "1729:1476:878:806:808:1134:766:846"
+          # (`scripts/ci/end_to_end_parts.py`): by number alone they took from 8 to 21 minutes.
+          PWTEST_SHARD_WEIGHTS: "1962:1552:1158:861:823:1010:715:858"
         run: npm --prefix browser run full-matrix -- "--shard=${PART}/8"
       # TST-2.7: only when a part fails, one artifact of that part kept 7 days with the images it
       # drew, the references they were compared with and the differences; a reference image is
