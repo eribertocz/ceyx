@@ -44,6 +44,18 @@ list of one (REL-3.6).
 
 Ceyx never prints or logs a secret (PRI-15, ADM-6.3).
 
+Keep the files of the secrets in a folder that survives a restart of the machine, such as
+`/etc/ceyx/`, never under `/run` or `/tmp`, which a restart empties. Each one is readable by the user
+that runs Ceyx and by nobody else. On Linux, with the user `ceyx` and once its files are there:
+
+```sh
+chown root:root /etc/ceyx && chmod 755 /etc/ceyx
+chown ceyx:ceyx /etc/ceyx/*.pem /etc/ceyx/*.key
+chmod 400 /etc/ceyx/*.pem /etc/ceyx/*.key
+```
+
+Do the same with any other file a secret is read from.
+
 ### A minimal configuration of 0.4.0
 
 The tables `storage`, `server`, `identity` and `keys` are required (CFG-1.9). With a local folder
@@ -55,8 +67,8 @@ folder = "/srv/ceyx"
 
 [server]
 address = "https://ceyx.example.com"
-tls_certificate = "/run/ceyx/certificate.pem"
-tls_key = "/run/ceyx/key.pem"
+tls_certificate = "/etc/ceyx/certificate.pem"
+tls_key = "/etc/ceyx/key.pem"
 
 [[identity.issuers]]
 id = "people"
@@ -66,7 +78,7 @@ client_secret = { env = "CEYX_CLIENT_SECRET" }
 
 [keys]
 sessions = { env = "CEYX_SESSION_KEY" }
-signing = { file = "/run/ceyx/signing.key" }
+signing = { file = "/etc/ceyx/signing.key" }
 
 [accipiter]
 address = "https://accipiter.example.com"
@@ -113,8 +125,8 @@ folder = "/srv/ceyx"
 [server]
 address = "https://ceyx.example.com"
 listen = "0.0.0.0:8443"
-tls_certificate = { file = "/run/ceyx/certificate.pem" }
-tls_key = { file = "/run/ceyx/key.pem" }
+tls_certificate = { file = "/etc/ceyx/certificate.pem" }
+tls_key = { file = "/etc/ceyx/key.pem" }
 
 [identity]
 issuer = "https://id.example.com"
@@ -124,7 +136,7 @@ groups_claim = "roles"
 
 [keys]
 sessions = [{ env = "CEYX_SESSION_KEY" }]
-signing = [{ file = "/run/ceyx/signing.pem" }]
+signing = [{ file = "/etc/ceyx/signing.pem" }]
 
 [accipiter]
 resource = "ceyx-accipiter"
@@ -144,8 +156,8 @@ folder = "/srv/ceyx"
 address = "https://ceyx.example.com"
 listen_address = "0.0.0.0"
 listen_port = 8443
-tls_certificate = { file = "/run/ceyx/certificate.pem" }
-tls_key = { file = "/run/ceyx/key.pem" }
+tls_certificate = { file = "/etc/ceyx/certificate.pem" }
+tls_key = { file = "/etc/ceyx/key.pem" }
 
 [[identity.issuers]]
 id = "people"
@@ -156,7 +168,7 @@ groups_claim = "roles"
 
 [keys]
 sessions = [{ env = "CEYX_SESSION_KEY" }]
-signing = [{ file = "/run/ceyx/signing.pem" }]
+signing = [{ file = "/etc/ceyx/signing.pem" }]
 
 [accipiter]
 address = "https://accipiter.example.com"
@@ -200,11 +212,13 @@ keys Ceyx signs the daily digest of the activity log (SGN-11.1).
   is kept (SGN-11.2, `keep.activity`, CFG-6.1).
 
 Each of these commands makes an Ed25519 key, the first as a PEM block and the second as
-hexadecimal digits:
+hexadecimal digits. The first line keeps the new files from everybody else until they have their
+[owner and mode](#secrets):
 
 ```sh
-openssl genpkey -algorithm ed25519 -out /run/ceyx/signing.pem
-openssl rand -hex 32 > /run/ceyx/signing.key
+umask 077
+openssl genpkey -algorithm ed25519 -out /etc/ceyx/signing.pem
+openssl rand -hex 32 > /etc/ceyx/signing.key
 ```
 
 ### The TLS certificate and key
@@ -316,7 +330,7 @@ id = "partner"
 name = "Example Partner"
 issuer = "https://id.partner.example.com"
 client_id = "ceyx"
-client_secret = { file = "/run/ceyx/partner-client-secret" }
+client_secret = { file = "/etc/ceyx/partner-client-secret" }
 group_prefix = "partner/"
 
 [roles.mapping]
@@ -483,7 +497,23 @@ prints the version of the program (REL-4.1).
 ### What it can write
 
 Ceyx writes in `storage.folder` and in no other place, temporary folders included (REL-4.8). Give
-the user that runs it that folder alone, and make the rest read only. With `systemd`:
+the user that runs it that folder alone, and make the rest read only.
+
+The variables the configuration names go in a file of their own, `/etc/ceyx/ceyx.env`, each value
+between single quotes:
+
+```text
+CEYX_CLIENT_SECRET='<the client secret>'
+CEYX_SESSION_KEY='<64 lowercase hexadecimal digits>'
+```
+
+The service manager reads it before it starts the server, so nobody but `root` needs to:
+
+```sh
+chown root:root /etc/ceyx/ceyx.env && chmod 600 /etc/ceyx/ceyx.env
+```
+
+With `systemd`:
 
 ```ini
 [Unit]
@@ -492,6 +522,7 @@ After=network-online.target
 Wants=network-online.target
 
 [Service]
+EnvironmentFile=/etc/ceyx/ceyx.env
 ExecStart=/opt/ceyx/ceyx serve --config /etc/ceyx/ceyx.toml
 User=ceyx
 Restart=on-failure
@@ -548,8 +579,8 @@ The steps of the start and the last line, `passed`, `failed` or `not run`, are s
 and the last line stay on standard output (REL-4.7, ADM-6.8). The other commands print plain text
 (ADM-7.6).
 
-A script that read `time`, `event` or the levels `warning` and `information` of 0.3.0 reads
-`timestamp`, `message`, `warn` and `info` from 0.4.0 on (REL-4.6).
+In 0.3.0 those lines were plain text, such as `ok storage.proof`. A script that read them reads one
+JSON object in each line from 0.4.0 on, with that text in `message` (REL-4.6, REL-4.7).
 
 `feed_not_followed` says that one stored object is damaged. The server goes on: it stays ready, and
 reads sessions, folders and access from storage at each request, which is slower, so that nobody
@@ -611,11 +642,16 @@ other (ADM-6.15).
 never writes over a file: a second backup into the same folder is refused with
 `CYX_STO_ARCHIVE_EXISTS`, so give each backup a folder of its own.
 
+`ceyx backup` reads the same configuration as the server, so it needs the same variables. From a
+shell of `root`, with the file of variables of the [service](#7-running-ceyx-as-a-service) and as the
+user that runs Ceyx:
+
 ```sh
+set -a; . /etc/ceyx/ceyx.env; set +a
 folder=/backup/ceyx/$(date -u +%F)
-mkdir -p "$folder"
-ceyx backup --config /etc/ceyx/ceyx.toml --to "$folder"
-ceyx backup verify --from "$folder"
+mkdir -p "$folder" && chown ceyx:ceyx "$folder"
+runuser -u ceyx -- /opt/ceyx/ceyx backup --config /etc/ceyx/ceyx.toml --to "$folder"
+/opt/ceyx/ceyx backup verify --from "$folder"
 ```
 
 - **What it holds:** what Ceyx stores, but no session and no secret (STO-11.4). Keep the
