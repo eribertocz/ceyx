@@ -16,7 +16,7 @@
 
   import { Icon, type IconName } from "../icons";
   import { ariaSortOf, nextSort, type Sort } from "./catalog/sort";
-  import { afterMovement } from "./after_paint.svelte";
+  import { Arriving, afterMovement } from "./after_paint.svelte";
   import EmptyState from "./EmptyState.svelte";
   import { ListMovement } from "./movement";
   import { RowWindow } from "./rows.svelte";
@@ -134,6 +134,7 @@
   const catalog = catalogInUse();
   const rowWindow = new RowWindow();
   const movement = new ListMovement();
+  const arriving = new Arriving(() => rowWindow.isDrawn);
   let rows: HTMLElement | null = $state(null);
   let sample: HTMLElement | null = $state(null);
   let place: HTMLElement | null = $state(null);
@@ -304,6 +305,7 @@
         role="rowgroup"
         class={isUnseen ? "rows" : "rows ceyx-arrives"}
         data-drawing={rowWindow.isDrawn ? undefined : ""}
+        data-arriving={arriving.isLayer ? "" : undefined}
         style:padding-block-start={`${String(rowWindow.room.before)}px`}
         style:padding-block-end={`${String(rowWindow.room.after)}px`}
         bind:this={rows}

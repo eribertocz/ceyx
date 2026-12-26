@@ -7,7 +7,7 @@
 <script lang="ts" generics="Item">
   import { untrack, type Snippet } from "svelte";
 
-  import { afterMovement, afterPaint, isLaidOut } from "./after_paint.svelte";
+  import { Arriving, afterMovement, afterPaint, isLaidOut } from "./after_paint.svelte";
   import { ListMovement } from "./movement";
   import type { StandingOut } from "./standing_out";
 
@@ -43,6 +43,7 @@
 
   /** Whether the cards drawn filled the window once: until then what was awaited is not whole. */
   let isFilled = $state(!isLaidOut());
+  const arriving = new Arriving(() => isFilled);
 
   /** Whether the cards drawn go past the end of the window. */
   function fillsWindow(): boolean {
@@ -99,6 +100,7 @@
   <ul
     class="cards ceyx-arrives"
     data-drawing={isFilled ? undefined : ""}
+    data-arriving={arriving.isLayer ? "" : undefined}
     data-narrow={narrow ? "" : undefined}
     bind:this={grid}
   >

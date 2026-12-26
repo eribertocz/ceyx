@@ -187,6 +187,11 @@
   opacity: 0;
 }
 
+/* It stays a layer until nothing moves, so that it is not painted again in the middle (UXQ-5.3). */
+.ceyx-arrives[data-arriving] {
+  will-change: opacity;
+}
+
 /* The mark of waiting: one turn per `duration.move`, also under reduced motion (DSG-10.5). */
 .ceyx-turning {
   display: inline-flex;
