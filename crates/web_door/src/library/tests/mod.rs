@@ -5,6 +5,7 @@ mod acted;
 mod acts;
 mod entry_acts;
 mod folder_acts;
+mod imports_counted;
 mod lists;
 mod panels;
 mod previews;

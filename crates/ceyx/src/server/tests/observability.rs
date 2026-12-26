@@ -114,7 +114,7 @@ fn holds(body: &[u8], bytes: &[u8]) -> bool {
 }
 
 #[test]
-fn adm_6_11_a_turn_taken_or_failed_is_counted_with_its_time_and_one_not_due_is_not() {
+fn rel_4_9_adm_6_11_a_turn_taken_or_failed_is_counted_with_its_time_and_one_not_due_is_not() {
     let clock = Arc::new(ManualClock::new(WallTime::from_unix_nanoseconds(0)));
     let body = block_on(async {
         let (export, destination) = counting(&clock);

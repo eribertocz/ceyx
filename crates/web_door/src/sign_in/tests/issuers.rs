@@ -156,7 +156,8 @@ async fn rel_5_3_test_case_23_a_group_of_an_entry_with_a_prefix_gives_no_role_by
 }
 
 #[tokio::test]
-async fn adm_6_11_adm_6_4_the_sign_ins_of_every_entry_are_counted_together_by_outcome_alone() {
+async fn rel_4_9_adm_6_11_adm_6_4_the_sign_ins_of_every_entry_are_counted_together_by_outcome_alone()
+ {
     let server = two_issuers();
     let feed = server.feed().await;
     let routes = server.routes(&feed);
