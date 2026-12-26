@@ -21,7 +21,8 @@ the name fits the part of the platform that people see, for two reasons:
 **In one sentence:** Ceyx is where a company sees its data on dashboards and can trust every
 figure. **As a motto:** calm to see, precision to decide.
 
-The logo, the palette and the drawings of Ceyx say these two things, calm and precision.
+The logo, the palette and the drawings of Ceyx say these two things, calm and precision
+(chapter 30).
 
 ## Who it serves
 | Who | What they do |

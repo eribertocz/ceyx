@@ -591,6 +591,8 @@ instead of a case.
 | UXQ | 0.4.0 |
 | UXQ-3 | 0.5.0 |
 | UXQ-4 | 0.10.0 |
+| IDY | 0.5.0 |
+| IDY-1.1 | exempt | Review of the sketch and of the real screen by the maintainer (FLU-6.6, FLU-6.7) |
 | UXQ-7 | 0.5.0 |
 | UXQ-7.1 | exempt | Review of the sketch and of the real screen by the maintainer (FLU-6.6, FLU-6.7) |
 | UXQ-7.3 | exempt | Review of the sketch and of the real screen by the maintainer (FLU-6.6, FLU-6.7) |

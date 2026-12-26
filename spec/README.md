@@ -72,7 +72,7 @@ Chapters keep the number they were written with (1 to 29). A reference such as "
 | CHG | What changed | PRF | Performance and capacity |
 | CFG | Configuration keys | CNV | Conventions |
 | REL | Delivery | UXQ | The bar of every screen |
-| SC | Scenarios (not rules) | | |
+| IDY | The identity of Ceyx | SC | Scenarios (not rules) |
 
 Identifiers of other modules keep their own form and are always named with their module
 ("Accipiter RCP-7.1", "Menura QRY-2").
