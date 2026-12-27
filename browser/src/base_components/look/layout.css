@@ -46,6 +46,11 @@
   gap: var(--space-16);
 }
 
+/* The copy of a text that is measured and never seen: drawn, not written, so that it is found only once. */
+.ceyx-copied::before {
+  content: attr(data-text);
+}
+
 /* A name with a second line under it, in a row. */
 .ceyx-stack {
   display: flex;

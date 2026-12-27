@@ -5,8 +5,9 @@
  * (`top`, `bottom`, `left` or `right`); the browser then scrolls a focused element clear of it.
  * Some browsers leave a focused element where it is while most of it shows, even under one of
  * those areas, so an element that receives the focus under one is also scrolled clear of it, the
- * nearest way, within that same scroll padding.
+ * nearest way, within that same scroll padding. So is a field the keyboard of the device comes over.
  */
+import { keepFieldOverKeyboard } from "../device_keyboard";
 import { whenResized } from "../resized";
 
 /** An edge of a scrolling area. */
@@ -103,8 +104,10 @@ export function keepFocusClear(scrolling: HTMLElement): () => void {
     }
   };
   scrolling.addEventListener("focusin", reveal);
+  const stopKeyboard = keepFieldOverKeyboard();
   return () => {
     stop();
+    stopKeyboard();
     scrolling.removeEventListener("focusin", reveal);
   };
 }

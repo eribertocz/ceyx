@@ -9,10 +9,6 @@
       "text": "Administration"
     },
     {
-      "icon": "none",
-      "text": "Close"
-    },
-    {
       "icon": "x",
       "text": "Close"
     },
@@ -35,10 +31,6 @@
     {
       "icon": "house",
       "text": "Home"
-    },
-    {
-      "icon": "keyboard",
-      "text": "Keyboard shortcuts"
     },
     {
       "icon": "ellipsis",

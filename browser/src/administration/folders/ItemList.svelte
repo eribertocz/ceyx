@@ -3,8 +3,8 @@
   kind, kind, last published and the mark `folders.reviewed`; the headers name and last published
   sort. The name of a folder is a Link to its address; the name of an entry is text. Each row ends
   with the menu of its item (NAV-18.4), which Shift+F10 or the Menu key on the row opens too.
-  Under 640 px the row is the name with the kind under it; on a wider screen a list that has less
-  room than that, beside the tree, puts the kind under the name too and keeps its other columns.
+  Where the columns do not fit the row is the name with the kind under it; a list with less room than
+  640 px, as beside the tree, puts the kind under the name too and keeps its other columns.
 -->
 <script lang="ts">
   import {
@@ -42,8 +42,6 @@
     onOrder: (order: "name" | "changed") => void;
     /** The keys of the items selected: the place of an entry. */
     selected: readonly string[];
-    /** Whether the row is the name with the kind under it (under 640 px). */
-    narrow: boolean;
     /**
      * The addresses of the places, for the Link of each folder; none in the area Folders of
      * Administration (NAV-15.3), whose tree opens a folder, where the list is name, kind and last
@@ -67,34 +65,28 @@
   const catalog = catalogInUse();
   /** The width of the list, in CSS px; 0 while the page has not drawn it. */
   let width = $state(0);
-  /** Whether the kind stands under the name: on a phone, or beside the tree of a small screen. */
-  const isKindUnder = $derived(properties.narrow || (width > 0 && widthOf(width) === "narrow"));
-  const columns = $derived(
-    properties.narrow
-      ? [{ key: "name" as const, header: "folders.name" as const, sortable: true }]
-      : [
-          {
-            key: "name" as const,
-            header: "folders.name" as const,
-            sortable: true,
-            width: "wide" as const,
-          },
-          ...(isKindUnder
-            ? []
-            : [
-                { key: "kind" as const, header: "folders.kind" as const, width: "narrow" as const },
-              ]),
-          {
-            key: "published" as const,
-            header: "folders.last_published" as const,
-            sortable: true,
-            width: isKindUnder ? ("narrow" as const) : ("normal" as const),
-          },
-          ...(properties.places === undefined
-            ? []
-            : [{ key: "reviewed" as const, header: "folders.reviewed" as const }]),
-        ],
-  );
+  /** Whether the kind stands under the name beside other columns, as beside the tree of a small screen. */
+  const isKindUnder = $derived(width > 0 && widthOf(width) === "narrow");
+  const columns = $derived([
+    {
+      key: "name" as const,
+      header: "folders.name" as const,
+      sortable: true,
+      width: "wide" as const,
+    },
+    ...(isKindUnder
+      ? []
+      : [{ key: "kind" as const, header: "folders.kind" as const, width: "narrow" as const }]),
+    {
+      key: "published" as const,
+      header: "folders.last_published" as const,
+      sortable: true,
+      width: isKindUnder ? ("narrow" as const) : ("normal" as const),
+    },
+    ...(properties.places === undefined
+      ? []
+      : [{ key: "reviewed" as const, header: "folders.reviewed" as const }]),
+  ]);
   const sort: Sort<Column> = $derived(
     properties.order === "name"
       ? { column: "name", direction: "ascending" }
@@ -148,7 +140,7 @@
         onAct={properties.onAct}
       />
     {/snippet}
-    {#snippet cell(item, column)}
+    {#snippet cell(item, column, isAlone)}
       {#if column === "name"}
         <span class="ceyx-stack">
           <span class="ceyx-named">
@@ -163,7 +155,7 @@
             {/if}
             <ChangeChip change={properties.news?.changeOf(keyOf(item))} />
           </span>
-          {#if isKindUnder}
+          {#if isKindUnder || isAlone}
             <span class="ceyx-second">{textIn(catalog, kindTextOf(item))}</span>
           {/if}
         </span>

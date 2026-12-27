@@ -8,6 +8,8 @@
   --lines: 2;
   --line: calc(var(--space-16) + var(--space-4));
   --height: calc(var(--row) + var(--line) * (var(--lines) - 1));
+  /* Its columns never make wider what holds it: that is the room they are to fit in. */
+  contain: inline-size;
   font-family: var(--font-size-text-font-family);
   font-size: var(--font-size-text-font-size);
   line-height: var(--font-size-text-line-height);
@@ -31,6 +33,26 @@
   grid-template-columns: var(--template) calc(var(--space-48) * 3);
 }
 
+/* The first column alone: one icon at its end. */
+.ceyx-list[data-acts="button"][data-alone] .row:not(.room > *) {
+  grid-template-columns: var(--template) var(--row-comfortable);
+  padding-inline-end: var(--space-8);
+}
+
+/*
+ * What tells whether the columns fit, never seen: as wide as the list, with the room a scroll bar
+ * would take, and in it a row of the columns at their least width.
+ */
+.ceyx-list > .room {
+  block-size: 0;
+  overflow: hidden scroll;
+  visibility: hidden;
+}
+
+.ceyx-list > .room > .row {
+  inline-size: max-content;
+}
+
 .ceyx-list .head {
   position: sticky;
   /* Out of the frame, which says where, as under a top bar of one line. */
@@ -39,6 +61,11 @@
   border-radius: var(--radius-panel) var(--radius-panel) 0 0;
   background-color: var(--color-surface);
   color: var(--color-text-muted);
+}
+
+/* A word breaks only where its header stands in less than the word needs. */
+.ceyx-list .head .cell {
+  overflow-wrap: anywhere;
 }
 
 .ceyx-list .head .row {
@@ -157,6 +184,18 @@
 }
 
 .ceyx-list .cell > .ceyx-stack > .ceyx-second.ceyx-beside > :last-child {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* A chip there stays on that line, in the room the words before it leave. */
+.ceyx-list .cell > .ceyx-stack > .ceyx-second.ceyx-beside > .ceyx-chip {
+  flex: 0 1 auto;
+  white-space: nowrap;
+}
+
+.ceyx-list .ceyx-second.ceyx-beside > .ceyx-chip > :last-child {
   min-inline-size: 0;
   overflow: hidden;
   text-overflow: ellipsis;

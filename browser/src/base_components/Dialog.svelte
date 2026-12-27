@@ -6,7 +6,8 @@
   opened, as soon as the dialog is gone, whatever the timing of the browser (DSG-5.8, DSG-10.3). It is at most `dialog.width` wide, and the whole width under 640 px (DSG-5.6), where
   it opens as a sheet from the bottom. The first focus is on what the dialog marks, such as "Cancel"
   when its act takes something away (DSG-12.6), else on its first control; "Close", in the corner of
-  one that Escape closes, is the last. It moves as UXQ-5.1 says, and its act waits for no movement.
+  one that Escape closes, is the last. Wherever it is drawn from, it stands in the page itself, with its
+  scrim over every bar (UXQ-1.5), and over the keyboard of the device (`device_keyboard.ts`). It moves as UXQ-5.1 says, and its act waits for no movement.
 -->
 <script lang="ts">
   import { Dialog } from "@ark-ui/svelte";
@@ -15,6 +16,7 @@
   import { widthOf } from "../design_layer";
   import type { IconName } from "../icons";
   import { Following } from "./after_paint.svelte";
+  import { standOverKeyboard } from "./device_keyboard";
   import { FocusReturn } from "./focus";
   import IconButton from "./IconButton.svelte";
   import { dialogMovement } from "./movement";
@@ -82,6 +84,12 @@
   });
   $effect(() => (open && answered.current && !SCROLLS_ANYWAY ? lockScroll(document) : undefined));
 
+  /** Takes `part` out of whatever layer it is drawn from, into the page itself. */
+  function toPage(part: HTMLElement): { destroy: () => void } {
+    document.body.append(part);
+    return { destroy: () => part.remove() };
+  }
+
   /**
    * What takes the first focus: what the person already pressed in the dialog, which was in sight a
    * moment before, as what they type next goes there; else what the dialog marks, if it does.
@@ -122,43 +130,52 @@
     }
   }}
 >
-  <Dialog.Backdrop class="ceyx-dialog-backdrop" />
-  <Dialog.Positioner class="ceyx-dialog-positioner" data-sheet={sheet ? "" : undefined}>
-    <Dialog.Content
-      class="ceyx-layer ceyx-dialog"
-      data-component="dialog"
-      onfocusin={(event: FocusEvent) => {
-        focusReturn.taken(event.relatedTarget);
-      }}
-    >
-      <div class="head" class:closes={kind === "dialog"} use:dialogMovement>
-        {#if icon !== undefined}
-          <Tile {icon} tone={removes ? "negative" : "item"} />
-        {/if}
-        <Dialog.Title class="ceyx-heading">{textIn(catalog, title)}</Dialog.Title>
-      </div>
-      <div class="body" bind:this={body}>
-        {@render children?.()}
-      </div>
-      {#if buttons !== undefined}
-        <div class="buttons">{@render buttons()}</div>
-      {/if}
-      {#if kind === "dialog"}
-        <span class="close">
-          <IconButton
-            text="common.close"
-            icon="x"
-            emphasis="quiet"
-            tooltip="end"
-            onActivate={() => onClose?.()}
-          />
-        </span>
-      {/if}
-    </Dialog.Content>
-  </Dialog.Positioner>
+  <!-- What holds its place where it is drawn from, while it stands in the page. -->
+  <div class="anchor">
+    <div class="anchor" use:toPage>
+      <Dialog.Backdrop class="ceyx-dialog-backdrop" />
+      <Dialog.Positioner class="ceyx-dialog-positioner" data-sheet={sheet ? "" : undefined}>
+        <Dialog.Content
+          class="ceyx-layer ceyx-dialog"
+          data-component="dialog"
+          onfocusin={(event: FocusEvent) => {
+            focusReturn.taken(event.relatedTarget);
+          }}
+        >
+          <div class="head" class:closes={kind === "dialog"} use:dialogMovement>
+            {#if icon !== undefined}
+              <Tile {icon} tone={removes ? "negative" : "item"} />
+            {/if}
+            <Dialog.Title class="ceyx-heading">{textIn(catalog, title)}</Dialog.Title>
+          </div>
+          <div class="body" bind:this={body} use:standOverKeyboard>
+            {@render children?.()}
+          </div>
+          {#if buttons !== undefined}
+            <div class="buttons">{@render buttons()}</div>
+          {/if}
+          {#if kind === "dialog"}
+            <span class="close">
+              <IconButton
+                text="common.close"
+                icon="x"
+                emphasis="quiet"
+                tooltip="end"
+                onActivate={() => onClose?.()}
+              />
+            </span>
+          {/if}
+        </Dialog.Content>
+      </Dialog.Positioner>
+    </div>
+  </div>
 </Dialog.Root>
 
 <style>
+  .anchor {
+    display: contents;
+  }
+
   /*
    * The scrim keeps the pointer from the page. The library also takes it from the body, which every
    * element would inherit, so that the look of the whole page would be worked out again: it stops here.
@@ -203,6 +220,50 @@
     max-block-size: calc(100% - var(--space-32));
     border-end-start-radius: 0;
     border-end-end-radius: 0;
+  }
+
+  /* Over the keyboard of the device it takes what is left, and what is low has its Buttons beside. */
+  :global(.ceyx-dialog-positioner[data-over-keyboard]) {
+    padding-block: var(--space-8) 0;
+  }
+
+  :global(.ceyx-dialog-positioner[data-over-keyboard]) :global(.ceyx-dialog) {
+    max-block-size: 100%;
+  }
+
+  :global(.ceyx-dialog-positioner[data-over-keyboard][data-low]) {
+    padding-block-start: 0;
+  }
+
+  :global(.ceyx-dialog-positioner[data-over-keyboard][data-low]) :global(.ceyx-dialog) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) fit-content(66%);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  :global([data-over-keyboard][data-low]) .head.closes {
+    grid-column: 1 / -1;
+    min-block-size: var(--row-comfortable);
+    box-sizing: border-box;
+    padding-block: 0;
+  }
+
+  :global([data-over-keyboard][data-low]) .head :global(.ceyx-tile) {
+    display: none;
+  }
+
+  :global([data-over-keyboard][data-low]) .body {
+    padding-block: 0 var(--space-8);
+  }
+
+  :global([data-over-keyboard][data-low]) .buttons {
+    align-content: end;
+    padding-block: 0 var(--space-8);
+    border-block-start: 0;
+  }
+
+  :global([data-over-keyboard][data-low]) .close {
+    inset-block-start: 0;
   }
 
   /*

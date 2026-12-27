@@ -34,8 +34,6 @@
     search: Search;
     /** What the screen is drawn from. */
     source: HomeSource;
-    /** Whether a row is the name with the folder under it (under 640 px). */
-    narrow: boolean;
   }
 
   const properties: Properties = $props();
@@ -44,16 +42,12 @@
   const source = untrack(() => properties.source);
   const names = new HomeFolderNames(source.calls);
   const answer = $derived(properties.search.answer);
-  const columns = $derived(
-    properties.narrow
-      ? [{ key: "name" as const, header: "folders.name" as const }]
-      : [
-          { key: "name" as const, header: "folders.name" as const, width: "wide" as const },
-          { key: "kind" as const, header: "folders.kind" as const, width: "narrow" as const },
-          { key: "folder" as const, header: "admin.library.folder" as const },
-          { key: "published" as const, header: "folders.last_published" as const },
-        ],
-  );
+  const COLUMNS = [
+    { key: "name", header: "folders.name", width: "wide" },
+    { key: "kind", header: "folders.kind", width: "narrow" },
+    { key: "folder", header: "admin.library.folder" },
+    { key: "published", header: "folders.last_published" },
+  ] as const;
 
   /** `count` as a count of a message, in the person's formats. */
   function countOf(count: number) {
@@ -74,13 +68,13 @@
 {#snippet list(items: readonly EntryDocument[], text: string, loading: boolean)}
   <ListWithColumns
     label={{ key: "search.results", arguments: { text } }}
-    {columns}
+    columns={COLUMNS}
     {items}
     keyOf={(entry: EntryDocument) => entry.id.text}
     {loading}
   >
     {#snippet lead(entry: EntryDocument)}<Tile icon={homeIcon(itemOf(entry))} />{/snippet}
-    {#snippet cell(entry: EntryDocument, column: Column)}
+    {#snippet cell(entry: EntryDocument, column: Column, isAlone: boolean)}
       {#if column === "name"}
         <span class="name">
           <Link
@@ -89,7 +83,7 @@
             names="row"
             match={matchIn(entry.name, text)}
           />
-          {#if properties.narrow}<span class="ceyx-second">{placeOf(entry)}</span>{/if}
+          {#if isAlone}<span class="ceyx-second">{placeOf(entry)}</span>{/if}
         </span>
       {:else if column === "kind"}
         <span class="ceyx-second">{textIn(catalog, homeKind(itemOf(entry)))}</span>

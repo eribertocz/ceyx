@@ -16,29 +16,18 @@
   interface Properties {
     /** What was read. */
     health: HealthDocument;
-    /** Whether a row is the moment with where under it (under 640 px). */
-    narrow: boolean;
     /** The person's formats. */
     formats: string;
   }
 
-  const { health, narrow, formats }: Properties = $props();
+  const { health, formats }: Properties = $props();
 
   const catalog = catalogInUse();
-  const found = {
-    key: "found_at",
-    header: "admin.health.damage.found_at",
-    hasFigures: true,
-  } as const;
-  const columns = $derived(
-    narrow
-      ? [found]
-      : [
-          found,
-          { key: "sequence" as const, header: "admin.health.damage.sequence" as const },
-          { key: "finding" as const, header: "admin.health.damage.finding" as const },
-        ],
-  );
+  const COLUMNS = [
+    { key: "found_at", header: "admin.health.damage.found_at", width: "name", hasFigures: true },
+    { key: "sequence", header: "admin.health.damage.sequence" },
+    { key: "finding", header: "admin.health.damage.finding" },
+  ] as const;
 </script>
 
 {#if health.damaged !== undefined}
@@ -53,15 +42,15 @@
   <ListWithColumns
     label="admin.health.damage"
     look="inside"
-    {columns}
+    columns={COLUMNS}
     items={health.damage}
     keyOf={(damage: Damage) => `${damage.found_at} ${damage.sequence} ${damage.finding}`}
   >
-    {#snippet cell(damage: Damage, column: Column)}
+    {#snippet cell(damage: Damage, column: Column, isAlone: boolean)}
       {#if column === "found_at"}
         <span class="ceyx-stack">
           <span class="ceyx-strong">{momentText(damage.found_at, formats)}</span>
-          {#if narrow}<span class="ceyx-second">{damage.sequence}</span>{/if}
+          {#if isAlone}<span class="ceyx-second">{damage.sequence}</span>{/if}
         </span>
       {:else}
         <span class="ceyx-second">{column === "sequence" ? damage.sequence : damage.finding}</span>

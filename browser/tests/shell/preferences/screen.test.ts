@@ -431,3 +431,24 @@ describe("the section in view is marked as current (NAV-14.6)", () => {
     expect(links.map((link) => link.getAttribute("aria-current"))).toEqual(["true", null, null]);
   });
 });
+
+test("nav_6_2_a_screen_taken_away_before_it_is_painted_asks_the_page_for_nothing_more", async () => {
+  // No paint comes until the test says so.
+  const frames = new Map<number, FrameRequestCallback>();
+  let last = 0;
+  vi.stubGlobal("requestAnimationFrame", (act: FrameRequestCallback) => {
+    last += 1;
+    frames.set(last, act);
+    return last;
+  });
+  vi.stubGlobal("cancelAnimationFrame", (frame: number) => frames.delete(frame));
+  const { view } = await drawPreferences();
+  await tick();
+  expect(frames.size).toBeGreaterThan(0);
+  view.unmount();
+  const asked = vi.spyOn(document, "querySelector");
+  frames.forEach((act) => act(0));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(asked.mock.calls.filter(([selector]) => selector === "main")).toEqual([]);
+  asked.mockRestore();
+});

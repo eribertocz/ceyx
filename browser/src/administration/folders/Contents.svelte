@@ -77,7 +77,6 @@
     onOrder={(order: EntryOrder) => void listing.sort(order)}
     {selected}
     news={properties.news}
-    narrow={properties.narrow}
     places={properties.ports.places}
     parentMay={properties.parentMay}
     lists={properties.ports.lists()}

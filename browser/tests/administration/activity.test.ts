@@ -4,12 +4,17 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
-import { Administration, type AdministrationPorts, type Area } from "../../src/administration";
+import {
+  Administration,
+  OwnActivity,
+  type AdministrationPorts,
+  type Area,
+} from "../../src/administration";
 import { daysOf } from "../../src/administration/activity/range_acts";
 import { hrefOf } from "../../src/router";
 import { person, personId, verificationOf } from "./administration";
 import { chooseIn } from "../base_components/select";
-import { Library, errorAnswer, type Sent } from "./library";
+import { Library, PERSON, errorAnswer, type Sent } from "./library";
 import { TestPorts, english } from "./ports.svelte";
 
 afterEach(() => {
@@ -56,16 +61,21 @@ function log(): Library {
   return library;
 }
 
-/** Draws the area `area` of Administration over `library`, `width` px wide. */
-function draw(library: Library, area: Area = "activity", width = 1440) {
-  globalThis.innerWidth = width;
-  const test = new TestPorts(library);
-  const ports: AdministrationPorts = {
+/** What the areas are drawn with, over `test`. */
+function portsOf(test: TestPorts): AdministrationPorts {
+  return {
     ...test.ports,
     areas: ["people", "activity"],
     areaHref: (each) => hrefOf({ screen: "administration", area: each }),
     now: () => Date.UTC(2026, 11, 18, 10),
   };
+}
+
+/** Draws the area `area` of Administration over `library`, `width` px wide. */
+function draw(library: Library, area: Area = "activity", width = 1440) {
+  globalThis.innerWidth = width;
+  const test = new TestPorts(library);
+  const ports = portsOf(test);
   const drawn = render(Administration, { props: { ports, area } });
   return { test, show: (next: Area) => drawn.rerender({ ports, area: next }) };
 }
@@ -164,6 +174,40 @@ describe("the log of everyone (NAV-15.6, ADM-3.11)", () => {
     await screen.findByText("Ana Ruiz");
     expect(screen.getAllByRole("columnheader")).toHaveLength(1);
     expect(rowOf("Ana Ruiz")).toContain("Renamed");
+  });
+});
+
+describe("an act that was not done, where the moment stands alone (NAV-15.9)", () => {
+  /** The words of each row that shows its moment, with those of its Chips apart. */
+  function chips(): (string | undefined)[] {
+    return [...document.querySelectorAll("[role='row'][aria-rowindex]")].map((row) =>
+      row.querySelector(".ceyx-chip")?.textContent?.trim(),
+    );
+  }
+
+  /** Three records of `actor`: one done, one refused and one failed. */
+  function outcomes(actor = by("ana")): Library {
+    const library = log();
+    library.records = ["done", "refused", "failed"].map((outcome, index) => ({
+      ...record(index, actor, "rename"),
+      outcome,
+      ...(outcome === "done" ? {} : { error: "CYX_LIB_NOT_ALLOWED" }),
+    }));
+    return library;
+  }
+
+  test("nav_15_9_in_activity_its_chip_stands_beside_the_moment_and_a_done_one_has_none", async () => {
+    draw(outcomes(), "activity", 390);
+    await screen.findAllByText("Ana Ruiz");
+    expect(chips()).toEqual([undefined, "Refused", "Failed"]);
+  });
+
+  test("nav_15_9_so_it_does_in_the_activity_of_oneself", async () => {
+    globalThis.innerWidth = 390;
+    const ports = portsOf(new TestPorts(outcomes({ kind: "person", person: PERSON })));
+    render(OwnActivity, { props: { ports } });
+    await screen.findAllByText("Renamed");
+    expect(chips()).toEqual([undefined, "Refused", "Failed"]);
   });
 });
 

@@ -9,7 +9,6 @@
   import { onMount, tick, untrack } from "svelte";
 
   import { EmptyState, Staged, afterPaint, catalogInUse, textIn } from "../../base_components";
-  import { widthOf } from "../../design_layer";
   import type { EntryDocument, FolderDocument } from "../../server_client/calls/index";
   import { recover } from "./done";
   import { entryItem, folderItem, keyOf, type LibraryItem } from "./items";
@@ -32,10 +31,8 @@
   const names = new FolderNames(ports.calls);
   /** The items being recovered, by their key. */
   const recovering = new Set<string>();
-  let viewportWidth = $state(globalThis.innerWidth);
   let heading: HTMLElement | undefined = $state();
   let screen: HTMLElement | undefined = $state();
-  const narrow = $derived(widthOf(viewportWidth) === "narrow");
 
   $effect(() => {
     const folders = lists.folders.items;
@@ -83,8 +80,6 @@
   });
 </script>
 
-<svelte:window bind:innerWidth={viewportWidth} />
-
 <div class="ceyx-screen" bind:this={screen}>
   <div class="ceyx-stack">
     <h1 class="ceyx-title" tabindex="-1" bind:this={heading}>{textIn(catalog, "screen.trash")}</h1>
@@ -97,7 +92,6 @@
       heading="trash.folders"
       list={lists.folders}
       itemOf={(value: FolderDocument) => folderItem(value)}
-      {narrow}
       {names}
       {ports}
       onRecover={(item) => void bringBack(item)}
@@ -108,7 +102,6 @@
           heading="trash.entries"
           list={lists.entries}
           itemOf={(value: EntryDocument) => entryItem(value)}
-          {narrow}
           {names}
           {ports}
           onRecover={(item) => void bringBack(item)}
