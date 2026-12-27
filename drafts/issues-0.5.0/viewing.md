@@ -1,5 +1,7 @@
 The way of a figure through the server: the dashboard opens, its panels ask, each receipt is verified and the answers arrive in frames as soon as each is ready.
 
+**To add before this issue is approved:** the paired branch `spec/health-accipiter`: the member `accipiter` of `ceyx.health`, in the table of CON-67.5 and in its schema together.
+
 ## Version and specification file
 
 0.5.0, the area "Viewing" (plan of 0.5.0 in `spec/status.md`). `spec/contracts/viewing.md`, `spec/contracts/http.md`, `spec/engineering/performance.md`.
@@ -10,6 +12,7 @@ The way of a figure through the server: the dashboard opens, its panels ask, eac
 - CON-10.1 to CON-10.5, CON-10.9, CON-10.13.
 - CON-14.3, CON-14.7, CON-14.9, CON-15.6, CON-29.9, CON-30.4, CON-32.1, CON-32.6.
 - STO-7.9, ADM-6.16.
+- SGN-5.2, SGN-5.6, and the wait of SGN-5.7 at sign-in and at renewal; CON-19.7 (the visit is recorded, and `previous_visit` answered).
 - PRF-3.15, PRF-4.11, PRF-6.18, PRF-6.19.
 
 ## Read
@@ -20,16 +23,27 @@ The way of a figure through the server: the dashboard opens, its panels ask, eac
 - `spec/contracts/service.md`: CON-14
 - `spec/contracts/http.md`: CON-27, CON-29, CON-30, CON-32
 - `spec/contracts/activity.md`: CON-15
-- `spec/behavior/storage-store.md`: STO-7
+- `spec/behavior/storage.md`: STO-7
 - `spec/behavior/administration.md`: ADM-6
 - `spec/engineering/performance.md`: PRF-1, PRF-3, PRF-4, PRF-6
 - `spec/engineering/standards.md`
+- `spec/behavior/sign-in.md`: SGN-5
+- `spec/contracts/person.md`: CON-19
+- `spec/contracts/administration-routes.md`: CON-67.5
 
 ## Files
 
 - `crates/viewing/`
 - `crates/events/`
-- `crates/sign_in/src/session/`
+- `crates/sign_in/`
+- `crates/web_door/src/sign_in/`
+- `crates/web_door/src/me/`
+- `crates/storage/src/person/`
+- `crates/ceyx/src/server/renewing/`
+- `crates/http_server/` (an answer in frames, CON-32.1)
+- `crates/contracts/`
+- `contracts/` (from the paired branch, unchanged)
+- `perf/benches/viewing/`, `perf/counts/viewing.toml`
 - `crates/storage/src/session/`
 - `crates/web_door/src/viewing/`
 - `crates/web_door/src/events.rs`
@@ -65,6 +79,7 @@ None: no screen changes.
 5. An opening started on one server goes on in another, and an `open` of another person answers as one that does not exist, in the same time.
 6. The budget of PRF-1.5 passes in `speed-budgets`.
 7. The server is "not ready" until Accipiter answered once, and becomes ready by itself.
+8. `ceyx.health` says the state of Accipiter, its version and whether it is inside the matrix (ADM-3.12).
 
 ## Must not do
 

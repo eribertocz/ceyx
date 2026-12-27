@@ -29,6 +29,7 @@ A server with too much work refuses the least important first, at once, and neve
 - `crates/ceyx/src/server/shared.rs`
 - `crates/ceyx/src/server/mod.rs`
 - `crates/ceyx/src/server/tests/`
+- `crates/ceyx/src/server/health.rs`
 
 If another file must change, stop and say why in this issue.
 

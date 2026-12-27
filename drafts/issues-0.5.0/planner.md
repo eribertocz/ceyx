@@ -16,7 +16,7 @@ From what the panels of a screen ask to the fewest queries of Menura, and the va
 - `spec/02-principles.md`
 - `spec/contracts/viewing.md`: CON-9
 - `spec/contracts/results.md`: CON-10
-- `spec/contracts/dashboard.md`: CON-3
+- `spec/contracts/panel.md`: CON-3
 - `spec/interface/kpi-card.md`
 - `spec/engineering/performance.md`: PRF-1, PRF-3
 - `spec/engineering/standards.md`: ENG-4
@@ -30,6 +30,8 @@ From what the panels of a screen ask to the fewest queries of Menura, and the va
 - `crates/dates/`
 - `conformance/planner/`
 - `perf/benches/planner/`
+- `fuzz/`
+- `perf/counts/planner.toml`
 
 If another file must change, stop and say why in this issue.
 

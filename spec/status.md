@@ -5,7 +5,7 @@ The plan of the version in course, that of the next one, and the state of each o
 
 ## Plan of 0.5.0 (draft, not approved: no issue exists yet)
 
-Needs Accipiter 0.8.0 or later (RDM-4.4), released. Theme: First figure (RDM-2). 246 rules
+Needs Accipiter 0.8.0 or later (RDM-4.4), released. Theme: First figure (RDM-2). 245 rules
 (`coverage/0.5.0.md`). At the end a person publishes an imported dashboard of KPI cards and opens it,
 and every figure on it has a verified receipt.
 
@@ -24,14 +24,14 @@ history) and the one of the folder trees; both ask for a finish above the sketch
 | 1 | CI: every program from outside checked before it runs, `wrangler` first, by `npm ci` from its `package-lock.json`; the signature of the list of `ornis` that the SHA-256 in use came from, verified and written beside it; no check repeated on `main` for a tree that already passed; the checks an edit of a description starts again | ENG-7.5, REL-1.9, CIN-3.6, CIN-3.17 | Medium | Release of 0.4.0 |
 | 1 | Identity of Ceyx: the logo and its files, the indigo and the grays, the chart palette, the logo that says "wait", every reference image drawn again | IDY, DSG-2.3, DSG-2.6, DSG-3.1, NAV-13.4, NAV-1.8 | Large | Release of 0.4.0 |
 | 1 | The two measures 0.4.0 left above their bound: a start with 100 000 items that reads each body once, and the first press of the menu "More" | STO-12.7, PRF-8.5, TST-1.3 | Medium | Release of 0.4.0 |
-| 2 | Accipiter client: calls, limits of time, retries, errors that keep their name, tickets | SGN-5, PRF-4, PRF-5, ERR-3, ADM-4, ADM-6 | Large | Shapes, Laboratory of speed |
+| 2 | Accipiter client: calls, limits of time, retries, errors that keep their name, tickets | SGN-5.7, PRF-4, PRF-5, ERR-3, ADM-4, ADM-6 | Large | Shapes, Laboratory of speed |
 | 2 | Receipt check: signature, fingerprint, the end of a stream | RCT-1, RCT-2, PRF-3 (server) | Large | Shapes, Laboratory of speed |
 | 2 | Delivery and the catalog of a person | ROL, SGN-6, CON-12, CON-16.15, CON-16.16, DSG-9 | Medium | Shapes |
 | 2 | KPI card and its sheet | KPI, UXQ-3, DSG-4 | Large | Shapes, Identity |
-| 2 | Sign-in that explains itself: why it was refused, for the person and for who runs the server | SGN-12, and the audience of SGN-5.2 (asked by `ornis`, #614) | Medium | Release of 0.4.0 |
+| 2 | Sign-in that explains itself: why it was refused, for the person and for who runs the server | SGN-12 (asked by `ornis`, #614) | Medium | Release of 0.4.0 |
 | 2 | Overload: what is refused first, and the queue of each person | ADM-5, PRF-6 (maximums, the queue of each person) | Medium | Shapes |
 | 3 | Planner: from the asks of a screen to the fewest queries, and what Ceyx calculates | CON-9 (parts, dates), CON-10 (calculated), KPI (queries) | Large | Accipiter client, Delivery |
-| 3 | Viewing: the opening, the call, readiness, new data | CON-9 (opening), CON-14.7, STO-7.9, PRF-6 (session), ADM-6.16 | Large | Accipiter client, Receipt check, Delivery, Overload |
+| 3 | Viewing: the opening, the call, readiness, new data | CON-9 (opening), CON-14, STO-7.9, SGN-5.2, SGN-5.6, PRF-6 (session), ADM-6.16 | Large | Accipiter client, Receipt check, Delivery, Overload |
 | 3 | Publishing: the first stages of the check, versions, restore, the definition as a file | CON-16, ROL-5, EXP-7, CON-14 (events) | Large | Delivery |
 | 3 | The folder trees of Folders and of Administration: an arrow that is easy to see and press, a level that opens softly, thin guide lines; Administration gets the arrow and one button to close or open all (its sketch was approved on 2026-12-25) | NAV-18.1, NAV-21.10, DSG-10.3 | Medium | Identity, KPI card |
 | 4 | Dashboard screen: the eight states, the header of a panel, the receipt in plain words | DSH-5, DSH-6, RCT-3, ERR-5, NAV, PRF-3 (browser), SGN-4.11 | Large | Viewing, Planner, KPI card, its sketch |

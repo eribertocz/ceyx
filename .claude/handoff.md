@@ -11,11 +11,12 @@ One page, rewritten whole at each release (FLU-14.2). Read with `AGENTS.md` and
 
 ## Next version: 0.5.0 "First figure"
 
-- **Rules:** written, 246 (`spec/coverage/0.5.0.md`). **Plan:** `spec/status.md`, 19 issues in 5
+- **Rules:** written, 245 (`spec/coverage/0.5.0.md`). **Plan:** `spec/status.md`, 19 issues in 5
   waves. Estimated tag: 2027-01-03 (RDM-8.2).
 - **Issues:** the 19 are written in `drafts/issues-0.5.0/`, by area, each with its files. They are
   created, wave by wave, once the maintainer approves the plan; each file is read again against `main`
-  before its wave, and goes away when its issue exists.
+  before its wave, and goes away when its issue exists. Four wait for their table of texts and
+  one for the member of `ceyx.health`: each file says so at its start. None is of the first wave.
 - **Approved sketches,** as the least each screen must be: the dashboard with figures and the folder
   trees with an arrow. The identity (chapter 30) is the maintainer's own package, used as it is.
 - **Still to show before it is built (FLU-6.6):** the thumbnails of the library, and the screens that

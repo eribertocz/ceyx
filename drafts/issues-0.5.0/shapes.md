@@ -46,9 +46,17 @@ What several issues of 0.5.0 need first: the frames of a panel call, the signatu
 - `browser/src/dashboard/`
 - `browser/tests/contracts/`
 - `browser/tests/background_work/`
-- `contracts/examples/`, `contracts/test-kit/` (new cases only)
 - `fuzz/`
 - `scripts/ci/enforcement.toml`
+- `coverage-floors.toml`
+- `crates/web_door/Cargo.toml`
+- `crates/commands/Cargo.toml`
+- `crates/ceyx/Cargo.toml`
+- `crates/sign_in/Cargo.toml`
+- `crates/events/Cargo.toml`
+- `crates/library/Cargo.toml`
+- `crates/index/Cargo.toml`
+- `crates/limits/Cargo.toml`
 
 If another file must change, stop and say why in this issue.
 
@@ -65,6 +73,7 @@ None.
 5. The later issues "Accipiter client", "Receipt check", "Delivery", "Planner", "Overload", "Publishing", "Viewing" and "KPI card" can start at the same time without changing a signature: the pull request says, for each one, which signatures it takes.
 6. `Cargo.toml` of each module, new or not, already names the modules the plan of 0.5.0 makes it use, so that no later issue touches `Cargo.lock` for it.
 7. `dependency-graph` and `doors` pass with the new modules in the order of `architecture/order.toml`.
+8. The version becomes 0.5.0 in `Cargo.toml`, `browser/package.json`, `fuzz/Cargo.lock` and the lock files: the routes of 0.5.0 are refused until then.
 
 ## Must not do
 

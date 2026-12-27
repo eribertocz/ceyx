@@ -30,7 +30,8 @@ What a person may not see is removed before any document leaves the server, and 
 - `crates/index/`
 - `crates/roles/`
 - `crates/web_door/src/capabilities/`
-- `conformance/security/test_delivery_of_definitions.py`
+- `crates/library/`
+- `crates/web_door/src/library/`
 
 If another file must change, stop and say why in this issue.
 

@@ -26,6 +26,8 @@ No figure leaves the server before its receipt is verified: the signature, the f
 - `fuzz/`
 - `perf/`
 - `.github/workflows/ci.yml`, `.github/workflows/full-matrix.yml` (the jobs `speed-budgets` and `speed-absolute`)
+- `scripts/ci/enforcement.toml`
+- `scripts/ci/tests/test_workflows.py`
 
 If another file must change, stop and say why in this issue.
 

@@ -6,7 +6,7 @@ A sign-in that was refused says why in the log of the server, so that who instal
 
 ## Rule IDs
 
-SGN-12.1 to SGN-12.7, with the 8 test cases of the file. SGN-5.2 is not of this issue: it enters with "Accipiter client".
+SGN-12.1 to SGN-12.7, with the 8 test cases of the file. SGN-5.2 is not of this issue: it enters with "Viewing".
 
 ## Read
 

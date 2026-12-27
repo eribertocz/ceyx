@@ -1,5 +1,7 @@
 A person opens a dashboard and sees its figures: the panels in view first, each with its state, its menu and its receipt in plain words.
 
+**To add before this issue is approved:** the table of texts of this area, in English and Spanish, in the specification: a key outside a table fails `catalog.test.ts`.
+
 ## Version and specification file
 
 0.5.0, the area "Dashboard screen" (plan of 0.5.0 in `spec/status.md`). `spec/interface/dashboard.md`, `spec/behavior/receipt.md`.
@@ -10,7 +12,7 @@ A person opens a dashboard and sees its figures: the panels in view first, each 
 - RCT-1.1, RCT-1.3, RCT-1.4, RCT-3.1 to RCT-3.5.
 - ERR-5.1, ERR-5.8, ERR-5.9.
 - NAV-2.2, NAV-6.3, NAV-6.7, NAV-9.3.
-- PRF-3.8, PRF-3.9, PRF-3.12, PRF-3.14, PRF-3.16, PRF-3.25, PRF-3.26, and the test PRF-7.7.
+- PRF-3.8, PRF-3.9, PRF-3.12, PRF-3.14, PRF-3.16, PRF-3.25, PRF-3.26.
 - SGN-4.11, CON-32.5.
 
 ## Read
@@ -32,7 +34,7 @@ A person opens a dashboard and sees its figures: the panels in view first, each 
 
 - `browser/src/state/dashboard/`
 - `browser/src/state/index.ts`
-- `browser/src/server_client/`
+- `browser/src/server_client/` (but not the library calls of `calls/`, of "Library screens")
 - `browser/src/background_work/`
 - `browser/src/receipt/`
 - `browser/src/grid/`
@@ -49,11 +51,13 @@ A person opens a dashboard and sees its figures: the panels in view first, each 
 - `browser/tests/background_work/`
 - `browser/tests/router/`
 - `browser/tests/server_client/`
-- `browser/tests/shell/`
+- `browser/tests/shell/` (but not `home/`)
 - `browser/tests/speed/`
 - `browser/tests/end-to-end/dashboard/`
 - `browser/tests/end-to-end/walks/dashboard.walk.end-to-end.ts`
-- `scripts/ci/size_budgets.json`
+- `scripts/ci/size_budgets/dashboard.json`
+- `coverage-floors.toml`
+- `browser/tests/texts/tables/dashboard.ts`
 
 If another file must change, stop and say why in this issue.
 

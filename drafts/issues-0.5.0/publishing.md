@@ -39,6 +39,7 @@ A draft is checked and published, every version stays, and any of them can come 
 - `crates/ceyx/src/server/library_state.rs`
 - `crates/ceyx/src/server/library_state/`
 - `conformance/security/test_publishing.py`
+- `conformance/security/test_delivery_of_definitions.py`
 
 If another file must change, stop and say why in this issue.
 

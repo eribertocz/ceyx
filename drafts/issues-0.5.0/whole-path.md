@@ -29,6 +29,8 @@ The version is proved from end to end with the real neighbor: a dashboard comes 
 - `scripts/ci/nightly.py`, `scripts/ci/changed_paths.py`, `scripts/ci/check_records.py`, `scripts/ci/ci_time.py`, `scripts/ci/upstream_watch.py`
 - `scripts/release/`
 - `docs/installation.md`
+- `scripts/ci/enforcement.toml`
+- `scripts/ci/tests/`
 
 If another file must change, stop and say why in this issue.
 

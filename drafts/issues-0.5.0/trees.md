@@ -1,5 +1,7 @@
 The folder trees of Folders and of Administration: an arrow that is easy to see and to press, a level that opens softly, and thin guide lines.
 
+**To add before this issue is approved:** the table of texts of this area, in English and Spanish, in the specification: a key outside a table fails `catalog.test.ts`.
+
 ## Version and specification file
 
 0.5.0, the area "The folder trees" (plan of 0.5.0 in `spec/status.md`). `spec/interface/navigation-folders.md`, `spec/interface/navigation-depth.md`, `spec/interface/components.md`.
@@ -30,6 +32,8 @@ The folder trees of Folders and of Administration: an arrow that is easy to see 
 - `browser/tests/end-to-end/image/references/`
 - `browser/tests/end-to-end/walks/folders.walk.end-to-end.ts`
 - `browser/tests/end-to-end/walks/administration.walk.end-to-end.ts`
+- `browser/tests/texts/tables/trees.ts`
+- `scripts/ci/size_budgets/`
 
 If another file must change, stop and say why in this issue.
 

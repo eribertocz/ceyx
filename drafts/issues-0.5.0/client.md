@@ -6,7 +6,7 @@ The only module that talks to Accipiter: its calls, its limits of time, its retr
 
 ## Rule IDs
 
-- SGN-5.6, SGN-5.7.
+- SGN-5.7 (the count of refusals; the wait at sign-in is of "Viewing").
 - PRF-4.1, PRF-4.3, PRF-4.4, PRF-4.5, PRF-4.8, PRF-5.1, PRF-5.4.
 - ERR-3.1 to ERR-3.7, ERR-6.1, CON-13.11.
 - ADM-4.2, ADM-4.3, ADM-6.2, and `accipiter` in the matrix of ADM-2.3 (`compatibility.json`, CIN-5.1).
@@ -32,6 +32,7 @@ The only module that talks to Accipiter: its calls, its limits of time, its retr
 - `crates/commands/src/tests/`
 - `compatibility.json`
 - `conformance/accipiter/`
+- `crates/commands/src/check.rs`
 
 If another file must change, stop and say why in this issue.
 

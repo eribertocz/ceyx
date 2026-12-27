@@ -1,5 +1,7 @@
 The first component that shows a figure: the KPI card, complete, with every state and hard case drawn on its sheet.
 
+**To add before this issue is approved:** the table of texts of this area, in English and Spanish, in the specification: a key outside a table fails `catalog.test.ts`.
+
 ## Version and specification file
 
 0.5.0, the area "KPI card and its sheet" (plan of 0.5.0 in `spec/status.md`). `spec/interface/kpi-card.md`, `spec/interface/excellence.md`.
@@ -37,7 +39,10 @@ The first component that shows a figure: the KPI card, complete, with every stat
 - `browser/tests/end-to-end/gallery/`
 - `browser/tests/end-to-end/playwright.config.ts`
 - `scripts/ci/size_budgets.json`
-- `texts-same.txt`
+- `coverage-floors.toml`
+- `scripts/ci/check_boundaries.py`, `scripts/ci/tests/test_check_boundaries.py` (a type without its sheet, or named outside its folder: test case 10 of UXQ)
+- `scripts/ci/check_size_budget.mjs`, `scripts/ci/tests/test_check_size_budget.py`, `scripts/ci/size_budgets/`
+- `browser/tests/texts/`
 
 If another file must change, stop and say why in this issue.
 
@@ -55,6 +60,7 @@ The sketch the maintainer approved on 2026-12-25 as the least it must be: https:
 6. The sentence of KPI-1.14 is read by a screen reader once, in both languages, with the unit and the direction of the change in words.
 7. A figure that came without a verified receipt cannot be given to the card: its type does not allow it.
 8. After the build, the real screens in Chromium, computer and phone, light and dark, in Spanish, on a page the maintainer opens (FLU-6.7). The merge waits for their own yes, which the approval of the sketch does not give.
+9. The budgets of size and the list of tables of texts become one file for each area (`scripts/ci/size_budgets/`, `browser/tests/texts/tables/`), so that later issues of one wave share none. No budget changes.
 
 ## Must not do
 

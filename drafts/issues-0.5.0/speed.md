@@ -7,7 +7,7 @@ The ground on which every speed of 0.5.0 is measured: the same data, the same Ac
 ## Rule IDs
 
 - PRF-2.1 to PRF-2.13, with the fixtures of the reference table, pivot and map at their full size.
-- PRF-7.1, PRF-7.2, PRF-7.3, PRF-7.5, PRF-7.6. The budgets themselves (PRF-1.5, PRF-1.6) pass with the issues that build what they measure; PRF-7.7 and PRF-7.8 enter with "Dashboard screen" and "Viewing".
+- PRF-7.1, PRF-7.2, PRF-7.3, PRF-7.5, PRF-7.6. The budgets themselves (PRF-1.5, PRF-1.6) pass with the issues that build what they measure; PRF-7.7 enters with cross-filter, in 0.12.0, and PRF-7.8 enters with "The whole path".
 
 ## Read
 

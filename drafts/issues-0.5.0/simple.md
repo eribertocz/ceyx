@@ -26,6 +26,7 @@ Every screen shows only what is used most, and the rest is one press away: the w
 - `browser/tests/shell/`
 - `browser/tests/end-to-end/`
 - `scripts/ci/check_texts.py`, `scripts/ci/check_walks.py`, `scripts/ci/tests/`
+- `scripts/ci/size_budgets/`
 
 If another file must change, stop and say why in this issue.
 

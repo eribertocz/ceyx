@@ -19,6 +19,7 @@ Ceyx gets its own identity: the logo the maintainer drew, its indigo and its cha
 - `spec/interface/excellence.md`: UXQ-5, UXQ-6, UXQ-7
 - `spec/engineering/performance.md`: PRF-3.16 to PRF-3.26
 - `spec/engineering/standards.md`
+- `spec/interface/navigation-depth.md`: NAV-21
 
 ## Files
 

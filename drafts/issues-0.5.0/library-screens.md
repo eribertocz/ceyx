@@ -1,12 +1,14 @@
 Publishing, the history and the thumbnails on the screens of the library: from a draft to a dashboard others open.
 
+**To add before this issue is approved:** the table of texts of this area, in English and Spanish, in the specification: a key outside a table fails `catalog.test.ts`.
+
 ## Version and specification file
 
 0.5.0, the area "Library screens" (plan of 0.5.0 in `spec/status.md`). `spec/interface/navigation-library.md`, `spec/interface/editor-publishing.md`, `spec/contracts/person.md`.
 
 ## Rule IDs
 
-- NAV-12.4, CON-19.5 (its recents, CON-19.7).
+- NAV-12.4, CON-19.5 (its recents, which "Viewing" records).
 
 ## Read
 
@@ -27,12 +29,16 @@ Publishing, the history and the thumbnails on the screens of the library: from a
 - `browser/src/shell/home/`
 - `browser/src/administration/library/`
 - `browser/src/texts/catalog/english/publishing.ts`, `browser/src/texts/catalog/spanish/publishing.ts`
-- `crates/web_door/src/me/`
 - `browser/tests/administration/`
 - `browser/tests/end-to-end/library/`
 - `browser/tests/end-to-end/shell/home/`
 - `browser/tests/end-to-end/walks/publishing.walk.end-to-end.ts`
 - `browser/tests/end-to-end/walks/home.walk.end-to-end.ts`
+- `browser/src/administration/folders/`
+- `browser/src/server_client/calls/library_acts.ts`, `browser/src/server_client/calls/library_versions.ts`
+- `browser/tests/shell/home/`
+- `browser/tests/texts/tables/publishing.ts`
+- `scripts/ci/size_budgets/library.json`
 
 If another file must change, stop and say why in this issue.
 
