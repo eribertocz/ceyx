@@ -21,8 +21,8 @@ One page, rewritten whole at each release (FLU-14.2). Read with `AGENTS.md` and
   trees with an arrow. The identity (chapter 30) is the maintainer's own package, used as it is.
 - **Still to show before it is built (FLU-6.6):** the thumbnails of the library, and the screens that
   UXQ-7.2 finds over its bound: the specification author counts them first.
-- **Paired branch to write:** `spec/identity-values`, the values of the tokens and the tables of
-  DSG-2 and DSG-3, for the issue of the identity.
+- **Wave 1 exists:** #858 to #862. #858 is merged first: it repairs `main` (#857). The paired branch
+  of #862, `spec/identity-values`, is written.
 
 ## Neighbors (RDM-9.1)
 

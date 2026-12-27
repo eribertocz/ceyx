@@ -12,6 +12,8 @@ and every figure on it has a verified receipt.
 Nineteen issues, one for each area, medium or large (FLU-4.3). A screen starts after the maintainer's
 yes to its sketch (FLU-6.6), so the sketches come first and hold no other area.
 The text of each issue is in `drafts/issues-0.5.0/`, one file for each row, until the issue exists.
+Wave 1: Shapes #859, Laboratory of speed #860, CI #861, Identity #862 (paired branch
+`spec/identity-values`), the two measures #858, which also repairs `main` (#857) and is merged first.
 Every rule of the coverage is in one of them, and those of one wave share no file (FLU-4.4).
 On 2026-12-25 the maintainer approved, as the least each screen must reach, the sketch of the
 dashboard with figures (the KPI card, its states, the receipt, the windows to publish and of the
