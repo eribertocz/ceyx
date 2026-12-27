@@ -239,7 +239,7 @@ ships only when its gates pass (RDM-1.2), and only the maintainer tags (CIN-4.1)
   is retired in the same version, and one form is left. All the old code goes with it: what reads
   the old form, its notices and any converter; no command that converts is ever made. Using the old
   form is an ordinary error that says the file, the line and what to write (CFG-1.10); the person
-  corrects it by hand. The name of a retired key may stay in the program only to say what to write.
+  corrects it by hand. The program keeps no list of retired names: the error of an unknown key gives the keys that exist.
   The release notes say what changed and how it is written now.
 - **RDM-8.15.** **From 1.0.0 there is backward compatibility** (mandatory, D-44). What is replaced goes on
   working until the next major version, with a notice that names the new form: replaced in 1.4, it
@@ -247,9 +247,9 @@ ships only when its gates pass (RDM-1.2), and only the maintainer tags (CIN-4.1)
   least one minor version before. That major version deletes all the old code.
 - **RDM-8.16.** **Data and other projects** (mandatory, D-44). (a) Before 1.0.0 the stored data has no
   backward compatibility either: when a version changes a stored form, it does not read the old one.
-  It refuses that store at start with an error that says which version wrote it and to give an empty
-  one, and the release notes say it first. It never deletes, changes or writes into a store it does
-  not read. From 1.0.0 the data of the user is never lost: an upgrade brings it to the new version.
+  It knows only the current form: anything else is invalid data, refused with the ordinary error, with
+  no check, message or code of its own for an older version. The release notes say when a version needs
+  an empty store. From 1.0.0 the data of the user is never lost: an upgrade brings it to the new version.
   (b) Servers of two versions do not serve one store together before 1.0.0: the older ones stop, then
   the new ones start. (c) What another project reads (contracts, schemas, API) has its own version. It
   is never broken without a new version of the contract (CON-1.15) and without telling first the

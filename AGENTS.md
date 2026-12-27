@@ -108,8 +108,8 @@ Nobody reads your chat. What counts is the issue, the pull request and the code.
 
 - Never invent behavior the specification does not define (ENG-6.2).
 - Never keep an old form before 1.0.0: what is replaced goes in the same version with the code that
-  reads it, its notices and any converter, stored data included; a store Ceyx does not read is refused
-  and never touched (PRI-27, RDM-8.14 to RDM-8.16).
+  reads it, its notices, its checks and any converter, stored data included; only the current form is
+  known, and anything else is an ordinary error (PRI-27, RDM-8.14 to RDM-8.16).
 - Never change the specification scope from an implementation session, nor code from a
   specification session (FLU-5.1).
 - Never weaken a check: no disabled lint, skipped test, suppression without a written reason,

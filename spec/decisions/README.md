@@ -539,8 +539,8 @@ two more) and one paper of interviews on trust in data (VIS 2024, arXiv 2407.140
   converters; the old form is an error that says the file, the line and what to write (RDM-8.14).
 - From 1.0.0 it works, with a notice, until the next major version, which deletes it (RDM-8.15).
 - The same day the maintainer took out the exception of the stored data: before 1.0.0 there is none,
-  without exceptions. A version that changes a stored form starts with an empty store. Ceyx refuses
-  the old store and never touches it. From 1.0.0 the data is brought to each new version (RDM-8.16).
+  without exceptions. A version that changes a stored form starts with an empty store. Ceyx has no
+  check or message of its own for an older form: it knows only the current one. From 1.0.0 the data is brought to each new version (RDM-8.16).
 - A contract another project reads is never broken without a new version of it and without telling
   that project first (RDM-8.16).
 - **Reason:** nobody depends on Ceyx before 1.0.0, so an old form kept only adds code to maintain and
