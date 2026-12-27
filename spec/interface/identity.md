@@ -3,8 +3,7 @@
 How Ceyx looks when it is itself: its logo, its colors and the way it says "wait". The maintainer
 drew it and gave it on 2026-12-26 as the official identity, for 0.5.0. The files and values are used as they are:
 nothing redraws, approximates or rounds them. The real screens are shown before the merge
-(FLU-6.7). Until the issue of this chapter is in `main`, the mark of NAV-13.4 and the colors of
-DSG-2.3 and DSG-2.6 stay in force; that issue changes the tables they are in.
+(FLU-6.7). Their tables are those of DSG-2.3, DSG-2.6, DSG-3.1 and DSG-3.6.
 
 ## IDY-1 The logo
 

@@ -17,7 +17,7 @@ company's identity provider, and the language. Its texts are in
      themes when it has one): the logo, scaled to fit inside `signin.logo.width` by
      `signin.logo.height` without changing its proportions, its text alternative the
      installation's `name`, else `frame.product_name`. Without a logo: the mark of Ceyx
-     (`reference/ceyx-mark.svg`, 56 px, decorative) and `frame.product_name` in the size
+     (the drawing of IDY-1.2 for the surface it is on, 56 px, decorative) and `frame.product_name` in the size
      `title`. Under it, when the installation has a `name`, that name in `text-muted`.
   2. **The notice**, only when the address carried the fragment of CON-43.4, inside the card,
      never as a separate screen: "Could not sign in" (`negative`, its icon and the word
@@ -40,7 +40,8 @@ company's identity provider, and the language. Its texts are in
   choice redraws the screen in that language at once; it lasts while the page is open and is
   never stored (once signed in, the language comes from Preferences).
 - **NAV-13.4.** **The mark of Ceyx** and `frame.product_name` are in the hero of NAV-21.14, whether
-  the installation has a logo or not. There is no signature under the form.
+  the installation has a logo or not, drawn as IDY-1.2 to IDY-1.4 say. There is no signature under
+  the form.
 - **NAV-13.5.** **The drawing of the hero** (NAV-21.14) is decorative (`aria-hidden`) and is not
   drawn under high contrast or forced colors (DSG-1.7).
 - **NAV-13.6.** **Keyboard.** The first Tab reaches the language switch, the next the button;

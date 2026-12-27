@@ -49,34 +49,34 @@ motion, icons and languages. The approved reference images live in `spec/interfa
 
 | Semantic value | Light | Dark | High-contrast light | High-contrast dark |
 |---|---|---|---|---|
-| `surface-sunken` (page) | `#f6f7f9` | `#0e1116` | `#ffffff` | `#0e1116` |
-| `surface` (panel, layer 0) | `#ffffff` | `#16191d` | `#ffffff` | `#0e1116` |
-| `surface-raised-1` (menus, notices) | `#ffffff` | `#252b33` | `#ffffff` | `#0e1116` |
-| `surface-raised-2` (dialogs) | `#ffffff` | `#2d343c` | `#ffffff` | `#0e1116` |
-| `surface-dimmed` | `#f6f7f9` | `#0e1116` | `#ffffff` | `#0e1116` |
-| `text` | `#0e1116` | `#f6f7f9` | `#0e1116` | `#ffffff` |
-| `text-muted`, `text-dimmed` | `#5b6470` | `#9aa3af` | `#3d454f` | `#c9ced6` |
-| `text-on-action` | `#ffffff` | `#0e1116` | `#ffffff` | `#0e1116` |
-| `border` (decorative) | `#e3e6ea` | `#3d454f` | `#5b6470` | `#9aa3af` |
-| `border-control`, `axis`, `no-data` | `#6f7985` | `#9aa3af` | `#3d454f` | `#c9ced6` |
-| `action`, `focus` | `#1463c9` | `#6ea8ee` | `#0e4a99` | `#a3c8f5` |
-| `selection` | `#e8f1fc` | `#0a2d5c` | `#e8f1fc` | `#0a2d5c` |
+| `surface-sunken` (page) | `#f9fafd` | `#0c0e16` | `#ffffff` | `#000000` |
+| `surface` (panel, layer 0) | `#ffffff` | `#191b26` | `#ffffff` | `#000000` |
+| `surface-raised-1` (menus, notices) | `#ffffff` | `#232632` | `#ffffff` | `#000000` |
+| `surface-raised-2` (dialogs) | `#ffffff` | `#232632` | `#ffffff` | `#000000` |
+| `surface-dimmed` | `#f9fafd` | `#0c0e16` | `#ffffff` | `#000000` |
+| `text` | `#191b26` | `#f2f3f8` | `#0c0e16` | `#ffffff` |
+| `text-muted`, `text-dimmed` | `#595d6c` | `#a1a4b2` | `#343746` | `#c7cad5` |
+| `text-on-action` | `#ffffff` | `#121540` | `#ffffff` | `#000000` |
+| `border` (decorative) | `#e0e2ea` | `#343746` | `#191b26` | `#e0e2ea` |
+| `border-control`, `axis`, `no-data` | `#7c7f8f` | `#7c7f8f` | `#191b26` | `#e0e2ea` |
+| `action`, `focus` | `#5057dc` | `#93a3ff` | `#2d308d` | `#b1befe` |
+| `selection` | `#f4f6fe` | `#121540` | `#e5eaff` | `#121540` |
 | `highlight` | `#f47230` | `#e76624` | `#c85101` | `#f47230` |
 | `highlight-outline` | `#ef6d2a` | `#e76624` | `#c85101` | `#f47230` |
-| `positive` | `#0b7a3b` | `#3ecf7a` | `#01672f` | `#3ecf7a` |
-| `negative` | `#c62828` | `#ff7b72` | `#b20715` | `#ff7b72` |
-| `warning` | `#7a4d00` | `#fcb453` | `#7a4d00` | `#fcb453` |
-| `positive-surface` | `#e4f8e8` | `#1d3424` | `#ffffff` | `#0e1116` |
-| `negative-surface` | `#ffedeb` | `#402623` | `#ffffff` | `#0e1116` |
-| `warning-surface` | `#fff4dc` | `#3a2a16` | `#ffffff` | `#0e1116` |
-| `mark-dimmed`, `mark-neutral` | `#6f7985` | `#6f7985` | `#5b6470` | `#9aa3af` |
-| `zero-line` | `#3d454f` | `#c9ced6` | `#0e1116` | `#ffffff` |
-| `grid-line` (decorative) | `#e3e6ea` | `#252b33` | `#9aa3af` | `#5b6470` |
-| `skeleton` (decorative) | `#eceef2` | `#252b33` | `#c9ced6` | `#3d454f` |
-| `scrim` | `#0e1116` at 60 % | `#0e1116` at 60 % | `#0e1116` at 60 % | `#0e1116` at 60 % |
-| `chip-filter` | `#e8f1fc` / `#0b3a78` | `#0a2d5c` / `#cfe2fa` | `#ffffff` / `#0e4a99` | `#0e1116` / `#a3c8f5` |
-| `chip-selection` | `#3d454f` / `#ffffff` | `#c9ced6` / `#0e1116` | `#0e1116` / `#ffffff` | `#ffffff` / `#0e1116` |
-| `chip-drill` | `#eceef2` / `#0e1116` | `#252b33` / `#f6f7f9` | `#ffffff` / `#0e1116` | `#0e1116` / `#ffffff` |
+| `positive` | `#0b7a3b` | `#3ecf7a` | `#0b5a2a` | `#86efac` |
+| `negative` | `#c62828` | `#ff7b72` | `#8e1616` | `#fca5a5` |
+| `warning` | `#8a5300` | `#fcb453` | `#6b4000` | `#fde68a` |
+| `positive-surface` | `#e5faea` | `#16321f` | `#ffffff` | `#000000` |
+| `negative-surface` | `#ffefee` | `#41211e` | `#ffffff` | `#000000` |
+| `warning-surface` | `#fff2de` | `#39280a` | `#ffffff` | `#000000` |
+| `mark-dimmed`, `mark-neutral` | `#7c7f8f` | `#7c7f8f` | `#595d6c` | `#a1a4b2` |
+| `zero-line` | `#343746` | `#c7cad5` | `#0c0e16` | `#ffffff` |
+| `grid-line` (decorative) | `#e0e2ea` | `#232632` | `#a1a4b2` | `#595d6c` |
+| `skeleton` (decorative) | `#f2f3f8` | `#232632` | `#c7cad5` | `#343746` |
+| `scrim` | `#0c0e16` at 60 % | `#0c0e16` at 60 % | `#0c0e16` at 60 % | `#000000` at 60 % |
+| `chip-filter` | `#e5eaff` / `#2d308d` | `#121540` / `#ced7ff` | `#ffffff` / `#2d308d` | `#000000` / `#b1befe` |
+| `chip-selection` | `#343746` / `#ffffff` | `#c7cad5` / `#0c0e16` | `#0c0e16` / `#ffffff` | `#ffffff` / `#000000` |
+| `chip-drill` | `#f2f3f8` / `#191b26` | `#232632` / `#f2f3f8` | `#ffffff` / `#0c0e16` | `#000000` / `#ffffff` |
 
   In high contrast every layer and every state surface has a 1 px `border-control` border, since
   the surfaces are equal; state surfaces differ by their icon and word (DSG-2.6).
@@ -94,12 +94,12 @@ motion, icons and languages. The approved reference images live in `spec/interfa
   `surface`; the three chips. Computed on 2026-12-09, the values of DSG-2.3 pass all of them (260
   checks; smallest margin 0.03).
 - **DSG-2.5.** Brand derivation. The brand color is converted to OKLCH (L, C, h). The nine steps
-  of the brand scale have the lightness of the blue scale, 0.955, 0.906, 0.822, 0.721, 0.621,
+  of the brand scale have the lightness 0.955, 0.906, 0.822, 0.721, 0.621,
   0.515, 0.422, 0.358, 0.303; hue h; and chroma 0.018, 0.039, 0.075, 0.119, 0.158, 0.175, 0.142,
   0.117, 0.093 multiplied by C ÷ 0.175 (at most 1.25), then brought inside sRGB by the gamut mapping of CSS
   Color Module Level 4 (its binary search on chroma in OKLCH, until the clipped color is within
   an OKLab distance of 0.02 of the searched one, with a search tolerance of 0.0001); each channel is rounded to the nearest of its 256 levels. Same input, same
-  bytes. The brand scale takes the place of the blue scale in `action`, `focus`, `selection`,
+  bytes. The brand scale takes the place of the indigo in `action`, `focus`, `selection`,
   `chip-filter` and `text-on-action` of DSG-2.3, step for step. It is accepted only if, in the four
   themes, the pairs of DSG-2.4 that use those values pass, and `action` differs from `positive`,
   `negative`, `warning` and `highlight` by an OKLab distance (× 100) of at least 10 under normal
@@ -125,22 +125,21 @@ motion, icons and languages. The approved reference images live in `spec/interfa
 
 | Scale | Steps (light to dark) | Use |
 |---|---|---|
-| Blue (brand) | `#e8f1fc #cfe2fa #a3c8f5 #6ea8ee #3b87e3 #1463c9 #0e4a99 #0b3a78 #0a2d5c` | Action, focus, selection, filter chip; the magnitude scale |
-| Cool gray | `#ffffff #f6f7f9 #eceef2 #e3e6ea #c9ced6 #9aa3af #6f7985 #5b6470 #3d454f #2d343c #252b33 #16191d #0e1116` | Surfaces, borders, text |
+| Indigo (brand) | `#f4f6fe #e5eaff #ced7ff #b1befe #93a3ff #6e7cf5 #5057dc #3b3db5 #2d308d #202366 #121540` | Action, focus, selection, filter chip, bar and hero |
+| Cool gray | `#ffffff #f9fafd #f2f3f8 #e0e2ea #c7cad5 #a1a4b2 #7c7f8f #595d6c #343746 #232632 #191b26 #0c0e16 #000000` | Surfaces, borders, text |
 | Orange (highlight) | `#f47230 #ef6d2a #e76624 #c85101` | One highlighted mark in a chart; never an action, never a state |
-| Green (positive) | `#e4f8e8 #3ecf7a #0b7a3b #01672f #1d3424` | Positive state and its surface |
-| Red (negative) | `#ffedeb #ff7b72 #c62828 #b20715 #402623` | Negative state and its surface |
-| Amber (warning) | `#fff4dc #fcb453 #7a4d00 #3a2a16` | Warning state and its surface |
+| Green (positive) | `#e5faea #0b7a3b #16321f #3ecf7a #0b5a2a #86efac` | Positive state and its surface |
+| Red (negative) | `#ffefee #c62828 #41211e #ff7b72 #8e1616 #fca5a5` | Negative state and its surface |
+| Amber (warning) | `#fff2de #8a5300 #39280a #fcb453 #6b4000 #fde68a` | Warning state and its surface |
 
   A state is always shown with an icon or sign and a word, never by color alone.
 
 ## DSG-3 Chart colors
-- **DSG-3.1.** Categorical, eight slots in fixed order, never cycled. Light: `#437de0 #a087f7
-  #aa69b5 #d93a88 #d0a157 #5c9c4f #55a9a5 #0dc0f0`. Dark: `#4a83e7 #ad8efe
-  #f9b0ff #e84177 #dba560 #b2e48b #63b09d #9fc3cc`. High-contrast light: `#3c4af4 #a661fc #8b39be
+- **DSG-3.1.** Categorical, eight slots in fixed order, never cycled. Light: `#5057dc #b88303
+  #029393 #ae1b80 #7a793b #976bc6 #185f92 #924a03`. Dark: `#6977f0 #d1a018
+  #0da5a9 #ab3f84 #74a869 #ab88da #1f709f #aa6838`. High-contrast light: `#3c4af4 #a661fc #8b39be
   #be2891 #d0a105 #139c02 #02b097 #0db1fd`. High-contrast dark: `#5f6ef9 #af79ff #c74fc0 #de3c74
-  #eec846 #38a710 #1bb9ad #0bbefe`. Each slot keeps its hue family in the four themes (blue, lavender, orchid,
-  raspberry, sand, green, teal, sky). It is the default palette, named `ceyx`
+  #eec846 #38a710 #1bb9ad #0bbefe`. The two of high contrast have hue families of their own. It is the default palette, named `ceyx`
   (`look.palette`, CON-2.12); DSG-3.10 and DSG-3.11 give the others. What happens with a ninth
   series is VIS-4.2.
 - **DSG-3.2.** Separation. In every theme, every pair of the eight slots (28 pairs, since color
@@ -168,11 +167,9 @@ motion, icons and languages. The approved reference images live in `spec/interfa
 - **DSG-3.6.** Mark contrast. Every mark has at least 3:1 against its surface (4.5:1 in high
   contrast), by its fill or by a 1 px outline in a darker step of the same hue (token
   `<theme>.color.chart.<palette>.outline.<N>`, beside the slots of its palette); lines, points and text in a series color use the outline step. A slot
-  that passes by its fill has no outline step. The outline steps are, in the light theme: slot 2
-  `#9b82f2`, slot 5 `#b98b41`, slot 7 `#4da19d`, slot 8 `#00a0cf` (fills at 2.88, 2.35, 2.76 and
-  2.14 on `#ffffff`); in high-contrast light: slot 2 `#9750eb`, slot 5 `#987000`, slot 6
-  `#008900`, slot 7 `#00856f`, slot 8 `#007bbf` (fills at 3.66, 2.39, 3.63, 2.74 and 2.41). The
-  dark themes need none (lowest fill: dark 4.58, high-contrast dark 4.51). `highlight` uses `highlight-outline`. A step is found by
+  that passes by its fill has no outline step. The light and
+  dark themes need none. The outline steps are, in high-contrast light: slot 2 `#9750eb`, slot 5 `#987000`, slot 6
+  `#008900`, slot 7 `#00856f`, slot 8 `#007bbf` (fills at 3.66, 2.39, 3.63, 2.74 and 2.41). High-contrast dark needs none. `highlight` uses `highlight-outline`. A step is found by
   lowering the OKLCH lightness of the fill by 0.005 at a time (raising it, in a dark theme), each
   step brought inside sRGB by the gamut mapping of CSS Color 4 (as DSG-2.5) and rounded to 8 bits
   per channel, until the contrast is reached. `palette` checks, per theme and palette, that a
