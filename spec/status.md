@@ -39,7 +39,7 @@ history) and the one of the folder trees; both ask for a finish above the sketch
 | 5 | Simple at first sight: the walk counts what a screen shows, and the screens that exist are counted and corrected | UXQ-7 | Medium | Dashboard screen, Library screens |
 | 5 | The whole path against a real Accipiter, and its records | PRF-7.8, PRF-8, the walks (UXQ-1) | Medium | Every area before it |
 
-## Plan of 0.4.0 (approved 2026-12-23)
+## Plan of 0.4.0 (approved 2026-12-23, released 2026-12-27)
 
 Needs `ornis-delivery` of `ornis` 0.2.0, released; no version of Accipiter beyond 0.2.0, released.
 Theme: Delivery (RDM-2). Target date: 2026-12-29 (estimate), or five days after the approval of
