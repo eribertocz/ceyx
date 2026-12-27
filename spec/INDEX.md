@@ -97,7 +97,7 @@ Where every chapter and every rule lives.
 | ADM-9 | The installation guide | [`behavior/administration.md`](behavior/administration.md) | ADM-9.1, ADM-9.2, ADM-9.3 |
 | ADM-10 | Company brand | [`behavior/administration.md`](behavior/administration.md) | ADM-10.1, ADM-10.2, ADM-10.3, ADM-10.4, ADM-10.5 |
 | ADM-11 | Two versions at once | [`behavior/administration-upgrade.md`](behavior/administration-upgrade.md) | ADM-11.1, ADM-11.2, ADM-11.3, ADM-11.4, ADM-11.5 |
-| CFG-1 | The file | [`behavior/configuration.md`](behavior/configuration.md) | CFG-1.1, CFG-1.2, CFG-1.3, CFG-1.4, CFG-1.5, CFG-1.6, CFG-1.7, CFG-1.8, CFG-1.9 |
+| CFG-1 | The file | [`behavior/configuration.md`](behavior/configuration.md) | CFG-1.1, CFG-1.2, CFG-1.3, CFG-1.4, CFG-1.5, CFG-1.6, CFG-1.7, CFG-1.8, CFG-1.9, CFG-1.10 |
 | CFG-2 | Server and network | [`behavior/configuration.md`](behavior/configuration.md) | CFG-2.1, CFG-2.2, CFG-2.3, CFG-2.4, CFG-2.5, CFG-2.6, CFG-2.7, CFG-2.8, CFG-2.9, CFG-2.10, CFG-2.11, CFG-2.12, CFG-2.13, CFG-2.14, CFG-2.15 |
 | CFG-3 | Sign-in and people | [`behavior/configuration.md`](behavior/configuration.md) | CFG-3.1, CFG-3.2, CFG-3.3, CFG-3.4, CFG-3.5, CFG-3.6, CFG-3.7, CFG-3.8, CFG-3.9, CFG-3.10, CFG-3.11, CFG-3.12, CFG-3.13, CFG-3.14, CFG-3.15, CFG-3.16, CFG-3.17, CFG-3.18, CFG-3.19, CFG-3.20, CFG-3.21, CFG-3.22, CFG-3.23, CFG-3.24, CFG-3.25 |
 | CFG-4 | Accipiter | [`behavior/configuration.md`](behavior/configuration.md) | CFG-4.1, CFG-4.2, CFG-4.3, CFG-4.4, CFG-4.5, CFG-4.6, CFG-4.7, CFG-4.8 |
@@ -325,7 +325,7 @@ Where every chapter and every rule lives.
 | PRF-7 | How speed is tested | [`engineering/performance.md`](engineering/performance.md) | PRF-7.1, PRF-7.2, PRF-7.3, PRF-7.4, PRF-7.5, PRF-7.6, PRF-7.7, PRF-7.8 |
 | PRF-8 | Records | [`engineering/records.md`](engineering/records.md) | PRF-8.1, PRF-8.2, PRF-8.3, PRF-8.4, PRF-8.5, PRF-8.6 |
 | PRF-9 | Chaos | [`engineering/records.md`](engineering/records.md) | PRF-9.1, PRF-9.2, PRF-9.3, PRF-9.4 |
-| PRI | Principles | [`02-principles.md`](02-principles.md) | PRI-1, PRI-2, PRI-3, PRI-4, PRI-5, PRI-6, PRI-7, PRI-8, PRI-9, PRI-10, PRI-11, PRI-12, PRI-13, PRI-14, PRI-15, PRI-16, PRI-17, PRI-18, PRI-19, PRI-20, PRI-21, PRI-22, PRI-23, PRI-24, PRI-25, PRI-26 |
+| PRI | Principles | [`02-principles.md`](02-principles.md) | PRI-1, PRI-2, PRI-3, PRI-4, PRI-5, PRI-6, PRI-7, PRI-8, PRI-9, PRI-10, PRI-11, PRI-12, PRI-13, PRI-14, PRI-15, PRI-16, PRI-17, PRI-18, PRI-19, PRI-20, PRI-21, PRI-22, PRI-23, PRI-24, PRI-25, PRI-26, PRI-27 |
 | PVT-1 | Principles | [`behavior/pivot-and-drill.md`](behavior/pivot-and-drill.md) | PVT-1.1, PVT-1.2, PVT-1.3, PVT-1.4, PVT-1.5 |
 | PVT-2 | The queries of a table | [`behavior/pivot-and-drill.md`](behavior/pivot-and-drill.md) | PVT-2.1, PVT-2.2, PVT-2.3, PVT-2.4, PVT-2.5, PVT-2.6, PVT-2.7, PVT-2.8, PVT-2.9, PVT-2.10, PVT-2.11, PVT-2.12, PVT-2.13, PVT-2.14 |
 | PVT-3 | Order and top N | [`behavior/pivot-and-drill.md`](behavior/pivot-and-drill.md) | PVT-3.1, PVT-3.2, PVT-3.3, PVT-3.4, PVT-3.5 |
@@ -346,7 +346,7 @@ Where every chapter and every rule lives.
 | RDM-5 | What Ceyx needs from others | [`roadmap.md`](roadmap.md) | RDM-5.1, RDM-5.2, RDM-5.3, RDM-5.4, RDM-5.5, RDM-5.6, RDM-5.7, RDM-5.8, RDM-5.9, RDM-5.10, RDM-5.11, RDM-5.12, RDM-5.13, RDM-5.14, RDM-5.15, RDM-5.16, RDM-5.17, RDM-5.18, RDM-5.19, RDM-5.20, RDM-5.21, RDM-5.22, RDM-5.23, RDM-5.24, RDM-5.25, RDM-5.26, RDM-5.27, RDM-5.28, RDM-5.29, RDM-5.30, RDM-5.32, RDM-5.33, RDM-5.34, RDM-5.35, RDM-5.36, RDM-5.37, RDM-5.38, RDM-5.39, RDM-5.40, RDM-5.41, RDM-5.42, RDM-5.43, RDM-5.44, RDM-5.45, RDM-5.46, RDM-5.47 |
 | RDM-6 | After 1.0 | [`roadmap.md`](roadmap.md) | The section is the rule |
 | RDM-7 | What 1.0.0 guarantees | [`roadmap.md`](roadmap.md) | The section is the rule |
-| RDM-8 | Release policy | [`roadmap.md`](roadmap.md) | RDM-8.1, RDM-8.2, RDM-8.3, RDM-8.4, RDM-8.5, RDM-8.6, RDM-8.7, RDM-8.8, RDM-8.9, RDM-8.10, RDM-8.11, RDM-8.12, RDM-8.13 |
+| RDM-8 | Release policy | [`roadmap.md`](roadmap.md) | RDM-8.1, RDM-8.2, RDM-8.3, RDM-8.4, RDM-8.5, RDM-8.6, RDM-8.7, RDM-8.8, RDM-8.9, RDM-8.10, RDM-8.11, RDM-8.12, RDM-8.13, RDM-8.14, RDM-8.15, RDM-8.16 |
 | RDM-9 | The versions of the neighbors | [`roadmap.md`](roadmap.md) | RDM-9.1, RDM-9.2, RDM-9.3, RDM-9.4, RDM-9.5 |
 | REL-1 | The files of a release | [`behavior/delivery.md`](behavior/delivery.md) | REL-1.1, REL-1.2, REL-1.3, REL-1.4, REL-1.5, REL-1.6, REL-1.7, REL-1.8, REL-1.9 |
 | REL-2 | The release sheet | [`behavior/delivery.md`](behavior/delivery.md) | REL-2.1, REL-2.2, REL-2.3, REL-2.4, REL-2.5 |

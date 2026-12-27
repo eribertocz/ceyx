@@ -27,8 +27,8 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
   `CYX_CON_VERSION_UNSUPPORTED`; neither is given where the same field already has a finding
   (`null`, for example).
 - **CON-1.3.** Versions. Within one major version only optional fields are added. Until Ceyx
-  1.0.0 a contract MAY change between minor versions, listed in the release notes; at 1.0.0
-  all are frozen.
+  1.0.0 a contract MAY break in a minor version of Ceyx, always with a new major version of its own
+  (CON-1.15, RDM-8.16); at 1.0.0 all are frozen.
 - **CON-1.4.** Stored documents are never rewritten (8.9). A stored document of an older
   version is brought to the current one when it is read, by a pure function with one test case
   per version step; the stored bytes stay as they were.
@@ -97,9 +97,9 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 - **CON-1.15.** A change is proven compatible. CI compares each schema with the one of the
   last release: a change that would reject a document valid before, or change its meaning,
   fails unless the major version of that contract rises. This holds before 1.0.0 too: a minor
-  version of Ceyx may raise the major version of a contract (RDM-1.1), announced in the roadmap
-  row of the version before it (RDM-8.8), and the previous major version is still read for one
-  minor version of Ceyx. From 1.0.0, a field or a value is first marked `deprecated: true` in the
+  version of Ceyx may raise the major version of a contract (RDM-1.1), once the projects that use it
+  have been told (RDM-8.16). The previous major version is then refused, except in what Ceyx itself
+  stored, which CON-1.4 brings to the new one (RDM-8.14). From 1.0.0, a field or a value is first marked `deprecated: true` in the
   schema for at least one minor version, and removed only in a major version. Every example of
   every past release of the same major version must still be read.
 - **CON-1.16.** A test kit for others. Each release publishes, per contract, valid examples
@@ -108,8 +108,9 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
   contract correctly, without a running Ceyx. Ceyx's own tests use the same files.
 - **CON-1.17.** A client says what it speaks. Each request names the major version of the
   contracts it uses, in the header `Ceyx-Contract-Version` (CON-29.4); Ceyx answers in that version while it supports
-  it, and `ceyx.capabilities` lists the supported ones and the date an older one stops, at
-  least one minor release ahead.
+  it, and `ceyx.capabilities` lists the supported ones. Before 1.0.0 only the newest is supported
+  (RDM-8.14). From 1.0.0 the list gives the date an older one stops, at least one minor release
+  ahead, always in a major version (RDM-8.15).
 - **CON-1.18.** Round trip. Reading a valid document and writing it again gives the same
   canonical bytes; a test proves it for every example.
 - **CON-1.19.** Errors of a contract are precise: the code, the place as a JSON Pointer

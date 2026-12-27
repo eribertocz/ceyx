@@ -533,3 +533,16 @@ two more) and one paper of interviews on trust in data (VIS 2024, arXiv 2407.140
 
 **Not proved here:** a page that says nothing of a function does not prove the tool lacks it.
 **Libraries:** the card is drawn by the own engine (D-1); no new library is needed.
+
+## D-44 One form before 1.0.0, compatibility after (2026-12-27, maintainer; for every project)
+- Before 1.0.0 what is replaced is retired in the same version with all its old code, notices and
+  converters; the old form is an error that says the file, the line and what to write (RDM-8.14).
+- From 1.0.0 it works, with a notice, until the next major version, which deletes it (RDM-8.15).
+- Always, the data of the user is brought to the new version, and a contract another project reads
+  is never broken without a new version of it and without telling that project first (RDM-8.16).
+- **Reason:** nobody depends on Ceyx before 1.0.0, so an old form kept only adds code to maintain and
+  a second way to do one thing; from 1.0.0 people do depend on it.
+- **Rules it corrected:** CON-1.15 read the previous major version of a contract for one more minor
+  version, and CON-1.17 announced its end one release ahead, before 1.0.0 too; RDM-8.8 kept the
+  replaced behavior deprecated in the meantime; RDM-1.1 and CON-1.3 let a contract change before
+  1.0.0 without saying that its version rises; REL-5.5 accepted a sign-in begun by 0.3.0.

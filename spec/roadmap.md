@@ -8,7 +8,7 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 ## RDM-1 Principles
 
 - **RDM-1.1.** Semantic versioning (RDM-8). Before 1.0.0 a minor version may change the contracts,
-  listed in its release notes; at 1.0.0 they are frozen (CON-1.3).
+  each with a new version of its own (RDM-8.16); at 1.0.0 they are frozen (CON-1.3).
 - **RDM-1.2.** A version is released only when all its gates pass in CI (RDM-3).
 - **RDM-1.3.** Every version leaves something a person can use end to end. No version
   delivers half a function; what does not exist yet answers "not yet available" with the
@@ -211,11 +211,9 @@ ships only when its gates pass (RDM-1.2), and only the maintainer tags (CIN-4.1)
 - **RDM-8.7.** **No maintenance branches.** Only the latest version is supported. A fix that
   cannot wait for the target date is shipped by tagging the next minor version early from
   `main`, which only ever holds complete items (RDM-8.3, RDM-8.4).
-- **RDM-8.8.** **Major versions break contracts.** A major version (X.0.0) is the only place for
-  breaking changes, announced in the roadmap at least one minor version ahead, with the
-  replaced behavior deprecated in the meantime (CON-1.3, CON-1.17). Before 1.0.0 a minor
-  version takes the place of the major one for this rule (RDM-1.1): a contract change is
-  announced in the roadmap row of the version before it.
+- **RDM-8.8.** **Only a major version breaks, from 1.0.0.** From 1.0.0, a major version (X.0.0) is the
+  only place for breaking changes (RDM-8.15). Before it, a minor version takes that place, and
+  RDM-8.14 says how.
 - **RDM-8.9.** **Cross-project needs.** A request from another project goes into the next
   planned release of its kind (patch or minor), not into a release of its own, unless it
   blocks that project's production use.
@@ -237,6 +235,22 @@ ships only when its gates pass (RDM-1.2), and only the maintainer tags (CIN-4.1)
   the next version starts the same day; what is finished stays on `main` unreleased
   (RDM-8.4) and ships with its own version, whose date comes earlier only when the versions of
   other modules it needs are already released.
+- **RDM-8.14.** **Before 1.0.0 there is no backward compatibility** (mandatory, D-44). What is replaced
+  is retired in the same version, and one form is left. All the old code goes with it: what reads
+  the old form, its notices and any converter; no command that converts is ever made. Using the old
+  form is an ordinary error that says the file, the line and what to write (CFG-1.10); the person
+  corrects it by hand. The name of a retired key may stay in the program only to say what to write.
+  The release notes say what changed and how it is written now.
+- **RDM-8.15.** **From 1.0.0 there is backward compatibility** (mandatory, D-44). What is replaced goes on
+  working until the next major version, with a notice that names the new form: replaced in 1.4, it
+  works in all of 1.x and is deleted in 2.0.0. Only a major version retires anything, announced at
+  least one minor version before. That major version deletes all the old code.
+- **RDM-8.16.** **Always, before and after 1.0.0** (mandatory, D-44). (a) The data of the user is never lost:
+  an upgrade brings it to the new version (CON-1.4, STO-11). Reading what an older version stored,
+  and two consecutive versions serving one store during an upgrade (STO-11.7), are this, not an old
+  form kept. (b) What another project reads (contracts, schemas, API) has its own version. It is
+  never broken without a new version of the contract (CON-1.15) and without telling first the
+  projects that use it, on their request issue or in a new one.
 
 ## RDM-9 The versions of the neighbors
 

@@ -56,7 +56,7 @@ prints. The rest of the chapter is in [`administration.md`](administration.md).
   - a step that passes prints `ok <step>`;
   - a step that fails prints one line per problem: `FAIL <step> <code>`, then, when the problem
     has a place, a space and the place (the JSON Pointer of the key for the configuration and
-    its secrets, CFG-1.2; the object name for storage), then, when it gives what is accepted,
+    its secrets, CFG-1.2, followed by its file and line, CFG-1.10; the object name for storage), then, when it gives what is accepted,
     ` accepted` and each accepted text after one space. The problems of one step are printed
     in the order of their places, compared byte by byte, then of their codes;
   - a step that needs a step that failed prints `skip <step>`;

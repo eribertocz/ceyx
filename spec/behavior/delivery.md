@@ -269,8 +269,7 @@ sheet itself belongs to C6 and is not repeated.
   is not the one of its attempt is refused (`CYX_SIGN_FAILED`), as is any failure of SGN-3.4: so an
   issuer can never have Ceyx send it the code of another (RFC 9700, 4.4). Adding an entry after
   the first changes no address already registered. An `<id>` of no entry, or of the first, is an
-  unknown path. An attempt that a server of 0.3.0 began has no `id`: with one entry it is of that
-  entry, with several it is refused.
+  unknown path. An attempt without an `id` is refused (`CYX_SIGN_FAILED`).
 - **REL-5.6.** **Later.** A renewal, a sign-out and its `client_id` go to the entry of the
   session. `POST /backchannel-logout` picks the entry whose `issuer` is the `iss` of the token
   before any other check, and refuses a token of none. A session whose issuer is no longer
