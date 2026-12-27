@@ -242,12 +242,18 @@ ships only when its gates pass (RDM-1.2), and only the maintainer tags (CIN-4.1)
   converts an older one. Anything else is an ordinary error, which says where it is and what is
   accepted (in the configuration, the file and the line, CFG-1.10). The release notes say what changed
   and how it is written now.
-- **RDM-8.15.** **From 1.0.0 there is backward compatibility** (mandatory, D-44). What is replaced goes on
-  working until the next major version, with a notice that names the new form: replaced in 1.4, it
-  works in all of 1.x and is deleted in 2.0.0. Only a major version retires anything, announced at
-  least one minor version before. That major version deletes all the old code. The data of the user is
-  never lost: an upgrade brings it to the new version. What another project reads has its own version,
-  and is never broken without a new one and without telling first the projects that use it.
+- **RDM-8.15.** **From 1.0.0 there is backward compatibility, inside each major version** (mandatory,
+  D-44).
+  - **In all of 1.x** what is replaced goes on working, with a notice that names the new form. Only a
+    major version retires anything, announced at least one minor version before.
+  - **In 2.0.0** all the old code is deleted and one form is left. Using the old one is an error that
+    says what to write.
+  - **Contracts:** 2.0.0 accepts one version, the new one. The projects that use a contract are told at
+    least one minor version before.
+  - **Compatibility tests:** in 2.0.0 those of 1.x are deleted and they start again.
+  - The data of the user is never lost: an upgrade brings it to the new version.
+
+  Each later major version does the same.
 - **RDM-8.16.** **What says otherwise today** (CON-1.4, CON-1.15 in its check, STO-11.2, STO-11.5, STO-11.7,
   STO-11.8, STO-11.11, CIN-4.7, ADM-4.4, ADM-11, CFG-1.5, REL-2.2, REL-3.9 and the row "Compatibility" of
   RDM-3) changes with its code in the issue "One form" of 0.5.0 (#864). Until then RDM-8.14 wins.

@@ -98,8 +98,9 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
   last release: a change that would reject a document valid before, or change its meaning,
   fails unless the major version of that contract rises. A field or a value is first marked
   `deprecated: true` in the schema for at least one minor version, and removed only in a major version.
-  Every example of every past release of the same major version must still be read. Before 1.0.0
-  nothing is compared (RDM-8.14).
+  Every example of every past release of the same major version of Ceyx must still be read; a new major
+  version of Ceyx deletes those and starts again (RDM-8.15). Before 1.0.0 nothing is compared
+  (RDM-8.14).
 - **CON-1.16.** A test kit for others. Each release publishes, per contract, valid examples
   and invalid ones with the code (of the Errors tables of this chapter) and the place each
   must give. A program or another module proves with them that it writes and reads the
