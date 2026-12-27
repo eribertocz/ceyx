@@ -500,3 +500,36 @@ rules (EDT-29), and every answer offers the next question, whose answer is a new
 (EDT-30). A reader explores in the same place, within what the author allowed (DSH-10.7,
 DSH-10.8). All of it is decided by written rules, with no assistant, and is carried by the edit
 operations a program can use too (PRI-24).
+
+## D-43 The first figure, compared (2026-12-23, specification author; for the plan of 0.5.0)
+What UXQ-2.4 asks before the plan of 0.5.0, from the public documentation of seven professional
+tools read on 2026-12-23 (the page of the single-figure card of each, and the page on versions of
+two more) and one paper of interviews on trust in data (VIS 2024, arXiv 2407.14042). By function:
+
+| What they do | How many | Ceyx | Reason |
+|---|---|---|---|
+| Compare with another value or period | 6 of 7; two comparisons at most | Taken: three (KPI-1.24) | — |
+| Small trend under the figure | 4 of 7; one samples above 100 points | Taken: 2 to 60 periods, never sampled (KPI-1.20) | — |
+| Color by rules on the value | 7 of 7; none says what happens without color | Taken, always with an icon and a text (KPI-2.1) | Color alone is not read by everybody (WCAG 1.4.1) |
+| Target, bar or percentage | 4 of 7 | Taken; and new in 0.5.0: a target of a period in progress says "in progress" (KPI-1.2) | 40 % of the target on day 8 is not a bad month |
+| Expected pace toward the target | 1 of 7 | Left | A straight line through a month is a figure nobody signed; an author names a to-date target of the model |
+| One card per member of a field | 1 of 7 | Taken (KPI-1.13) | — |
+| Images on a card | 1 of 7 | Left | An image loads from outside or carries data without a receipt; an icon serves |
+| A prefix, a suffix or a factor typed by the author | 4 of 7 | Left | It can make a true figure false; the unit comes from the model (KPI-1.5) |
+| Links from the card | 2 of 7 | Taken in 0.6.0 and later (KPI-1.17) | It needs drill and more than one tab |
+| Alerts and summaries by mail | 1 of 7 | Later, 0.18.0 | It needs runs without a person signed in (RDM-5.38) |
+| Written findings, outliers | 1 of 7 | Left until the model gives them (KPI-1.26) | No figure without a receipt (PRI-4) |
+| See a past version, restore it, keep the history | Both | Taken | One keeps 20 versions; Ceyx keeps all (STO-6) |
+
+**Where Ceyx is better, and the number that shows it:**
+
+- Every figure has a signed receipt, verified before it is drawn, in at most 50 ms (PRF-1.5), and
+  reached in two steps (RCT-1.3). None of the seven pages says how a reader checks a figure. The
+  paper finds the need repeated, above all by those who only read, and no standard for it.
+- A period in progress never gives a misleading percentage (KPI-1.2). One of the seven moves the
+  date by a fixed number of days; the others do not say.
+- A number is never cut with an ellipsis (KPI-1.6; one of the seven cuts it), nor rounded across a
+  threshold (KPI-1.21). A screen reader hears one whole sentence (KPI-1.14); no page speaks of it.
+
+**Not proved here:** a page that says nothing of a function does not prove the tool lacks it.
+**Libraries:** the card is drawn by the own engine (D-1); no new library is needed.

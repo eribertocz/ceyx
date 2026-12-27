@@ -230,7 +230,7 @@ a program identifies itself, and the identity of the public. It builds on sectio
   `accipiter:background` takes away is CON-12.6.
 - **SGN-5.2.** At sign-in and after every renewal Ceyx checks, without trusting it for
   anything else, that the access token is one Accipiter will take, in two steps. First by
-  itself: `aud` contains Accipiter's resource identifier, `exp` is not passed, and `exp`
+  itself: `aud` contains Accipiter's resource identifier (a final `/` in one of them only is no difference), `exp` is not passed, and `exp`
   minus `iat` is at most one hour (Accipiter IDN-3.9). A token that fails is never sent.
   Then once, by asking Accipiter for its capabilities with it: any answer that is not
   `invalid_token` means accepted, the 501 `ACC_NOT_YET_AVAILABLE` of an Accipiter before

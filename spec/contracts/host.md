@@ -413,8 +413,11 @@ are in 8.5 and 8.6.
   is blocked. Firefox and WebKit are still to be tried, fonts and copying included.
 - To write before 0.17.0, answered to Mergus on 2026-12-22: signed statements, good and bad, in
   the test kit, one per refusal of CON-22.11 (if possible for Mergus 1.1). The icons
-  of its sections, in the set of the application: `heart-pulse`, `map`, `play`,
-  `triangle-exclamation-point`, `file-up`, `settings`, `layers`, `badge-check`.
+  of its sections, in the set of the application, as Mergus names them since its decision 0185
+  (2026-12-26): `heart-pulse` (`home`), `workflow` (`flow`), `chart-gantt` (`runs`),
+  `triangle-exclamation-point` (`incidents`), `table-2` (`data`), `plug` (`connections`), `boxes`
+  (`models`), `file-up` (`add_data`), `settings` (`settings`), `git-pull-request` (`changes`),
+  `layers` (`environments`) and `badge-check` (`trust`).
 - To receive from Mergus: its trial in Firefox and WebKit (its 0.10, 2026-12-31), and the
   measured size of the piece with its map and editor (its 0.11, 2027-01-05), against CON-21.2.
 - To write before 0.19.0: the field of the manifest that names the path giving the entries of a

@@ -128,6 +128,24 @@ the checks are those of CIN-1.4.
   loaded only when it is needed. The budgets and the loading rule are PRF-3.16 to PRF-3.25;
   `size-budget` measures them on every pull request and a change that goes over fails.
 
+- **ENG-7.5.** **A program that comes from outside is checked before it is opened or run.** Whatever
+  CI or the release downloads to run has its SHA-256 in the repository, compared before it is
+  unpacked, installed or run; when it differs, the job stops. This holds for a package of `npm`,
+  `pip` and Cargo (its lock file has the hash), an image and an action (named by digest and by
+  commit), a tool of Cargo that no lock file names, such as `just` (its package is downloaded,
+  compared, unpacked and built from there), and the Rust toolchain (the manifest of its version,
+  which holds the hash of each part). What the image of the runner already brings is outside this rule.
+  A program from a release of another module, or of an earlier Ceyx from 0.4.0, also has its
+  signature verified.
+
+  **Where a SHA-256 written by hand comes from** is said in a comment beside it. When its publisher signs a list of
+  checksums, it is taken only from that list, once its signature is verified, and the comment says
+  of which release, on which day and with which command. When nobody publishes a signed list, the
+  comment says that, where the value was obtained, on which day and how. A lock file needs no comment.
+
+  **One exception:** the packages of Ubuntu that `apt` installs have no SHA-256 here, because `apt`
+  verifies the signature of its repository. Any other exception is written in this rule first.
+
 ## ENG-8 Never
 
 - **ENG-8.1.** Never commit secrets, generated files or commented-out code; never weaken a
@@ -169,4 +187,6 @@ answer of Ceyx.
 | 23 | A quotient that needs more than 38 digits even at the input scale | Not computed, reason `overflow`; never a rounded figure | ENG-4.5 |
 | 24 | A dependency absent from the approved list | `dependencies` fails | ENG-7.1 |
 | 25 | A SHA-256 written in Ceyx; `aws-lc-rs` imported outside Crypto | Review refuses; `doors` fails | ENG-7.2 |
+| 25a | The package of `just` or of `wrangler`, one byte changed; the archive of `ornis` with its SHA-256 and the signature of another workflow | The job stops before it is unpacked, each time | ENG-7.5 |
+| 25b | A SHA-256 written by hand without the comment of its origin | `ci-scripts` fails | ENG-7.5 |
 | 26 | A result decoded on the main thread | The lint fails | ENG-3.18 |

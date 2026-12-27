@@ -262,8 +262,8 @@ what a product with an interface adds: image tests, real browsers, accessibility
   project behind Cloudflare Access, so that only the people its policy names can open it. The
   publishing workflow deploys the preview of pull request N as the branch `pr-N` (never the
   production branch of the project) with the command line of Cloudflare, `wrangler` 4.173.1
-  (MIT or Apache-2.0), run by `npx --yes wrangler@4.173.1 pages deploy`: an exact version of the
-  public registry, which never changes once published, so no action of another repository is
+  (MIT or Apache-2.0), installed by `npm ci` from a lock file of its own, with the hash of each
+  package (ENG-7.5): it runs beside a secret, and no action of another repository is
   needed. It reads `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` from the GitHub
   environment `preview` and from nowhere else, writes the address of the preview in one comment
   on the pull request, updated on each run, and deletes the deployments of `pr-N` through the
@@ -356,9 +356,9 @@ what a product with an interface adds: image tests, real browsers, accessibility
   `concurrency` group for the whole repository, without cancelling the run in progress: one
   run at a time, and while it runs only the newest waiting run is kept. A run that GitHub drops
   from the wait in this way reports as cancelled, never as failed. The workflow `requeue`
-  re-runs the dropped runs (CIN-3.19); until it is merged, the specification author re-runs
-  them at each check-in, one at a time, `main` first. The release workflow (CIN-4) waits in
-  the same group.
+  re-runs the dropped runs (CIN-3.19). A push to `main` whose tree is that of a pull request
+  whose `ci` passed runs no check again: it reports as passed and names that run. The gates of
+  CIN-4.2 never use this. The release workflow (CIN-4) waits in the same group.
   Two exceptions: a run for a branch `spec/` has the group `specification`, so a run of a
   minute never waits behind one of half an hour; `storage-load` has the group `storage-load`, so
   a measurement of one to two hours never holds the checks of a pull request.

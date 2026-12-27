@@ -13,7 +13,7 @@ flowchart LR
   program[Program acting<br/>for a person] -->|program door| ceyx
   ceyx -->|requests of a hosted piece,<br/>with a signed statement| module[Another module<br/>whose pieces Ceyx hosts]
   nuc[Nucifraga, later] -.side panel.-> ceyx
-  nuc -.MCP door.-> acc
+  nuc -.HTTP door.-> acc
 ```
 
 ## 6.2 Who Ceyx talks to
@@ -64,14 +64,15 @@ flowchart LR
 
 ## 6.7 Nucifraga, later
 - Nucifraga never depends on Ceyx. Ceyx shows its assistant as a side panel.
-- Nucifraga reaches data only through Accipiter (its MCP door), with the person's own identity and
+- Nucifraga reaches data only through Accipiter (its HTTP door), with the person's own identity and
   permissions.
 - Ceyx is built so that an assistant can build and change dashboards and analyze data (decision
   D-9): whatever an author can build, a program can build through the same dashboard definition,
   the same edit operations and the same checks. An assistant builds; a person publishes.
 - What Ceyx passes to the panel (the dashboard, tab, filters and selection being viewed), the
   actions the panel may ask for, and proposed changes shown one by one to accept or reject, are
-  specified when Nucifraga 1.0 exists. Nothing in Ceyx 1.0 depends on it.
+  specified with the version of Ceyx that brings each (#828 holds what Nucifraga asked, the answers
+  and their versions). Nothing in Ceyx depends on Nucifraga.
 - The assistant belongs to the whole platform, in every module where it can help, and not to the
   building of dashboards alone (the maintainer, 2026-12-23).
 - The maintainer expects Menura and Accipiter to offer an ontology of the business, once a first

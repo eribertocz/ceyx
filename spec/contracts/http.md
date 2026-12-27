@@ -395,7 +395,7 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 - **CON-45.4.** **The attempt is used once.** Every answer of `GET /signin/return`, success or
   failure, clears `__Host-ceyx-signin` (`Max-Age=0`).
 - **CON-45.5.** **The log of a refusal** (SGN-3.5) is one line of ADM-6.9 at level
-  `information`, with `event` `sign_in_refused.` followed by the name of the refusal (of the
+  `information` (or `warning`: SGN-12.3), with `event` `sign_in_refused.` followed by the name of the refusal (of the
   attempt, or of the failed check of the ID token, in the form of `event`), `code` and
   `request_id`; never a value of the provider's answer, a token or a cookie (SGN-1.3).
 - **CON-45.6.** **`POST /signout`** ends the session of its cookie when that session is valid

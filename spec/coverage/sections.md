@@ -324,6 +324,7 @@ instead of a case.
 | SGN-5.2 | 0.5.0 |
 | SGN-5.7 | 0.5.0 |
 | SGN-5.6 | 0.5.0 |
+| SGN-12 | 0.5.0 |
 | CON-9 | 0.5.0 |
 | CON-10 | 0.5.0 |
 | CON-32 | 0.5.0 |
@@ -386,6 +387,7 @@ instead of a case.
 | PRF-5.2 | 0.2.0 |
 | PRF-5.5 | 0.2.0 |
 | PRF-7.4 | 0.7.0 |
+| PRF-7.7 | 0.12.0 |
 | SGN-4.9 | 0.7.0 |
 | ROL-2.6 | 0.7.0 |
 | DSG-1.8 | 0.7.0 |
@@ -516,8 +518,8 @@ instead of a case.
 | PRF-4.2 | 0.2.0 |
 | ADM-3.4 | 0.17.0 |
 | SGN-2.9 | 0.17.0 |
-| PRF-1 | 0.20.0 |
-| ADM-9 | 0.20.0 |
+| PRF-1 | 0.22.0 |
+| ADM-9 | 0.22.0 |
 | CFG-1 | 0.1.0 |
 | CFG-1.5 | 0.3.0 |
 | CFG-1.9 | 0.2.0 |
@@ -591,6 +593,12 @@ instead of a case.
 | UXQ | 0.4.0 |
 | UXQ-3 | 0.5.0 |
 | UXQ-4 | 0.10.0 |
+| IDY | 0.5.0 |
+| IDY-1.1 | exempt | Review of the sketch and of the real screen by the maintainer (FLU-6.6, FLU-6.7) |
+| UXQ-7 | 0.5.0 |
+| UXQ-7.1 | exempt | Review of the sketch and of the real screen by the maintainer (FLU-6.6, FLU-6.7) |
+| UXQ-7.3 | exempt | Review of the sketch and of the real screen by the maintainer (FLU-6.6, FLU-6.7) |
+| UXQ-7.7 | exempt | Review of the sketch and of the real screen by the maintainer (FLU-6.6, FLU-6.7) |
 | UXQ-6.4 | exempt | Review of every pull request with visible work (FLU-6.4), written in it by the specification author |
 | UXQ-2 | exempt | Review of every specification pull request (FLU-6.3) and the release gate Excellence (RDM-3) |
 | REL-1 | exempt | The release workflow and its tests (CIN-4.3), and `ornis-delivery check` in it (REL-1.8) |

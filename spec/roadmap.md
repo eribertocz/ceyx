@@ -34,8 +34,8 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 | 0.1.0 | Foundations | Repository, CI, architecture rules and doors, contracts with schemas, examples and test kit, configuration and `ceyx check`, storage and its measurement (STO-12) | 8, 9, 11.1, 11.8, 13, 19 (part), 22 to 24, 26 (deterministic budgets), 27 (part) | — | Validate contracts and a configuration; storage proven under load | Released 2026-12-12 |
 | 0.2.0 | Sign-in and frame | Sign-in, sessions, roles, sign-out; the application frame, the design system and its tokens, languages, light and dark, error screens, health checks | 12, 10.1, 10.4 (frame), 20 | — | Sign in and move around an empty Ceyx | Released 2026-12-18 |
 | 0.3.0 | Library | Folders and grants, personal folders, entries and their drafts, the import of a dashboard file as a draft, the trash bin, search by name and text, favorites and pinned items, the activity log with its signed daily digest, the Administration screen for them, the limit of requests, maintenance | 2, 11.6, 11.5 (activity), 19 (part) | 0.2.0 | Organize folders, share them with groups, import dashboards as drafts and find them | Released 2026-12-23 |
-| 0.4.0 | Delivery | Releases under the delivery contract C6 1.0 of `ornis` (#614): archives, the image also in a registry, checksums, signature bundles, bills of materials with licenses, the release sheet and its check by `ornis-delivery`; a program that runs on Linux systems from glibc 2.34; the commands `version`, `probe` and `backup verify`; every line of the server a JSON log line; the configuration keys that C6 binds, with several issuers in `identity.issuers`, a change of the configuration announced here (RDM-8.8); several identity providers at once; the read-only notice on every screen; published records that never get worse, and nightly chaos | 28 (`behavior/delivery.md`), 26 (`engineering/records.md`) | 0.2.0 | Install, upgrade and back up Ceyx with `ornis`, every file verified by its signature, and sign in with either of two companies' providers | 2026-12-29 (estimate) |
-| 0.5.0 | First figure | Accipiter client, planner for values, panel request and result, receipt checks, KPI card, the eight panel states, the receipt in plain words; Delivery, the first stages of the check, publish, history and restore, the definition as a file, thumbnails, recents | 8.3, 8.4, 11.4, 17 (part), 10.3, 10.5 (states, receipt), 2 (part) | 0.7.0 | Publish an imported dashboard of KPI cards and open it with verified receipts | 2027-01-03 (estimate) |
+| 0.4.0 | Delivery | Releases under the delivery contract C6 1.0 of `ornis` (#614): archives, the image also in a registry, checksums, signature bundles, bills of materials with licenses, the release sheet and its check by `ornis-delivery`; a program that runs on Linux systems from glibc 2.34; the commands `version`, `probe` and `backup verify`; every line of the server a JSON log line; the configuration keys that C6 binds, with several issuers in `identity.issuers`, a change of the configuration announced here (RDM-8.8); several identity providers at once; the read-only notice on every screen; published records that never get worse, and nightly chaos | 28 (`behavior/delivery.md`), 26 (`engineering/records.md`) | 0.2.0 | Install, upgrade and back up Ceyx with `ornis`, every file verified by its signature, and sign in with either of two companies' providers | Released 2026-12-27 |
+| 0.5.0 | First figure | Accipiter client, planner for values, panel request and result, receipt checks, KPI card, the eight panel states, the receipt in plain words; Delivery, the first stages of the check, publish, history and restore, the definition as a file, thumbnails, recents; the identity of Ceyx: logo, indigo scale and the logo that says "wait" (chapter 30) | 8.3, 8.4, 11.4, 17 (part), 10.3, 10.5 (states, receipt), 2 (part) | 0.8.0 | Publish an imported dashboard of KPI cards and open it with verified receipts | 2027-01-03 (estimate) |
 | 0.6.0 | Chart engine | Own engine; bar, line, area, pie, table view; every quality rule and motion rule with image tests | 14 (part), 10.6 | 0.7.0 | Read dashboards with the core charts at full quality | 2027-01-08 (estimate) |
 | 0.7.0 | The dashboard | Layout and sizes, the four navigation layouts, groups, the single-page rules, sessions and "new data", "see as of", view state in the address, command palette, screen mode, print | 10.2, 10.4, 11.4 (view state) | 0.7.0 | Use a complete dashboard as a reader | 2027-01-13 (estimate) |
 | 0.8.0 | Receipt and export | Verify online, compare, receipt of the dashboard; "What changed"; CSV and Excel export | 17, 18 (part), 25 | 0.7.0 | Prove and take away any figure | 2027-01-18 (estimate) |
@@ -50,8 +50,10 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 | 0.17.0 | Host | Pieces of other modules mounted in the frame: manifest, messages, tokens, search, references, the signed statement | 11.7 | 0.11.0 | Use Mergus's screens inside Ceyx | 2027-03-04 (estimate) |
 | 0.18.0 | Alerts and subscriptions | Alerts on a KPI value under the person's own filters and scheduled subscriptions to a dashboard or a personal view, by email through the company's mail service; every figure sent with its verified receipt and only to the person whose identity ran it; the screen to pause and delete them; the mail service in Administration and `ceyx check`. No image or PDF of the dashboard (4.2) | Its own chapter, written before it starts (RDM-2.2) | 0.11.0 | Be told when a figure crosses a threshold; get a dashboard by email on a schedule | 2027-03-09 (estimate) |
 | 0.19.0 | Workspace and model | The workspace (10.11), the one screen where a project is written: its explorer, editors in tabs, problems and status bar; the model editor (6.9): OSSIE drafts on the drafts and history of the library, as text and as a diagram, validated by Menura through Accipiter, reviewed and published through Accipiter | 6.9, 10.11 | The version that answers RDM-5.32 | Write the model without editing YAML by hand, beside the dashboards and the transformations | 2027-03-14 (estimate) |
-| 0.20.0 | Hardening | Every speed target measured, full accessibility review, injected failures, upgrade from every earlier version, security review | 4 (speed), 24, 26, 27 | 0.11.0 | Release candidate | 2027-03-19 (estimate) |
-| **1.0.0** | — | Nothing new. Every gate; contracts frozen | — | 1.0.0 | **Ceyx 1.0** | 2027-03-24 (estimate) |
+| 0.20.0 | Assistant | What a person and an assistant do together on one screen, open to any hosted module (#828): point at a mark and ask, with marks in return; a live chart of Ceyx inside the answer of a piece, after the trial that decides how it is drawn; the signals of a module beside a figure; the assistant present in a draft, its changes seen as they arrive, stopped at once and undone together | Its own chapter, written before it starts (RDM-2.2) | 0.11.0 | Ask about what one points at, and work with an assistant on the same dashboard | 2027-03-19 (estimate) |
+| 0.21.0 | Whole platform | The acts that only a person decides, done by a program with the signature of that person, off until the administrator turns it on (#828); reading Administration by program; the screens to operate Accipiter; the tray "For you" with what waits for the person in every module | Its own chapter, written before it starts (RDM-2.2) | 0.12.0 | Operate the platform from one place, and sign what another did for one | 2027-03-24 (estimate) |
+| 0.22.0 | Hardening | Every speed target measured, full accessibility review, injected failures, upgrade from every earlier version, security review | 4 (speed), 24, 26, 27 | 0.11.0 | Release candidate | 2027-03-29 (estimate) |
+| **1.0.0** | — | Nothing new. Every gate; contracts frozen | — | 1.0.0 | **Ceyx 1.0** | 2027-04-03 (estimate) |
 
 - **RDM-2.1.** Exactly which rules enter each version is its coverage scope
   (`spec/coverage/<version>.md`), which is the authority: every rule enters exactly one
@@ -71,7 +73,7 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 | Security | Sign-in attack cases, requests from other sites, isolation between people, silence ("not found" equals "someone else's"), nothing secret in logs | 0.2.0 |
 | Receipt | No figure reaches a screen or a file without a verified receipt; tested with a wrong signature, a changed value and Accipiter's keys unreachable | 0.5.0 |
 | Quality bar | The reference images of the version approved by the maintainer (FLU-6.5); image tests against them; every rule of 10.x in scope has its test | 0.2.0 |
-| Excellence | Every screen of the version passes its walk (UXQ-1): nothing jumps, every press answers in time, one look, few presses; from 0.5.0 every component passes its sheet (UXQ-3), and from 0.10.0 the editor its budgets (UXQ-4) | 0.4.0 |
+| Excellence | Every screen of the version passes its walk (UXQ-1): nothing jumps, every press answers in time, one look, few presses; from 0.5.0 every screen is simple at first sight (UXQ-7) and every component passes its sheet (UXQ-3), and from 0.10.0 the editor its budgets (UXQ-4) | 0.4.0 |
 | Accessibility | Automatic checks without findings; keyboard tests of every function; the manual checklist of WCAG 2.2 AA signed for the version | 0.2.0 |
 | Speed | The budgets of PRF-1 that apply, tested in the three kinds of PRF-7 on the reference machines of PRF-2 | 0.5.0 |
 | Parity | Every editor function has a case that builds the same result from the definition alone; browser and program door give the same answers | 0.10.0; doors from 0.15.0 |
@@ -120,7 +122,7 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 | RDM-5.1 | Accipiter | The version of each row of RDM-2; 1.0.0 for Ceyx 1.0.0 | Everything that shows data | RDM-4.3 |
 | RDM-5.2 | Menura, through Accipiter | Stable `id` and `business` data of items (Menura 1.5.0, released; in the catalog from Accipiter 0.7.0, "Discover", as the board of the platform (ornis#28) gives it) | Renames without breaks; unit, owner, certification | Matched by name; values absent |
 | RDM-5.3 | Menura, through Accipiter | How a metric adds, in the catalog | Part-of-whole charts that state it | Totals are their own query; a part-of-whole chart warns (CHT-1.4) |
-| RDM-5.4 | Menura, through Accipiter | Subtotals of several levels in one request (planned for Menura 1.8.0, 2027-03-31) | A faster pivot table | One query per level (PVT-2) |
+| RDM-5.4 | Menura, through Accipiter | Subtotals of several levels in one request (planned for Menura 1.8.0, 2027-03-31), in the wide-table form (`grouping_sets`, Menura SQG-9): the SQL form takes the joins as written and does not expose a metric over several datasets (Menura SQJ-1.2, QRY-5.2) | A faster pivot table | One query per level (PVT-2) |
 | RDM-5.5 | Menura, through Accipiter | Row listings (tentative for Menura 1.11.0, no date) | "See the rows" one by one | Drill stops at the finest grouped level |
 | RDM-5.6 | Menura, through Accipiter | Filter on the result of a metric | "Only products above 1 000" | Not offered |
 | RDM-5.7 | Menura, through Accipiter | Windows, ranking, top N, a remainder group ("Other") computed by the model; hierarchies. Menura 1.5.0 gives windows and a ranking that keeps the first N per group; the remainder group is planned for 1.7.0 (2027-02-28) | Running totals, "top 10 and the rest", uneven hierarchies | Not offered; rank only over a complete set (PRI-2); what is left out is said as a count |
@@ -159,6 +161,10 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 | RDM-5.41 | Accipiter | The `jobs` object of capabilities for an identity with `accipiter:background`: concurrent jobs, stored bytes, result expiry, the installation's cap and current use (Accipiter DIS-7.1, `accipiter.capabilities` 1.1.0) | Scheduling runs within the limits | — |
 | RDM-5.42 | `ornis` | Answered: `ornis-delivery` is released (0.2.0, read on 2026-12-22). `keys.sessions` and `keys.signing` take the generated secrets of C6, `roles.mapping` its mapping of groups, and `accipiter.resource` and `accipiter.version` have a default, so no binding is missing (REL-2.3, REL-3) | Ceyx 0.4.0 | — |
 | RDM-5.43 | `ornis` | Asked on 2026-12-23: its provider gives a token only to a request with `resource`, sent from 0.4.0 (SGN-5.1), and one audience for each token. So the single token of SGN-8.4, for Ceyx and Accipiter at once, cannot exist there: SGN-8.4 is settled again before 0.15.0 | A program works beside `ornis` | What needs Accipiter answers `CYX_SIGN_ACCIPITER_AUDIENCE` |
+| RDM-5.44 | Nucifraga | Its manifest, with a small guest for the tests, and its format of the signature of a person (`Person-Proof`) with its test kit, published with its 0.5 (agreed on #828, no date yet) | The host tested against a real guest (0.17.0); the acts that only a person decides, done by a program (0.21.0) | 0.17.0 is tested with a guest Ceyx writes; the signed acts wait |
+| RDM-5.45 | Menura | The document `menura.permissions` (Menura 1.9.0, planned for 2027-04-30): when it is loaded, the model carries no permissions; a person in several groups sees what each group alone would show, added over the whole query and not table by table; a group that is not in it adds nothing; a restricted column is seen only by who has it in all the groups that give them rows of that table; and a function that takes the permissions out of a model into the document, with a report of what changes for a person in several groups | The window "Who sees what" (RDM-9.5) | Not offered: the permissions are written in the model |
+| RDM-5.46 | Accipiter | The version that adopts RDM-5.45, with its date: it keeps, versions and activates the document as a model is, only from the active one and with its second approval; activates a model without permissions and its document in one step; applies a change to the sessions already open, in some 5 seconds; and writes `permissions_hash` in every receipt | The same window; a dashboard asked again whole when the hash changes (PRI-10) | The same |
+| RDM-5.47 | `ornis` | The list of groups of C6 1.3: always whole, with a number that only grows, a restore included; for each group its code, its name and its state, `active` or `removed`, and one missing from the list counts as removed; brought by an order to the running service (its DLV-7.9). The code is the one the claim `groups` carries, for Ceyx and for Accipiter. With a provider that gives no list, a group is added by hand in `ornis` | The groups a folder is shared with (ROL-1.5), from 0.17.0; the window of RDM-9.5 | The groups declared in the configuration (ROL-1.5, CFG-1.5) |
 
 A need that is not met when its version starts does not stop the version: the function that
 depends on it stays out, named in the release notes, and the rule for it stays in the
@@ -244,10 +250,10 @@ ships only when its gates pass (RDM-1.2), and only the maintainer tags (CIN-4.1)
 
 | Neighbor | Last release read | Read on | What Ceyx uses of it |
 |---|---|---|---|
-| Accipiter | 0.5.1, which adds the full audit log, the storage in a local folder and the bundle of trusted authorities; its 0.6.0 pins Menura 1.6.2 and reads Mergus 0.8.0 | 2026-12-23 | Ceyx 0.4.0 calls no Accipiter beyond 0.2.0. Ceyx 0.5.0 waits for Accipiter 0.7.0, "Discover", estimated for 2026-12-31, and Ceyx 0.11.0 for Accipiter 0.11.0, "Jobs", estimated for 2027-01-20 (its roadmap) |
-| Menura | 1.6.2, whose compiled plan has the terms of the filters, and whose releases follow C6 | 2026-12-23 | Nothing directly. What it gives reaches Ceyx in the Accipiter version that adopts it (RDM-5). The ontology of Apache Ossie is tentative there, for 1.13.0 to 1.15.0 |
-| Mergus | 0.8.0, "Run unattended" | 2026-12-23 | Nothing before the Host (0.17.0, RDM-5.11) |
-| `ornis` | 0.2.1 | 2026-12-23 | Ceyx 0.4.0 delivers under C6 1.0 and checks its release with `ornis-delivery` (RDM-5.42) |
+| Accipiter | 0.8.0 | 2026-12-25 | Ceyx 0.4.0 calls no Accipiter beyond 0.2.0. Ceyx 0.5.0 needs Accipiter 0.8.0 (RDM-4.4), released, and Ceyx 0.11.0 waits for Accipiter 0.11.0, "Jobs", estimated for 2027-01-20 (its roadmap) |
+| Menura | 1.7.0 | 2026-12-25 | Nothing directly. What it gives reaches Ceyx in the Accipiter version that adopts it (RDM-5). The ontology of Apache Ossie is tentative there, for 1.13.0 to 1.15.0 |
+| Mergus | 0.8.0, "Run unattended" | 2026-12-25 | Nothing before the Host (0.17.0, RDM-5.11) |
+| `ornis` | 0.2.2 | 2026-12-25 | Ceyx 0.4.0 delivers under C6 1.0 and checks its release with `ornis-delivery` (RDM-5.42) |
 
 - **RDM-9.2.** The specification author reads the last release of each neighbor, its release
   notes and its roadmap, and brings RDM-9.1 and the rows of RDM-5 up to date, at four
@@ -267,3 +273,48 @@ ships only when its gates pass (RDM-1.2), and only the maintainer tags (CIN-4.1)
   3. keeps in RDM-5 what Ceyx needs from the other modules, with their versions and dates,
      because `ornis` copies the board from there;
   4. says on #614, the same day, when a version or a date Ceyx promised changes.
+- **RDM-9.4.** **What Nucifraga asked.** Its 21 requests are accepted, each with its conditions, on
+  https://github.com/eribertocz/ceyx/issues/828, and this table gives each its version. The plan
+  of a version (RDM-2.2) lists its rows of this table, its coverage scope holds a rule for each,
+  and it is not released with one missing (RDM-8.11). A row changes version only with the
+  maintainer's approval, told on #828 the same day; so is the release of each.
+
+| Version | Requests of #828 it brings |
+|---|---|
+| 0.5.0 | REQ-4.10: two texts of the specification corrected |
+| 0.15.0 | REQ-4.12, the door of programs; REQ-4.25, a draft checked with the tokens of both modules; REQ-4.3, an address for each place where a person finishes something; REQ-4.14, a scope to organize, beside which `ceyx:edit` only proposes in a shared folder; REQ-4.20, what became of a proposal |
+| 0.16.0 | REQ-4.8: how many times each dashboard is opened |
+| 0.17.0 | REQ-4.12, the permission of a module; REQ-4.6, `sub_iss` in the statement; REQ-4.7, a guest opens its own address; REQ-4.1, what the person looks at; REQ-4.3, the references; REQ-4.21, `traceparent`; REQ-4.22, the search by name |
+| 0.18.0 | REQ-4.19: alerts and subscriptions by program |
+| 0.19.0 | REQ-4.9: the model edited without losing what people wrote |
+| 0.20.0 | REQ-4.2, a live chart inside an answer; REQ-4.11, the signals of a guest; REQ-4.23, work on the same draft; REQ-4.24, point and ask |
+| 0.21.0 | REQ-4.4, publish and administer with the signature of the person; REQ-4.13, the screens to operate Accipiter; REQ-4.15, Administration read by program; REQ-4.22, the tray "For you" |
+- **RDM-9.5.** **Who sees what, and the review.** The agreement of the platform of 2026-12-25,
+  accepted by the maintainer. This table gives each part its version; the rules are written with
+  the version that brings each (RDM-2.2), and each screen after its sketch (FLU-6.6). Nothing of
+  it moves 1.0.0.
+
+| Version | What it brings |
+|---|---|
+| 0.15.0 | Orders to the running service of C6 1.2: `end_sessions` and `remove_persons` (#614). The review of dashboards, turned on for each folder: sending makes a fixed, numbered copy while the author goes on with the draft; who holds Manage on the folder approves or asks for changes with a comment; nobody approves their own; what is published is exactly what was approved, and is reviewed again when the published version changed meanwhile. It is a permission of the folder, not a role (ROL-1.4) |
+| 0.17.0 | The list of groups of `ornis` read without a restart (RDM-5.47); ROL-1.5 and CFG-1.5 change with it |
+| 0.19.0 | The review of a draft of the model. One that touches the permissions written in the model is published only by an administrator |
+| 0.21.0 | "My changes", inside the tray "For you": what each module has pending. Each module publishes its own, and Mergus keeps who sent and who approved in its own |
+| The first after 1.0.0 | The window "Who sees what", on the document of RDM-5.45 alone, for the administrator, with a record of each change |
+| After 1.0.0, no date | A dashboard over data not published yet, if Accipiter offers it: for its author and its reviewers, with the active permissions and never those of the draft; the whole dashboard on that version (PRI-10); its receipt says so; no export and no sharing. WSP-1.9 changes then, not before |
+
+  The window:
+  1. chooses a column and a value from lists, with only the values the administrator may see,
+     and says the result in one sentence;
+  2. writes for each group and table one of three things: a condition, "Sees everything" chosen
+     on purpose, or nothing, which gives no access;
+  3. says, before it is saved, which groups a first condition would leave without the table;
+  4. when a group has access to a table that reaches another with conditions for each group, asks
+     what that group sees of that other table too: without it the document does not load;
+  5. names the restricted columns that a person of this group and of another would stop seeing;
+  6. marks the rules of a removed group and never deletes them by itself;
+  7. shows the report of RDM-5.45 before the permissions of a model go to the document.
+
+  What each group sees is shown only to the administrator, also where a folder is shared, because
+  it reveals values (PRI-8). Ceyx puts nobody in a group (ROL-1.1): it leads to `ornis` or to the
+  provider of the company.

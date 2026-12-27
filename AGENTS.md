@@ -48,7 +48,8 @@ module of the platform, is named anywhere (FLU-10.2).
   delay: a session never waits on it.
 - **Two yeses for each screen (FLU-6.6, FLU-6.7).** The maintainer approves the sketch before the
   screen is built, and the real screen, shown by the program, before its pull request is offered
-  for the merge. Neither yes stands for the other.
+  for the merge. Neither yes stands for the other. Every issue that changes what a person sees is
+  shown, however small the change, and each one has its own yes.
 - **The version hand-over (FLU-14).** The specification author starts from `AGENTS.md`,
   `.claude/handoff.md` (the hand-over, one page) and `.claude/lessons.md` (the recipe). When a
   version is released, before leaving, it:
@@ -93,7 +94,11 @@ Nobody reads your chat. What counts is the issue, the pull request and the code.
   tool.
 - Run commands so that they print only what is needed: one line per check and the detail
   only of what fails.
-- No subagents and no web searches, unless the issue says so.
+- One session does one issue and is then closed; the next issue starts in a new session.
+- Subagents only read, at most two at once: a search over many files that returns its conclusion,
+  or a second review that gets the code and the rules, never your opinion. They write no code, push
+  nothing, post nothing and start no other. Check in the code what they tell you.
+- No web searches, unless the issue says so.
 - Decisions and their reasons go in the pull request description; questions and blockers in
   the issue; what explains the code, in its documentation.
 - End with one line, and nothing before or after it: `PR: <link>`, or

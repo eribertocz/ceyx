@@ -146,6 +146,12 @@ them are listed in TST-1.7.
   silence and a merge are none of them that yes. If the maintainer asks for more, the pull request
   waits and the round starts again: a sketch when a part, text or movement changes, then the real
   screen. The comment of the review keeps the date of each yes.
+  - **Every issue that changes what a person sees, with no exception:** a new screen, a repair, a
+    color, a text, an icon or a movement. Its pull request shows the maintainer each part it
+    changes, with the screen as it was beside it when there was one, before the merge and one
+    issue at a time: several are never shown as one yes. An issue of several screens shows all.
+  - The specification author writes in the list of the version (`status.md`) each issue with
+    visible work and the date of its yes; the version is not released while one is missing.
 
 ## FLU-7 Doubts of the implementer
 
@@ -241,7 +247,9 @@ them are listed in TST-1.7.
 - **FLU-13.1.** An implementation session writes no text between tool calls and ends with one
   line (`PR: <link>` or `Blocked: <link>`). It reads only `AGENTS.md`, the principles and the
   files under "Read". Its commands print one line per check and the detail only of what fails.
-  It uses no subagents and no web searches unless the issue says so. Decisions go in the pull
+  It does one issue and is then closed. Its subagents, at
+  most two at once, only read: a search over many files, or a second review that does not know its
+  opinion. It makes no web searches unless the issue says so. Decisions go in the pull
   request, questions in the issue.
 
 ## FLU-14 Each version starts from a clean session, and is handed over

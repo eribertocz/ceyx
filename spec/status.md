@@ -3,7 +3,43 @@
 The plan of the version in course, that of the next one, and the state of each of its rows. The hand-over is
 `.claude/handoff.md` and the recipe `.claude/lessons.md` (FLU-14).
 
-## Plan of 0.4.0 (approved 2026-12-23)
+## Plan of 0.5.0 (draft, not approved: no issue exists yet)
+
+Needs Accipiter 0.8.0 or later (RDM-4.4), released. Theme: First figure (RDM-2). 245 rules
+(`coverage/0.5.0.md`). At the end a person publishes an imported dashboard of KPI cards and opens it,
+and every figure on it has a verified receipt.
+
+Nineteen issues, one for each area, medium or large (FLU-4.3). A screen starts after the maintainer's
+yes to its sketch (FLU-6.6), so the sketches come first and hold no other area.
+The text of each issue is in `drafts/issues-0.5.0/`, one file for each row, until the issue exists.
+Every rule of the coverage is in one of them, and those of one wave share no file (FLU-4.4).
+On 2026-12-25 the maintainer approved, as the least each screen must reach, the sketch of the
+dashboard with figures (the KPI card, its states, the receipt, the windows to publish and of the
+history) and the one of the folder trees; both ask for a finish above the sketch (UXQ-6.4).
+
+| Wave | Area | Rules, by chapter | Size | Depends on |
+|---|---|---|---|---|
+| 1 | Shapes: the contracts of a call and its answer, the new crates and browser modules with their doors, the keys of the configuration | CON-1, the fields of CON-9 and CON-10, CON-13, CON-32 (frames), CFG | Large | Release of 0.4.0 |
+| 1 | Laboratory of speed: fixtures, the test implementation of Accipiter, the three kinds of test | PRF-2, PRF-7 | Large | Release of 0.4.0 |
+| 1 | CI: every program from outside checked before it runs, `wrangler` first, by `npm ci` from its `package-lock.json`; the signature of the list of `ornis` that the SHA-256 in use came from, verified and written beside it; no check repeated on `main` for a tree that already passed; the checks an edit of a description starts again | ENG-7.5, REL-1.9, CIN-3.6, CIN-3.17 | Medium | Release of 0.4.0 |
+| 1 | Identity of Ceyx: the logo and its files, the indigo and the grays, the chart palette, the logo that says "wait", every reference image drawn again | IDY, DSG-2.3, DSG-2.6, DSG-3.1, NAV-13.4, NAV-1.8 | Large | Release of 0.4.0 |
+| 1 | The two measures 0.4.0 left above their bound: a start with 100 000 items that reads each body once, and the first press of the menu "More" | STO-12.7, PRF-8.5, TST-1.3 | Medium | Release of 0.4.0 |
+| 2 | Accipiter client: calls, limits of time, retries, errors that keep their name, tickets | SGN-5.7, PRF-4, PRF-5, ERR-3, ADM-4, ADM-6 | Large | Shapes, Laboratory of speed |
+| 2 | Receipt check: signature, fingerprint, the end of a stream | RCT-1, RCT-2, PRF-3 (server) | Large | Shapes, Laboratory of speed |
+| 2 | Delivery and the catalog of a person | ROL, SGN-6, CON-12, CON-16.15, CON-16.16, DSG-9 | Medium | Shapes |
+| 2 | KPI card and its sheet | KPI, UXQ-3, DSG-4 | Large | Shapes, Identity |
+| 2 | Sign-in that explains itself: why it was refused, for the person and for who runs the server | SGN-12 (asked by `ornis`, #614) | Medium | Release of 0.4.0 |
+| 2 | Overload: what is refused first, and the queue of each person | ADM-5, PRF-6 (maximums, the queue of each person) | Medium | Shapes |
+| 3 | Planner: from the asks of a screen to the fewest queries, and what Ceyx calculates | CON-9 (parts, dates), CON-10 (calculated), KPI (queries) | Large | Accipiter client, Delivery |
+| 3 | Viewing: the opening, the call, readiness, new data | CON-9 (opening), CON-14, STO-7.9, SGN-5.2, SGN-5.6, PRF-6 (session), ADM-6.16 | Large | Accipiter client, Receipt check, Delivery, Overload |
+| 3 | Publishing: the first stages of the check, versions, restore, the definition as a file | CON-16, ROL-5, EXP-7, CON-14 (events) | Large | Delivery |
+| 3 | The folder trees of Folders and of Administration: an arrow that is easy to see and press, a level that opens softly, thin guide lines; Administration gets the arrow and one button to close or open all (its sketch was approved on 2026-12-25) | NAV-18.1, NAV-21.10, DSG-10.3 | Medium | Identity, KPI card |
+| 4 | Dashboard screen: the eight states, the header of a panel, the receipt in plain words | DSH-5, DSH-6, RCT-3, ERR-5, NAV, PRF-3 (browser), SGN-4.11 | Large | Viewing, Planner, KPI card, its sketch |
+| 4 | Library screens: publish, history, thumbnails, recents | NAV-12, CON-16, CON-19.5 | Medium | Publishing, The folder trees, its sketch |
+| 5 | Simple at first sight: the walk counts what a screen shows, and the screens that exist are counted and corrected | UXQ-7 | Medium | Dashboard screen, Library screens |
+| 5 | The whole path against a real Accipiter, and its records | PRF-7.8, PRF-8, the walks (UXQ-1) | Medium | Every area before it |
+
+## Plan of 0.4.0 (approved 2026-12-23, released 2026-12-27)
 
 Needs `ornis-delivery` of `ornis` 0.2.0, released; no version of Accipiter beyond 0.2.0, released.
 Theme: Delivery (RDM-2). Target date: 2026-12-29 (estimate), or five days after the approval of

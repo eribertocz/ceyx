@@ -16,6 +16,7 @@ Where every chapter and every rule lives.
 | 6 | Place in the platform | [`product/platform.md`](product/platform.md) |
 | 7 | Glossary | [`product/glossary.md`](product/glossary.md) |
 | 8 | Architecture | [`architecture/architecture.md`](architecture/architecture.md) |
+| 8.2 | Sign-in (continued): a sign-in that explains itself | [`behavior/sign-in-reasons.md`](behavior/sign-in-reasons.md) |
 | 9 | Technology | [`engineering/technology.md`](engineering/technology.md) |
 | 10.1 | Design system (continued): the base components | [`interface/components.md`](interface/components.md) |
 | 10.1 | Design system | [`interface/design-system.md`](interface/design-system.md) |
@@ -79,6 +80,7 @@ Where every chapter and every rule lives.
 | 27 | Configuration | [`behavior/configuration.md`](behavior/configuration.md) |
 | 28 | Delivery | [`behavior/delivery.md`](behavior/delivery.md) |
 | 29 | The bar of every screen | [`interface/excellence.md`](interface/excellence.md) |
+| 30 | The identity of Ceyx | [`interface/identity.md`](interface/identity.md) |
 
 ## Rules
 
@@ -247,7 +249,7 @@ Where every chapter and every rule lives.
 | ENG-4 | Determinism | [`engineering/standards.md`](engineering/standards.md) | ENG-4.1, ENG-4.2, ENG-4.3, ENG-4.4, ENG-4.5 |
 | ENG-5 | Testing | [`engineering/standards.md`](engineering/standards.md) | ENG-5.1, ENG-5.2, ENG-5.3, ENG-5.4, ENG-5.5, ENG-5.6, ENG-5.7, ENG-5.8, ENG-5.9 |
 | ENG-6 | Decisions and changes | [`engineering/standards.md`](engineering/standards.md) | ENG-6.1, ENG-6.2, ENG-6.3, ENG-6.4 |
-| ENG-7 | Dependencies | [`engineering/standards.md`](engineering/standards.md) | ENG-7.1, ENG-7.2, ENG-7.3, ENG-7.4 |
+| ENG-7 | Dependencies | [`engineering/standards.md`](engineering/standards.md) | ENG-7.1, ENG-7.2, ENG-7.3, ENG-7.4, ENG-7.5 |
 | ENG-8 | Never | [`engineering/standards.md`](engineering/standards.md) | ENG-8.1 |
 | ERR-1 | Principles | [`behavior/errors.md`](behavior/errors.md) | ERR-1.1, ERR-1.2, ERR-1.3, ERR-1.4, ERR-1.5, ERR-1.6, ERR-1.7, ERR-1.8 |
 | ERR-2 | Classes | [`behavior/errors.md`](behavior/errors.md) | ERR-2.1, ERR-2.2, ERR-2.3 |
@@ -277,6 +279,9 @@ Where every chapter and every rule lives.
 | FLU-13 | Economy of implementation sessions | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-13.1 |
 | FLU-14 | Each version starts from a clean session, and is handed over | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-14.1, FLU-14.2, FLU-14.3, FLU-14.4, FLU-14.5, FLU-14.6, FLU-14.7 |
 | FLU-15 | Files delivered before 0.1.0 | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-15.1, FLU-15.2 |
+| IDY-1 | The logo | [`interface/identity.md`](interface/identity.md) | IDY-1.1, IDY-1.2, IDY-1.3, IDY-1.4, IDY-1.5 |
+| IDY-2 | The colors | [`interface/identity.md`](interface/identity.md) | IDY-2.1, IDY-2.2, IDY-2.3, IDY-2.4 |
+| IDY-3 | The logo that says "wait" | [`interface/identity.md`](interface/identity.md) | IDY-3.1, IDY-3.2, IDY-3.3, IDY-3.4 |
 | KPI-1 | Rules | [`interface/kpi-card.md`](interface/kpi-card.md) | KPI-1.1, KPI-1.2, KPI-1.3, KPI-1.4, KPI-1.5, KPI-1.6, KPI-1.7, KPI-1.8, KPI-1.9, KPI-1.10, KPI-1.11, KPI-1.12, KPI-1.13, KPI-1.14, KPI-1.15, KPI-1.16, KPI-1.17, KPI-1.18, KPI-1.19, KPI-1.20, KPI-1.21, KPI-1.22, KPI-1.23, KPI-1.24, KPI-1.25, KPI-1.26 |
 | KPI-2 | Parts | [`interface/kpi-card.md`](interface/kpi-card.md) | KPI-2.1 |
 | LAY-1 | Rules | [`interface/layout.md`](interface/layout.md) | LAY-1.1, LAY-1.2, LAY-1.3, LAY-1.4, LAY-1.5, LAY-1.6, LAY-1.7, LAY-1.8, LAY-1.9, LAY-1.10, LAY-1.11, LAY-1.12 |
@@ -338,11 +343,11 @@ Where every chapter and every rule lives.
 | RDM-2 | Path to 1.0.0 | [`roadmap.md`](roadmap.md) | RDM-2.1, RDM-2.2 |
 | RDM-3 | Gates | [`roadmap.md`](roadmap.md) | The section is the rule |
 | RDM-4 | What a version leaves out | [`roadmap.md`](roadmap.md) | RDM-4.1, RDM-4.2, RDM-4.3, RDM-4.4, RDM-4.5 |
-| RDM-5 | What Ceyx needs from others | [`roadmap.md`](roadmap.md) | RDM-5.1, RDM-5.2, RDM-5.3, RDM-5.4, RDM-5.5, RDM-5.6, RDM-5.7, RDM-5.8, RDM-5.9, RDM-5.10, RDM-5.11, RDM-5.12, RDM-5.13, RDM-5.14, RDM-5.15, RDM-5.16, RDM-5.17, RDM-5.18, RDM-5.19, RDM-5.20, RDM-5.21, RDM-5.22, RDM-5.23, RDM-5.24, RDM-5.25, RDM-5.26, RDM-5.27, RDM-5.28, RDM-5.29, RDM-5.30, RDM-5.32, RDM-5.33, RDM-5.34, RDM-5.35, RDM-5.36, RDM-5.37, RDM-5.38, RDM-5.39, RDM-5.40, RDM-5.41, RDM-5.42, RDM-5.43 |
+| RDM-5 | What Ceyx needs from others | [`roadmap.md`](roadmap.md) | RDM-5.1, RDM-5.2, RDM-5.3, RDM-5.4, RDM-5.5, RDM-5.6, RDM-5.7, RDM-5.8, RDM-5.9, RDM-5.10, RDM-5.11, RDM-5.12, RDM-5.13, RDM-5.14, RDM-5.15, RDM-5.16, RDM-5.17, RDM-5.18, RDM-5.19, RDM-5.20, RDM-5.21, RDM-5.22, RDM-5.23, RDM-5.24, RDM-5.25, RDM-5.26, RDM-5.27, RDM-5.28, RDM-5.29, RDM-5.30, RDM-5.32, RDM-5.33, RDM-5.34, RDM-5.35, RDM-5.36, RDM-5.37, RDM-5.38, RDM-5.39, RDM-5.40, RDM-5.41, RDM-5.42, RDM-5.43, RDM-5.44, RDM-5.45, RDM-5.46, RDM-5.47 |
 | RDM-6 | After 1.0 | [`roadmap.md`](roadmap.md) | The section is the rule |
 | RDM-7 | What 1.0.0 guarantees | [`roadmap.md`](roadmap.md) | The section is the rule |
 | RDM-8 | Release policy | [`roadmap.md`](roadmap.md) | RDM-8.1, RDM-8.2, RDM-8.3, RDM-8.4, RDM-8.5, RDM-8.6, RDM-8.7, RDM-8.8, RDM-8.9, RDM-8.10, RDM-8.11, RDM-8.12, RDM-8.13 |
-| RDM-9 | The versions of the neighbors | [`roadmap.md`](roadmap.md) | RDM-9.1, RDM-9.2, RDM-9.3 |
+| RDM-9 | The versions of the neighbors | [`roadmap.md`](roadmap.md) | RDM-9.1, RDM-9.2, RDM-9.3, RDM-9.4, RDM-9.5 |
 | REL-1 | The files of a release | [`behavior/delivery.md`](behavior/delivery.md) | REL-1.1, REL-1.2, REL-1.3, REL-1.4, REL-1.5, REL-1.6, REL-1.7, REL-1.8, REL-1.9 |
 | REL-2 | The release sheet | [`behavior/delivery.md`](behavior/delivery.md) | REL-2.1, REL-2.2, REL-2.3, REL-2.4, REL-2.5 |
 | REL-3 | The configuration of 0.4.0 | [`behavior/delivery.md`](behavior/delivery.md) | REL-3.1, REL-3.2, REL-3.3, REL-3.4, REL-3.5, REL-3.6, REL-3.7, REL-3.8, REL-3.9 |
@@ -376,6 +381,7 @@ Where every chapter and every rule lives.
 | SGN-9 | The public identity | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-9.1, SGN-9.2, SGN-9.3, SGN-9.4 |
 | SGN-10 | What the person sees | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-10.1 |
 | SGN-11 | Keys of Ceyx | [`behavior/sign-in.md`](behavior/sign-in.md) | SGN-11.1, SGN-11.2, SGN-11.3 |
+| SGN-12 | The reason in the log | [`behavior/sign-in-reasons.md`](behavior/sign-in-reasons.md) | SGN-12.1, SGN-12.2, SGN-12.3, SGN-12.4, SGN-12.5, SGN-12.6, SGN-12.7 |
 | STO-1 | Principles | [`behavior/storage.md`](behavior/storage.md) | STO-1.1, STO-1.2, STO-1.3, STO-1.4, STO-1.5, STO-1.6, STO-1.7, STO-1.8 |
 | STO-2 | What is stored | [`behavior/storage.md`](behavior/storage.md) | STO-2.1, STO-2.2, STO-2.3 |
 | STO-3 | Objects, steps and how an act is decided | [`behavior/storage.md`](behavior/storage.md) | STO-3.1, STO-3.2, STO-3.3, STO-3.4, STO-3.5, STO-3.6, STO-3.7, STO-3.8, STO-3.9, STO-3.10, STO-3.11, STO-3.12, STO-3.13, STO-3.14, STO-3.15, STO-3.16, STO-3.17 |
@@ -408,6 +414,7 @@ Where every chapter and every rule lives.
 | UXQ-4 | The builder of dashboards | [`interface/excellence.md`](interface/excellence.md) | UXQ-4.1, UXQ-4.2, UXQ-4.3 |
 | UXQ-5 | How it moves and how it feels | [`interface/excellence.md`](interface/excellence.md) | UXQ-5.1, UXQ-5.2, UXQ-5.3, UXQ-5.4, UXQ-5.5, UXQ-5.6 |
 | UXQ-6 | How the interface is made | [`interface/excellence.md`](interface/excellence.md) | UXQ-6.1, UXQ-6.2, UXQ-6.3, UXQ-6.4 |
+| UXQ-7 | Simple at first sight | [`interface/excellence.md`](interface/excellence.md) | UXQ-7.1, UXQ-7.2, UXQ-7.3, UXQ-7.4, UXQ-7.5, UXQ-7.6, UXQ-7.7 |
 | VIS-1 | Parts | [`interface/chart-quality.md`](interface/chart-quality.md) | VIS-1.1, VIS-1.2, VIS-1.3 |
 | VIS-2 | Axes and grid | [`interface/chart-quality.md`](interface/chart-quality.md) | VIS-2.1, VIS-2.2, VIS-2.3, VIS-2.4, VIS-2.5, VIS-2.6, VIS-2.7, VIS-2.8, VIS-2.9, VIS-2.10, VIS-2.11, VIS-2.12 |
 | VIS-3 | Order | [`interface/chart-quality.md`](interface/chart-quality.md) | VIS-3.1, VIS-3.2 |
