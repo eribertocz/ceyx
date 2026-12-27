@@ -59,7 +59,11 @@ does not name stays: the addresses, the acts, the order of the keyboard and the 
   `folders.personal` for a personal folder, whose menu holds `admin.people.reassign`. They are read
   with `GET /folders/{folder}`, once for each folder whose row stays in view for `delay.rest`, at
   most 4 at a time, and kept until that folder or one above it changes. Opening a folder shows its
-  items as in NAV-15.3.
+  items as in NAV-15.3. From 0.5.0 each folder with folders in it has the arrow and the
+  lines of NAV-18.1. The screen opens with the folders at the top alone; what the person opens is
+  kept for the visit. One Button over the list opens every level, or closes them all when any is
+  open. A closed level has no rows, so nothing of it is read; the arrow says to a screen reader
+  whether its level is open, with the name of the folder.
 - **NAV-21.11.** **People.** Each row starts with the initials of the person in a circle, as in
   NAV-14.2, for decoration; the role is a chip without a state (`skeleton`, `text`).
 - **NAV-21.12.** **Health** starts with one line that sums it up, from the same answer as its cards:
