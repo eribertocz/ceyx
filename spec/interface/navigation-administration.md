@@ -101,7 +101,8 @@ the library a person uses every day are in their own chapter.
 - **NAV-15.9.** **States and the phone.** Each list has the Loading, Empty and Error states of
   DSG-6 (the empty lines are the `.empty` keys below). Under 640 px a List with columns shows the
   first column with the second under it; the menu of a row keeps only its acts. In Activity the
-  row is the moment, with who and the act under it. A Dialog opens as a sheet (DSG-10.4).
+  row is the moment, with who and the act under it, and the Chip of the outcome beside the moment
+  when it is not `done`, so that a refused act never reads as done. A Dialog opens as a sheet (DSG-10.4).
 - **NAV-15.10.** **The chunk.** Administration and the screen `/activity` are one chunk, loaded
   only when one of their addresses opens (PRF-3.24, PRF-3.25).
 

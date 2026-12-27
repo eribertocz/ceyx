@@ -5,6 +5,8 @@
 -->
 <script lang="ts">
   import { Card, CardGrid, catalogInUse, textIn } from "../../base_components";
+  import ChangeChip from "./ChangeChip.svelte";
+  import type { ItemNews } from "./changes";
   import ItemMenu from "./ItemMenu.svelte";
   import { iconOf, idOf, itemMay, keyOf, nameOf, placeOf, type LibraryItem } from "./items";
   import { holds, type ItemAct } from "./menu";
@@ -27,6 +29,8 @@
     lists: PersonLists;
     /** What is done when an act of a menu is chosen. */
     onAct: (item: LibraryItem, act: ItemAct) => void;
+    /** What another person changed among them, once shown (NAV-21.17). */
+    news?: ItemNews | undefined;
     /** Whether the items are being read. */
     loading: boolean;
   }
@@ -43,7 +47,13 @@
   }
 </script>
 
-<CardGrid loading={properties.loading} items={properties.items} narrow={properties.narrow} {keyOf}>
+<CardGrid
+  loading={properties.loading}
+  items={properties.items}
+  narrow={properties.narrow}
+  standingOut={properties.news}
+  {keyOf}
+>
   {#snippet card(item: LibraryItem)}
     {@const isFavorite = holds(properties.lists.favorites, idOf(item))}
     {#snippet menu()}
@@ -54,7 +64,11 @@
         onAct={properties.onAct}
       />
     {/snippet}
+    {#snippet state()}
+      <ChangeChip change={properties.news?.changeOf(keyOf(item))} />
+    {/snippet}
     <Card
+      {state}
       title={{ content: nameOf(item) }}
       level={2}
       item={{

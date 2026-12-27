@@ -16,6 +16,7 @@ import {
   type Answers,
 } from "../../shell/screens/application";
 import { issuersOf, modeEvent } from "../../shell/screens/delivery";
+import { EventFeed } from "../../shell/screens/feed";
 import { PINNED, favoritesOf, isScene, libraryOf, type Scene } from "../administration/scenes";
 import { SlowServer } from "./server";
 
@@ -48,7 +49,7 @@ function answersOf(scene: Scene, language: "en" | "es"): Answers {
       pinned: PINNED,
       preferences: { language, formats: language === "es" ? "es-ES" : "en-US" },
     },
-    events: modeEvent(asked.has("read-only")),
+    feed: new EventFeed(modeEvent(asked.has("read-only"))),
   };
 }
 

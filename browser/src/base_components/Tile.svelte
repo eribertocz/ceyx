@@ -16,11 +16,22 @@
     size?: "row" | "large";
     /** Whether it is a square, or round for the state of the whole (NAV-21.12). */
     shape?: "square" | "round";
+    /** Whether the item is new or changed: it has the light of the hero while its row is lit (NAV-21.17). */
+    news?: boolean;
   }
 
-  const { icon, tone = "item", size = "row", shape = "square" }: Properties = $props();
+  const {
+    icon,
+    tone = "item",
+    size = "row",
+    shape = "square",
+    news = false,
+  }: Properties = $props();
 </script>
 
 <span class="ceyx-tile" data-tone={tone} data-size={size} data-shape={shape} aria-hidden="true">
   <Icon name={icon} size={size === "large" ? 24 : 20} />
+  {#if news}
+    <span class="ceyx-lit"><Icon name={icon} size={size === "large" ? 24 : 20} /></span>
+  {/if}
 </span>

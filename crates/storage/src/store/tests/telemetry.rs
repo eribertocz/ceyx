@@ -17,7 +17,7 @@ use crate::store::{FolderUse, GuardedStore, LocalFolder, ObjectStore};
 
 /// A destination that keeps the body of each call.
 #[derive(Default)]
-struct Destination(Mutex<Vec<(String, Vec<u8>)>>);
+pub(super) struct Destination(Mutex<Vec<(String, Vec<u8>)>>);
 
 impl OtlpSender for Destination {
     fn send(&self, address: String, body: Vec<u8>) -> OtlpSendFuture {
@@ -28,7 +28,7 @@ impl OtlpSender for Destination {
 
 impl Destination {
     /// The body of the last call of `signal`.
-    fn last(&self, signal: &str) -> Vec<u8> {
+    pub(super) fn last(&self, signal: &str) -> Vec<u8> {
         let calls = self.0.lock().unwrap();
         let of_signal = calls.iter().rev().find(|(to, _)| to.ends_with(signal));
         of_signal.map(|(_, body)| body.clone()).unwrap_or_default()
@@ -36,7 +36,10 @@ impl Destination {
 }
 
 /// The export of the counts of `store` on `clock`, and where they go.
-fn counting(store: &dyn ObjectStore, clock: &Arc<dyn Clock>) -> (OtlpExport, Arc<Destination>) {
+pub(super) fn counting(
+    store: &dyn ObjectStore,
+    clock: &Arc<dyn Clock>,
+) -> (OtlpExport, Arc<Destination>) {
     let destination = Arc::new(Destination::default());
     let to = Some("https://collector.test".to_owned());
     let export = OtlpExport::start(
@@ -57,14 +60,14 @@ fn counting(store: &dyn ObjectStore, clock: &Arc<dyn Clock>) -> (OtlpExport, Arc
 }
 
 /// How many times `body` holds `bytes`.
-fn count(body: &[u8], bytes: &[u8]) -> usize {
+pub(super) fn count(body: &[u8], bytes: &[u8]) -> usize {
     body.windows(bytes.len())
         .filter(|window| *window == bytes)
         .count()
 }
 
 /// A label or an attribute `key` of the value `value` as it is sent.
-fn pair(key: &str, value: &str) -> Vec<u8> {
+pub(super) fn pair(key: &str, value: &str) -> Vec<u8> {
     let length = |text: &str| u8::try_from(text.len()).unwrap();
     let mut bytes = vec![0x0a, length(key)];
     bytes.extend(key.as_bytes());
@@ -74,14 +77,38 @@ fn pair(key: &str, value: &str) -> Vec<u8> {
 }
 
 /// The value `value` of a counter as it is sent.
-fn integer(value: u64) -> Vec<u8> {
+pub(super) fn integer(value: u64) -> Vec<u8> {
     let mut bytes = vec![0x31];
     bytes.extend(value.to_le_bytes());
     bytes
 }
 
+/// How many requests of `operation` ended with `outcome`, as the counter in `body` says: 0 when
+/// it has no such point.
+pub(super) fn requests(body: &[u8], operation: &str, outcome: &str) -> u64 {
+    let label = |key: &str, value: &str| {
+        let pair = pair(key, value);
+        [vec![0x3a, u8::try_from(pair.len()).unwrap()], pair].concat()
+    };
+    let labels = [label("operation", operation), label("outcome", outcome)];
+    let [first, second] = &labels;
+    let either_order = [
+        [first.as_slice(), second].concat(),
+        [second.as_slice(), first].concat(),
+    ];
+    let place = either_order.iter().find_map(|labels| {
+        body.windows(labels.len())
+            .position(|window| window == labels)
+    });
+    place.map_or(0, |place| {
+        let value = body[place - 8..place].try_into().unwrap();
+        assert_eq!(body[place - 9], 0x31, "an integer before its labels");
+        u64::from_le_bytes(value)
+    })
+}
+
 #[tokio::test]
-async fn adm_6_11_each_request_sent_counts_a_retry_included_and_nothing_names_the_object() {
+async fn rel_4_9_adm_6_11_each_request_sent_counts_a_retry_included_and_nothing_names_the_object() {
     let mut scripts = found_times(20);
     scripts.extend([status(503), status(404), status(412), Script::Close]);
     let neighbor = Neighbor::start(scripts).await;
@@ -119,6 +146,14 @@ async fn adm_6_11_each_request_sent_counts_a_retry_included_and_nothing_names_th
     assert_eq!(count(&body, &pair("outcome", "ok")), 2);
     assert_eq!(count(&body, &pair("outcome", "unavailable")), 2);
     assert_eq!(count(&body, b"secret"), 0);
+    // One each: a read answered 503 and its retry answered 404, a create answered 412 and one
+    // whose connection closed.
+    for operation in ["read", "create"] {
+        for outcome in ["ok", "unavailable"] {
+            let times = requests(&body, operation, outcome);
+            assert_eq!(times, 1, "{operation} {outcome}");
+        }
+    }
 }
 
 #[tokio::test]
@@ -167,7 +202,7 @@ async fn adm_6_15_the_requests_a_request_makes_are_its_spans_and_one_left_is_can
 }
 
 #[tokio::test]
-async fn adm_6_4_a_step_taken_is_a_conflict_and_a_void_step_is_counted() {
+async fn rel_4_9_adm_6_4_a_step_taken_is_a_conflict_and_a_void_step_is_counted() {
     let folder = TestFolder::new(71);
     let store = LocalFolder::open(folder.path(), randomness(), FolderUse::Command).unwrap();
     let ports = Ports::new(1);

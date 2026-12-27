@@ -7,6 +7,12 @@ export const ENGLISH_FINISH = {
   "home.question": "What do you want to find?",
   "home.question.what": "Folders and dashboards of {name}.",
   "folders.personal": "Personal folder",
+  "folders.changed":
+    "{count, plural, one {# change in this folder} other {# changes in this folder}}",
+  "folders.changed.unread": "This folder changed",
+  "folders.changed.show": "Show",
+  "folders.changed.added": "New",
+  "folders.changed.edited": "Changed",
   "admin.folders.who": "Who has access",
   "admin.folders.level": "{group}: {level}",
   "admin.folders.depth": "Level {level}",

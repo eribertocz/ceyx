@@ -142,7 +142,7 @@ def upgrade(version):
 def sheet(version, commit, folder, provides, fixes):
     """Return the release sheet of the files of `folder`."""
     return {
-        "delivery_contract": "1.0",
+        "delivery_contract": "1.1",
         "module": platforms.MODULE,
         "version": version,
         "kind": "service",
@@ -156,7 +156,7 @@ def sheet(version, commit, folder, provides, fixes):
         "stop_seconds": 60,
         "exit_codes": [{"code": code, "meaning": text} for code, text in enumerate(EXIT_CODES)],
         "state": [STATE],
-        "backup": {"method": "commands"},
+        "backup": {"method": "commands", "while": "both"},
         "upgrade": upgrade(version),
         "accepts": [ACCEPTS],
         "provides": provides,

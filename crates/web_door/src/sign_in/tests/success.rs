@@ -99,7 +99,7 @@ async fn con_15_9_a_return_that_signs_in_is_not_counted_as_a_refusal() {
 }
 
 #[tokio::test]
-async fn adm_6_11_a_sign_in_is_counted_once_with_its_outcome_at_its_return() {
+async fn rel_4_9_adm_6_11_a_sign_in_is_counted_once_with_its_outcome_at_its_return() {
     let server = Server::new(ID_TOKEN);
     let feed = server.feed().await;
     let routes = server.routes(&feed);

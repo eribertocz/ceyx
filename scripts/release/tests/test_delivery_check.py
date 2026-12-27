@@ -90,7 +90,7 @@ class CheckerTest(unittest.TestCase):
 
     def test_rel_1_8_the_repository_pins_a_version_and_a_digest(self):
         version, _ = delivery_check.read_pin(delivery_check.PIN.read_text(encoding="utf-8"))
-        self.assertEqual(version, "0.2.1")
+        self.assertEqual(version, "0.2.2")
 
 
 if __name__ == "__main__":

@@ -35,7 +35,7 @@ of an item, its dialogs and the Trash bin are in
   `/folders`), Favorites (`home.favorites`, icon `star`, a Link to `/#favorites`, the section
   of Home, whose heading takes the focus) and Administration (NAV-15.1), then the pinned items
   (NAV-16.4). The top bar holds the logo, the search field of NAV-17.3 and the person's menu:
-  Preferences, `screen.activity` (NAV-15.7), Help, Keyboard shortcuts and Sign out, in that
+  Preferences, `screen.activity` (NAV-15.7), Help, Keyboard shortcuts (NAV-1.5) and Sign out, in that
   order. Under 640 px the bottom bar holds Home, Search (`frame.search`, icon `search`) and More;
   the top bar has no search field, and Search opens Home with the focus in its search field.
   More holds Folders, Favorites, Administration and the pinned items, in that order. The item

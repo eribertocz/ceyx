@@ -26,7 +26,7 @@ export interface WalkOptions {
 }
 
 /** The address of the application of the walks on the server of the test page. */
-const APPLICATION = "/application.html";
+const APPLICATION = "/walks/application.html";
 
 /** The height of the window of a walk. */
 const HEIGHT = 900;

@@ -16,7 +16,8 @@
 # the artifact (a pull request of kind `text`, or a push to `main`), or whose commit is no longer
 # the head of an open pull request, publishes nothing and comments nothing.
 #
-# One job does both, so that the end of a run of `ci` takes one place in the wait of CIN-3.17.
+# It has a group of its own (CIN-3.19): it only uploads files for about a minute, and in the group of
+# CIN-3.17 it took the place of a run of `ci` or of `release` that waited, which GitHub dropped.
 # Actions are pinned by commit hash, with the least permissions (CIN-1.3); nothing is retried
 # (CIN-3.3).
 name: preview-publish
@@ -28,13 +29,13 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: preview-publish
+  cancel-in-progress: false
+
 jobs:
   publish:
     name: publish
-    # CIN-3.17: in the one group of the repository, through this job.
-    concurrency:
-      group: ${{ github.repository }}
-      cancel-in-progress: false
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: preview

@@ -1,16 +1,17 @@
-# Dropped runs are queued again (CIN-3.19): when a run of `ci` ends, this workflow re-runs at most
-# one run of `ci` that the wait of CIN-3.17 dropped, and none whose group has a run of `ci` that
-# waits: `ci` has two groups, that of the repository and `specification`, of the branches `spec/`.
+# Dropped runs are queued again (CIN-3.19): when a run of `ci` or of `release` ends, this workflow
+# re-runs at most one run of either that the wait of CIN-3.17 dropped, `ci` first for one commit,
+# and none whose group has a run of either that waits: that of the repository, or `specification`,
+# of the runs of `ci` of the branches `spec/`.
 #
-# It is the one workflow outside the groups of CIN-3.17, in a group of its own that cancels its
-# older run. It runs no code of a pull request: it reads the runs and the open pull requests and
-# asks GitHub to re-run one run, with the automatic token, allowed to write runs and nothing else
-# (CIN-1.3, CIN-3.4). It never runs on a fork.
+# It is outside the groups of CIN-3.17, in a group of its own that cancels its older run. It runs
+# no code of a pull request: it reads the runs and the open pull requests and asks GitHub to re-run
+# one run, with the automatic token, allowed to write runs and nothing else (CIN-1.3, CIN-3.4). It
+# never runs on a fork.
 name: requeue
 
 on:
   workflow_run:
-    workflows: [ci]
+    workflows: [ci, release]
     types: [completed]
 
 permissions:

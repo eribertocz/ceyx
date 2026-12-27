@@ -3,14 +3,14 @@
 // that stays shut, the capabilities), and the start of the Shell on the test page through
 // `harness.ts`, loaded through the address Vite gives a file outside the root of the page.
 import type { Page } from "@playwright/test";
-import { fileURLToPath } from "node:url";
 
 import { expect } from "../../base_components/gallery";
+import { builtAddress } from "../../server";
 
 export { expect, test } from "../../base_components/gallery";
 
 /** The address of `harness.ts` on the server of the test page. */
-const HARNESS = `/@fs${fileURLToPath(new URL("harness.ts", import.meta.url))}`;
+const HARNESS = builtAddress("harness.ts", import.meta.url);
 
 /** The address the page is opened at, which "Reload" opens again. */
 export const PLACE = "/?view=1";

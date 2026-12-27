@@ -10,6 +10,7 @@ import { openDialog, openPeopleDialog } from "./dialogs";
 import { boxesOf, contrastOver, roleColor, hexOf, styleOf, textEdges } from "./measures";
 import type { Scene } from "./scenes";
 import { expect, contentsDrawn, openScene, test } from "./screens";
+import { adoptStyle } from "../base_components/gallery";
 
 /** The scales the server derives from brands of four hues (DSG-2.2), and the blue scale. */
 const BRANDS: Readonly<Record<string, readonly string[]>> = {
@@ -400,7 +401,7 @@ test("dsg_10_3_a_menu_stands_at_the_edge_its_button_has_at_rest_also_while_a_pre
     [1440, "frame.menu.label"],
   ] as const) {
     await openStill(page, "home", width);
-    await page.addStyleTag({ content: ".ceyx-presses { scale: 0.9 !important; }" });
+    await adoptStyle(page, ".ceyx-presses { scale: 0.9 !important; }");
     const button = page.getByRole("button", { name: t(name) });
     await button.click();
     const menu = page.getByRole("menu");
@@ -413,7 +414,7 @@ test("dsg_10_3_a_menu_stands_at_the_edge_its_button_has_at_rest_also_while_a_pre
     expect(Math.abs((box?.right ?? 0) - edge)).toBeLessThanOrEqual(1);
   }
   await openStill(page, "admin-activity", 1440);
-  await page.addStyleTag({ content: ".ceyx-presses { scale: 0.9 !important; }" });
+  await adoptStyle(page, ".ceyx-presses { scale: 0.9 !important; }");
   await page.getByRole("combobox", { name: t("activity.act") }).click();
   const list = page.getByRole("listbox");
   await expect(list).toBeVisible();

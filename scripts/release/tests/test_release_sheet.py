@@ -146,6 +146,16 @@ class ImageTest(unittest.TestCase):
             with self.subTest(link=link), self.assertRaisesRegex(oci_image.ImageRefused, link[0]):
                 self.digest(link)
 
+    def test_rel_1_6_no_layer_holds_a_record_c6_does_not_allow(self):
+        """The storage of podman without root writes the first two of its own disk."""
+        self.digest(("bin/ping", b"program", {"SCHILY.xattr.security.capability": "1"}),
+                    ("a" * 200, b"a long name"))
+        for record in ("SCHILY.xattr.user.overlay.origin", "SCHILY.xattr.user.overlay.impure",
+                       "SCHILY.xattr.user.other", "comment"):
+            with (self.subTest(record=record),
+                  self.assertRaisesRegex(oci_image.ImageRefused, f"{record} of usr/share/doc")):
+                self.digest(("usr/share/doc", b"", {record: "1"}))
+
 
 class AdvisoriesTest(unittest.TestCase):
     def fixed(self, notes):

@@ -1,5 +1,7 @@
 //! The tests of the bundles (CON-59, CON-60, STO-11.7), with the fake store of the sequences.
 
+mod at_once;
+
 use ceyx_clock_and_randomness::{ManualClock, ScriptedRandomness, WallTime};
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{Instant, Uuid};

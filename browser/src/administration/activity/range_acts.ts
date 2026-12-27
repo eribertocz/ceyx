@@ -7,7 +7,7 @@ import { textIn, type Text } from "../../base_components";
 import type { ActivityVerificationDocument } from "../../server_client/calls/administration";
 import type { Catalog, TextKey } from "../../texts";
 import { type ActivityRange, rangeOf } from "../areas/range";
-import { dayText } from "../people/person";
+import { daysIn } from "../people/person";
 
 /** The first and the last day of a range, as dates. */
 export interface Days {
@@ -68,7 +68,7 @@ export function verificationNotice(
       key: "admin.activity.broken",
       arguments: {
         what: textIn(catalog, PROBLEM_TEXTS[problem.what]),
-        day: dayText(problem.day, formats),
+        day: daysIn(formats)(problem.day),
       },
     },
   };

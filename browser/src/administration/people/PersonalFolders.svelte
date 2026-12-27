@@ -22,7 +22,7 @@
   import { PAGE_SIZE, type PagedList } from "../folders/paged.svelte";
   import Issuer from "../folders/Issuer.svelte";
   import { folderKey } from "./menu";
-  import { dayText, personText, type PersonalFolder } from "./person";
+  import { daysIn, personText, type PersonalFolder } from "./person";
 
   /** A column of the list. */
   type Column = "owner" | "last_used";
@@ -31,8 +31,6 @@
   interface Properties {
     /** The personal folders, read in pages. */
     list: PagedList<PersonalFolder>;
-    /** Whether a row is the owner with the day under it (under 640 px). */
-    narrow: boolean;
     /** What the area is drawn with. */
     ports: FolderPorts;
     /** What `admin.people.reassign` does. */
@@ -47,34 +45,23 @@
   const catalog = catalogInUse();
   let viewportWidth = $state(globalThis.innerWidth);
   const formats = $derived(properties.ports.formats);
-  const columns = $derived([
-    { key: "owner" as const, header: "admin.people.owner" as const },
-    ...(properties.narrow
-      ? []
-      : [
-          {
-            key: "last_used" as const,
-            header: "admin.people.last_used" as const,
-            hasFigures: true,
-          },
-        ]),
-  ]);
+  const day = $derived(daysIn(formats));
+  const COLUMNS = [
+    { key: "owner", header: "admin.people.owner", width: "name" },
+    { key: "last_used", header: "admin.people.last_used", hasFigures: true },
+  ] as const;
 
-  /** The lines of a row on a phone: the name, whose person it is, the day and the mark. */
-  const lines = $derived.by(() => {
-    if (!properties.narrow) {
-      return 2;
-    }
-    const isNarrowest = viewportWidth < NARROWEST;
-    return (properties.ports.severalIssuers ? 3 : 2) + (isNarrowest ? 1 : 0);
-  });
+  /** The lines of a row with one column: the name, whose person it is, the day and the mark. */
+  const linesAlone = $derived(
+    (properties.ports.severalIssuers ? 3 : 2) + (viewportWidth < NARROWEST ? 1 : 0),
+  );
 </script>
 
 <svelte:window bind:innerWidth={viewportWidth} />
 
 {#snippet lastUsed(folder: PersonalFolder)}
   <span class="ceyx-beside">
-    <span class="ceyx-second">{dayText(folder.last_used, formats)}</span>
+    <span class="ceyx-second">{day(folder.last_used)}</span>
     {#if folder.unused}
       <Chip text="admin.people.unused" icon="triangle-exclamation-point" tone="warning" />
     {/if}
@@ -94,11 +81,11 @@
   {:else}
     <ListWithColumns
       label="admin.people.personal_folders"
-      {columns}
+      columns={COLUMNS}
       items={properties.list.items}
       keyOf={folderKey}
       loading={properties.list.state === "loading"}
-      {lines}
+      {linesAlone}
     >
       {#snippet lead()}<Tile icon="folder-lock" tone="folder" />{/snippet}
       {#snippet acts(folder: PersonalFolder)}
@@ -110,12 +97,12 @@
           onAct={() => properties.onReassign(folder)}
         />
       {/snippet}
-      {#snippet cell(folder: PersonalFolder, column: Column)}
+      {#snippet cell(folder: PersonalFolder, column: Column, isAlone: boolean)}
         {#if column === "owner"}
           <span class="ceyx-stack">
             <span class="ceyx-strong">{personText(folder.owner)}</span>
             <Issuer id={folder.owner.id} ports={properties.ports} />
-            {#if properties.narrow}{@render lastUsed(folder)}{/if}
+            {#if isAlone}{@render lastUsed(folder)}{/if}
           </span>
         {:else}
           {@render lastUsed(folder)}

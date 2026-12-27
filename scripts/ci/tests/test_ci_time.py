@@ -160,6 +160,18 @@ class CiTimeTest(unittest.TestCase):
         self.assertIn("| test | skipped | skipped |", summary)
         self.assertNotIn("timing", summary)
 
+    def test_cin_3_10_cin_3_9_the_summary_of_a_text_run_gives_the_time_of_each_step(self):
+        """The job `changes` writes it while it runs: no other job of the run exists yet."""
+        def step(name, started, completed):
+            return {"name": name, "started_at": started, "completed_at": completed}
+        changes = dict(job("changes", at(0), at(1), None, None), status="in_progress", steps=[
+            step("Set up job", at(1), at(1, 2)), step("scope", at(1, 2), at(1, 9)),
+            step("error-registry", at(1, 9), at(1, 30)),
+            step("The time of each check", at(1, 30), None)])
+        rows = [line for line in run_summary([changes]).split("\n") if line.startswith("| ")]
+        self.assertEqual(rows, ["| Check | Wait (s) | Run (s) |", "| scope | 60 | 7 |",
+                                "| error-registry | 60 | 21 |"])
+
     def test_cin_3_12_cin_3_10_the_full_matrix_is_outside_the_budget(self):
         runs, jobs = history([("success", 25)])
         jobs[10].append(job("full-matrix end-to-end", at(25), at(26), at(60)))

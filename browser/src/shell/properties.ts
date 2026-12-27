@@ -4,6 +4,7 @@
  * Administration and one's own activity (NAV-15, NAV-18, NAV-20), and the source of Home (NAV-17).
  */
 import type { AdministrationPorts, FolderPorts } from "../administration";
+import type { FolderNews } from "../administration/folders/news";
 import type { Text } from "../base_components";
 import type { Identifier } from "../contracts";
 import type { Theme } from "../design_layer";
@@ -37,6 +38,8 @@ export interface SignedIn {
   readonly open: (href: string) => void;
   /** Reads again what the address shows. */
   readonly again: () => void;
+  /** What the event stream says of the folders (CON-14.13). */
+  readonly news: FolderNews;
   /** The instant now, from the port of the server client (ENG-4.2). */
   readonly now: () => number;
 }
@@ -144,9 +147,14 @@ export function screenPorts(signedIn: SignedIn, values: ScreenValues): Administr
       notice: (notice) => {
         announcer.notice(notice);
       },
+      offer: (offer) => {
+        announcer.offer(offer);
+      },
     },
     places: PLACES,
     open: signedIn.open,
+    again: signedIn.again,
+    news: signedIn.news,
     may: values.held.may,
     formats: values.formats,
     severalIssuers: values.severalIssuers,

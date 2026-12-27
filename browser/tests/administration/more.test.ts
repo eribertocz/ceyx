@@ -14,10 +14,15 @@ import FolderView from "../../src/administration/folders/FolderView.svelte";
 import { entryItem, folderItem, nothingToDo } from "../../src/administration/folders/items";
 import { whenAct } from "../../src/administration/folders/menu";
 import { asksForMenu, rowMenuButton } from "../../src/administration/folders/keys";
+import { EveryonesFolders } from "../../src/administration/folders/everyone.svelte";
+import { LibraryTree } from "../../src/administration/folders/library_tree.svelte";
 import { FolderListing } from "../../src/administration/folders/listing.svelte";
 import { mayMoveInto, previewNameOf } from "../../src/administration/folders/move";
+import { datesIn } from "../../src/administration/folders/dates";
 import { FolderNames } from "../../src/administration/folders/names.svelte";
+import { readUpTo } from "../../src/administration/folders/paged.svelte";
 import { sayPreview, shownPreview } from "../../src/administration/folders/preview";
+import { touchedBy } from "../../src/administration/folders/touched";
 import { trashDate } from "../../src/administration/folders/trash.svelte";
 import { folderNameIn, folderTreeOf, whenChosen } from "../../src/administration/folders/tree";
 import { VisitView } from "../../src/administration/folders/visit.svelte";
@@ -25,6 +30,7 @@ import { folderOfEntry, libraryActs } from "../../src/administration/library/lib
 import { hrefOf } from "../../src/router";
 import { ServerCalls, type Called } from "../../src/server_client/calls/index";
 import { entryOf, folderOf, readFolder } from "./documents";
+import { chooseIn, openedList } from "../base_components/select";
 import { Library, PERSON, entry, errorAnswer, folder } from "./library";
 import { TestPorts, english, id } from "./ports.svelte";
 
@@ -77,22 +83,6 @@ async function escape(): Promise<void> {
   const dialog = await screen.findByRole("dialog");
   await fireEvent.keyDown(dialog, { key: "Escape" });
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-}
-
-/** Chooses the option `text` of the Select `select`. */
-async function chooseOption(select: HTMLElement, text: string): Promise<void> {
-  Object.defineProperty(HTMLElement.prototype, "scrollTo", {
-    configurable: true,
-    value: () => undefined,
-  });
-  await fireEvent.click(select);
-  const option = screen
-    .getAllByRole("option", { hidden: true })
-    .find((each) => each.textContent?.trim() === text);
-  if (option === undefined) {
-    throw new Error(`no option ${text}`);
-  }
-  await fireEvent.click(option);
 }
 
 describe("Escape closes every dialog (NAV-19.1)", () => {
@@ -152,7 +142,7 @@ describe("the cards, the keys of a row and the toolbar (NAV-18.3, NAV-18.4, NAV-
     const test = await drawFolders(sales(), "f_sales", 1440, visit);
     await screen.findAllByRole("article");
     await choose("Budget review", "Add to favorites");
-    expect(test.said).toContain("Budget review added to favorites.");
+    await waitFor(() => expect(test.said).toContain("Budget review added to favorites."));
   });
 
   test("nav_18_4_other_keys_on_a_row_open_nothing", async () => {
@@ -222,10 +212,10 @@ describe("the grants and their preview (NAV-19.6, NAV-19.7, NAV-19.10)", () => {
       () => errorAnswer("CYX_LIB_GROUP_UNKNOWN", "invalid_document", 400),
       1,
     );
-    await chooseOption(ownLevel ?? dialog, "Can manage");
+    await chooseIn(ownLevel ?? dialog, "Can manage");
     await waitFor(() => expect(dialog.textContent).toContain("This group is not declared."));
-    await chooseOption(ownLevel ?? dialog, "Can view");
-    await chooseOption(ownLevel ?? dialog, "Can manage");
+    await chooseIn(ownLevel ?? dialog, "Can view");
+    await chooseIn(ownLevel ?? dialog, "Can manage");
     await waitFor(() => expect(dialog.textContent).toContain("Can edit to Can manage"));
     expect(dialog.textContent).toContain("And 3 more changes not listed.");
     expect(library.sent("POST", "/folders/f_sales/acts")[0]?.body["grants"]).toEqual([
@@ -239,16 +229,9 @@ describe("the grants and their preview (NAV-19.6, NAV-19.7, NAV-19.10)", () => {
     await choose("Sales", "Who can view, edit and manage");
     const dialog = await screen.findByRole("dialog");
     const newLevel = within(dialog).getAllByRole("combobox", { name: /Level/ }).at(-1);
-    Object.defineProperty(HTMLElement.prototype, "scrollTo", {
-      configurable: true,
-      value: () => undefined,
-    });
-    await fireEvent.click(newLevel ?? dialog);
-    const content = newLevel
-      ?.closest("[data-component='select']")
-      ?.querySelector<HTMLElement>("[role='listbox']");
-    await fireEvent.keyDown(content ?? dialog, { key: "ArrowDown" });
-    await fireEvent.keyDown(content ?? dialog, { key: "Enter" });
+    const list = await openedList(newLevel ?? dialog);
+    await fireEvent.keyDown(list, { key: "ArrowDown" });
+    await fireEvent.keyDown(list, { key: "Enter" });
     expect(newLevel?.textContent).toContain("Can edit");
     await fireEvent.input(within(dialog).getByRole("textbox", { name: /Group/ }), {
       target: { value: "audit" },
@@ -403,9 +386,44 @@ describe("the small parts of the logic (NAV-18, NAV-19, NAV-20)", () => {
     ).toBeUndefined();
   });
 
+  test("nav_21_17_what_is_shown_is_read_again_in_as_many_pages_as_it_takes", async () => {
+    const library = new Library(
+      [],
+      Array.from({ length: 300 }, (_, number) =>
+        entry(`d_${String(number)}`, `Plan ${String(number)}`, "f_sales", ["view"]),
+      ),
+    );
+    const calls = new ServerCalls(library.ports()).library();
+    const read = await readUpTo(250, (page) =>
+      calls.entries({ folder: id("f_sales"), order: "name", ...page }, "auto"),
+    );
+    expect(read?.items).toHaveLength(250);
+    expect(read?.after).toBe("250");
+    const limits = library.sent("GET", "/entries").map(({ query }) => query.get("limit"));
+    expect(limits).toEqual(["200", "50"]);
+  });
+
+  test("nav_18_1_a_folder_moved_changes_the_folder_it_left_and_the_one_it_reached", async () => {
+    const inSales = folderItem(await folderOf("f_north", "North", ALL, { parent: "f_sales" }));
+    const inFinance = folderItem(await folderOf("f_north", "North", ALL, { parent: "f_fin" }));
+    const texts = touchedBy(inSales, inFinance).map((each) => each?.text);
+    expect(texts).toEqual(["f_sales", "f_fin"]);
+    expect(touchedBy(inSales, inSales).map((each) => each?.text)).toEqual(["f_sales"]);
+  });
+
+  test("uxq_1_2_the_top_of_administration_is_drawn_once_every_folder_is_read", async () => {
+    const { ports } = new TestPorts(sales());
+    const everyone = new EveryonesFolders(ports);
+    const top = new FolderListing(ports, undefined, everyone);
+    expect(top.folders).toBeUndefined();
+    await everyone.read();
+    expect(top.folders?.map(({ name }) => name)).toEqual(["Company"]);
+  });
+
   test("nav_18_3_the_top_has_no_entries_and_the_library_finds_the_folder_of_an_entry", async () => {
     const library = sales();
-    const listing = new FolderListing(new TestPorts(library).ports, undefined);
+    const { ports } = new TestPorts(library);
+    const listing = new FolderListing(ports, undefined, new LibraryTree(ports.calls, PERSON));
     await listing.entries.load();
     expect(library.sent("GET", "/entries")[0]?.query.has("folder")).toBe(false);
     const budget = await entryOf("d_budget", "Budget review", "f_sales", ["view"]);
@@ -418,6 +436,6 @@ describe("the small parts of the logic (NAV-18, NAV-19, NAV-20)", () => {
       { href: "/folders/f_sales", text: "admin.library.open_folder", icon: "folder" },
       { value: "recover", text: "admin.library.recover", icon: "undo-2" },
     ]);
-    expect(trashDate(entryItem(budget), "until", "en-US")).toBe("");
+    expect(trashDate(entryItem(budget), "until", datesIn("en-US"))).toBe("");
   });
 });

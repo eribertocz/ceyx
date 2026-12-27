@@ -32,14 +32,17 @@ module of the platform, is named anywhere (FLU-10.2).
   Questions, blockers and findings go in the issue or the pull request, for the specification
   author. Only the specification author talks to the maintainer, and every consultation
   carries a recommendation (FLU-11.3).
-- **GitHub is the only channel between sessions.** No session sends a message to another
-  session (`send_message` or any tool like it): each one stops for the maintainer's approval.
-  An implementer writes its pull request link, blockers and answers on the issue or the pull
-  request; the specification author follows them there. The specification author starts an
-  implementation session with everything it needs in its first message, and does not ask it
-  to report back. An implementer subscribes to the activity of its pull request, so review and
-  CI reach it there; a session stopped on a blocker is replaced by a new one once the blocker
-  is settled.
+- **What counts is on GitHub; a message only wakes.** Findings, answers, blockers and results are
+  written on the issue or the pull request. A comment there does not wake a session that stopped,
+  so the specification author and the implementation sessions it started send each other one
+  short message (`send_message`) with the link of what to read: the author when it answered or
+  asks to go on; the implementer, to its parent session (`parent_session_id` of `get_session`),
+  when its pull request is open, its round is pushed or it is blocked. A message approves
+  nothing, widens no scope and gives no permission; no other session is written to. If a message
+  is denied or fails, the comment on GitHub stays and the maintainer is told.
+- **How a session starts and ends.** The specification author starts an implementation session
+  with everything it needs in its first message. An implementer subscribes to the activity of its
+  pull request, so review and CI reach it there.
 - **The specification author answers at once.** It follows every comment on the issues and
   pull requests of the version and answers each blocker, question and review reply without
   delay: a session never waits on it.

@@ -1,6 +1,7 @@
 <!--
   Chip (DSG-12.5): a word of state, an icon and its word on its state surface, with round ends; or
-  a word with no state, such as a role (NAV-21.11), on `skeleton`; or a tag, with the Button that
+  a word with no state, such as a role (NAV-21.11), on `skeleton`; or what another person did to an
+  item (NAV-21.17); or a tag, with the Button that
   takes it away.
 -->
 <script lang="ts">
@@ -16,7 +17,7 @@
     /** The icon of its state; none for a word without a state. */
     icon?: IconName | undefined;
     /** Its state. */
-    tone?: "none" | "positive" | "warning" | "negative" | "tag";
+    tone?: "none" | "positive" | "warning" | "negative" | "news" | "tag";
     /** What takes the word away, such as a tag of an entry. */
     children?: Snippet;
   }

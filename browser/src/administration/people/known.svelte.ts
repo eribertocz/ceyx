@@ -22,7 +22,8 @@ export class KnownPeople {
   readonly #calls: ServerCalls;
   #after: string | undefined;
   #wanted: readonly PersonIdentity[] = [];
-  #reading = false;
+  /** Whether a page is being read for a person not found yet. */
+  #isSearching = $state(false);
 
   /** The people read through `calls`. */
   constructor(calls: ServerCalls) {
@@ -52,6 +53,11 @@ export class KnownPeople {
     return this.#everyone ? { kind: "former" } : { kind: "unknown" };
   }
 
+  /** Whether the name of the person `id` may still come: a page is being read for it. */
+  isAwaited(id: PersonIdentity): boolean {
+    return this.#isSearching && this.of(id).kind === "unknown";
+  }
+
   /** Starts the pages again: a person may have signed in since they were read. */
   restart(): void {
     this.#after = undefined;
@@ -64,15 +70,15 @@ export class KnownPeople {
    * still shown. A page that fails ends the search, which the next one takes up again.
    */
   async find(ids: readonly PersonIdentity[]): Promise<void> {
-    this.#wanted = this.#reading ? [...this.#wanted, ...ids] : ids;
-    if (this.#reading) {
+    this.#wanted = this.#isSearching ? [...this.#wanted, ...ids] : ids;
+    if (this.#isSearching) {
       return;
     }
-    this.#reading = true;
+    this.#isSearching = true;
     while (this.#wanted.some((id) => this.of(id).kind === "unknown") && (await this.#readPage())) {
       // Each turn reads one page.
     }
-    this.#reading = false;
+    this.#isSearching = false;
   }
 
   /** Reads the next page and keeps its names; whether it was read. */

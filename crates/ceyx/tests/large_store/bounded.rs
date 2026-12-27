@@ -24,6 +24,11 @@ const SMALLER: usize = if cfg!(debug_assertions) { 16 } else { 1 };
 /// The memory the process may take, in KiB, as `ulimit -d` counts it: 512 MiB.
 const MOST_MEMORY_KIB: usize = 512 * 1_024 / SMALLER;
 
+/// The stack of each thread of the process, in bytes: that of the standard library, 2 MiB, as many
+/// times smaller as the rest. Left as it is in a build without optimizations, a dozen of them take
+/// most of the memory, and a few more on a busy machine take it all.
+const STACK_BYTES: usize = 2 * 1_024 * 1_024 / SMALLER;
+
 /// The bytes of a stored file: 2 MB, the most of one that is read back.
 const FILE_BYTES: usize = 2_000_000 / SMALLER;
 
@@ -133,6 +138,9 @@ fn ceyx(arguments: &[&str], paths: &[(&str, &Path)]) {
     command.args(arguments);
     for (option, path) in paths {
         command.arg(option).arg(path);
+    }
+    if cfg!(debug_assertions) {
+        command.env("RUST_MIN_STACK", STACK_BYTES.to_string());
     }
     let output = with_secrets(&mut command).output().unwrap();
     let text = String::from_utf8(output.stdout).unwrap();

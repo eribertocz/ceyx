@@ -77,9 +77,9 @@
               {#if health === undefined}
                 <Waiting {card} />
               {:else if card === "servers"}
-                <Servers {health} {narrow} {formats} />
+                <Servers {health} {formats} />
               {:else if card === "damage"}
-                <DamageFound {health} {narrow} {formats} />
+                <DamageFound {health} {formats} />
               {:else if card === "identity_provider" && providersOf(health).length > 0}
                 <Providers providers={providersOf(health)} {formats} />
               {:else}

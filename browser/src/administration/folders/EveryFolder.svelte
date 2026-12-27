@@ -35,8 +35,6 @@
     tree: FolderTree | undefined;
     /** What the area is drawn with. */
     ports: FolderPorts;
-    /** Whether who has access stands under the name (under 640 px). */
-    narrow: boolean;
     /** What choosing the name of a folder does. */
     onOpen: (folder: FolderDocument) => void;
     /** What is done when an act of a menu is chosen. */
@@ -50,10 +48,10 @@
   const catalog = catalogInUse();
   const access = new FolderAccess(untrack(() => properties.ports.calls));
   const rows = $derived(properties.tree === undefined ? [] : foldersInOrder(properties.tree));
-  const columns = $derived([
-    { key: "name" as const, header: "folders.name" as const },
-    ...(properties.narrow ? [] : [{ key: "who" as const, header: "admin.folders.who" as const }]),
-  ]);
+  const COLUMNS = [
+    { key: "name", header: "folders.name", width: "name" },
+    { key: "who", header: "admin.folders.who" },
+  ] as const;
 
   $effect.pre(() => {
     const { tree } = properties;
@@ -116,12 +114,12 @@
 <div class="folders" onkeydown={onKeyDown}>
   <ListWithColumns
     label="admin.area.folders"
-    {columns}
+    columns={COLUMNS}
     items={rows}
     keyOf={({ folder }: PlacedFolder) => folder.id.text}
     levelOf={({ level }: PlacedFolder) => level}
     loading={properties.tree === undefined}
-    lines={properties.narrow && properties.ports.severalIssuers ? 3 : 2}
+    linesAlone={properties.ports.severalIssuers ? 3 : 2}
     empty={{ cause: "folders.empty", icon: "folder-open" }}
     onView={(inView: readonly PlacedFolder[]) => access.view(inView.map(({ folder }) => folder))}
   >
@@ -146,7 +144,7 @@
         />
       {/if}
     {/snippet}
-    {#snippet cell({ folder, level }: PlacedFolder, column: Column)}
+    {#snippet cell({ folder, level }: PlacedFolder, column: Column, isAlone: boolean)}
       {#if column === "name"}
         <span class="ceyx-stack" data-item={folder.id.text}>
           <Button
@@ -160,7 +158,7 @@
           {#if folder.owner !== undefined}
             <Issuer id={folder.owner} ports={properties.ports} />
           {/if}
-          {#if properties.narrow}{@render who(folder)}{/if}
+          {#if isAlone}{@render who(folder)}{/if}
         </span>
       {:else}
         {@render who(folder)}

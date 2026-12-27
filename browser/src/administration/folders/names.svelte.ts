@@ -18,7 +18,7 @@ export type FolderNaming =
 /** The names of the folders read so far. */
 export class FolderNames {
   readonly #calls: ServerCalls;
-  #names: Readonly<Record<string, FolderNaming>> = $state({});
+  #names: Readonly<Record<string, FolderNaming>> = $state.raw({});
   readonly #asked = new Set<string>();
 
   /** The names read through `calls`. */

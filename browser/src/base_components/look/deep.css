@@ -24,6 +24,31 @@
   color: var(--color-hero-text);
 }
 
+/* A small surface with the light of the hero: what an offer is about, and an item that is new. */
+.ceyx-lit {
+  background-color: var(--color-hero-surface);
+  background-image: linear-gradient(
+    to bottom left,
+    var(--color-hero-glow),
+    var(--color-hero-surface)
+  );
+  color: var(--color-hero-text);
+}
+
+/* Where there is no light, a line says where it ends. */
+[data-theme^="high-contrast"] .ceyx-lit {
+  outline: var(--stroke-1) solid var(--color-border-control);
+  outline-offset: calc(var(--stroke-1) * -1);
+}
+
+@media (forced-colors: active) {
+  .ceyx-lit {
+    background-image: none;
+    outline: var(--stroke-1) solid CanvasText;
+    outline-offset: calc(var(--stroke-1) * -1);
+  }
+}
+
 /* The hero of a screen is a raised panel; that of Sign-in is a half of the window. */
 .ceyx-hero[data-shape="panel"] {
   border-radius: var(--radius-panel);

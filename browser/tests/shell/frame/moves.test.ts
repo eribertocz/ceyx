@@ -15,6 +15,7 @@ import Frame030 from "./Frame030.svelte";
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   Reflect.deleteProperty(Element.prototype, "animate");
 });
 
@@ -162,6 +163,32 @@ describe("the line of a read-only server comes and goes (REL-6.3)", () => {
   test("uxq_1_5_what_sticks_stands_at_the_height_of_the_top_bar", async () => {
     vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(120);
     drawFrame(1440);
+    await waitFor(() => expect(frame()?.style.getPropertyValue("--over")).toBe("120px"));
+  });
+
+  test("prf_3_26_another_screen_does_not_measure_the_top_bar_again_and_a_change_of_it_does", async () => {
+    const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(68);
+    const changes: (() => void)[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        #isOfTop = false;
+        constructor(act: () => void) {
+          changes.push(() => this.#isOfTop && act());
+        }
+        observe(element: Element): void {
+          this.#isOfTop ||= element === screen.getByRole("banner");
+        }
+        unobserve(): void {}
+        disconnect(): void {}
+      },
+    );
+    const view = drawFrame(1440);
+    height.mockClear();
+    await view.rerender({ path: "/folders" });
+    expect(height).not.toHaveBeenCalled();
+    height.mockReturnValue(120);
+    changes.forEach((change) => change());
     await waitFor(() => expect(frame()?.style.getPropertyValue("--over")).toBe("120px"));
   });
 

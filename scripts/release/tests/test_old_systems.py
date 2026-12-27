@@ -6,7 +6,7 @@ import pathlib
 import tempfile
 import unittest
 
-from scripts.release import old_systems
+from scripts.release import old_systems, rehearsal
 from scripts.release.tests import programs
 
 PLATFORMS = old_systems.platforms.BY_IDENTIFIER
@@ -113,7 +113,7 @@ class RunTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             summary = pathlib.Path(folder) / "summary.md"
             with contextlib.redirect_stdout(io.StringIO()):
-                old_systems.write_notes(["REL-1.7: a note"], str(summary))
+                rehearsal.write_notes(["REL-1.7: a note"], str(summary))
             self.assertEqual(summary.read_text(encoding="utf-8"), "- REL-1.7: a note\n")
 
 

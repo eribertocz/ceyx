@@ -3,13 +3,16 @@
   their stars, from the view of folders (NAV-18.4, NAV-19, NAV-21.5).
 -->
 <script lang="ts">
+  import { onDestroy } from "svelte";
+
   import { ItemActions, type DialogDone } from "../../administration/folders/actions.svelte";
   import DialogHost from "../../administration/folders/DialogHost.svelte";
   import { noticeDeleted, saidAfter } from "../../administration/folders/done";
+  import type { LibraryItem } from "../../administration/folders/items";
   import ItemMenu from "../../administration/folders/ItemMenu.svelte";
-  import { FolderListing } from "../../administration/folders/listing.svelte";
   import type { ItemAct } from "../../administration/folders/menu";
   import type { FolderPorts } from "../../administration/folders/ports";
+  import { touchedBy } from "../../administration/folders/touched";
   import type { HomeItem } from "../home";
   import Home from "../home/Home.svelte";
   import { homeSource } from "../home/source";
@@ -25,21 +28,32 @@
       : {
           ports: context.ports,
           actions: new ItemActions(context.ports, () => (round += 1)),
-          tree: new FolderListing(context.ports, undefined),
+          folders: context.visit.folders(context.ports),
         },
   );
 
-  /** An act of the menu of an item; the dialogs that need the tree read it first. */
+  /** An act of the menu of an item; the dialogs that need the folders ask for them. */
   function act(item: HomeItem, chosen: ItemAct): void {
     if (chosen === "move" || chosen === "access") {
-      void acting?.tree.readTree();
+      void acting?.folders.open(undefined, true);
     }
     acting?.actions.act(item, chosen);
   }
 
-  /** A dialog did its act: it is said, and Home reads its items again (NAV-19.1). */
-  function done(ports: FolderPorts, finished: DialogDone): void {
+  /** The dialog closed: no more folders are asked for. */
+  function close(): void {
+    acting?.folders.leave();
     acting?.actions.close();
+  }
+
+  onDestroy(() => {
+    acting?.folders.leave();
+  });
+
+  /** A dialog did its act: it is said, and Home reads its items again (NAV-19.1). */
+  function done(ports: FolderPorts, finished: DialogDone, before: LibraryItem): void {
+    void acting?.folders.touched(touchedBy(before, finished.item));
+    close();
     const said = saidAfter(finished);
     if (said === undefined) {
       noticeDeleted(ports, finished.item, () => (round += 1));
@@ -63,9 +77,10 @@
 {#if acting?.actions.dialog !== undefined}
   <DialogHost
     dialog={acting.actions.dialog}
-    tree={acting.tree.tree}
+    tree={acting.folders.drawn}
+    onOpenLevel={(folder) => void acting.folders.foldersOf(folder)}
     ports={acting.ports}
-    onDone={(finished) => done(acting.ports, finished)}
-    onClose={() => acting.actions.close()}
+    onDone={(finished, before) => done(acting.ports, finished, before)}
+    onClose={close}
   />
 {/if}

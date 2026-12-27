@@ -110,6 +110,10 @@ jobs:
           PART: ${{ matrix.part }}
           # UXQ-1.1: the walks at the nine widths, in the three browsers and the pseudo-language.
           CEYX_WALKS: every
+          # The cases of each part that take the same time (`scripts/ci/end_to_end_parts.py`). Those
+          # of a night are more than those of `ci.yml`, whose times they have: the walks only a night
+          # does have those of a night. By number alone the parts took from 15 to 37 minutes.
+          PWTEST_SHARD_WEIGHTS: "2187:1460:1429:1092:1010:763:856:790"
         run: npm --prefix browser run full-matrix -- "--shard=${PART}/8"
       # TST-2.7: only when a part fails, one artifact of that part kept 7 days with the images it
       # drew, the references they were compared with and the differences; a reference image is
@@ -157,7 +161,9 @@ jobs:
         run: |
           set -euo pipefail
           shopt -s nullglob
+          failed=0
           for path in conformance/cases/*/*.json; do
             case="$(basename "${path}" .json)"
-            conformance/run "${case}"
+            conformance/run "${case}" || failed=1
           done
+          exit "${failed}"

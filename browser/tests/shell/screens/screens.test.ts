@@ -135,6 +135,15 @@ describe("the bars of the application (NAV-2.7, NAV-16.2, NAV-16.4)", () => {
     );
   });
 
+  test("nav_21_4_the_field_of_search_takes_the_focus_after_what_it_holds", async () => {
+    await start(invented(), "/?search=st");
+    const main = screen.getByRole("main");
+    const field = await within(main).findByRole<HTMLInputElement>("searchbox");
+    // The person may go on typing: a browser may put the caret before the text.
+    await waitFor(() => expect(document.activeElement).toBe(field));
+    expect([field.value, field.selectionStart, field.selectionEnd]).toEqual(["st", 2, 2]);
+  });
+
   test("nav_17_3_nav_21_4_a_search_from_the_top_bar_opens_search_with_its_results", async () => {
     await open("/folders");
     await heading("Dashboards");
@@ -147,6 +156,20 @@ describe("the bars of the application (NAV-2.7, NAV-16.2, NAV-16.4)", () => {
         name: english({ key: "search.results", arguments: { text: "Cash" } }),
       }),
     ).toBeTruthy();
+  });
+});
+
+describe("the focus after a navigation (NAV-6.2)", () => {
+  test("nav_6_2_once_the_new_screen_is_painted_its_heading_has_the_focus", async () => {
+    await open("/folders");
+    const first = await heading("Dashboards");
+    expect(document.activeElement).not.toBe(first);
+    const bar = screen.getByRole("navigation", { name: english("frame.bar.label") });
+    await fireEvent.click(within(bar).getByRole("link", { name: english("screen.home") }));
+    const next = await heading(english("home.question"));
+    await waitFor(() => {
+      expect(document.activeElement).toBe(next);
+    });
   });
 });
 

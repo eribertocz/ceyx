@@ -4,10 +4,13 @@
 It pushes the image of the OCI archive of the release under the tag `<version>` and no other,
 without changing a byte of its manifest, then reads the manifest back: its digest must be the
 `image_digest` of the release sheet. A tag that exists is never pushed again: when it already
-holds that digest, a run that is repeated goes on; otherwise it stops. The registry refuses to read
-a package that does not exist yet as one it may not show; whoever may push may read, so a push
-after that answer either makes the package or fails. Any other answer that does not say whether the
-tag exists stops it too.
+holds that digest, a run that is repeated goes on; otherwise it stops.
+
+The registry may answer `denied`, or the status 403, for a package that does not exist yet. The
+workflow signs in in a step before this one, which stops the job when it fails; whoever may push may
+read, so after that answer the push decides: it makes the package or it fails. Any other answer that
+does not say whether the tag exists stops the push. The manifest read back after the push has no
+such doubt: whatever is not the digest of the sheet stops the release.
 
 Usage: python3 scripts/release/push_image.py --version <X.Y.Z> --folder <files of the release>
 """
@@ -47,7 +50,8 @@ def execute(command):
 
 
 def registry_digest(reference, run):
-    """Return the digest of the manifest the registry holds at `reference`, or None.
+    """Return the digest of the manifest the registry holds at `reference`, or None when it shows
+    none.
 
     Raises PushStopped when the registry does not say whether it exists.
     """

@@ -8,8 +8,7 @@
 <script lang="ts">
   import { onMount, tick, untrack } from "svelte";
 
-  import { EmptyState, catalogInUse, textIn } from "../../base_components";
-  import { widthOf } from "../../design_layer";
+  import { EmptyState, Staged, afterPaint, catalogInUse, textIn } from "../../base_components";
   import type { EntryDocument, FolderDocument } from "../../server_client/calls/index";
   import { recover } from "./done";
   import { entryItem, folderItem, keyOf, type LibraryItem } from "./items";
@@ -32,10 +31,8 @@
   const names = new FolderNames(ports.calls);
   /** The items being recovered, by their key. */
   const recovering = new Set<string>();
-  let viewportWidth = $state(globalThis.innerWidth);
   let heading: HTMLElement | undefined = $state();
   let screen: HTMLElement | undefined = $state();
-  const narrow = $derived(widthOf(viewportWidth) === "narrow");
 
   $effect(() => {
     const folders = lists.folders.items;
@@ -77,12 +74,11 @@
   });
 
   onMount(() => {
-    heading?.focus();
     void lists.open();
+    // Once painted: before, the focus would lay the screen out in the task that draws it.
+    return afterPaint(() => heading?.focus());
   });
 </script>
-
-<svelte:window bind:innerWidth={viewportWidth} />
 
 <div class="ceyx-screen" bind:this={screen}>
   <div class="ceyx-stack">
@@ -96,21 +92,21 @@
       heading="trash.folders"
       list={lists.folders}
       itemOf={(value: FolderDocument) => folderItem(value)}
-      {narrow}
       {names}
       {ports}
       onRecover={(item) => void bringBack(item)}
     />
     {#if areFoldersRead}
-      <TrashSection
-        heading="trash.entries"
-        list={lists.entries}
-        itemOf={(value: EntryDocument) => entryItem(value)}
-        {narrow}
-        {names}
-        {ports}
-        onRecover={(item) => void bringBack(item)}
-      />
+      <Staged>
+        <TrashSection
+          heading="trash.entries"
+          list={lists.entries}
+          itemOf={(value: EntryDocument) => entryItem(value)}
+          {names}
+          {ports}
+          onRecover={(item) => void bringBack(item)}
+        />
+      </Staged>
     {/if}
   {/if}
 </div>

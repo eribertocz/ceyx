@@ -46,10 +46,27 @@
   gap: var(--space-16);
 }
 
+/* The copy of a text that is measured and never seen: drawn, not written, so that it is found only once. */
+.ceyx-copied::before {
+  content: attr(data-text);
+}
+
 /* A name with a second line under it, in a row. */
 .ceyx-stack {
   display: flex;
   flex-direction: column;
+  min-inline-size: 0;
+}
+
+/* A name with a chip beside it: the name is cut, and the chip stays whole. */
+.ceyx-named {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-inline-size: 0;
+}
+
+.ceyx-named > :first-child {
   min-inline-size: 0;
 }
 

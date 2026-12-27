@@ -42,7 +42,13 @@ export { type Identifier, parseIdentifier } from "./document/identifier";
 export { type IdentifierItem, checkIdentifiers } from "./document/identifiers";
 export { type DocumentLimits, documentLimits } from "./document/limits";
 export { JsonPointer, type PointerStep } from "./document/pointer";
-export { type ReadDocument, type ReadResult, positionOf, readDocument } from "./document/read";
+export {
+  type ReadDocument,
+  type ReadResult,
+  positionOf,
+  readDocument,
+  readInside,
+} from "./document/read";
 export type {
   BooleanNode,
   IntegerNode,

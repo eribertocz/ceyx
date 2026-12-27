@@ -60,3 +60,6 @@ export const EASING_MOVE: string = easing("move");
 
 /** How far a dialog and a screen rise: `space.8`, in CSS px (UXQ-5.1). */
 export const RISE: number = measureIn(valueOf(TOKENS_DOCUMENT.space, "8"), "px");
+
+/** How far an offer rises: `space.16`, in CSS px (UXQ-5.1, NAV-21.17). */
+export const OFFER_RISE: number = measureIn(valueOf(TOKENS_DOCUMENT.space, "16"), "px");

@@ -15,6 +15,7 @@ import {
 } from "../../contracts/index";
 import { type ShownError, readBounded } from "../error";
 import type { Outcome } from "../request";
+import { BYTES_AT_ONCE, Turns } from "./turns";
 
 /** The versions of the contracts of these calls the browser application reads. */
 const READ_VERSIONS: readonly ContractVersion[] = ["1.0.0"].flatMap(
@@ -59,18 +60,24 @@ export interface ReadAnswer<T> {
 
 /**
  * Reads the body of `response` as `expected`: the document, or `undefined` when the body is
- * larger than its size, is not that contract or breaks.
+ * larger than its size, is not that contract or breaks. A long one is read in `turns`; one that
+ * arrived during a movement is read, and so drawn, when it ends (UXQ-5.2).
  */
 export async function readAnswer<T>(
   response: Response,
   expected: Expected<T>,
+  turns = new Turns(),
 ): Promise<ReadAnswer<T> | undefined> {
   const limits = documentLimits(expected.bytes, ANSWER_DEPTH);
   const bytes = limits === undefined ? undefined : await readBounded(response.body, expected.bytes);
   if (limits === undefined || bytes === undefined) {
     return undefined;
   }
+  await turns.still();
+  const isLong = bytes.length > BYTES_AT_ONCE;
+  await (isLong ? turns.giveWay() : undefined);
   const read = readDocument(bytes, expected.contract, READ_VERSIONS, limits, isNfc);
+  await (isLong ? turns.giveWay() : undefined);
   const reading = read.ok ? readContract(read.document) : undefined;
   const value = reading?.ok === true ? expected.pick(reading.value) : undefined;
   return read.ok && value !== undefined ? { value, document: read.document } : undefined;
@@ -78,18 +85,20 @@ export async function readAnswer<T>(
 
 /**
  * The call of `outcome`: its document, read as `expected`, when the answer has the status
- * `status`; otherwise unreadable; or the failure of `outcome`.
+ * `status`; otherwise unreadable; or the failure of `outcome`. It is read in
+ * `turns`.
  */
 export async function calledOf<T>(
   outcome: Outcome,
   expected: Expected<T>,
   status: number,
+  turns = new Turns(),
 ): Promise<Called<T>> {
   if (outcome.kind !== "answer") {
     return outcome;
   }
   const { response } = outcome;
-  const read = response.status === status ? await readAnswer(response, expected) : undefined;
+  const read = response.status === status ? await readAnswer(response, expected, turns) : undefined;
   return read === undefined
     ? { kind: "unreadable", status: response.status }
     : { kind: "document", value: read.value };

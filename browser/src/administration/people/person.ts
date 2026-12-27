@@ -55,19 +55,21 @@ export function roleText(person: AdminPerson): TextKey {
   return ROLE_TEXTS[person.role ?? "unknown"];
 }
 
-/** The groups of `person` as a list of `language` (ENG-3.17); nothing without groups. */
-export function groupsText(person: AdminPerson, language: string): string {
-  return new Intl.ListFormat(language, { type: "conjunction" }).format(person.groups ?? []);
+/** Writes the groups of a person as a list of `language` (ENG-3.17); nothing without groups. */
+export function groupsIn(language: string): (person: AdminPerson) => string {
+  const list = new Intl.ListFormat(language, { type: "conjunction" });
+  return (person) => list.format(person.groups ?? []);
 }
 
-/** The day `day`, a date without a time zone, short and numeric in `formats` (DSG-4.12). */
-export function dayText(day: string, formats: string): string {
-  return new Intl.DateTimeFormat(formats, {
+/** Writes days, dates without a time zone, short and numeric in `formats` (DSG-4.12). */
+export function daysIn(formats: string): (day: string) => string {
+  const date = new Intl.DateTimeFormat(formats, {
     timeZone: "UTC",
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).format(Date.parse(day));
+  });
+  return (day) => date.format(Date.parse(day));
 }
 
 /** `text` without its case and its accents, as a search compares it. */

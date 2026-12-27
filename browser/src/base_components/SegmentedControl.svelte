@@ -1,6 +1,6 @@
 <!--
   Segmented control (DSG-10.3): one of 2 to 5 short options, all applied at once. A `radiogroup`
-  of `radio`, named by the label of the group. The arrow keys move and choose; Home and End
+  of native `radio`, named by the label of the group. The arrow keys move and choose; Home and End
   choose the first and the last. The chosen option has `selection` behind it and a check mark
   (DSG-6.3), in the place of the icon it may have; the mark behind it slides from the option
   chosen before (UXQ-5.1). A list of another length does not build (`SegmentedOptions`). A label is never cut
@@ -10,8 +10,7 @@
   copy of the options, never seen, each with its check mark.
 -->
 <script lang="ts" generics="Value extends string">
-  import { SegmentGroup } from "@ark-ui/svelte";
-  import { untrack } from "svelte";
+  import { tick, untrack } from "svelte";
 
   import { Icon, type IconName } from "../icons";
   import {
@@ -21,7 +20,7 @@
     type SegmentedOptions,
   } from "./catalog/segmented";
   import Select from "./Select.svelte";
-  import { slideMark, type Place } from "./movement";
+  import { slideOnceDrawn, type Place } from "./movement";
   import { whenResized } from "./resized";
   import { catalogInUse, textIn, type Text } from "./texts";
 
@@ -54,6 +53,9 @@
   const { label, options, value, onChoose, labelLook = "label" }: Properties = $props();
 
   const catalog = catalogInUse();
+  const id = $props.id();
+  /** The option whose radio has the focus of the keyboard, which draws its ring (DSG-5.5). */
+  let ringed: Value | undefined = $state();
   let copy: HTMLElement | undefined = $state();
   let fits = $state(true);
 
@@ -74,52 +76,86 @@
     return element.clientWidth - (Number.isFinite(paddings) ? paddings : 0);
   }
 
-  $effect(() => {
-    const measured = copy;
-    const hidden = measured?.parentElement ?? undefined;
-    const room = hidden === undefined ? undefined : boxAbove(hidden);
-    if (measured === undefined || room === undefined) {
-      return undefined;
-    }
-    const check = (): void => {
-      fits = fitsSideBySide(measured.getBoundingClientRect().width, contentWidth(room));
-    };
-    let frame = 0;
-    const stop = whenResized([measured, room], () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(check);
+  /**
+   * Follows whether `measured`, the copy, fits in the room there is. It is measured in the frame that
+   * draws it, once the page is laid out for it, so that drawing a screen never lays it out twice.
+   */
+  function followRoom(measured: HTMLElement): () => void {
+    let stop = (): void => undefined;
+    let frame = requestAnimationFrame(() => {
+      const hidden = measured.parentElement;
+      const room = hidden === null ? undefined : boxAbove(hidden);
+      if (room === undefined) {
+        return;
+      }
+      const check = (): void => {
+        fits = fitsSideBySide(measured.getBoundingClientRect().width, contentWidth(room));
+      };
+      check();
+      stop = whenResized([measured, room], () => {
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(check);
+      });
     });
-    check();
     return () => {
       cancelAnimationFrame(frame);
       stop();
     };
-  });
+  }
 
+  $effect(() => (copy === undefined ? undefined : followRoom(copy)));
+
+  /** The option chosen: what is around it may change a hundred times while it stays the same. */
+  const chosen = $derived(value);
   let group: HTMLElement | undefined = $state();
   let old: Place | undefined;
+  /** Where the mark was when an option was pressed, before what the press changes. */
+  let pressed: Place | undefined;
 
   /** The mark of the option chosen. */
-  function markIn(segments: HTMLElement | undefined): Element | undefined {
-    return segments?.querySelector(".chosen") ?? undefined;
+  function markIn(segments: HTMLElement | undefined): HTMLElement | undefined {
+    return segments?.querySelector<HTMLElement>(".chosen") ?? undefined;
+  }
+
+  /** Where the mark is now. */
+  function placeOfMark(): Place | undefined {
+    return markIn(group)?.getBoundingClientRect();
   }
 
   $effect.pre(() => {
-    void value;
-    old = untrack(() => markIn(group))?.getBoundingClientRect();
+    void chosen;
+    old = pressed ?? untrack(placeOfMark);
+    pressed = undefined;
   });
 
   $effect(() => {
-    void value;
+    void chosen;
     const mark = untrack(() => markIn(group));
     if (mark !== undefined && old !== undefined) {
-      slideMark(mark, old);
+      slideOnceDrawn(mark, old);
     }
   });
 
   /** The option of `chosen`, when it is one of the options. */
   function optionOf(chosen: string | null): Segment | undefined {
     return options.find((option) => option.value === chosen);
+  }
+
+  /**
+   * The option `chosen` was pressed: its radio has the focus in every browser. The mark is measured
+   * before what it changes, which may be the look of the whole page (PRF-3.26).
+   */
+  async function choose(radio: HTMLInputElement, chosen: Value): Promise<void> {
+    radio.focus();
+    pressed = placeOfMark();
+    onChoose(chosen);
+    await tick();
+    pressed = undefined;
+  }
+
+  /** A press of the label of the group gives the focus to the option chosen. */
+  function focusChosen(): void {
+    group?.querySelector<HTMLInputElement>("input:checked")?.focus();
   }
 
   /** Home and End choose the first and the last option that can be chosen. */
@@ -132,10 +168,7 @@
     }
     event.preventDefault();
     onChoose(target.value);
-    const group = event.currentTarget;
-    if (group instanceof HTMLElement) {
-      group.querySelectorAll<HTMLInputElement>("input[type='radio']")[index]?.focus();
-    }
+    group?.querySelectorAll<HTMLInputElement>("input[type='radio']")[index]?.focus();
   }
 </script>
 
@@ -163,47 +196,65 @@
     }}
   />
 {:else}
-  <SegmentGroup.Root
+  <div
     class="ceyx-segmented"
     data-component="segmented-control"
-    {value}
-    onkeydown={onKeyDown}
-    onValueChange={(details) => {
-      const option = optionOf(details.value);
-      if (option !== undefined) {
-        onChoose(option.value);
-      }
-    }}
+    data-part="root"
+    role="radiogroup"
+    aria-labelledby={`${id}-label`}
   >
-    <SegmentGroup.Label class={`ceyx-${labelLook}`}>
+    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions: the label only leads the pointer to the radios, which the keyboard reaches by themselves -->
+    <span class={`ceyx-${labelLook}`} id={`${id}-label`} data-part="label" onclick={focusChosen}>
       {textIn(catalog, label)}
-    </SegmentGroup.Label>
+    </span>
     <span class="ceyx-segments" bind:this={group}>
-      {#each options as option (option.value)}
-        <SegmentGroup.Item
+      {#each options as option, index (option.value)}
+        {@const isChosen = option.value === value}
+        <label
           class="ceyx-control ceyx-segment"
-          value={option.value}
-          disabled={option.disabled ?? false}
+          data-part="item"
+          data-state={isChosen ? "checked" : "unchecked"}
+          data-disabled={option.disabled === true ? "" : undefined}
+          data-focus-visible={option.value === ringed ? "" : undefined}
         >
-          {#if option.value === value}
+          {#if isChosen}
             <span class="chosen"></span>
-          {/if}
-          {#if option.value === value}
             <Icon name="check" />
           {:else if option.icon !== undefined}
             <Icon name={option.icon} />
           {/if}
-          <SegmentGroup.ItemText>{textIn(catalog, option.text)}</SegmentGroup.ItemText>
-          <SegmentGroup.ItemControl />
-          <SegmentGroup.ItemHiddenInput />
-        </SegmentGroup.Item>
+          <span id={`${id}-text-${String(index)}`} data-part="item-text">
+            {textIn(catalog, option.text)}
+          </span>
+          <span class="end" aria-hidden="true"></span>
+          <input
+            class="ceyx-hidden"
+            type="radio"
+            name={id}
+            value={option.value}
+            checked={isChosen}
+            disabled={option.disabled ?? false}
+            aria-labelledby={`${id}-text-${String(index)}`}
+            onchange={(event) => {
+              void choose(event.currentTarget, option.value);
+            }}
+            onfocus={(event) => {
+              ringed = event.currentTarget.matches(":focus-visible") ? option.value : undefined;
+            }}
+            onblur={() => {
+              ringed = undefined;
+            }}
+            onkeydown={onKeyDown}
+          />
+        </label>
       {/each}
     </span>
-  </SegmentGroup.Root>
+  </div>
 {/if}
 
 <style>
-  :global(.ceyx-segmented) {
+  .ceyx-segmented {
+    position: relative;
     display: inline-flex;
     flex-direction: column;
     gap: var(--space-4);

@@ -7,17 +7,20 @@ conformance cases (`rule_citations.py`) is covered by each of them: a test as
 of TST-1.7 is covered by the check the table of TST-1.7 names for its prefix, and a rule that
 `spec/coverage/sections.md` marks `exempt` (its own row, else its section's) by the check that
 row names. A rule with none of these fails the table: each is named on one line and nothing is
-written.
+written. With `--rehearsal`, for a pull request, where the version is not complete yet, those rules
+are listed in the summary of the run and their rows say `none yet`.
 
-Usage: python3 scripts/release/traceability.py --version <version> --output <file>
+Usage: python3 scripts/release/traceability.py --version <version> --output <file> [--rehearsal]
 """
 import argparse
 import pathlib
 import sys
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "ci"))
+FOLDER = pathlib.Path(__file__).resolve().parent
+sys.path[:0] = [str(FOLDER), str(FOLDER.parent / "ci")]
 
 import rule_citations  # noqa: E402  (after the path of scripts/ci)
+from rehearsal import write_notes  # noqa: E402
 
 TESTING = "spec/engineering/testing-and-ci.md"
 SECTIONS = "spec/coverage/sections.md"
@@ -91,15 +94,18 @@ def table(tree, version):
             lines.append(f"| {rule} | exempt: {check} |")
         else:
             uncovered.append(rule)
+            lines.append(f"| {rule} | none yet |")
     return "\n".join(lines) + "\n", uncovered
 
 
-def run(root, version, output):
+def run(root, version, output, rehearsal=False):
     """Write the table of `version` of the repository at `root` to `output`; return the status."""
     text, uncovered = table(rule_citations.WorkingTree(root), version)
-    for rule in uncovered:
-        print(f"TST-1.4: {rule} has no test, case or check")
-    if uncovered:
+    problems = [f"TST-1.4: {rule} has no test, case or check" for rule in uncovered]
+    if rehearsal:
+        write_notes([f"{problem}; a tag stops here until it has one" for problem in problems])
+    elif problems:
+        print("\n".join(problems))
         return 1
     path = pathlib.Path(output)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -113,9 +119,9 @@ def main():
     parser = argparse.ArgumentParser(description="The traceability table of a version.")
     parser.add_argument("--version", required=True)
     parser.add_argument("--output", required=True)
+    parser.add_argument("--rehearsal", action="store_true")
     arguments = parser.parse_args()
-    root = pathlib.Path(__file__).resolve().parent.parent.parent
-    return run(root, arguments.version, arguments.output)
+    return run(FOLDER.parent.parent, arguments.version, arguments.output, arguments.rehearsal)
 
 
 if __name__ == "__main__":

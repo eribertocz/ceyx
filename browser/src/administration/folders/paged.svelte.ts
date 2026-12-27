@@ -13,17 +13,42 @@ export const PAGE_SIZE = 50;
 /** Reads the page after `after`, or the first without it. */
 export type PageRead<T> = (after: string | undefined) => Promise<Called<Page<T>>>;
 
+/** The most items a page may ask for (CON-64.3). */
+const LARGEST_PAGE = 200;
+
+/**
+ * Reads at least `count` items with `read`, page after page, or all there are: the items and the cursor
+ * after them; none when a page is refused.
+ */
+export async function readUpTo<T>(
+  count: number,
+  read: (page: { readonly limit: number; readonly after?: string }) => Promise<Called<Page<T>>>,
+): Promise<{ readonly items: readonly T[]; readonly after: string | undefined } | undefined> {
+  const items: T[] = [];
+  let after: string | undefined;
+  do {
+    const limit = Math.min(LARGEST_PAGE, Math.max(1, count - items.length));
+    const called = await read({ limit, ...(after === undefined ? {} : { after }) });
+    if (called.kind !== "document") {
+      return undefined;
+    }
+    items.push(...called.value.items);
+    after = called.value.after;
+  } while (after !== undefined && items.length < count);
+  return { items, after };
+}
+
 /** The state of a paged list. */
 export type PagedState = "loading" | "ready" | "failed";
 
 /** A list read in pages. */
 export class PagedList<T> {
   /** The items read, in the order of the answers. */
-  items: readonly T[] = $state([]);
+  items: readonly T[] = $state.raw([]);
   /** Whether it is being read for the first time, read, or failed. */
   state: PagedState = $state("loading");
   /** What the Error state shows, when the last read failed. */
-  failure: ShownFailure | undefined = $state();
+  failure: ShownFailure | undefined = $state.raw();
   /** The cursor of the next page; none on the last page. */
   after: string | undefined = $state();
 
@@ -71,6 +96,15 @@ export class PagedList<T> {
     this.after = called.value.after;
     this.failure = undefined;
     return called.value.items.length;
+  }
+
+  /** Holds `items`, read beside it, with the cursor of what follows them; a read under way is left. */
+  replace(items: readonly T[], after: string | undefined): void {
+    this.#turn += 1;
+    this.items = items;
+    this.after = after;
+    this.failure = undefined;
+    this.state = "ready";
   }
 
   /** Takes out every item `leaves` holds for (NAV-19.8, NAV-20.3). */

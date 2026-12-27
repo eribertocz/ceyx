@@ -33,9 +33,6 @@ walk("home", async ({ walker, page, t }) => {
   await page.getByRole("button", { name: new RegExp(t("frame.menu.label"), "u") }).click();
   await expect(page.locator("[role='menu']:not([hidden])")).toBeVisible();
   await walker.look("the menu of the person");
-  await page.getByRole("menuitem", { name: t("frame.menu.shortcuts") }).click();
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await walker.look("the shortcuts");
   await page.keyboard.press("Escape");
 
   await walker.loseConnection();

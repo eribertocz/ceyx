@@ -8,7 +8,7 @@ import { defineConfig } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 
 import { matrixProjects } from "./matrix";
-import { testPageAddress } from "./server";
+import { applicationFolder, testPageAddress } from "./server";
 import { withWalks } from "./walks/projects";
 
 const browserFolder = fileURLToPath(new URL("../..", import.meta.url));
@@ -36,7 +36,11 @@ export default defineConfig({
   use: { baseURL: testPageAddress, trace: "off" },
   projects: withWalks(matrixProjects()),
   webServer: {
-    command: "npx vite --config tests/end-to-end/vite.config.ts",
+    command: [
+      "npx vite build --config tests/end-to-end/vite.config.ts",
+      `npx vite build --outDir ${applicationFolder}`,
+      "npx vite preview --config tests/end-to-end/vite.config.ts",
+    ].join(" && "),
     cwd: browserFolder,
     url: testPageAddress,
     reuseExistingServer: false,

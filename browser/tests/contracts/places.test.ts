@@ -51,6 +51,22 @@ test("con_1_19_a_pointer_escapes_names_as_rfc_6901", () => {
   expect(root.property("tabs").index(0).property("foo").text).toBe("/tabs/0/foo");
 });
 
+test("con_1_19_a_place_is_within_itself_and_what_holds_it_and_nothing_else", () => {
+  const tab = root.property("tabs").index(1);
+  const title = tab.property("title");
+  for (const holder of [root, root.property("tabs"), tab, title]) {
+    expect(title.isWithin(holder)).toBe(true);
+  }
+  const others = [
+    title.property("text"),
+    root.property("tabs").index(0),
+    root.property("tabs").property("1"),
+    root.property("pages").index(1),
+    root.index(0),
+  ];
+  expect(others.filter((other) => title.isWithin(other))).toEqual([]);
+});
+
 test("con_1_6_identifiers_have_2_to_64_lowercase_ascii_characters_starting_with_a_letter", () => {
   const valid = ["p1", "ab", "a_b_9", `a${"b".repeat(63)}`];
   const invalid = ["", "a", "P1", "P 1", "1a", "_a", "a-b", "é1", `a${"b".repeat(64)}`, "ab\n"];

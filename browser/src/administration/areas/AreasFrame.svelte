@@ -5,9 +5,9 @@
   its content comes in: the tabs stay, and their mark slides (UXQ-5.1).
 -->
 <script lang="ts">
-  import type { Snippet } from "svelte";
+  import { untrack, type Snippet } from "svelte";
 
-  import { Tabs, catalogInUse, screenArrives, textIn } from "../../base_components";
+  import { Staged, Tabs, catalogInUse, screenArrives, textIn } from "../../base_components";
   import { AREA_TEXTS, areasHeld, type Area } from "./areas";
   import type { AdministrationPorts } from "./ports";
 
@@ -28,6 +28,8 @@
   const catalog = catalogInUse();
   const areas = $derived(areasHeld(properties.ports.areas));
   let isFirst = true;
+  /** The area the screen opened with. */
+  const first = untrack(() => properties.drawn);
 
   /** The content of an area opened after the first comes in. */
   function arrives(content: HTMLElement): void {
@@ -47,7 +49,8 @@
   />
   {#key properties.drawn}
     <section aria-labelledby="area-heading" use:arrives>
-      {@render properties.children()}
+      <!-- Opened with the screen, the area comes after its frame; opened by a tab, it is drawn at once. -->
+      <Staged after={properties.drawn === first ? 1 : 0}>{@render properties.children()}</Staged>
     </section>
   {/key}
 </div>

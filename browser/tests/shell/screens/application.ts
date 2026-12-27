@@ -6,6 +6,7 @@
 import type { Ports } from "../../../src/server_client/index";
 import { CAPABILITIES, INSTALLATION, SESSIONS } from "../../../src/server_client/test_server/data";
 import { startShell, type ShellEnvironment } from "../../../src/shell";
+import { EventFeed } from "./feed";
 import { Library, PERSON, entry, folder, type Sent } from "../../administration/library";
 
 /** What the application of a test answers besides its library. */
@@ -18,8 +19,8 @@ export interface Answers {
   readonly person: Sent;
   /** The installation values besides those of the test server. */
   readonly installation?: Sent;
-  /** What the event stream sends once it is open. */
-  readonly events?: string;
+  /** The event stream; one that says nothing when absent. */
+  readonly feed?: EventFeed;
 }
 
 /** An administrator with a favorite and a pinned item. */
@@ -51,16 +52,6 @@ function answer(body: unknown): Response {
     status: 200,
     headers: { "Content-Type": "application/json" },
   });
-}
-
-/** An event stream that sends `text` and stays open. */
-function stream(text: string): Response {
-  const body = new ReadableStream<Uint8Array>({
-    start: (controller) => {
-      controller.enqueue(new TextEncoder().encode(text));
-    },
-  });
-  return new Response(body, { status: 200, headers: { "Content-Type": "text/event-stream" } });
 }
 
 /** The longest wait of a request or a write, in milliseconds. */
@@ -137,7 +128,7 @@ export function applicationPorts(library: Library, answers: Answers): Ports {
       milliseconds > LONGEST_WAIT ? new Promise(() => undefined) : Promise.resolve(),
     fetch: async (url, init) => {
       if (url === "/api/v1/events") {
-        return stream(answers.events ?? "");
+        return (answers.feed ?? new EventFeed()).answer();
       }
       if (url === "/api/v1/me" && init.method === "PATCH" && init.body instanceof Uint8Array) {
         const change = JSON.parse(new TextDecoder().decode(init.body)) as Sent;

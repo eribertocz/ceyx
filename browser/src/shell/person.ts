@@ -4,6 +4,7 @@
  * and what they may do. A change the server refuses is told to what shows it: a preference to its
  * card (NAV-14.4), a favorite or a pinned item to the lists and to a notice (NAV-21.5).
  */
+import { afterPaint } from "../base_components";
 import type { SystemAppearance } from "../design_layer";
 import type { Ports } from "../server_client";
 import {
@@ -11,6 +12,7 @@ import {
   type Called,
   type InstallationDocument,
   type PersonRecord,
+  type Preferences,
   ServerCalls,
 } from "../server_client/calls/index";
 import { ListsShown } from "./person_lists.svelte";
@@ -26,7 +28,9 @@ function offeredLocales(called: Called<CapabilitiesDocument>): readonly string[]
 
 /**
  * The preferences of the person in `page`, read through `calls` and applied to the document and
- * to `catalog` under the appearance the system asks for, and to the theme of `root` once drawn.
+ * to `catalog` under the appearance the system asks for, and to the theme of `root` once drawn. Then
+ * they are applied after the next paint: the option pressed answers first, and the look or the texts of
+ * the whole page change in a task of their own (UXQ-1.3, PRF-3.26).
  */
 export function personOf(
   page: Document,
@@ -36,13 +40,24 @@ export function personOf(
   catalog: LiveCatalog,
   root: RootHolder,
 ) {
+  const apply = (preferences: Preferences): void => {
+    const appearance = appearanceOf(preferences, system, installation.language);
+    applyAppearance(page.documentElement, appearance);
+    catalog.use(appearance.language);
+    if (root.properties !== undefined) {
+      root.properties.theme = appearance.theme;
+    }
+  };
+  let cancel = (): void => undefined;
   const editor = new PreferencesEditor((change) => record.change(change), {
     applied: (preferences) => {
-      const appearance = appearanceOf(preferences, system, installation.language);
-      applyAppearance(page.documentElement, appearance);
-      catalog.use(appearance.language);
-      if (root.properties !== undefined) {
-        root.properties.theme = appearance.theme;
+      cancel();
+      if (root.properties === undefined) {
+        apply(preferences);
+      } else {
+        cancel = afterPaint(() => {
+          apply(preferences);
+        });
       }
     },
   });
@@ -79,7 +94,11 @@ export function personOf(
     locales: async () => offeredLocales(await capabilities.ask("auto")),
     installationLocale: installation.locale,
   };
-  return { record, source, capabilities, lists };
+  /** Applies nothing more: the page is gone. */
+  const stop = (): void => {
+    cancel();
+  };
+  return { record, source, capabilities, lists, stop };
 }
 
 /** The properties of the root once drawn, which a change of the person reaches. */

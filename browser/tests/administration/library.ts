@@ -154,6 +154,8 @@ export class Library {
   /** Reads that wait until they are released, by path, as a test of the Loading state asks. */
   readonly held = new Set<string>();
   readonly #waiting: (() => void)[] = [];
+  /** How many acts were done. */
+  #acts = 0;
 
   /** A library of `folders` and `entries`. */
   constructor(folders: Sent[], entries: Sent[] = []) {
@@ -321,6 +323,9 @@ export class Library {
   /** `item` after the act `body`, which the library keeps. */
   #acted(item: Sent, body: Sent): Sent {
     const request = String(body["request"]);
+    // Another state of the item has another identity (CON-16.9).
+    this.#acts += 1;
+    item["identity"] = `sha256:${this.#acts.toString(16).padStart(64, "0")}`;
     if (request === "rename" || request === "rename_folder") {
       item["name"] = body["name"];
     } else if (request === "set_tags") {

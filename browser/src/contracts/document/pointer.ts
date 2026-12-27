@@ -7,47 +7,59 @@ export type PointerStep =
   | { readonly kind: "property"; readonly name: string }
   | { readonly kind: "index"; readonly index: number };
 
-/** A JSON Pointer (RFC 6901), built only from the root by appending steps. */
+/**
+ * A JSON Pointer (RFC 6901), built only from the root by appending steps. One is made for each value
+ * of a document and few are ever read, so it keeps the pointer above it and its own step, and its
+ * text and its steps are worked out when they are asked for.
+ */
 export class JsonPointer {
-  /** The text of the pointer: `""` for the root. */
-  readonly text: string;
-  /** The steps from the root, in order. */
-  readonly steps: readonly PointerStep[];
+  readonly #above: JsonPointer | undefined;
+  readonly #step: PointerStep | undefined;
 
-  private constructor(text: string, steps: readonly PointerStep[]) {
-    this.text = text;
-    this.steps = steps;
+  private constructor(above?: JsonPointer, step?: PointerStep) {
+    this.#above = above;
+    this.#step = step;
   }
 
   /** The pointer to the whole document: the empty string. */
   static root(): JsonPointer {
-    return new JsonPointer("", []);
+    return new JsonPointer();
   }
 
-  /**
-   * The pointer to the property `name` of the object this pointer names. The name is escaped
-   * as RFC 6901 says: `~` as `~0`, then `/` as `~1`.
-   */
+  /** The pointer to the property `name` of the object this pointer names. */
   property(name: string): JsonPointer {
-    const escaped = name.replaceAll("~", "~0").replaceAll("/", "~1");
-    return new JsonPointer(`${this.text}/${escaped}`, [...this.steps, { kind: "property", name }]);
+    return new JsonPointer(this, { kind: "property", name });
   }
 
   /** The pointer to the item `index` of the list this pointer names. */
   index(index: number): JsonPointer {
-    return new JsonPointer(`${this.text}/${String(index)}`, [
-      ...this.steps,
-      { kind: "index", index },
-    ]);
+    return new JsonPointer(this, { kind: "index", index });
+  }
+
+  /** The text of the pointer: `""` for the root. */
+  get text(): string {
+    return this.steps.map((step) => `/${stepText(step)}`).join("");
+  }
+
+  /** The steps from the root, in order. */
+  get steps(): readonly PointerStep[] {
+    return this.#above === undefined || this.#step === undefined
+      ? []
+      : [...this.#above.steps, this.#step];
   }
 
   /** Whether this pointer is `ancestor` or a place inside it. */
   isWithin(ancestor: JsonPointer): boolean {
-    return (
-      ancestor.steps.length <= this.steps.length &&
-      ancestor.steps.every((step, position) => sameStep(step, this.steps[position]))
-    );
+    const steps = this.steps;
+    return ancestor.steps.every((step, position) => sameStep(step, steps[position]));
   }
+}
+
+/** The text of `step`; a name is escaped as RFC 6901 says: `~` as `~0`, then `/` as `~1`. */
+function stepText(step: PointerStep): string {
+  return step.kind === "index"
+    ? String(step.index)
+    : step.name.replaceAll("~", "~0").replaceAll("/", "~1");
 }
 
 /** Whether `left` and `right` are the same step. */

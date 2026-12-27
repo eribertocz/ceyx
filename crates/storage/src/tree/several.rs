@@ -1,6 +1,8 @@
 //! Reading many objects at once (STO-5.16, STO-12.7): the reads of a list go together, a few
 //! dozen in flight, and their answers are given in the order of the list, so what they build
-//! does not depend on which one answered first (ENG-4.1).
+//! does not depend on which one answered first (ENG-4.1). The files of the browser application are
+//! written in the same way at the start of a server (CON-59.3): what is said here of a read holds
+//! for such a write.
 
 use std::collections::VecDeque;
 use std::future::{Future, poll_fn};
@@ -16,7 +18,7 @@ const MOST_AT_ONCE: usize = 64;
 /// wait for one before them.
 const MOST_STARTED: usize = 4 * MOST_AT_ONCE;
 
-/// A read of a list.
+/// A read of a list, or a write.
 pub type ReadFuture<'a, T> = Pin<Box<dyn Future<Output = Result<T, Failure>> + Send + 'a>>;
 
 /// A read started.

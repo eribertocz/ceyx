@@ -54,6 +54,33 @@ function threeLevels(): Library {
   );
 }
 
+/** A library that answers only the first page of its folders: a level is known once it is read. */
+class SlowLibrary extends Library {
+  override fetch(url: string, init: RequestInit): Promise<Response> {
+    const { pathname, searchParams } = new URL(url, "https://library.invalid");
+    const isLater = searchParams.has("after") && !searchParams.has("parent");
+    return pathname.endsWith("/folders") && isLater
+      ? new Promise(() => undefined)
+      : super.fetch(url, init);
+  }
+}
+
+/** A slow library, with more folders than a page holds. */
+function notWhole(): Library {
+  return new SlowLibrary([
+    folder("f_finance", "Finance", ["view", "folders"]),
+    folder("p_own", "Mariana Rojas", ["view"]),
+    folder("f_north", "North", ["view", "organize"], { parent: "f_sales" }),
+    folder("f_sales", "Sales", ["view", "folders"]),
+    folder("f_taxes", "Taxes", ["view", "folders"], { parent: "f_finance" }),
+    ...Array.from({ length: 200 }, (_, number) =>
+      folder(`f_under_${String(number)}`, `Under ${String(number)}`, ["view"], {
+        parent: "f_taxes",
+      }),
+    ),
+  ]);
+}
+
 /** Draws Folders at 1 440 px with `folderId` open. */
 async function drawAt(library: Library, folderId: string | undefined, width = 1440) {
   globalThis.innerWidth = width;
@@ -125,6 +152,29 @@ describe("the tree and the open folder (NAV-18.1, NAV-18.2)", () => {
     expect(within(crumbs).getByRole("link", { name: "Dashboards" }).getAttribute("href")).toBe(
       "/folders",
     );
+  });
+
+  test("nav_18_1_a_level_not_read_yet_is_asked_for_when_it_opens_there_and_in_move", async () => {
+    const library = notWhole();
+    const { view } = await drawAt(library, "f_sales");
+    const levels = (): (string | null)[] =>
+      library.sent("GET", "/folders").map(({ query }) => query.get("parent"));
+    const tree = await view.findByRole("tree");
+    await fireEvent.keyDown(within(tree).getByRole("treeitem", { name: /^Finance/u }), {
+      key: "ArrowRight",
+    });
+    await within(tree).findByRole("treeitem", { name: /^Taxes/u });
+    expect(levels()).toContain("f_finance");
+    expect(levels()).not.toContain("f_taxes");
+    await fireEvent.click(await view.findByRole("button", { name: "Actions for North" }));
+    await fireEvent.click(await view.findByRole("menuitem", { name: "Move" }));
+    const dialog = await view.findByRole("dialog");
+    for (const name of [/^Finance/u, /^Taxes/u]) {
+      await fireEvent.keyDown(await within(dialog).findByRole("treeitem", { name }), {
+        key: "ArrowRight",
+      });
+    }
+    await waitFor(() => expect(levels()).toContain("f_taxes"));
   });
 
   test("nav_18_2_the_h1_is_the_open_folder_or_folders_at_the_top", async () => {
@@ -278,6 +328,12 @@ describe("the list in pages (NAV-18.3, NAV-12.3)", () => {
     expect(empty.view.getAllByRole("button", { name: "Import" }).length).toBe(2);
   });
 
+  test("nav_18_3_a_library_without_folders_offers_no_import", async () => {
+    const { view } = await drawAt(new Library([]), undefined);
+    await view.findByText("This folder is empty.");
+    expect(view.queryByRole("button", { name: "Import" })).toBeNull();
+  });
+
   test("nav_12_3_choosing_cards_draws_the_items_as_cards_for_the_visit", async () => {
     const library = threeLevels();
     const visit = new VisitView();
@@ -352,7 +408,7 @@ describe("the menu of an item (NAV-18.4)", () => {
       throw new Error("no favorite");
     }
     await fireEvent.click(add);
-    expect(test.changes).toHaveLength(1);
+    await waitFor(() => expect(test.changes).toHaveLength(1));
     expect(test.changes[0]?.favorites?.map((each) => each.text)).toEqual(["f_sales", "d_budget"]);
     expect(test.said).toContain("Budget review added to favorites.");
   });

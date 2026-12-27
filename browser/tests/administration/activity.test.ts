@@ -4,11 +4,17 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
-import { Administration, type AdministrationPorts, type Area } from "../../src/administration";
+import {
+  Administration,
+  OwnActivity,
+  type AdministrationPorts,
+  type Area,
+} from "../../src/administration";
 import { daysOf } from "../../src/administration/activity/range_acts";
 import { hrefOf } from "../../src/router";
 import { person, personId, verificationOf } from "./administration";
-import { Library, errorAnswer, type Sent } from "./library";
+import { chooseIn } from "../base_components/select";
+import { Library, PERSON, errorAnswer, type Sent } from "./library";
 import { TestPorts, english } from "./ports.svelte";
 
 afterEach(() => {
@@ -55,16 +61,21 @@ function log(): Library {
   return library;
 }
 
-/** Draws the area `area` of Administration over `library`, `width` px wide. */
-function draw(library: Library, area: Area = "activity", width = 1440) {
-  globalThis.innerWidth = width;
-  const test = new TestPorts(library);
-  const ports: AdministrationPorts = {
+/** What the areas are drawn with, over `test`. */
+function portsOf(test: TestPorts): AdministrationPorts {
+  return {
     ...test.ports,
     areas: ["people", "activity"],
     areaHref: (each) => hrefOf({ screen: "administration", area: each }),
     now: () => Date.UTC(2026, 11, 18, 10),
   };
+}
+
+/** Draws the area `area` of Administration over `library`, `width` px wide. */
+function draw(library: Library, area: Area = "activity", width = 1440) {
+  globalThis.innerWidth = width;
+  const test = new TestPorts(library);
+  const ports = portsOf(test);
   const drawn = render(Administration, { props: { ports, area } });
   return { test, show: (next: Area) => drawn.rerender({ ports, area: next }) };
 }
@@ -78,12 +89,7 @@ function rowOf(text: string): string {
 /** Chooses `option` in the Select `label`. */
 async function choose(label: string, option: string): Promise<void> {
   const select = screen.getByRole("combobox", { name: new RegExp(label, "u") });
-  await fireEvent.click(select);
-  const list = document.getElementById(select.getAttribute("aria-controls") ?? "");
-  const found = within(list ?? document.body)
-    .getAllByRole("option", { hidden: true })
-    .find((each) => each.textContent?.trim() === option);
-  await fireEvent.click(found as HTMLElement);
+  await chooseIn(select, option);
 }
 
 /** Whether the list holds a record whose act is `text`. */
@@ -143,6 +149,19 @@ describe("the log of everyone (NAV-15.6, ADM-3.11)", () => {
     await waitFor(() => expect(test.said).toEqual(["1 more loaded"]));
   });
 
+  test("uxq_1_2_at_390_px_the_act_waits_for_the_name_before_it_which_would_move_it", async () => {
+    const library = log();
+    library.held.add("/admin/people");
+    draw(library, "activity", 390);
+    const act = await screen.findByText("Renamed");
+    const line = act.parentElement;
+    expect(line?.className).toContain("awaited");
+    expect(screen.queryByText("Ana Ruiz")).toBeNull();
+    library.release();
+    await screen.findByText("Ana Ruiz");
+    await waitFor(() => expect(line?.className).not.toContain("awaited"));
+  });
+
   test("nav_15_9_a_failed_list_retries_and_at_390_px_a_row_is_when_who_and_the_act", async () => {
     const library = log();
     library.refuse(
@@ -158,6 +177,40 @@ describe("the log of everyone (NAV-15.6, ADM-3.11)", () => {
   });
 });
 
+describe("an act that was not done, where the moment stands alone (NAV-15.9)", () => {
+  /** The words of each row that shows its moment, with those of its Chips apart. */
+  function chips(): (string | undefined)[] {
+    return [...document.querySelectorAll("[role='row'][aria-rowindex]")].map((row) =>
+      row.querySelector(".ceyx-chip")?.textContent?.trim(),
+    );
+  }
+
+  /** Three records of `actor`: one done, one refused and one failed. */
+  function outcomes(actor = by("ana")): Library {
+    const library = log();
+    library.records = ["done", "refused", "failed"].map((outcome, index) => ({
+      ...record(index, actor, "rename"),
+      outcome,
+      ...(outcome === "done" ? {} : { error: "CYX_LIB_NOT_ALLOWED" }),
+    }));
+    return library;
+  }
+
+  test("nav_15_9_in_activity_its_chip_stands_beside_the_moment_and_a_done_one_has_none", async () => {
+    draw(outcomes(), "activity", 390);
+    await screen.findAllByText("Ana Ruiz");
+    expect(chips()).toEqual([undefined, "Refused", "Failed"]);
+  });
+
+  test("nav_15_9_so_it_does_in_the_activity_of_oneself", async () => {
+    globalThis.innerWidth = 390;
+    const ports = portsOf(new TestPorts(outcomes({ kind: "person", person: PERSON })));
+    render(OwnActivity, { props: { ports } });
+    await screen.findAllByText("Renamed");
+    expect(chips()).toEqual([undefined, "Refused", "Failed"]);
+  });
+});
+
 describe("the activity of one person (NAV-15.4, NAV-15.6)", () => {
   test("nav_15_6_the_test_case_5_see_activity_shows_only_their_records_until_cleared", async () => {
     const library = log();
@@ -167,10 +220,12 @@ describe("the activity of one person (NAV-15.4, NAV-15.6)", () => {
       await within(people).findByRole("button", { name: "Actions for Ana Ruiz" }),
     );
     await fireEvent.click(await screen.findByRole("menuitem", { name: "See activity" }));
-    expect(test.opened).toEqual(["/admin/activity"]);
+    await waitFor(() => expect(test.opened).toEqual(["/admin/activity"]));
     await show("activity");
     const line = await screen.findByText("Activity of Ana Ruiz");
-    expect(document.activeElement).toBe(line);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(line);
+    });
     await waitFor(() => expect(listed("Renamed")).toBe(true));
     expect(listed("Signed out")).toBe(false);
     expect(library.sent("GET", "/activity")[0]?.query.get("person")).toBe(

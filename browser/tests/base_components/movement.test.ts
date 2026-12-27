@@ -14,8 +14,15 @@ import {
   showMark,
   slideFrom,
   slideMark,
+  slideOnceDrawn,
 } from "../../src/base_components/movement";
 import { ghostOf, removeAfter } from "../../src/base_components/movement/ghost";
+import {
+  lightMovement,
+  riseMovement,
+  turnMovement,
+  wordsMovement,
+} from "../../src/base_components/movement/rise";
 import {
   EASING_ENTER,
   EASING_EXIT,
@@ -37,9 +44,11 @@ interface Played {
 class FakeAnimation extends EventTarget {
   progress: number | null = 0;
   isCanceled = false;
-  readonly effect = {
-    getComputedTiming: () => ({ progress: this.progress }),
-  };
+  readonly effect: { target: Element; getComputedTiming: () => { progress: number | null } };
+  constructor(target: Element) {
+    super();
+    this.effect = { target, getComputedTiming: () => ({ progress: this.progress }) };
+  }
   cancel(): void {
     this.isCanceled = true;
     this.dispatchEvent(new Event("cancel"));
@@ -50,7 +59,7 @@ const played: Played[] = [];
 
 beforeEach(() => {
   Element.prototype.animate = function (this: Element, frames, options) {
-    const animation = new FakeAnimation();
+    const animation = new FakeAnimation(this);
     played.push({
       element: this,
       frames: frames as Keyframe[],
@@ -101,7 +110,16 @@ describe("a movement (UXQ-5.1, DSG-7.3)", () => {
       { opacity: 0, transform: "translateY(8px)" },
       { opacity: 1, transform: "none" },
     ]);
-    expect(played[0]?.options).toEqual({ duration: OPEN_DURATION, easing: EASING_ENTER });
+    const enter = { duration: OPEN_DURATION, easing: EASING_ENTER };
+    expect(played[0]?.options).toEqual({ ...enter, fill: "forwards" });
+  });
+
+  test("uxq_5_3_another_screen_stays_a_layer_until_nothing_else_moves", () => {
+    screenArrives(drawn("<main></main>"));
+    const arriving = played[0]?.animation;
+    expect(arriving?.isCanceled).toBe(false);
+    arriving?.dispatchEvent(new Event("finish"));
+    expect(arriving?.isCanceled).toBe(true);
   });
 
   test("uxq_5_4_the_test_case_18_under_reduced_motion_only_opacity_changes_for_less_time", () => {
@@ -191,6 +209,34 @@ describe("what slides (UXQ-5.1)", () => {
     expect(played).toHaveLength(1);
   });
 
+  test("uxq_5_2_a_mark_stays_where_it_was_until_what_the_press_opened_is_drawn", async () => {
+    const mark = drawn("<span></span>");
+    placed(mark, 100, 10, 50);
+    slideOnceDrawn(mark, new DOMRect(0, 10, 100, 40));
+    expect(played).toHaveLength(0);
+    await vi.waitFor(() => {
+      expect(mark.style.transform).toMatch(/^translate\(-100px/u);
+    });
+    expect(played).toHaveLength(0);
+    await vi.waitFor(() => {
+      expect(played).toHaveLength(1);
+    });
+    expect(mark.style.transform).toBe("");
+    expect(played[0]?.frames[0]).toEqual({ transform: "translate(-100px, 0px) scale(2, 1)" });
+  });
+
+  test("prf_3_26_where_a_mark_goes_is_measured_in_the_frame_that_draws_it_not_in_the_press", async () => {
+    const mark = drawn("<span></span>");
+    placed(mark, 100, 10, 50);
+    const measured = vi.spyOn(mark, "getBoundingClientRect");
+    slideOnceDrawn(mark, new DOMRect(0, 10, 100, 40));
+    await Promise.resolve();
+    expect(measured).not.toHaveBeenCalled();
+    await vi.waitFor(() => {
+      expect(measured).toHaveBeenCalledOnce();
+    });
+  });
+
   test("uxq_5_1_the_content_slides_from_where_it_was_when_the_bar_changes", () => {
     const [top, content] = [drawn("<header></header>"), drawn("<main></main>")];
     placed(top, 56, 0);
@@ -222,7 +268,7 @@ describe("the picture of what left (UXQ-5.2)", () => {
   test("uxq_6_2_it_leaves_the_page_when_its_movement_ends_or_is_canceled", () => {
     for (const end of ["finish", "cancel"]) {
       const ghost = drawn("<div></div>");
-      const movement = new FakeAnimation();
+      const movement = new FakeAnimation(document.body);
       removeAfter(ghost, movement as unknown as Animation);
       expect(ghost.isConnected).toBe(true);
       movement.dispatchEvent(new Event(end));
@@ -427,6 +473,19 @@ describe("the items of a list (UXQ-5.1, UXQ-5.2)", () => {
     ]);
   });
 
+  test("prf_3_26_what_moves_in_a_list_is_asked_for_once_and_what_moves_inside_an_item_goes_on", () => {
+    const element = list("a", "b", "c");
+    const inside = document.createElement("i");
+    element.firstElementChild?.append(inside);
+    const mark = inside.animate([], {}) as unknown as FakeAnimation;
+    const asked = vi.spyOn(Element.prototype, "getAnimations");
+    const movement = new ListMovement();
+    movement.keep(element);
+    movement.move(element);
+    expect(asked).toHaveBeenCalledTimes(1);
+    expect(mark.isCanceled).toBe(false);
+  });
+
   test("uxq_5_1_the_first_items_of_a_list_and_a_list_out_of_the_page_do_not_move", () => {
     const movement = new ListMovement();
     const element = list();
@@ -436,5 +495,49 @@ describe("the items of a list (UXQ-5.1, UXQ-5.2)", () => {
     movement.move(null);
     movement.move(element);
     expect(played).toEqual([]);
+  });
+});
+
+describe("an offer (UXQ-5.1, NAV-21.17)", () => {
+  /** The start and the end of a movement in. */
+  const ENTER = { duration: MOVE_DURATION, easing: EASING_ENTER };
+
+  test("uxq_5_1_it_rises_16_px_and_grows_with_its_opacity_and_goes_the_same_way_back", () => {
+    const offer = drawn("<div>offer</div>");
+    const { destroy } = riseMovement(offer);
+    const start = { opacity: 0, transform: "translateY(16px) scale(0.96)" };
+    const end = { opacity: 1, transform: "translateY(0px) scale(1)" };
+    expect(played[0]?.frames).toEqual([start, end]);
+    expect(played[0]?.options).toEqual({ duration: OPEN_DURATION, easing: EASING_ENTER });
+    if (played[0] !== undefined) {
+      played[0].animation.progress = null;
+    }
+    destroy();
+    expect(played[1]?.frames).toEqual([end, start]);
+    expect(played[1]?.options).toEqual({ duration: TOUCH_DURATION, easing: EASING_EXIT });
+  });
+
+  test("uxq_5_1_its_light_fades_in_and_its_icon_turns_half_a_turn_once", () => {
+    lightMovement(drawn("<span></span>"));
+    turnMovement(drawn("<span></span>"), "1 change");
+    expect(played.map(({ frames }) => frames)).toEqual([
+      [{ opacity: 0 }, { opacity: 1 }],
+      [{ transform: "rotate(-180deg)" }, { transform: "none" }],
+    ]);
+    expect(played.map(({ options }) => options)).toEqual([ENTER, ENTER]);
+  });
+
+  test("uxq_5_1_another_count_moves_its_words_and_turns_the_icon_once_more", () => {
+    const words = wordsMovement(drawn("<p></p>"), "1 change");
+    const icon = turnMovement(drawn("<span></span>"), "1 change");
+    expect(played).toHaveLength(1);
+    words.update("2 changes");
+    icon.update("2 changes");
+    expect(played).toHaveLength(3);
+    expect(played[1]?.frames).toEqual([
+      { opacity: 0, transform: "translateY(6px)" },
+      { opacity: 1, transform: "none" },
+    ]);
+    expect(played[1]?.options).toEqual(ENTER);
   });
 });

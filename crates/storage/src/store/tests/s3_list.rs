@@ -5,7 +5,7 @@ use super::s3_neighbor::{Neighbor, Script, found, plain_rig, status};
 use crate::store::{ObjectName, ObjectStore};
 
 /// A page of `ListObjectsV2` that holds `inside` in its root.
-fn page(inside: &str) -> Vec<u8> {
+pub(super) fn page(inside: &str) -> Vec<u8> {
     format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<ListBucketResult \
          xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Name>ceyx</Name>{inside}\
@@ -15,7 +15,7 @@ fn page(inside: &str) -> Vec<u8> {
 }
 
 /// The `Contents` of `key`.
-fn contents(key: &str) -> String {
+pub(super) fn contents(key: &str) -> String {
     format!("<Contents><Key>{key}</Key></Contents>")
 }
 

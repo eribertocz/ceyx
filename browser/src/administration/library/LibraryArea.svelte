@@ -4,7 +4,7 @@
   `admin.library.all` and `admin.library.trash`, the trash bin of everyone. The menu of a row holds
   `admin.library.open_folder`, which opens its folder in Folders, and, in the trash bin,
   `admin.library.recover`. With nothing, `admin.library.empty` or `admin.library.trash.empty`.
-  Under 640 px a row is the name with the kind under it; the menu keeps only its acts.
+  Where the columns do not fit a row is the name with the kind under it; the menu keeps only its acts.
 -->
 <script lang="ts">
   import { onMount, untrack } from "svelte";
@@ -17,10 +17,10 @@
     MenuButton,
     SegmentedControl,
     Tile,
+    afterPaint,
     catalogInUse,
     textIn,
   } from "../../base_components";
-  import { widthOf } from "../../design_layer";
   import type { EntryDocument } from "../../server_client/calls/index";
   import AreaHead from "../areas/AreaHead.svelte";
   import { countOf } from "../folders/dates";
@@ -46,29 +46,33 @@
   const ports = untrack(() => properties.ports);
   const names = new FolderNames(ports.calls);
   let shown: LibraryShown = $state("all");
+  /** What the list holds: it follows the choice a paint later, which answers first (UXQ-1.3). */
+  let listed: LibraryShown = $state("all");
+  let cancel = (): void => undefined;
   let list = $state(libraryList(ports.calls, "all"));
-  let viewportWidth = $state(globalThis.innerWidth);
-  const narrow = $derived(widthOf(viewportWidth) === "narrow");
-  const columns = $derived(
-    narrow
-      ? [{ key: "name" as const, header: "folders.name" as const }]
-      : [
-          { key: "name" as const, header: "folders.name" as const, width: "wide" as const },
-          { key: "kind" as const, header: "folders.kind" as const, width: "narrow" as const },
-          { key: "folder" as const, header: "admin.library.folder" as const },
-          { key: "published" as const, header: "folders.last_published" as const },
-        ],
-  );
+  const COLUMNS = [
+    { key: "name", header: "folders.name", width: "wide" },
+    { key: "kind", header: "folders.kind", width: "narrow" },
+    { key: "folder", header: "admin.library.folder" },
+    { key: "published", header: "folders.last_published" },
+  ] as const;
 
   onMount(() => {
     void list.load();
+    return () => {
+      cancel();
+    };
   });
 
   /** Shows `next`: every entry, or the trash bin of everyone. */
   function show(next: LibraryShown): void {
     shown = next;
-    list = libraryList(ports.calls, next);
-    void list.load();
+    cancel();
+    cancel = afterPaint(() => {
+      listed = next;
+      list = libraryList(ports.calls, next);
+      void list.load();
+    });
   }
 
   /** The name of the folder of `entry`, or the one it came from in the trash bin. */
@@ -76,8 +80,6 @@
     return names.nameOrTop(folderOfEntry(entry), textIn(catalog, "folders.top"));
   }
 </script>
-
-<svelte:window bind:innerWidth={viewportWidth} />
 
 <div class="ceyx-part">
   <AreaHead area="library">
@@ -101,13 +103,13 @@
   {:else if list.state === "ready" && list.items.length === 0}
     <EmptyState
       place="list"
-      icon={shown === "trash" ? "trash" : "library"}
-      cause={shown === "trash" ? "admin.library.trash.empty" : "admin.library.empty"}
+      icon={listed === "trash" ? "trash" : "library"}
+      cause={listed === "trash" ? "admin.library.trash.empty" : "admin.library.empty"}
     />
   {:else}
     <ListWithColumns
-      label={shown === "trash" ? "admin.library.trash" : "admin.library.all"}
-      {columns}
+      label={listed === "trash" ? "admin.library.trash" : "admin.library.all"}
+      columns={COLUMNS}
       items={list.items}
       keyOf={(entry: EntryDocument) => entry.id.text}
       loading={list.state === "loading"}
@@ -118,18 +120,18 @@
           text={{ key: "item.menu", arguments: { name: entry.name } }}
           icon="ellipsis"
           look="quiet"
-          acts={libraryActs(entry, shown, ports.places.folder)}
+          acts={libraryActs(entry, listed, ports.places.folder)}
           onAct={() =>
             void recover(ports, entryItem(entry), () =>
               list.remove((each) => each.id.text === entry.id.text),
             )}
         />
       {/snippet}
-      {#snippet cell(entry: EntryDocument, column: Column)}
+      {#snippet cell(entry: EntryDocument, column: Column, isAlone: boolean)}
         {#if column === "name"}
           <span class="ceyx-stack">
             <span class="ceyx-strong">{entry.name}</span>
-            {#if narrow}
+            {#if isAlone}
               <span class="ceyx-second">{textIn(catalog, kindTextOf(entryItem(entry)))}</span>
             {/if}
           </span>

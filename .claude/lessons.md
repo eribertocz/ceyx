@@ -290,6 +290,41 @@ the whole project, never only when asked, and changes the strategy when a cause 
 8. **A cancelled check looks like a failed one.** Before giving the link of a pull request with a
    cancelled run, name the marks the maintainer will see, and never call it green.
 
+## Lessons of 0.4.0 (2026-12-27)
+
+What made it faster:
+
+1. **A second reading by someone who did not write it, before the last pull requests merge.** Two
+   read-only agents, one on the release and one on the notes and the guide against the code, found in
+   a few minutes what would have been a patch version: keys kept in a folder a restart empties, a
+   service without its secrets, a first push of the image that would have been refused.
+2. **Follow the guide as a stranger.** A session runs its commands and its configuration as written.
+3. **The rehearsal of the release runs when half of the issues are merged,** not on the last day: it
+   names each rule without a test (REL-4.9 was found hours before the tag, and cost an issue).
+4. **Merge the last pull requests one right after the other,** so that `main` runs once for all.
+5. **While a long run goes on, the next version is written:** its rules and the drafts of its issues.
+
+What cost time, and how to avoid it:
+
+6. **A red run is read for its whole family.** #849 was red twice, the second time by a case near the ones just
+   repaired. After the first failure the session runs every walk the change touches, in the three
+   browsers, and the timing ones many times (48 failures of 250 openings are not seen in one).
+7. **A long run that failed is a measure, not a verdict.** Two figures at the edge of their bound were red
+   in one run and green in the next with the same program. The bound is not raised and the run not
+   repeated until it passes: the cause goes to the plan, and the notes say what each run gave.
+8. **A new issue in place of an approved one costs the session a branch it may not push.** The branch
+   keeps its name: FLU-3.3 asks for the form, and the pull request says "Closes #new".
+9. **A description edited after the push starts a whole `ci`.** It is written before; later news is a
+   comment.
+10. **A run cancelled before it started comes back.** `requeue` takes it for a dropped one. Cancel it
+    once a job runs, with the maintainer's yes when it is of `main`.
+11. **A text of `main` runs the whole `ci`,** though its pull request took two minutes. Count it when
+    giving a time.
+12. **A time told is the sum of the queue,** one run after another, plus the wait for a merge. The hour
+    of the tag of 0.4.0 moved four times because it counted neither a red round nor that wait.
+13. **What a neighbor's decision changes is read whole in its repository.** Asked for two icons of
+    Mergus, its list showed four more that ours had never had.
+
 ## How the maintainer works
 
 - The maintainer writes in Spanish, usually from a phone, without a terminal. Answer in Spanish, short
@@ -314,6 +349,11 @@ the whole project, never only when asked, and changes the strategy when a cause 
    `releases/new?tag=vX.Y.Z&target=main&title=Ceyx%20X.Y.Z`, with no description: the job
    `publish` writes the title and the notes.
 5. The specification author follows the release workflow until `publish` passes.
+6. Before the tag nothing runs and nothing merges, the runs of the night included. The release is
+   published, not saved as a draft, and the setting that makes releases immutable is off, or
+   `publish` cannot attach the files. A release run the queue dropped is re-run by hand; when a job
+   fails, "Re-run failed jobs", never all of them.
+7. After it, the signature of the list of checksums is verified once, downloaded as anyone would.
 
 ## How the specification author works
 
@@ -435,3 +475,4 @@ The specification author keeps every session moving:
 | 2026-12-20 | Issue #697 | Approved without the paths of the closed list of contract names; replaced by #703 | Lesson 9 |
 | 2026-12-21 | Issues #716, #744 | The paired schemas did not build with the generated reader, broke CON-1.15 against v0.2.0 and left `ceyx.feed_records` and `ceyx.page` out; three replacements and about 20 hours with the quota | Lessons 10 and 12 |
 | 2026-12-21 | Issues #738, #747 | `Dialog.svelte` and `matrix.ts` were not in "Files"; the unstable image cost three full runs | Lessons 11 and 13 |
+| 2026-12-26 | 0.4.0 | The maintainer pasted messages into the sessions by hand, for days, because the rule of 2026-12-13 forbade messages; its reason, a stop for approval each time, no longer held | AGENTS.md: a short message wakes a session, and what counts stays on GitHub. Try the reason of a rule again when it costs the maintainer work |
