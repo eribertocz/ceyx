@@ -325,6 +325,17 @@ What cost time, and how to avoid it:
 13. **What a neighbor's decision changes is read whole in its repository.** Asked for two icons of
     Mergus, its list showed four more that ours had never had.
 
+### From the hand-over to 0.5.0 (2026-12-27)
+
+- **A rule of the maintainer is written as it was said.** The rule on compatibility was corrected five
+  times, because each version added an exception the maintainer had not given (stored data, two servers
+  at once, a message for an old file). Write it literally; what seems to need an exception is asked.
+- **A pull request that waits with no check started waits for another run.** Look for the runs in course
+  (`actions/runs?status=in_progress`): here it was one of an earlier push of the same branch, which the
+  push should have cancelled (AGENTS.md 8).
+- **The words of a screen are written before its issue is approved,** with the rules of the windows
+  they belong to: the four drafts that lacked them also lacked the rules to publish and of the history.
+
 ## How the maintainer works
 
 - The maintainer writes in Spanish, usually from a phone, without a terminal. Answer in Spanish, short

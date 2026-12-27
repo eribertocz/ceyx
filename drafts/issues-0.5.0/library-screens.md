@@ -1,18 +1,18 @@
 Publishing, the history and the thumbnails on the screens of the library: from a draft to a dashboard others open.
 
-**To add before this issue is approved:** the table of texts of this area, in English and Spanish, in the specification: a key outside a table fails `catalog.test.ts`.
-
 ## Version and specification file
 
 0.5.0, the area "Library screens" (plan of 0.5.0 in `spec/status.md`). `spec/interface/navigation-library.md`, `spec/interface/editor-publishing.md`, `spec/contracts/person.md`.
 
 ## Rule IDs
 
+- NAV-22.1 (its table), NAV-22.2 to NAV-22.4.
 - NAV-12.4, CON-19.5 (its recents, which "Viewing" records).
 
 ## Read
 
 - `spec/02-principles.md`
+- `spec/interface/navigation-figures.md`: NAV-22 and "The texts of publishing and of the history"
 - `spec/interface/navigation.md`: NAV-12
 - `spec/interface/navigation-library.md`
 - `spec/interface/navigation-folders.md`

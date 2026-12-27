@@ -5,7 +5,7 @@ The plan of the version in course, that of the next one, and the state of each o
 
 ## Plan of 0.5.0 (draft, not approved: no issue exists yet)
 
-Needs Accipiter 0.8.0 or later (RDM-4.4), released. Theme: First figure (RDM-2). 246 rules
+Needs Accipiter 0.8.0 or later (RDM-4.4), released. Theme: First figure (RDM-2). 251 rules
 (`coverage/0.5.0.md`). At the end a person publishes an imported dashboard of KPI cards and opens it,
 and every figure on it has a verified receipt.
 

@@ -11,21 +11,24 @@ One page, rewritten whole at each release (FLU-14.2). Read with `AGENTS.md` and
 
 ## Next version: 0.5.0 "First figure"
 
-- **Rules:** written, 246 (`spec/coverage/0.5.0.md`). **Plan:** `spec/status.md`, 20 issues in 5
+- **Rules:** written, 251 (`spec/coverage/0.5.0.md`). **Plan:** `spec/status.md`, 20 issues in 5
   waves. Estimated tag: 2027-01-03 (RDM-8.2).
-- **Issues:** the 19 are written in `drafts/issues-0.5.0/`, by area, each with its files. They are
-  created, wave by wave, once the maintainer approves the plan; each file is read again against `main`
-  before its wave, and goes away when its issue exists. Four wait for their table of texts and
-  one for the member of `ceyx.health`: each file says so at its start. None is of the first wave.
+- **Issues that exist:** wave 1, #858 to #862, and #864 "One form" (wave 4, not approved yet). #858 is
+  merged first: it repairs `main` (#857).
+- **Issues to create:** 14, written in `drafts/issues-0.5.0/`, by area, each with its files. They are
+  created wave by wave; each file is read again against `main` before, and goes away when its issue
+  exists. The texts of every screen are written (`spec/interface/navigation-figures.md`).
+- **Paired branches written:** `spec/identity-values` (#862), `spec/health-accipiter` ("Viewing"),
+  `spec/one-form` (#864). Before its wave each one merges `main`; the last two enter
+  `.github/paired-branches.txt` with the approval of their issues. A paired branch never has a pull
+  request of its own.
 - **Approved sketches,** as the least each screen must be: the dashboard with figures and the folder
   trees with an arrow. The identity (chapter 30) is the maintainer's own package, used as it is.
 - **Still to show before it is built (FLU-6.6):** the thumbnails of the library, and the screens that
   UXQ-7.2 finds over its bound: the specification author counts them first.
-- **One form (RDM-8.14, D-44),** the maintainer's rule of 2026-12-27: its issue, #864, is in wave 4 and waits
-  for the paired branch `spec/one-form`, still to be written: it also takes out two versions serving at
-  once and the reading of older stores (RDM-8.16), and the comparison of contracts in CI.
-- **Wave 1 exists:** #858 to #862. #858 is merged first: it repairs `main` (#857). The paired branch
-  of #862, `spec/identity-values`, is written.
+- **Before 1.0.0 nothing of an older version is kept (RDM-8.14, D-44),** without exceptions: the
+  maintainer's rule. Its removal is #864; what comes back in 1.0.0 is listed in RDM-8.16, as
+  `spec/one-form` leaves it. Tell `ornis` on #614 when the release sheet changes with it (REL-2.2).
 
 ## Neighbors (RDM-9.1)
 
