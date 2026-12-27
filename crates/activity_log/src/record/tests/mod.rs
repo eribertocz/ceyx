@@ -2,6 +2,7 @@
 //! CON-15.16, CON-15.17), on a store in memory with a manual clock and scripted randomness.
 
 mod acts;
+mod counted;
 mod dropped;
 mod refusals;
 

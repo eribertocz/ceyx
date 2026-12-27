@@ -11,6 +11,7 @@ mod network_share;
 mod proof;
 mod read_only;
 mod renewal;
+mod requests_counted;
 mod s3_clock;
 mod s3_create;
 mod s3_list;
