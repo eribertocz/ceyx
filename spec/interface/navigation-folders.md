@@ -22,6 +22,12 @@ The addresses and the bars are NAV-16; the acts and their answers are CON-16 and
   folder of another person is not in it (ROL-9.6; NAV-15.4 lists them). Choosing a folder opens its address; the open folder is
   the selected item, and its ancestors are expanded. Under 1 024 px there is no tree: the
   folders of the open folder are the first rows of its list, and the Breadcrumb leads up.
+  From 0.5.0 the arrow of a folder with folders in it is easy to see and to press: `chevron-right`
+  in the color of its text, in a square of its own of at least 32 px, 44 px where the pointer is
+  coarse, with its own hover, apart from that of the row. Pressing it opens or closes the level and
+  never opens the folder. The arrow turns and the level opens with a transition of UXQ-5; with
+  reduced motion both change at once. A thin line, in the color of the borders, joins the folders of
+  one level, for decoration.
 - **NAV-18.2.** **The open folder.** The `h1` is the name of the open folder, or
   `screen.folders` at the top; under it the Breadcrumb `component.breadcrumb` from
   `screen.folders` to the open folder. Then a toolbar: the Button `folders.new_folder` (icon
