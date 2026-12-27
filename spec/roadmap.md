@@ -246,9 +246,11 @@ ships only when its gates pass (RDM-1.2), and only the maintainer tags (CIN-4.1)
   works in all of 1.x and is deleted in 2.0.0. Only a major version retires anything, announced at
   least one minor version before. That major version deletes all the old code.
 - **RDM-8.16.** **Always, before and after 1.0.0** (mandatory, D-44). (a) The data of the user is never lost:
-  an upgrade brings it to the new version (CON-1.4, STO-11). Reading what an older version stored,
-  and two consecutive versions serving one store during an upgrade (STO-11.7), are this, not an old
-  form kept. (b) What another project reads (contracts, schemas, API) has its own version. It is
+  an upgrade brings it to the new version (CON-1.4, STO-11). That is the only reading of an older
+  form there is before 1.0.0. Servers of two versions do not serve one store together before 1.0.0:
+  the older ones stop, then the new ones start. What says otherwise today (STO-11.5, STO-11.7,
+  ADM-4.4, ADM-11, CFG-1.5 and the row "Compatibility" of RDM-3) leaves with the issue "One form" of
+  0.5.0. (b) What another project reads (contracts, schemas, API) has its own version. It is
   never broken without a new version of the contract (CON-1.15) and without telling first the
   projects that use it, on their request issue or in a new one.
 
