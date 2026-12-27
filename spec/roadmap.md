@@ -245,14 +245,17 @@ ships only when its gates pass (RDM-1.2), and only the maintainer tags (CIN-4.1)
   working until the next major version, with a notice that names the new form: replaced in 1.4, it
   works in all of 1.x and is deleted in 2.0.0. Only a major version retires anything, announced at
   least one minor version before. That major version deletes all the old code.
-- **RDM-8.16.** **Always, before and after 1.0.0** (mandatory, D-44). (a) The data of the user is never lost:
-  an upgrade brings it to the new version (CON-1.4, STO-11). That is the only reading of an older
-  form there is before 1.0.0. Servers of two versions do not serve one store together before 1.0.0:
-  the older ones stop, then the new ones start. What says otherwise today (STO-11.5, STO-11.7,
-  ADM-4.4, ADM-11, CFG-1.5 and the row "Compatibility" of RDM-3) leaves with the issue "One form" of
-  0.5.0. (b) What another project reads (contracts, schemas, API) has its own version. It is
-  never broken without a new version of the contract (CON-1.15) and without telling first the
-  projects that use it, on their request issue or in a new one.
+- **RDM-8.16.** **Data and other projects** (mandatory, D-44). (a) Before 1.0.0 the stored data has no
+  backward compatibility either: when a version changes a stored form, it does not read the old one.
+  It refuses that store at start with an error that says which version wrote it and to give an empty
+  one, and the release notes say it first. It never deletes, changes or writes into a store it does
+  not read. From 1.0.0 the data of the user is never lost: an upgrade brings it to the new version.
+  (b) Servers of two versions do not serve one store together before 1.0.0: the older ones stop, then
+  the new ones start. (c) What another project reads (contracts, schemas, API) has its own version. It
+  is never broken without a new version of the contract (CON-1.15) and without telling first the
+  projects that use it; before 1.0.0 only the new version is served. What says otherwise today
+  (CON-1.4, STO-11.2, STO-11.5, STO-11.7, STO-11.8, STO-11.11, CIN-4.7, ADM-4.4, ADM-11, CFG-1.5, REL-2.2 and
+  the row "Compatibility" of RDM-3) changes with the issue "One form" of 0.5.0.
 
 ## RDM-9 The versions of the neighbors
 

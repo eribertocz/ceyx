@@ -98,8 +98,7 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
   last release: a change that would reject a document valid before, or change its meaning,
   fails unless the major version of that contract rises. This holds before 1.0.0 too: a minor
   version of Ceyx may raise the major version of a contract (RDM-1.1), once the projects that use it
-  have been told (RDM-8.16). The previous major version is then refused, except in what Ceyx itself
-  stored, which CON-1.4 brings to the new one (RDM-8.14). From 1.0.0, a field or a value is first marked `deprecated: true` in the
+  have been told (RDM-8.16). The previous major version is then refused (RDM-8.14, RDM-8.16). From 1.0.0, a field or a value is first marked `deprecated: true` in the
   schema for at least one minor version, and removed only in a major version. Every example of
   every past release of the same major version must still be read.
 - **CON-1.16.** A test kit for others. Each release publishes, per contract, valid examples
