@@ -27,8 +27,8 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
   `CYX_CON_VERSION_UNSUPPORTED`; neither is given where the same field already has a finding
   (`null`, for example).
 - **CON-1.3.** Versions. Within one major version only optional fields are added. Until Ceyx
-  1.0.0 a contract MAY break in a minor version of Ceyx, always with a new major version of its own
-  (CON-1.15, RDM-8.16); at 1.0.0 all are frozen.
+  1.0.0 a contract MAY change in any minor version of Ceyx, and only the current form is read
+  (RDM-8.14); at 1.0.0 all are frozen.
 - **CON-1.4.** Stored documents are never rewritten (8.9). A stored document of an older
   version is brought to the current one when it is read, by a pure function with one test case
   per version step; the stored bytes stay as they were.
@@ -94,13 +94,12 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
   (`CYX_CON_REFERENCE_UNRESOLVED`). A catalog item, a library panel, a map resource or another
   dashboard that has gone is not a rejection: it is a broken reference, marked in the panel
   (10.8) and reported by the check (CON-36.3). A dangling reference is never kept in silence.
-- **CON-1.15.** A change is proven compatible. CI compares each schema with the one of the
+- **CON-1.15.** A change is proven compatible, from 1.0.0. CI compares each schema with the one of the
   last release: a change that would reject a document valid before, or change its meaning,
-  fails unless the major version of that contract rises. This holds before 1.0.0 too: a minor
-  version of Ceyx may raise the major version of a contract (RDM-1.1), once the projects that use it
-  have been told (RDM-8.16). The previous major version is then refused (RDM-8.14, RDM-8.16). From 1.0.0, a field or a value is first marked `deprecated: true` in the
-  schema for at least one minor version, and removed only in a major version. Every example of
-  every past release of the same major version must still be read.
+  fails unless the major version of that contract rises. A field or a value is first marked
+  `deprecated: true` in the schema for at least one minor version, and removed only in a major version.
+  Every example of every past release of the same major version must still be read. Before 1.0.0
+  nothing is compared (RDM-8.14).
 - **CON-1.16.** A test kit for others. Each release publishes, per contract, valid examples
   and invalid ones with the code (of the Errors tables of this chapter) and the place each
   must give. A program or another module proves with them that it writes and reads the

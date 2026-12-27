@@ -534,21 +534,15 @@ two more) and one paper of interviews on trust in data (VIS 2024, arXiv 2407.140
 **Not proved here:** a page that says nothing of a function does not prove the tool lacks it.
 **Libraries:** the card is drawn by the own engine (D-1); no new library is needed.
 
-## D-44 One form before 1.0.0, compatibility after (2026-12-27, maintainer; for every project)
-- Before 1.0.0 what is replaced is retired in the same version with all its old code, notices and
-  converters; the old form is an error that says the file, the line and what to write (RDM-8.14).
-- From 1.0.0 it works, with a notice, until the next major version, which deletes it (RDM-8.15).
-- The same day the maintainer took out the exception of the stored data: before 1.0.0 there is none,
-  without exceptions. A version that changes a stored form starts with an empty store. Ceyx has no
-  check or message of its own for an older form: it knows only the current one. From 1.0.0 the data is brought to each new version (RDM-8.16).
-- A contract another project reads is never broken without a new version of it and without telling
-  that project first (RDM-8.16).
+## D-44 No backward compatibility before 1.0.0, compatibility after (2026-12-27, maintainer; for every project)
+- Before 1.0.0 there is none, without exceptions: configuration, commands, API, contracts, schemas,
+  stored data, backups and two versions at once. What is replaced goes in the same version with all its
+  code, and only the current form is known (RDM-8.14).
+- From 1.0.0 what is replaced works, with a notice, until the next major version, which deletes it. The
+  data of the user and the contracts others read are kept as RDM-8.15 says.
+- **History:** the first text of that day kept the stored data and the contracts of other projects always,
+  before 1.0.0 too; the maintainer took those exceptions out the same day.
 - **Reason:** nobody depends on Ceyx before 1.0.0, so an old form kept only adds code to maintain and
   a second way to do one thing; from 1.0.0 people do depend on it.
-- **Rules it corrected:** CON-1.15 read the previous major version of a contract for one more minor
-  version, and CON-1.17 announced its end one release ahead, before 1.0.0 too; RDM-8.8 kept the
-  replaced behavior deprecated in the meantime; RDM-1.1 and CON-1.3 let a contract change before
-  1.0.0 without saying that its version rises; REL-5.5 accepted a sign-in begun by 0.3.0. STO-11.5,
-  STO-11.7, STO-11.8, ADM-4.4, ADM-11 and CFG-1.5 let servers of two versions serve together, and CON-1.4,
-  STO-11.2, STO-11.11 and CIN-4.7 read what an older version stored: they change with #864, in 0.5.0,
-  with their code.
+- **Rules it corrected:** CON-1.3, CON-1.15, CON-1.17, RDM-1.1, RDM-8.8 and REL-5.5 at once; those of
+  RDM-8.16 with #864, in 0.5.0, with their code.

@@ -23,7 +23,7 @@ One page, rewritten whole at each release (FLU-14.2). Read with `AGENTS.md` and
   UXQ-7.2 finds over its bound: the specification author counts them first.
 - **One form (RDM-8.14, D-44),** the maintainer's rule of 2026-12-27: its issue, #864, is in wave 4 and waits
   for the paired branch `spec/one-form`, still to be written: it also takes out two versions serving at
-  once and the reading of older stores (RDM-8.16).
+  once and the reading of older stores (RDM-8.16), and the comparison of contracts in CI.
 - **Wave 1 exists:** #858 to #862. #858 is merged first: it repairs `main` (#857). The paired branch
   of #862, `spec/identity-values`, is written.
 

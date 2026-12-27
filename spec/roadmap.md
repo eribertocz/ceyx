@@ -7,8 +7,8 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 
 ## RDM-1 Principles
 
-- **RDM-1.1.** Semantic versioning (RDM-8). Before 1.0.0 a minor version may change the contracts,
-  each with a new version of its own (RDM-8.16); at 1.0.0 they are frozen (CON-1.3).
+- **RDM-1.1.** Semantic versioning (RDM-8). Before 1.0.0 a minor version may change the contracts
+  (RDM-8.14); at 1.0.0 they are frozen (CON-1.3).
 - **RDM-1.2.** A version is released only when all its gates pass in CI (RDM-3).
 - **RDM-1.3.** Every version leaves something a person can use end to end. No version
   delivers half a function; what does not exist yet answers "not yet available" with the
@@ -235,27 +235,22 @@ ships only when its gates pass (RDM-1.2), and only the maintainer tags (CIN-4.1)
   the next version starts the same day; what is finished stays on `main` unreleased
   (RDM-8.4) and ships with its own version, whose date comes earlier only when the versions of
   other modules it needs are already released.
-- **RDM-8.14.** **Before 1.0.0 there is no backward compatibility** (mandatory, D-44). What is replaced
-  is retired in the same version, and one form is left. All the old code goes with it: what reads
-  the old form, its notices and any converter; no command that converts is ever made. Using the old
-  form is an ordinary error that says the file, the line and what to write (CFG-1.10); the person
-  corrects it by hand. The program keeps no list of retired names: the error of an unknown key gives the keys that exist.
-  The release notes say what changed and how it is written now.
+- **RDM-8.14.** **Before 1.0.0 there is no backward compatibility, without exceptions** (mandatory, D-44).
+  It covers everything: configuration, commands, API, contracts, schemas, stored data, backups and
+  servers of two versions at once. What is replaced is retired in the same version with all its code.
+  The program and its CI know only the current form: nothing reads, detects, compares, warns of or
+  converts an older one. Anything else is an ordinary error, which says where it is and what is
+  accepted (in the configuration, the file and the line, CFG-1.10). The release notes say what changed
+  and how it is written now.
 - **RDM-8.15.** **From 1.0.0 there is backward compatibility** (mandatory, D-44). What is replaced goes on
   working until the next major version, with a notice that names the new form: replaced in 1.4, it
   works in all of 1.x and is deleted in 2.0.0. Only a major version retires anything, announced at
-  least one minor version before. That major version deletes all the old code.
-- **RDM-8.16.** **Data and other projects** (mandatory, D-44). (a) Before 1.0.0 the stored data has no
-  backward compatibility either: when a version changes a stored form, it does not read the old one.
-  It knows only the current form: anything else is invalid data, refused with the ordinary error, with
-  no check, message or code of its own for an older version. The release notes say when a version needs
-  an empty store. From 1.0.0 the data of the user is never lost: an upgrade brings it to the new version.
-  (b) Servers of two versions do not serve one store together before 1.0.0: the older ones stop, then
-  the new ones start. (c) What another project reads (contracts, schemas, API) has its own version. It
-  is never broken without a new version of the contract (CON-1.15) and without telling first the
-  projects that use it; before 1.0.0 only the new version is served. What says otherwise today
-  (CON-1.4, STO-11.2, STO-11.5, STO-11.7, STO-11.8, STO-11.11, CIN-4.7, ADM-4.4, ADM-11, CFG-1.5, REL-2.2 and
-  the row "Compatibility" of RDM-3) changes with the issue "One form" of 0.5.0.
+  least one minor version before. That major version deletes all the old code. The data of the user is
+  never lost: an upgrade brings it to the new version. What another project reads has its own version,
+  and is never broken without a new one and without telling first the projects that use it.
+- **RDM-8.16.** **What says otherwise today** (CON-1.4, CON-1.15 in its check, STO-11.2, STO-11.5, STO-11.7,
+  STO-11.8, STO-11.11, CIN-4.7, ADM-4.4, ADM-11, CFG-1.5, REL-2.2, REL-3.9 and the row "Compatibility" of
+  RDM-3) changes with its code in the issue "One form" of 0.5.0 (#864). Until then RDM-8.14 wins.
 
 ## RDM-9 The versions of the neighbors
 
