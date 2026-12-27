@@ -13,13 +13,13 @@ One page, rewritten whole at each release (FLU-14.2). Read with `AGENTS.md` and
 
 - **Rules:** written, 246 (`spec/coverage/0.5.0.md`). **Plan:** `spec/status.md`, 19 issues in 5
   waves. Estimated tag: 2027-01-03 (RDM-8.2).
-- **Issues:** those of the first wave (shapes, speed laboratory, CI, identity, the two measures
-  left above their bound) and "Sign-in that explains itself" come first; the row of each in
-  `spec/status.md` has its number once it exists. The rest follow the plan, before the wave before
-  them ends: they name files the first wave makes.
+- **Issues:** the 19 are written in `drafts/issues-0.5.0/`, by area, each with its files. They are
+  created, wave by wave, once the maintainer approves the plan; each file is read again against `main`
+  before its wave, and goes away when its issue exists.
 - **Approved sketches,** as the least each screen must be: the dashboard with figures and the folder
   trees with an arrow. The identity (chapter 30) is the maintainer's own package, used as it is.
-- **Still to show before its screen is built (FLU-6.6):** the library screens (publish, history).
+- **Still to show before it is built (FLU-6.6):** the thumbnails of the library, and the screens that
+  UXQ-7.2 finds over its bound: the specification author counts them first.
 - **Paired branch to write:** `spec/identity-values`, the values of the tokens and the tables of
   DSG-2 and DSG-3, for the issue of the identity.
 
