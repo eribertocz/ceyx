@@ -44,7 +44,7 @@ If another file must change, stop and say why in this issue.
 
 ## Reference images
 
-**To add before this issue is approved:** the sketch of the window to publish, of the history and of the thumbnails with real figures left out, approved by the maintainer (FLU-6.6). The windows to publish and of the history are in the sketch approved on 2026-12-25: https://claude.ai/artifact/2moKt3Sy3wAudbqHXD1vTg.
+The windows to publish and of the history are in the sketch approved on 2026-12-25: https://claude.ai/artifact/2moKt3Sy3wAudbqHXD1vTg. **To add before this issue is approved:** the maintainer's yes to the sketch of the thumbnails (FLU-6.6): https://claude.ai/artifact/RXAtgBsT81Hqu9b8K2ows2. Libraries: none new.
 
 ## Acceptance criteria
 

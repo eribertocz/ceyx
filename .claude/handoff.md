@@ -24,8 +24,10 @@ One page, rewritten whole at each release (FLU-14.2). Read with `AGENTS.md` and
   request of its own.
 - **Approved sketches,** as the least each screen must be: the dashboard with figures and the folder
   trees with an arrow. The identity (chapter 30) is the maintainer's own package, used as it is.
-- **Still to show before it is built (FLU-6.6):** the thumbnails of the library, and the screens that
-  UXQ-7.2 finds over its bound: the specification author counts them first.
+- **Waiting for the maintainer's yes (FLU-6.6):** the thumbnails of the library,
+  https://claude.ai/artifact/RXAtgBsT81Hqu9b8K2ows2. A yes is written in the draft "Library screens".
+- **For wave 5:** the count of UXQ-7.2 on every screen, made once the screens of wave 4 are merged, so
+  that it is made once; then the sketch of each one over the bound.
 - **Before 1.0.0 nothing of an older version is kept (RDM-8.14, D-44),** without exceptions: the
   maintainer's rule. Its removal is #864; what comes back in 1.0.0 is listed in RDM-8.16, as
   `spec/one-form` leaves it. Tell `ornis` on #614 when the release sheet changes with it (REL-2.2).
