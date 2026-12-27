@@ -84,7 +84,7 @@ what a product with an interface adds: image tests, real browsers, accessibility
 | # | Kind | What it proves |
 |---|---|---|
 | 1 | By rule | TST-1.1 |
-| 2 | Contracts | Every example meets its schema; every schema rejects each example made invalid field by field, with the error code the test kit states; round trip; older versions still read (CON-1) |
+| 2 | Contracts | Every example meets its schema; every schema rejects each example made invalid field by field, with the error code the test kit states; round trip; from 1.0.0, older versions still read (CON-1) |
 | 3 | Security | Sign-in attack cases (SGN); requests from other sites and every route without the header of 8.2 (CON-26); the content security policy compared byte for byte (ADM-8.4); hostile values in filters (CON-3.7); hostile files in exports (EXP-3), imports and images |
 | 4 | Isolation | For every pair of people of the suite: neither receives a dashboard, a view, a draft, a list entry, a search match, a count, an event or an export of the other beyond their grants |
 | 5 | Silence | "Someone else's" and "does not exist" answer the same, byte for byte except the request identifier (CON-13.4) |
@@ -98,7 +98,7 @@ what a product with an interface adds: image tests, real browsers, accessibility
 | 13 | Storage | STO-12, with the latency it injects into every storage request |
 | 14 | Injected failures | One at a time: Accipiter, the identity provider, storage, a server among several, the connection of the browser, a lost graphics context. Ceyx reacts as 6.6, SC-12, PRF-4, PRF-5 and each rule say |
 | 15 | Garbage | Random, malformed documents through every door: none stops the server, gives `CYX_INTERNAL` or returns anything but an error with a code. Every function that reads bytes from outside the process (a request, an answer of another server, a stored object, the configuration, a secret, an uploaded file) has a fuzz target under `fuzz/targets/`, named by the function, with its corpus committed under `fuzz/corpus/<target>/`; a crash adds its input to the corpus and a unit test that fails first |
-| 16 | Upgrade | Version N+1 reads what N stored; N and N+1 serve together, browser files included (ADM-4.4) |
+| 16 | Upgrade, from 1.0.0 | Version N+1 reads what N stored; N and N+1 serve together, browser files included (ADM-4.4) |
 
 - **TST-2.6.** Observation with people. From 0.7.0, before each release, the maintainer watches
   three to five people of the audience of Ceyx (people who read or build dashboards) do tasks of
@@ -197,7 +197,7 @@ what a product with an interface adds: image tests, real browsers, accessibility
 | `fuzz` | On a pull request that changes a function with a fuzz target, that target for 5 minutes (TST-2.5 kind 15) | Yes, from 0.2.0 |
 | `dependency-graph`, `doors` | The order of 8.7; every library only behind its door; framework out of the logic (ENG-1, ENG-2) | Yes |
 | `boundaries` | Time and randomness only through the port (ENG-4.2); no markup from strings: no `{@html}`, `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval` or `Function` in the browser application (ENG-3.12); styles only from design tokens: the literal check of DSG-1.3 (ENG-3.15). No result value to storage or logs (ENG-3.13) is proven by `silence` | Yes |
-| `contracts` | Schemas valid; examples and test kit pass; generated types and tables equal to the schema; compatibility with the last release (CON-1.11, CON-1.15) | Yes |
+| `contracts` | Schemas valid; examples and test kit pass; generated types and tables equal to the schema; from 1.0.0, compatibility with the last release (CON-1.11, CON-1.15) | Yes |
 | `conformance` | The suite, as CIN-1.2, against the real neighbors of TST-3 | Yes; identity from 0.2.0, Accipiter from 0.5.0 |
 | `security` | TST-2.5 kind 3 | Yes, from 0.2.0 |
 | `isolation`, `silence` | TST-2.5 kinds 4 and 5, as cases of the job `security` | Yes, from 0.3.0 |
@@ -236,7 +236,7 @@ what a product with an interface adds: image tests, real browsers, accessibility
 | `storage-load` | Nightly | STO-12 in full, with its injected latency |
 | `speed-absolute` | Nightly, on the reference machines, each budget from the version of its target, the first in 0.5.0 | PRF-7.3 |
 | `soak` | Nightly for 4 h, from 0.7.0; for 24 h on the commit to be released | PRF-7.4 |
-| `upgrade` | Nightly, from 0.3.0, as a job of `storage-load` | TST-2.5 kind 16 |
+| `upgrade` | Nightly, from 1.0.0, as a job of `storage-load` | TST-2.5 kind 16 |
 | `upstream-watch` | Daily, from 0.5.0, the first version that consumes Accipiter's contracts | Opens a `cross-module` issue when Accipiter publishes a release or changes a contract Ceyx consumes |
 
 ## CIN-3 Rules of CI
@@ -431,11 +431,10 @@ what a product with an interface adds: image tests, real browsers, accessibility
     materials `<archive>.cdx.json` (CycloneDX 1.5 JSON, the base image and the packages of the
     executable) and a signed build provenance attestation, as each executable has; that
     attestation is its signature (ADM-8.1).
-- **CIN-4.7.** The restore of the previous version's archive (STO-11.11): the release workflow
-  takes the executable of the previous release from that release, checked against its
-  `SHA256SUMS`; with it, makes an empty folder store and `ceyx backup` of it; then, with the
-  new executable, runs `ceyx restore` of that archive into an empty folder and
-  `ceyx storage check` of the result, and fails unless both succeed.
+- **CIN-4.7.** The restore (STO-11.11): with the executable of the release, the release workflow makes an
+  empty folder store and `ceyx backup` of it, then runs `ceyx restore` of that archive into an empty
+  folder and `ceyx storage check` of the result, and fails unless both succeed. From 1.0.0 it does the
+  same with an archive made by the previous release (REL-1.9).
 
 ## CIN-5 Compatibility matrix
 

@@ -39,7 +39,7 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 | Check | From |
 |---|---|
 | The file against its schema; each secret readable | 0.1.0 |
-| Storage: the proof of STO-4.2, the clock (STO-4.5), the layout (STO-11.2), the folder (STO-4.10) | 0.1.0 |
+| Storage: the proof of STO-4.2, the clock (STO-4.5), the folder (STO-4.10); from 1.0.0 the layout (STO-11.2) | 0.1.0 |
 | The issuer reachable and its discovery valid (SGN-2.2); the company brand (ADM-10) | 0.2.0 |
 | Accipiter reachable (its `/readyz`, Accipiter API-9.2) and the configured version inside the compatibility matrix | 0.5.0 |
 | The public identity obtains a token; the limits of the public links fit its lane (CON-18.12) | 0.16.0 |
@@ -47,7 +47,7 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 
   Its steps (ADM-7.6) are, in this order: `configuration` (the file against its schema),
   `secrets`, `storage.folder` (STO-4.10, a local folder only), `storage.proof` (STO-4.2),
-  `storage.clock` (STO-4.5, object storage only) and `storage.layout` (STO-11.2). Each step
+  `storage.clock` (STO-4.5, object storage only) and, from 1.0.0, `storage.layout` (STO-11.2). Each step
   needs the steps before it, except that `storage.proof` does not need `storage.folder` on
   object storage, where that step does not apply. The checks of later versions are steps
   after these, named by the version that brings them. Those of 0.2.0 are `identity.discovery` (SGN-2.2,
@@ -120,12 +120,11 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
   `ACC_LIM_CONCURRENCY` and `ACC_LIM_RATE` go back to the queue (PRF-6.15).
 - **ADM-4.3.** When a neighbor is down, 6.6 applies, and the Health area says which (ADM-3.12).
   The health checks say only "ready" or "not ready" (ADM-6.1).
-- **ADM-4.4.** Upgrading Ceyx: a newer version reads the storage of an older one (STO-11.2)
-  and the documents of older contract versions (CON-1.4). The release notes list every
-  change of contract, default and rule. Servers of two consecutive versions serve together
-  during an upgrade (STO-11.7). Going back to the older version needs nothing while the layout
-  of storage has not changed; after a change it needs `ceyx storage rollback` (STO-11.8), and
-  `ceyx check` says before upgrading whether the new version changes the layout.
+- **ADM-4.4.** Upgrading Ceyx. Before 1.0.0 the servers of the older version stop, then those of the new
+  one start, on a store in the current form (RDM-8.14). From 1.0.0 a newer version reads the storage and
+  the documents of an older one (STO-11.2, CON-1.4), servers of two consecutive versions serve together
+  (STO-11.7), going back needs `ceyx storage rollback` (STO-11.8) only after a change of layout, and
+  `ceyx check` says it before. The release notes always list every change of contract, default and rule.
 
 ## ADM-5 Limits of use
 
@@ -168,7 +167,7 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 
 - **ADM-6.1.** Two health checks without sign-in. "Alive": the process answers. "Ready": the
   configuration is valid; the proof of storage passed at start (STO-4.2); the index is loaded
-  and not behind (STO-5.16, STO-5.10); the layout is known (STO-11.2); the identity keys are
+  and not behind (STO-5.16, STO-5.10); from 1.0.0 the layout is known (STO-11.2); the identity keys are
   loaded (SGN-2.2); the server is not stopping (ADM-8.6); and what ADM-6.16 adds. They reveal no
   version, address or name: they answer the status code only (CON-27.3). "Alive" and "ready"
   answer 200, "not ready" 503, each with no body and no `Retry-After`, with `Cache-Control:
@@ -367,9 +366,8 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
   with Brotli and gzip, and served by `Accept-Encoding`. An answer in JSON of 1 KiB or more is
   compressed with gzip when the caller accepts it (CON-29.8). Event streams are never
   compressed; Arrow streams and exports: CON-29.12.
-- **ADM-8.13.** Any server serves the hashed files of any version alive as STO-11.7 says, so a
-  browser with an older or newer application than the server it reaches keeps working through
-  an upgrade (CON-1.4) and is offered a reload.
+- **ADM-8.13.** A page open while the server changes version is offered a reload (ADM-11.2). A hashed file
+  the server does not have is `CYX_HTTP_ROUTE_NOT_FOUND`; from 1.0.0 STO-11.7 serves it.
 ## ADM-9 The installation guide
 
 - **ADM-9.1.** The installation guide is a deliverable of every release: the file
@@ -469,7 +467,7 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 | 23 | A page with an inline script, a style element, a worker from a `blob:` address | Each blocked; every chart and map of the test dashboards still draws | ADM-8.10 |
 | 24 | The cookies after a sign-in starts and after it ends | `__Host-ceyx-signin`, then `__Host-Http-ceyx-session`, with their attributes, and no other | ADM-8.5 |
 | 25 | The signal to stop during requests and an event stream | "Leaving" written; requests finish; the stream reconnects elsewhere | ADM-8.6 |
-| 26 | A browser with the application of version N reaches a server of N+1, and the reverse | Hashed files served; a reload offered | ADM-8.13, STO-11.7 |
+| 26 | A browser with the application of version N reaches a server of N+1, and the reverse | A reload offered; from 1.0.0 its hashed files served | ADM-8.13, STO-11.7 |
 | 27 | Development mode with a public address | Does not start | ADM-8.8 |
 | 28 | A browser over HTTP/1.1 | The notice; no dashboard opened | ADM-8.11 |
 | 29 | A static file and a JSON answer of 2 KiB with `Accept-Encoding: br, gzip`; an event stream | Brotli; gzip; not compressed | ADM-8.12 |

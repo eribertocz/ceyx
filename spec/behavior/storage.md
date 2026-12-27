@@ -65,10 +65,10 @@ the measurement (STO-8 to STO-12).
 | Snapshots of the index | Content named by a work sequence (STO-5.5) | The last 3; older ones, 24 hours |
 | Work sequences and condemned lists | STO-7.4, STO-9.5 | 30 days |
 | Proof objects | STO-4.2 | 24 hours |
-| Layout sequence and rollback points | STO-11.2 | Never removed |
+| From 1.0.0: layout sequence and rollback points | STO-11.2 | Never removed |
 | Map resources, images of dashboards, company logo and typefaces | Content, named by the resources sequence | Replaced or unused |
 | Module manifests accepted by the administrator | `ceyx.ui_manifest` | Removed |
-| Browser application of each version | Content, named by the bundles sequence (STO-11.7) | 30 days [Default] after the last server of that version |
+| From 1.0.0: browser application of each version | Content, named by the bundles sequence (STO-11.7) | 30 days [Default] after the last server of that version |
 
 - **STO-2.2.** Never stored: the count of wrong passwords of a link (CON-18.3), the counters of
   the limits of use (ADM-5.3), the address of a visitor, a result or a file of an export, a
@@ -94,13 +94,13 @@ the measurement (STO-8 to STO-12).
 | A name claim (STO-3.12) | `names/<name>`, `<name>` the 64 lowercase hexadecimal digits of the SHA-256 of the folder's `id`, the kind and the name, as CON-52.1 gives the bytes | `ceyx.name_claim` (CON-52) |
 | A work sequence (STO-7.4) | `work/<work>`, `<work>` one of `snapshots`, `day_close`, `cleaning` and `verification` | `ceyx.work_step` (CON-53) |
 | A joined day of the activity log (STO-8.2) | `activity/<day>/joined`, `<day>` the UTC day as `YYYY-MM-DD` | `ceyx.activity_joined` (CON-57), one step |
-| The bundles (STO-11.7) | `bundles` | `ceyx.bundles` (CON-59), every step the whole list |
+| From 1.0.0: the bundles (STO-11.7) | `bundles` | `ceyx.bundles` (CON-59), every step the whole list |
 
   The record of a person ends with the step `forgotten` (CON-61). The steps of `entries/…`,
-  `folders`, `grants/…`, `names/…`, `work/…`, `activity/<day>/joined` and `bundles` are of
+  `folders`, `grants/…`, `names/…`, `work/…`, `activity/<day>/joined` and, from 1.0.0, `bundles` are of
   kind `state` (STO-3.10). The content documents their steps name are `ceyx.folder_tree_part`,
   `ceyx.snapshot` and `ceyx.snapshot_part` (CON-54, CON-55), `ceyx.condemned` (CON-56),
-  `ceyx.activity_day` (CON-58) and `ceyx.bundle_files` (CON-60). Everything under `activity/` is the activity
+  `ceyx.activity_day` (CON-58) and, from 1.0.0, `ceyx.bundle_files` (CON-60). Everything under `activity/` is the activity
   prefix of CON-15.13. The sequences of later versions (public links, proposals, pending
   exports and others) enter with the versions that write them.
 
@@ -229,7 +229,7 @@ the measurement (STO-8 to STO-12).
   through the filters of CON-16.4 and CON-16.5.
 - **STO-5.3.** A server follows every feed every 2 seconds [Default; never above 2]: a round
   reads, by name,
-  the next object of the registry (STO-5.9), of the layout sequence (STO-11.2) and of each feed,
+  the next object of the registry (STO-5.9), of each feed and, from 1.0.0, of the layout sequence,
   and goes on while there is one. So a change made on one server is seen by all within 5
   seconds (CON-14.4, CON-18.4, SGN-4.3), measured at the 99.9th percentile by STO-12, and never
   later than STO-5.10 allows. The server that made the change sees it at once.
@@ -283,7 +283,7 @@ the measurement (STO-8 to STO-12).
   index answers search from trigrams of the text as CNV-4 normalizes it, and a page of results
   holds at most 200 entries (CON-16.4).
 - **STO-5.13.** **Cost at rest.** With N servers alive and nobody using Ceyx, a server makes at
-  most N + 2 reads per round (the next object of the registry, of the layout sequence and of
+  most N + 2 reads per round (the next object of the registry, from 1.0.0 of the layout sequence, and of
   each of the N feeds, STO-5.3), plus two reads for each object found (at rest, the signs of life
   of STO-7.5): one reads the object, and reading ahead (STO-5.3) reads past the end of a feed at
   most once more per object found. Besides: 3 writes per minute and no list, and the hourly
@@ -362,16 +362,14 @@ the measurement (STO-8 to STO-12).
   the middle is followed by the next step. Never a clock slot, and no lock is held or released.
   All such work gives a correct result when two servers do it at once.
 - **STO-7.5.** Each server writes a sign of life in its feed every 30 seconds [Default]: its
-  version, the layouts it writes, the contract versions it reads and a hash of its configuration:
+  version and a hash of its configuration (from 1.0.0, the layouts and contracts too, STO-11.5):
   the SHA-256 of the canonical form (CON-1) of the effective configuration that
   `ceyx check --print` prints (CFG-1.6), without `server.name`, with each item of `keys.*` given
   by its identifier (SGN-4.12, SGN-11.1) and each other secret by where it is read, lists kept
   in their order. A server is alive for another one while the other has read a sign of life
   from it in the last 90 seconds of its own clock. From them every server knows how many are
-  alive (ADM-5.3), whether all run the same version (STO-11.5, STO-11.7) and whether their
-  configurations differ (ADM-2.4). Its `contracts` names only contracts the last release knows
-  (the closed list of its own `ceyx.feed_records`), and one it reads and does not name is read at
-  1.0.0: a name the older server does not know would stop it at that step (STO-11.7, ADM-11.4).
+  alive (ADM-5.3), whether all run the same version and whether their
+  configurations differ (ADM-2.4).
 - **STO-7.6.** **Sealed steps.** The steps of a session, a sign-in attempt and a renewal claim
   are sealed as SGN-4.2 says, bound to their sequence name, their number and their key. Their
   sequences are named as STO-2.3 says, never by an identifier: the identifier of a session is

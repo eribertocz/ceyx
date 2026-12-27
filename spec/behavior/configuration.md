@@ -2,7 +2,7 @@
 
 Every key of the configuration of an installation: its name, its type, its default, its bounds
 and the rule that uses it. ADM-2 says how the file is read and checked; this chapter is the
-closed list ADM-2.1 refers to; from 0.4.0, with the keys REL-3 adds and without those of REL-3.9. A value marked [Default] in another chapter is changed only
+closed list ADM-2.1 refers to; from 0.4.0, with the keys REL-3 adds and without those they replace. A value marked [Default] in another chapter is changed only
 through the key named here; a limit not listed here is a constant of the specification.
 
 ## CFG-1 The file
@@ -31,9 +31,7 @@ through the key named here; a limit not listed here is a constant of the specifi
 - **CFG-1.5.** The configuration is read once at start; a change takes effect on restart
   (ADM-2.4). Every server of one installation must have the same configuration, except
   `server.name`; a difference is shown in Health (ADM-2.4). What two servers compare is the
-  hash of the configuration of STO-7.5. During an upgrade the servers of the newer version
-  hold the keys it adds and those of the older one cannot (CFG-1.2): Health shows that
-  difference until the last server of the older version stops, and it is no fault.
+  hash of the configuration of STO-7.5.
 - **CFG-1.6.** The effective configuration, without secrets, is printed by
   `ceyx check --print` and is part of the support bundle (ADM-7).
 - **CFG-1.7.** **Forms of values.** The types of the tables are these:
@@ -95,7 +93,7 @@ not a finding. A role list (CFG-3.7) that is written and empty is a finding at i
   printable ASCII written `?`, and the line of the key, counted from 1. For a key that is missing it
   is the line of the header of its table, or 1 when the table is missing. A key that
   does not exist gives in `accepted` the keys of its table, in byte order; one retired is like any
-  other that does not exist (RDM-8.14), so REL-3.9 leaves with this rule.
+  other that does not exist (RDM-8.14).
 
 ## CFG-2 Server and network
 
@@ -205,7 +203,7 @@ not a finding. A role list (CFG-3.7) that is written and empty is a finding at i
 | CFG-6.5 | `keep.pending_exports` | `7d` | `1d`–`30d` | STO-2.1 |
 | CFG-6.6 | `keep.link_uses` | `400d` | `30d`–`3650d` | CON-18.6, STO-2.1 |
 | CFG-6.7 | `keep.feeds_after_snapshot` | `24h` | `1h`–`7d` | STO-2.1 |
-| CFG-6.8 | `keep.browser_bundles` | `30d` | `1d`–`365d` | STO-2.1 |
+| CFG-6.8 | `keep.browser_bundles`, from 1.0.0 | `30d` | `1d`–`365d` | STO-2.1 |
 | CFG-6.9 | `keep.stored_view_states` | `395d` (13 months) | `30d`–`3650d` | CON-8.6 |
 | CFG-6.10 | `keep.unused_personal_folders` | `90d` | `7d`–`3650d` | ADM-3.7, ROL-8.3 |
 

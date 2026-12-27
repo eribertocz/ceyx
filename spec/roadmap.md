@@ -52,7 +52,7 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 | 0.19.0 | Workspace and model | The workspace (10.11), the one screen where a project is written: its explorer, editors in tabs, problems and status bar; the model editor (6.9): OSSIE drafts on the drafts and history of the library, as text and as a diagram, validated by Menura through Accipiter, reviewed and published through Accipiter | 6.9, 10.11 | The version that answers RDM-5.32 | Write the model without editing YAML by hand, beside the dashboards and the transformations | 2027-03-14 (estimate) |
 | 0.20.0 | Assistant | What a person and an assistant do together on one screen, open to any hosted module (#828): point at a mark and ask, with marks in return; a live chart of Ceyx inside the answer of a piece, after the trial that decides how it is drawn; the signals of a module beside a figure; the assistant present in a draft, its changes seen as they arrive, stopped at once and undone together | Its own chapter, written before it starts (RDM-2.2) | 0.11.0 | Ask about what one points at, and work with an assistant on the same dashboard | 2027-03-19 (estimate) |
 | 0.21.0 | Whole platform | The acts that only a person decides, done by a program with the signature of that person, off until the administrator turns it on (#828); reading Administration by program; the screens to operate Accipiter; the tray "For you" with what waits for the person in every module | Its own chapter, written before it starts (RDM-2.2) | 0.12.0 | Operate the platform from one place, and sign what another did for one | 2027-03-24 (estimate) |
-| 0.22.0 | Hardening | Every speed target measured, full accessibility review, injected failures, upgrade from every earlier version, security review | 4 (speed), 24, 26, 27 | 0.11.0 | Release candidate | 2027-03-29 (estimate) |
+| 0.22.0 | Hardening | Every speed target measured, full accessibility review, injected failures, what RDM-8.16 brings in 1.0.0, security review | 4 (speed), 24, 26, 27 | 0.11.0 | Release candidate | 2027-03-29 (estimate) |
 | **1.0.0** | — | Nothing new. Every gate; contracts frozen | — | 1.0.0 | **Ceyx 1.0** | 2027-04-03 (estimate) |
 
 - **RDM-2.1.** Exactly which rules enter each version is its coverage scope
@@ -69,7 +69,7 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 | Gate | Checkable criterion | Since |
 |---|---|---|
 | Conformance | Every rule in the version's scope has a passing test that names it; every row of the "Test cases" tables is a passing test | 0.1.0 |
-| Contracts | Every example meets its schema; the test kit passes; a changed schema raised its version; every example of earlier versions is still read (CON-1.15) | 0.1.0 |
+| Contracts | Every example meets its schema; the test kit passes; from 1.0.0, a changed schema raised its version and every example of earlier versions is still read (CON-1.15) | 0.1.0 |
 | Security | Sign-in attack cases, requests from other sites, isolation between people, silence ("not found" equals "someone else's"), nothing secret in logs | 0.2.0 |
 | Receipt | No figure reaches a screen or a file without a verified receipt; tested with a wrong signature, a changed value and Accipiter's keys unreachable | 0.5.0 |
 | Quality bar | The reference images of the version approved by the maintainer (FLU-6.5); image tests against them; every rule of 10.x in scope has its test | 0.2.0 |
@@ -78,7 +78,7 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 | Speed | The budgets of PRF-1 that apply, tested in the three kinds of PRF-7 on the reference machines of PRF-2 | 0.5.0 |
 | Parity | Every editor function has a case that builds the same result from the definition alone; browser and program door give the same answers | 0.10.0; doors from 0.15.0 |
 | Real neighbors | The suite passes against the real Accipiter version named, Keycloak and Ory Hydra, and a real object store | 0.2.0 |
-| Compatibility | Version N+1 reads the storage and the documents of N; N and N+1 serve together | 0.3.0 |
+| Compatibility | Version N+1 reads the storage and the documents of N; N and N+1 serve together | 1.0.0 |
 | Platforms | The server builds and passes on the four platforms; the browser application passes on the last two versions of Chromium, Firefox and Safari | 0.1.0; browsers from 0.2.0 |
 
 ## RDM-4 What a version leaves out
@@ -254,9 +254,9 @@ ships only when its gates pass (RDM-1.2), and only the maintainer tags (CIN-4.1)
   - The data of the user is never lost: an upgrade brings it to the new version.
 
   Each later major version does the same.
-- **RDM-8.16.** **What says otherwise today** (CON-1.4, CON-1.15 in its check, STO-11.2, STO-11.5, STO-11.7,
-  STO-11.8, STO-11.11, CIN-4.7, ADM-4.4, ADM-11, CFG-1.5, REL-2.2, REL-3.9 and the row "Compatibility" of
-  RDM-3) changes with its code in the issue "One form" of 0.5.0 (#864). Until then RDM-8.14 wins.
+- **RDM-8.16.** **What enters in 1.0.0** with RDM-8.15: CON-1.4, CON-1.15, CON-1.24, STO-11.2, STO-11.5,
+  STO-11.7, STO-11.8, STO-11.15, CON-42, CON-59, CON-60, CFG-6.8, ADM-4.4, ADM-7.10, ADM-7.18, ADM-11 but
+  ADM-11.2, REL-1.9 and the check `upgrade`. Before it, none of them has code.
 
 ## RDM-9 The versions of the neighbors
 

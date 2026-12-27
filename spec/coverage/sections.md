@@ -65,7 +65,7 @@ instead of a case.
 | CON-39 | 0.1.0 |
 | CON-40 | 0.1.0 |
 | CON-41 | 0.1.0 |
-| CON-42 | 0.1.0 |
+| CON-42 | 1.0.0 |
 | STO-1 | 0.1.0 |
 | STO-1.5 | 0.17.0 |
 | STO-2 | 0.1.0 |
@@ -100,9 +100,11 @@ instead of a case.
 | STO-10.1 | 0.16.0 |
 | STO-10.4 | exempt | Review of the installation guide (ADM-9.1) at every release |
 | STO-11 | 0.1.0 |
+| STO-11.2 | 1.0.0 |
 | STO-11.5 | 1.0.0 |
+| STO-11.15 | 1.0.0 |
 | STO-11.6 | 0.3.0 |
-| STO-11.7 | 0.3.0 |
+| STO-11.7 | 1.0.0 |
 | STO-11.8 | 1.0.0 |
 | STO-11.11 | 0.2.0 |
 | STO-11.12 | 0.14.0 |
@@ -140,12 +142,13 @@ instead of a case.
 | ADM-6.16 | 0.5.0 |
 | ADM-7 | 0.1.0 |
 | ADM-7.3 | 0.14.0 |
+| ADM-7.10 | 1.0.0 |
 | ADM-7.13 | 0.2.0 |
 | ADM-7.14 | 0.2.0 |
 | ADM-7.15 | 0.3.0 |
 | ADM-7.16 | 0.3.0 |
 | ADM-7.17 | 0.3.0 |
-| ADM-7.18 | 0.3.0 |
+| ADM-7.18 | 1.0.0 |
 | ERR-1 | 0.1.0 |
 | ERR-1.3 | exempt | `error-registry` (CIN-1.4): a code of the last release keeps its meaning |
 | ERR-1.5 | 0.3.0 |
@@ -235,7 +238,8 @@ instead of a case.
 | ADM-8 | 0.2.0 |
 | ADM-8.10 | 0.16.0 |
 | ADM-8.13 | 0.3.0 |
-| ADM-11 | 0.3.0 |
+| ADM-11 | 1.0.0 |
+| ADM-11.2 | 0.3.0 |
 | ADM-10 | 0.2.0 |
 | PRF-4.9 | 0.2.0 |
 | CON-14 | 0.3.0 |
@@ -281,8 +285,8 @@ instead of a case.
 | CON-56 | 0.3.0 |
 | CON-57 | 0.3.0 |
 | CON-58 | 0.3.0 |
-| CON-59 | 0.3.0 |
-| CON-60 | 0.3.0 |
+| CON-59 | 1.0.0 |
+| CON-60 | 1.0.0 |
 | CON-61 | 0.3.0 |
 | CON-67 | 0.3.0 |
 | STO-8 | 0.3.0 |
@@ -415,7 +419,7 @@ instead of a case.
 | ADM-4.1 | 0.9.0 |
 | ADM-4.2 | 0.5.0 |
 | ADM-4.3 | 0.5.0 |
-| ADM-4.4 | 0.3.0 |
+| ADM-4.4 | 1.0.0 |
 | DSH-2 | 0.9.0 |
 | DSH-3 | 0.9.0 |
 | DSH-4 | 0.9.0 |
@@ -570,7 +574,7 @@ instead of a case.
 | CFG-6.1 | 0.3.0 |
 | CFG-6.2 | 0.3.0 |
 | CFG-6.7 | 0.3.0 |
-| CFG-6.8 | 0.3.0 |
+| CFG-6.8 | 1.0.0 |
 | CFG-6.10 | 0.3.0 |
 | CFG-7 | 0.16.0 |
 | CFG-7.1 | 0.3.0 |
@@ -602,6 +606,7 @@ instead of a case.
 | UXQ-7.7 | exempt | Review of the sketch and of the real screen by the maintainer (FLU-6.6, FLU-6.7) |
 | UXQ-6.4 | exempt | Review of every pull request with visible work (FLU-6.4), written in it by the specification author |
 | UXQ-2 | exempt | Review of every specification pull request (FLU-6.3) and the release gate Excellence (RDM-3) |
+| REL-3.9 | exempt | Withdrawn (D-44): nothing to test |
 | REL-1 | exempt | The release workflow and its tests (CIN-4.3), and `ornis-delivery check` in it (REL-1.8) |
 | PRF-8 | exempt | `speed-budgets` and `storage-load` (CIN-1.4, CIN-2.1) |
 | PRF-9 | exempt | `storage-load`, in a job of its own (CIN-2.1) |

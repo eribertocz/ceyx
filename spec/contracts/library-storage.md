@@ -357,7 +357,7 @@ chapter ends with its limits, constants of the contract version (CON-1.13).
 
 ## CON-59 `ceyx.bundles`
 
-- **CON-59.1.** The body of every step of the sequence `bundles` (STO-11.7), a step of kind
+- **CON-59.1.** **From 1.0.0** (RDM-8.15). The body of every step of the sequence `bundles` (STO-11.7), a step of kind
   `state` that lists every version of Ceyx whose browser application is stored, alive or kept
   (`keep.browser_bundles`, CFG-6.8).
 - **CON-59.2.** The fields:
@@ -379,7 +379,7 @@ chapter ends with its limits, constants of the contract version (CON-1.13).
 
 ## CON-60 `ceyx.bundle_files`
 
-- **CON-60.1.** Content named by a `ceyx.bundles` (CON-59): every file of the browser
+- **CON-60.1.** **From 1.0.0** (RDM-8.15). Content named by a `ceyx.bundles` (CON-59): every file of the browser
   application of one version, by the path it is served at (ADM-8.7), in byte order of `path`,
   each path once.
 - **CON-60.2.** The fields:
@@ -442,7 +442,7 @@ None of its own: a damaged body or content document is `CYX_STO_CORRUPT` (CON-37
 | 17 | A snapshot part holding `sessions/…` with a `body`; `entries/…` without one | `CYX_STO_CORRUPT`, each | CON-55.3 |
 | 18 | A cleaning turn that finds 50 001 removable objects | 50 000 condemned, in byte order; the last at the next turn | CON-56.1 |
 | 19 | A day of 2 500 records, one `attempted` whose step lost a race | A joined step with `count` 2 500 and 3 parts of 1 000, 1 000 and 500; that record `delivered` `not_done` | CON-57.2, CON-58.1 |
-| 20 | A server of 0.3.1 starting beside servers of 0.3.0 | A `bundles` step with both versions; 0.3.0 kept until 30 days after its last server, then left out | CON-59.3 |
+| 20 | From 1.0.0, in the same way: a server of 0.3.1 starting beside servers of 0.3.0 | A `bundles` step with both versions; 0.3.0 kept until 30 days after its last server, then left out | CON-59.3 |
 | 21 | A folder's grants sequence ended with `removed`, then `set_grants` on it; a person ended with `forgotten`, then a read of their record, then a change of it | As for what does not exist (ERR-1.5), each; the change `CYX_PERSON_NOT_FOUND`; nothing written | CON-61.3 |
 | 22 | `forgotten` in `entries/d_a`; a step after `removed` | `CYX_STO_CORRUPT`, each | CON-61.1 |
 | 23 | A verification turn that finds 2 damaged objects; then a `start` read before and after `storage.verify_every` | A `start` step, then a `done` step with `damaged` 2, shown in Health on every server and the names only in that server's log; the next `start` due only after the period | CON-53.3, CON-53.4 |

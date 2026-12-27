@@ -29,7 +29,8 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 - **CON-1.3.** Versions. Within one major version only optional fields are added. Until Ceyx
   1.0.0 a contract MAY change in any minor version of Ceyx, and only the current form is read
   (RDM-8.14); at 1.0.0 all are frozen.
-- **CON-1.4.** Stored documents are never rewritten (8.9). A stored document of an older
+- **CON-1.4.** Stored documents are never rewritten (8.9). Before 1.0.0 a document that is not in the
+  current form is invalid (RDM-8.14). From 1.0.0 (RDM-8.15), a stored document of an older
   version is brought to the current one when it is read, by a pure function with one test case
   per version step; the stored bytes stay as they were.
 - **CON-1.5.** One canonical form. A stored document is written in the JSON Canonicalization
@@ -158,7 +159,7 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | `enum` | `enum` with the closed list of the Detail | — |
 | `object` | object, `additionalProperties: false`, its fields given by its rule or table | — |
 | `list ≤ n` | array, `maxItems` n | — |
-- **CON-1.24.** Mixed versions. While servers of two versions of Ceyx are alive, each server
+- **CON-1.24.** **From 1.0.0** (RDM-8.15). Mixed versions. While servers of two versions of Ceyx are alive, each server
   writes the oldest `contract_version` every live server reads (the mechanism of chapter 13,
   STO-7), so that strict reading (CON-1.2) never rejects a document a neighbor wrote.
 - **CON-1.25.** Delivery covers what is derived. Delivery (8.5) applies to every document
@@ -326,7 +327,7 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | Storage | `ceyx.server_registration` (11.11) | One step of the registry: a feed identity that starts to serve | Server | Server | Yes |
 | Storage | `ceyx.activity_group` (11.11) | The records of the activity log written in one step of a chain | Server | Server, commands | Yes |
 | Storage | `ceyx.resources` (CON-47) | One step of the resources sequence: the content names of the files the configuration brings | Server | Server, commands | Yes |
-| Storage | `ceyx.layout` (11.11) | One step of the layout sequence: the layout servers write from then on | Server | Server, commands | Yes |
+| Storage | `ceyx.layout` (11.11) | From 1.0.0. One step of the layout sequence: the layout servers write from then on | Server | Server, commands | Yes |
 | Storage | `ceyx.entry_state` (CON-48) | One step of an entry's sequence: what is stored of the item, without what is computed per person or from other items | Server | Server, commands | Yes |
 | Storage | `ceyx.folder_tree` (CON-49) | One step of the folder tree: the content names of its parts | Server | Server, commands | Yes |
 | Storage | `ceyx.folder_tree_part` (CON-50) | The folders of one bucket of the tree, with the last use of each personal folder | Server | Server, commands | As content |
@@ -338,8 +339,8 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | Storage | `ceyx.condemned` (CON-56) | The names a cleaning turn condemned | Server, commands | Server, commands | As content |
 | Storage | `ceyx.activity_joined` (CON-57) | The step of a closed day that names its joined parts | Server | Server, commands | Yes |
 | Storage | `ceyx.activity_day` (CON-58) | Records of a closed day in time order, with the delivered outcome of each `attempted` | Server | Server, commands | As content |
-| Storage | `ceyx.bundles` (CON-59) | One step of the bundles sequence: every stored version of the browser application | Server | Server, commands | Yes |
-| Storage | `ceyx.bundle_files` (CON-60) | The files of one version of the browser application | Server | Server | As content |
+| Storage | `ceyx.bundles` (CON-59) | From 1.0.0. One step of the bundles sequence: every stored version of the browser application | Server | Server, commands | Yes |
+| Storage | `ceyx.bundle_files` (CON-60) | From 1.0.0. The files of one version of the browser application | Server | Server | As content |
 | Storage | `ceyx.end` (CON-61) | The last step of a sequence: removed, or a person forgotten | Server, commands | Server, commands | Yes |
 | Host | `ceyx.ui_manifest` | What a module contributes to the frame: its pieces, where each mounts, its origin and integrity, the permissions it needs, the minimum host version | The module | Ceyx | Configuration |
 | Host | `ceyx.ui_message` | The messages between the frame and a piece | Both | Both | No |
@@ -414,12 +415,12 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | 9 | A placement naming a panel that is not in `panels` | `CYX_CON_REFERENCE_UNRESOLVED` | CON-1.14 |
 | 10 | An import of a file whose panel names a metric the model does not have | Accepted and stored as a draft | CON-1.14 |
 | 11 | A document with three defects | Three findings, ordered by place and then code | CON-1.19 |
-| 12 | A stored document of the previous contract version | Read through the step function; the stored bytes unchanged | CON-1.4 |
-| 13 | A schema change that rejects an example of the last release, without a major version | CI fails | CON-1.15 |
+| 12 | From 1.0.0: a stored document of the previous contract version | Read through the step function; the stored bytes unchanged | CON-1.4 |
+| 13 | From 1.0.0: a schema change that rejects an example of the last release, without a major version | CI fails | CON-1.15 |
 | 14 | Each invalid file of the test kit | The code and the place the kit states | CON-1.16 |
 | 15 | A schema with a non-integer number type or a non-ASCII property name | The schema check of CI fails | CON-1.9 |
 | 16 | An author with a smaller catalog asks for the change summary of a version that added a panel on a metric outside it | The summary names no such metric and no such panel content | CON-1.25 |
-| 17 | Two servers alive, one of the next version | Both read every document the other writes | CON-1.24 |
+| 17 | From 1.0.0: two servers alive, one of the next version | Both read every document the other writes | CON-1.24 |
 | 18 | A layout number written `-0` | `CYX_CON_NUMBER_INVALID` at its place | CON-1.9 |
 | 19 | A document with 150 values `null` | 100 findings in document order and `findings_omitted` 50 | CON-1.19 |
 | 20 | A body of 2 000 001 bytes of spaces around a small document, for a limit of 2 MB | `CYX_CON_LIMIT` at `""`, `limit` `document_bytes`, accepted `[2000000]`, before parsing | CON-1.13 |

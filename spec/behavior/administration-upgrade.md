@@ -1,12 +1,13 @@
 # 19. Administration and operation (continued): two versions at once
 
-How servers of two versions serve one installation during an upgrade, how the browser learns
+Before 1.0.0 only ADM-11.2 applies: servers of two versions do not serve one installation together
+(RDM-8.14). The rest enters in 1.0.0: how servers of two versions serve one installation during an upgrade, how the browser learns
 of it, and the checks that prove it. The rest of the chapter is in
 [`administration.md`](administration.md); the storage side is STO-11.7.
 
 ## ADM-11 Two versions at once
 
-- **ADM-11.1.** **A hashed file of another version.** `GET /assets/{file}` of a file the server
+- **ADM-11.1.** **From 1.0.0** (RDM-8.15). **A hashed file of another version.** `GET /assets/{file}` of a file the server
   does not build itself is looked up in the `ceyx.bundle_files` of every version of the last
   step of `bundles` (CON-59, CON-60), read from storage when the server starts and again when a
   round of the feeds shows a new step of `bundles` (STO-5). Found, the file is read from storage
@@ -22,9 +23,9 @@ of it, and the checks that prove it. The rest of the chapter is in
   (icon `refresh-cw`), which reloads the page at the same address. The notice is never shown
   again while the page is open, unless an answer carries a third version. The application never
   reloads by itself, except in screen mode (NAV-3.29), and it goes on working with the version
-  it has, since every server reads the older contracts (CON-1.4) and serves the files of both
-  versions (ADM-11.1).
-- **ADM-11.3.** **The configuration during an upgrade.** A server of the older version refuses
+  it has, as far as the server answers it; from 1.0.0 every server reads the older contracts (CON-1.4) and
+  serves the files of both versions (ADM-11.1).
+- **ADM-11.3.** **From 1.0.0** (RDM-8.15). **The configuration during an upgrade.** A server of the older version refuses
   the keys the newer one adds (CFG-1.2), so for the time of an upgrade the operator keeps two
   files: the older servers go on with the file they have, and each newer server starts with the
   file of the new version, after `ceyx check` of the new executable has passed on it. The order
@@ -34,7 +35,7 @@ of it, and the checks that prove it. The rest of the chapter is in
   servers of two versions is shown as CFG-1.5 says, never as a fault; a difference between two
   servers of one version is a fault (ADM-2.4). The installation guide gives these steps
   (ADM-9).
-- **ADM-11.4.** **The check `upgrade`** (TST-2.5 kind 16) builds the last release, from its tag,
+- **ADM-11.4.** **From 1.0.0** (RDM-8.15). **The check `upgrade`** (TST-2.5 kind 16) builds the last release, from its tag,
   and the version under test, on the same store of TST-3.3. It starts the last release and
   writes, through its own routes, every kind of item it has; starts the version under test
   beside it; and passes only when: every item written by one is read by the other; an act on
@@ -42,11 +43,8 @@ of it, and the checks that prove it. The rest of the chapter is in
   version both read (STO-11.7); the browser application of each, against the server of the
   other, receives its hashed files and the reload offer (ADM-11.1, ADM-11.2); the last release
   stops in order and the version under test goes on alone; `ceyx check` shows the layout line
-  of ADM-4.4; and `ceyx storage check` passes. In 0.3.0 the last release is 0.2.0,
-  which stores no browser files, sends no `Ceyx-Version` and offers no reload: against it, that
-  part proves only that the version under test stores its files (ADM-11.1) and sends
-  `Ceyx-Version`. From 0.4.0 it holds whole.
-- **ADM-11.5.** **The comparison of the contracts** (CON-1.15) is a step of the check
+  of ADM-4.4; and `ceyx storage check` passes.
+- **ADM-11.5.** **From 1.0.0** (RDM-8.15). **The comparison of the contracts** (CON-1.15) is a step of the check
   `contracts`: each schema of `contracts/schemas/` is compared with the file of the same name at
   the tag of the last release. A schema new in this version has nothing to compare with. A
   change that would refuse a document the older schema accepted, or give it another meaning (a
@@ -67,7 +65,7 @@ In the subset of ICU MessageFormat of ENG-3.17.
 
 | # | Case | Expected | Rule |
 |---|---|---|---|
-| 1 | `GET /assets/<a file of 0.2.0>` to a server of 0.3.0 while 0.2.0 is in `bundles`; after it left | The file, with the headers of ADM-8.7; then `CYX_HTTP_ROUTE_NOT_FOUND` | ADM-11.1 |
+| 1 | From 1.0.0: `GET /assets/<a file of 0.2.0>` to a server of 0.3.0 while 0.2.0 is in `bundles`; after it left | The file, with the headers of ADM-8.7; then `CYX_HTTP_ROUTE_NOT_FOUND` | ADM-11.1 |
 | 2 | A page of 0.2.0 receives an answer with `Ceyx-Version: 0.3.0`, twice | One warning notice "A new version of Ceyx is available…"; "Reload" reloads the same address; no reload by itself | ADM-11.2 |
-| 3 | A server of 0.2.0 and one of 0.3.0 with the file of 0.3.0, which adds keys | Both serve; Health lists the one of 0.3.0 and no fault. From 0.4.0 against 0.3.0, Health lists both versions, and the difference without a fault | ADM-11.3, CFG-1.5 |
-| 4 | A schema of the version under test with a value removed from an enum, without a new major version | The check `contracts` fails, naming the schema and the pointer | ADM-11.5, CON-1.15 |
+| 3 | From 1.0.0: A server of 0.2.0 and one of 0.3.0 with the file of 0.3.0, which adds keys | Both serve; Health lists the one of 0.3.0 and no fault. From 0.4.0 against 0.3.0, Health lists both versions, and the difference without a fault | ADM-11.3, CFG-1.5 |
+| 4 | From 1.0.0: A schema of the version under test with a value removed from an enum, without a new major version | The check `contracts` fails, naming the schema and the pointer | ADM-11.5, CON-1.15 |

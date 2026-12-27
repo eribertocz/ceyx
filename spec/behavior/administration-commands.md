@@ -14,7 +14,7 @@ prints. The rest of the chapter is in [`administration.md`](administration.md).
 | `ceyx schema` | Prints the schema of the configuration and of every contract of this version | No | 0.1.0 |
 | `ceyx storage check` | STO-11.1; with `--repair`, removes what it listed | Only with `--repair` | 0.1.0 |
 | `ceyx storage clean` | One cleaning turn (STO-9.9) | Yes | 0.3.0 |
-| `ceyx storage rollback` | Takes the store back to the layout before the last change (STO-11.8) | Yes | 0.1.0 |
+| `ceyx storage rollback` | Takes the store back to the layout before the last change (STO-11.8) | Yes | 1.0.0 |
 | `ceyx backup` | Writes one archive of what Ceyx stores (STO-11.4) | No | 0.1.0 |
 | `ceyx restore` | Verifies an archive and restores it into an empty store (STO-11.10) | Yes | 0.1.0 |
 | `ceyx activity verify` | Verifies the chains and the digests of the activity log for a range of days (CON-15.12) | No | 0.3.0 |
@@ -28,7 +28,7 @@ prints. The rest of the chapter is in [`administration.md`](administration.md).
   acts in the activity log with the actor `operator` (CON-15) and writes to storage as
   STO-11.12 says. A command that changes who can see something does not exist: grants, links
   and people are managed only in the Administration screen.
-- **ADM-7.4.** `ceyx storage rollback`, `ceyx restore` and `ceyx storage check --repair` show
+- **ADM-7.4.** From 1.0.0 `ceyx storage rollback`, and `ceyx restore` and `ceyx storage check --repair` show
   what they will do and act only with `--confirm`.
 - **ADM-7.5.** **Arguments.** A command is written as in ADM-7.1, then its options in any
   order. An option is `--<name>`, alone or followed by its value as the next argument. The
@@ -39,7 +39,7 @@ prints. The rest of the chapter is in [`administration.md`](administration.md).
 | `--config` | The path of the configuration | Every command but `schema`; without it, the environment variable `CEYX_CONFIG` (CFG-1.1) |
 | `--print` | — | `check` (CFG-1.6) |
 | `--repair` | — | `storage check` (STO-11.1) |
-| `--confirm` | — | `storage rollback`, `restore`, and `storage check` with `--repair` (ADM-7.4) |
+| `--confirm` | — | `restore`, from 1.0.0 `storage rollback`, and `storage check` with `--repair` (ADM-7.4) |
 | `--archive` | The path of the archive | `backup` and `restore`, required (STO-11.4, STO-11.10) |
 | `--from`, `--to` | A day, `YYYY-MM-DD` (UTC) | `activity verify` (ADM-7.15), each optional |
 
@@ -126,14 +126,14 @@ prints. The rest of the chapter is in [`administration.md`](administration.md).
   is `passed` only when nothing was listed: after a repair, it is `failed`, and a second run
   shows `passed`.
 
-- **ADM-7.10.** **The steps of `ceyx storage rollback`**, in this order: `configuration`,
+- **ADM-7.10.** **From 1.0.0** (RDM-8.15). **The steps of `ceyx storage rollback`**, in this order: `configuration`,
   `secrets`, `storage.folder` or `storage.credentials` (as ADM-7.9), `storage.layout`
   (STO-11.15), then `storage.rollback`. In this version `storage.rollback` always prints
   `FAIL storage.rollback CYX_STO_ROLLBACK_REFUSED` (STO-11.15) and writes nothing, with or
   without `--confirm`.
 
 - **ADM-7.11.** **The steps of `ceyx backup`**, in this order: `configuration`, `secrets`,
-  `storage.folder` or `storage.credentials` (as ADM-7.9), `storage.layout` (STO-11.15), then
+  `storage.folder` or `storage.credentials` (as ADM-7.9), then
   `backup.write` (STO-11.17): `ok backup.write`, or `FAIL backup.write <code>`, with the object
   name when the failure has one.
 - **ADM-7.12.** **The steps of `ceyx restore`**, in this order: `configuration`, `secrets`,
@@ -161,8 +161,7 @@ prints. The rest of the chapter is in [`administration.md`](administration.md).
   with exit code 0. A second signal while it stops changes nothing.
 
 - **ADM-7.15.** **The steps of `ceyx activity verify`**, in this order: `configuration`,
-  `secrets`, `storage.folder` or `storage.credentials` (as ADM-7.9), `storage.layout`
-  (STO-11.15), then `activity.days`, `activity.chains` and `activity.signatures`, each needing
+  `secrets`, `storage.folder` or `storage.credentials` (as ADM-7.9), then `activity.days`, `activity.chains` and `activity.signatures`, each needing
   the steps before it. The range is from `--from` (absent: the first day with a digest) to
   `--to` (absent: the last closed day), both included; a day not closed yet is left out.
   - `activity.days`: each day of the range has its step in the digests sequence (STO-8.4), and
@@ -181,7 +180,7 @@ prints. The rest of the chapter is in [`administration.md`](administration.md).
 
   It writes nothing and records nothing. The last line is `passed` only when nothing failed.
 - **ADM-7.16.** **The steps of `ceyx storage clean`**, in this order: `configuration`,
-  `secrets`, `storage.folder` or `storage.credentials` (as ADM-7.9), `storage.layout`, then
+  `secrets`, `storage.folder` or `storage.credentials` (as ADM-7.9), then
   `clean.turn`, `clean.condemn` and `clean.delete`, each needing the steps before it.
   `clean.turn` takes the turn of the cleaning work (STO-7.4) by creating the next step of its
   sequence, even when the turn is not yet due: another writer first is `FAIL clean.turn
@@ -196,12 +195,14 @@ prints. The rest of the chapter is in [`administration.md`](administration.md).
 - **ADM-7.17.** **`ceyx storage check` in 0.3.0** reads the sequences and the content of 0.3.0
   as STO-11.13 lists them; its steps and lines are those of ADM-7.9. The activity log is
   verified by `ceyx activity verify`, not by it.
-- **ADM-7.18.** **Before an upgrade** (ADM-4.4). The step `storage.layout` of `ceyx check`
+- **ADM-7.18.** **From 1.0.0** (RDM-8.15). **Before an upgrade** (ADM-4.4). The step `storage.layout` of `ceyx check`
   prints `ok storage.layout` when the store has no layout step yet or names the layout this
   version writes, and `ok storage.layout changes <layout of the store> <layout of this
   version>` when the store names an older one, which this version would write at its start; it
-  is the one line of ADM-7.6 that carries more after `ok`. 0.3.0 writes layout 1, so on a store
-  of 0.1.0 or 0.2.0 it prints `ok storage.layout`.
+  is the one line of ADM-7.6 that carries more after `ok`.
+
+Before 1.0.0 no command has the step `storage.layout`; from 1.0.0 it comes after the last step of
+`storage.` before it, as STO-11.15 says.
 
 ## Errors
 
@@ -218,8 +219,8 @@ prints. The rest of the chapter is in [`administration.md`](administration.md).
 | 1 | Each command, passing and failing | One line per step; exit codes 0, 1 and 2 | ADM-7.1, ADM-7.2 |
 | 2 | `ceyx install` of a base map | Activity record with actor `operator` | ADM-7.3 |
 | 3 | `ceyx restore` without `--confirm` | Shows what it would do; writes nothing | ADM-7.4 |
-| 4 | `ceyx check` with `storage.endpoint`, `storage.bucket` and `storage.region = "EU West"` | `FAIL configuration CYX_ADM_CONFIG_INVALID /storage/region accepted 1 63`, then `skip secrets`, `skip storage.folder`, `skip storage.proof`, `skip storage.clock`, `skip storage.layout`, then `failed`; exit code 1 | ADM-2.3, ADM-7.6 |
-| 5 | `ceyx check` on a valid local folder | `ok configuration`, `ok secrets`, `ok storage.folder`, `ok storage.proof`, `ok storage.layout`, `passed`; no line `storage.clock`; exit code 0 | ADM-2.3, ADM-7.6 |
+| 4 | `ceyx check` with `storage.endpoint`, `storage.bucket` and `storage.region = "EU West"` | `FAIL configuration CYX_ADM_CONFIG_INVALID /storage/region accepted 1 63`, then `skip secrets`, `skip storage.folder`, `skip storage.proof`, `skip storage.clock`, then `failed`; exit code 1 | ADM-2.3, ADM-7.6 |
+| 5 | `ceyx check` on a valid local folder | `ok configuration`, `ok secrets`, `ok storage.folder`, `ok storage.proof`, `passed`; no line `storage.clock`; exit code 0 | ADM-2.3, ADM-7.6 |
 | 6 | `ceyx`; `ceyx serve --print`; `ceyx check --config a --config b`; `ceyx storage check --confirm`; `ceyx activity verify` in 0.1.0; no `--config` and no `CEYX_CONFIG` | Each: `FAIL arguments CYX_ADM_ARGUMENTS_INVALID`, `not run`; exit code 2; nothing read or written | ADM-7.5, ADM-7.6 |
 | 7 | `--config a` with `CEYX_CONFIG=b` | The file `a` is read | ADM-7.5 |
 | 8 | `ceyx storage check` with a configuration missing `storage` | `FAIL configuration CYX_ADM_CONFIG_INVALID /storage accepted folder endpoint` (CFG-1.8), `not run`; exit code 2 | ADM-7.6 |
@@ -227,10 +228,10 @@ prints. The rest of the chapter is in [`administration.md`](administration.md).
 | 10 | A registry of one table with a key of each type, one with a constant default and one required | `ceyx.config.schema.json` is exactly the schema of ADM-7.8, byte for byte in canonical form | ADM-7.8 |
 | 11 | `ceyx storage check` on the store of storage test case 29 | `ok configuration`, `ok secrets`, `ok storage.folder`, `FAIL storage.contents CYX_STO_CORRUPT content/…`, then one `FAIL storage.sequences CYX_STO_CORRUPT` per listed step, in the order of their names, `failed`; exit code 1 | ADM-7.9 |
 | 12 | The same with `--repair`; then with `--repair --confirm` | Then `skip storage.repair`, nothing deleted; then `ok storage.repair`, `failed`; a third run `passed` | ADM-7.9, ADM-7.4 |
-| 13 | `ceyx storage rollback --confirm` on a store of layout 1 | `ok` for each step before, `FAIL storage.rollback CYX_STO_ROLLBACK_REFUSED`, `failed`; exit code 1; nothing written | ADM-7.10 |
-| 14 | `ceyx backup --archive a.zip` on a valid local folder | `ok` for `configuration`, `secrets`, `storage.folder`, `storage.layout`, `backup.write`, then `passed`; exit code 0 | ADM-7.11 |
+| 13 | From 1.0.0: `ceyx storage rollback --confirm` on a store of layout 1 | `ok` for each step before, `FAIL storage.rollback CYX_STO_ROLLBACK_REFUSED`, `failed`; exit code 1; nothing written | ADM-7.10 |
+| 14 | `ceyx backup --archive a.zip` on a valid local folder | `ok` for `configuration`, `secrets`, `storage.folder`, `backup.write`, then `passed`; exit code 0 | ADM-7.11 |
 | 15 | `ceyx restore --archive a.zip` without `--confirm`; with it into an empty folder; with it into the same folder again | `ok` up to `storage.empty`, `skip restore.write`, `failed`; then `ok restore.write`, `passed`; then `FAIL storage.empty CYX_STO_NOT_EMPTY`, `skip restore.write`, `failed` | ADM-7.12, ADM-7.4 |
-| 16 | `ceyx serve` on a valid local folder with a `brand` table | `ok` for `configuration`, `secrets`, `storage.folder`, `storage.proof`, `storage.layout`, `identity.discovery`, `brand`, `brand.store`, `server.register`, `server.listen`, then nothing while it serves; not ready until the index is loaded | ADM-7.13 |
+| 16 | `ceyx serve` on a valid local folder with a `brand` table | `ok` for `configuration`, `secrets`, `storage.folder`, `storage.proof`, `identity.discovery`, `brand`, `brand.store`, `server.register`, `server.listen`, then nothing while it serves; not ready until the index is loaded | ADM-7.13 |
 | 17 | A second `ceyx serve` on the same folder | `FAIL storage.folder CYX_STO_FOLDER_IN_USE`, `skip` for every later step but `identity.discovery` and `brand`, then `failed`; exit code 1 | ADM-7.13, STO-4.3 |
 | 18 | Two starts with the same logo | The second writes no object for it | ADM-7.13 |
 | 19 | `SIGTERM` to a serving server; `SIGINT`; Ctrl-C on Windows | "Not ready", ADM-8.6 done, then `passed`; exit code 0 | ADM-7.14, ADM-8.6 |
@@ -240,4 +241,4 @@ prints. The rest of the chapter is in [`administration.md`](administration.md).
 | 23 | `--from 2026-02-30`; `--from 2026-12-10 --to 2026-12-01` | `FAIL arguments CYX_ADM_ARGUMENTS_INVALID`, `not run`; exit code 2 | ADM-7.5 |
 | 24 | `ceyx storage clean` twice, 24 hours apart, with an entry past its time in the trash bin | The first condemns it; the second deletes it; both `passed`; a run in between creates no step and prints `ok` for the three | ADM-7.16, STO-9.10 |
 | 25 | `ceyx storage clean` while a server takes the same turn | `FAIL clean.turn CYX_STO_CONFLICT`, `skip clean.condemn`, `skip clean.delete`, `failed`; exit code 1 | ADM-7.16 |
-| 26 | `ceyx check` of 0.3.0 on a store of 0.2.0; a test build that writes layout 2 on the same store | `ok storage.layout`; `ok storage.layout changes 1 2` | ADM-7.18 |
+| 26 | From 1.0.0: `ceyx check` of 0.3.0 on a store of 0.2.0; a test build that writes layout 2 on the same store | `ok storage.layout`; `ok storage.layout changes 1 2` | ADM-7.18 |

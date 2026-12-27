@@ -66,10 +66,9 @@ sheet itself belongs to C6 and is not repeated.
   SHA-256 the repository pins, and its bundle is verified before it runs. On a pull request
   nothing is signed, pushed or attached: the check runs too, and passes only when its findings are
   all `ORN_DLV_SIGNATURE_MISSING`.
-- **REL-1.9.** **The previous release.** The restore of CIN-4.7 takes the program of the previous
-  release from its files: for 0.3.0 the executable and `SHA256SUMS` of CIN-4.5; from 0.4.0, the
-  archive of `linux-x86-64` and its checksums, whose signature is verified first, for the tag of
-  that version (ENG-7.5).
+- **REL-1.9.** **The previous release.** From 1.0.0 (RDM-8.15), the restore of CIN-4.7 takes also the
+  program of the previous release, from the archive of `linux-x86-64` and its checksums, whose
+  signature is verified first, for the tag of that version (ENG-7.5).
 
 ## REL-2 The release sheet
 
@@ -97,9 +96,9 @@ sheet itself belongs to C6 and is not repeated.
 | `exit_codes` | 0 `Every step passed`, 1 `A check or a step failed`, 2 `The command could not run` (ADM-7.2) |
 | `state` | One place: `name` `store`, `role` `durable`, `configuration_key` `storage.folder`, `places` `directory` |
 | `backup.method`, `backup.while` | `commands`, `both`: a backup is a consistent cut while people work (STO-11.4), so `ornis` never stops Ceyx to make one (DLV-10.8) |
-| `upgrade.reads_state_from` | `>=0.1.0, <=<version>` |
-| `upgrade.migration`, `upgrade.downgrade` | `automatic`, `restore_only` |
-| `upgrade.configuration_changes` | The rows of REL-3.9 for 0.4.0: `server.listen` as two rows `removed`, one for each key that replaces it; the keys of `identity` as `renamed` to `identity.issuers.<name>`. Empty afterwards unless a version adds one |
+| `upgrade.reads_state_from` | `>=<first>, <=<version>`, `<first>` the version that last changed a stored form: 0.5.0 (RDM-8.14) |
+| `upgrade.migration`, `upgrade.downgrade` | `none`, `restore_only`; `automatic` from 1.0.0 |
+| `upgrade.configuration_changes` | The keys the version adds, removes or renames against the release before it, written by hand for each version in the constants of the script; empty when it changes none |
 | `accepts` | `accipiter`, versions `>=0.2.0, <1.0.0`, no contract; from 0.5.0, the range of the matrix (CIN-5.1) |
 | `provides` | Every schema of `contracts/schemas/` with its `contract_version`, by name |
 | `resources` | `memory_mib` 256, `disk_mib` 512 |
@@ -177,23 +176,13 @@ sheet itself belongs to C6 and is not repeated.
   `keys.signing` is a block of CFG-3.23 or 64 lowercase hexadecimal digits, which are the 32 bytes
   of an Ed25519 private key (RFC 8032, 5.1.5); its `kid` is made as that of any other.
 - **REL-3.7.** **`accipiter.version`** may be left out: Ceyx then takes the version Accipiter
-  itself states, from the version of Ceyx that reads it (ADM-4.1).
+  itself states, from the version of Ceyx that reads it (ADM-4.1). The keys of `accipiter` are
+  required only when its table is written (CFG-1.3), and `accipiter.address` not even then while the
+  file writes `accipiter.resource`.
 - **REL-3.8.** **Rules over several keys of 0.4.0**, checked after those of CFG-1.9: with
   `server.development`, `server.listen_address` is an address of `127.0.0.0/8` or `::1`, the
   finding at that key as CFG-1.9, rule 4, says.
-- **REL-3.9.** **Keys that leave.** Each of these is refused as an unknown key (CFG-1.2), with the
-  JSON Pointer of the key that replaces it in `accepted` (`/server/listen_address` and
-  `/server/listen_port`; `/identity/issuers/0/client_id`). While the file writes one of the keys of
-  `identity`, a missing `identity.issuers` is not one more finding. The keys of `accipiter` are
-  required only when its table is written (CFG-1.3), and `accipiter.address` not even then while
-  the file writes `accipiter.resource`, so a file of 0.3.0 needs nothing more:
-
-| Key of 0.3.0 | Replaced by |
-|---|---|
-| `server.listen` | `server.listen_address` and `server.listen_port` |
-| `identity.issuer`, `identity.client_id`, `identity.client_secret`, `identity.client_key`, `identity.algorithms`, `identity.logout_hint`, `identity.groups_claim`, `identity.groups_from` | The same name in the first entry of `identity.issuers` |
-
-  The installation guide shows one file of 0.3.0 and the same installation in 0.4.0.
+- **REL-3.9.** Withdrawn (D-44): CFG-1.10 says what a key that does not exist gives.
 
 ## REL-4 Running
 
@@ -356,7 +345,6 @@ sheet itself belongs to C6 and is not repeated.
 | 10 | Two entries with one `id`; with one `issuer`; nine entries; none | Refused at `/identity/issuers/1/id`; at `/identity/issuers/1/issuer`; at `/identity/issuers`, both | REL-3.4 |
 | 11 | A group as `reader` in `roles.mapping` and in `roles.authors` | Author | REL-3.5 |
 | 12 | `keys.signing` a file of 64 hexadecimal digits; of 63 | The test vector 1 of RFC 8032 gives its public key; refused at `/keys/signing/0` | REL-3.6 |
-| 13 | A file of 0.3.0 | One finding for each key of REL-3.9, with the key that replaces it | REL-3.9 |
 | 14 | `ceyx version` without a configuration | `ceyx 0.4.0`, exit code 0 | REL-4.1 |
 | 15 | `ceyx probe` with the server ready; not ready; stopped; a server that never answers; no configuration | 0; 1; 1; 1 within 5 seconds; 1 | REL-4.2 |
 | 16 | `ceyx backup --to` a folder, then `ceyx backup verify` and `ceyx restore --from` it | The same store; a second backup there is refused with `CYX_STO_ARCHIVE_EXISTS` | REL-4.3, REL-4.4 |

@@ -2,13 +2,13 @@
 
 # Exempt rules
 
-Rules that a check of CI or a review covers instead of a case: 327.
+Rules that a check of CI or a review covers instead of a case: 328.
 
 | File | Rules |
 |---|---|
 | [`02-principles.md`](../02-principles.md) | PRI-1, PRI-2, PRI-3, PRI-4, PRI-5, PRI-6, PRI-7, PRI-8, PRI-9, PRI-10, PRI-11, PRI-12, PRI-13, PRI-14, PRI-15, PRI-16, PRI-17, PRI-18, PRI-19, PRI-20, PRI-21, PRI-22, PRI-23, PRI-24, PRI-25, PRI-26, PRI-27 |
 | [`README.md`](../README.md) | CNV-1.1, CNV-1.2, CNV-1.3, CNV-1.4, CNV-1.5, CNV-2.1, CNV-2.2, CNV-2.3, CNV-3, CNV-4.1, CNV-4.2, CNV-4.3, CNV-4.4 |
-| [`behavior/delivery.md`](../behavior/delivery.md) | REL-1.1, REL-1.2, REL-1.3, REL-1.4, REL-1.5, REL-1.6, REL-1.7, REL-1.8, REL-1.9 |
+| [`behavior/delivery.md`](../behavior/delivery.md) | REL-1.1, REL-1.2, REL-1.3, REL-1.4, REL-1.5, REL-1.6, REL-1.7, REL-1.8, REL-1.9, REL-3.9 |
 | [`behavior/errors.md`](../behavior/errors.md) | ERR-1.3, ERR-6.3 |
 | [`behavior/storage-store.md`](../behavior/storage-store.md) | STO-4.4 |
 | [`behavior/storage-upkeep.md`](../behavior/storage-upkeep.md) | STO-10.4, STO-12.18 |
@@ -42,6 +42,7 @@ Rules that a check of CI or a review covers instead of a case: 327.
 | PRI | Review of every specification and implementation pull request (FLU-5); each principle is enforced by the rules that cite it |
 | RDM | The release gates of RDM-3, checked by the maintainer before a tag |
 | REL-1 | The release workflow and its tests (CIN-4.3), and `ornis-delivery check` in it (REL-1.8) |
+| REL-3.9 | Withdrawn (D-44): nothing to test |
 | STO-10.4 | Review of the installation guide (ADM-9.1) at every release |
 | STO-12.18 | The workflow `storage-load` (CIN-2.1) and the release gate (CIN-4.2) |
 | STO-4.4 | Review of the installation guide (ADM-9.1) at every release |

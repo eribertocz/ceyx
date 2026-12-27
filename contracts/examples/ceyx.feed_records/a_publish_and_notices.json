@@ -5,19 +5,6 @@
     {
       "kind": "alive",
       "version": "0.1.0",
-      "layouts": [
-        1
-      ],
-      "contracts": [
-        {
-          "contract": "ceyx.dashboard",
-          "version": "1.0.0"
-        },
-        {
-          "contract": "ceyx.step",
-          "version": "1.0.0"
-        }
-      ],
       "configuration": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
     },
     {

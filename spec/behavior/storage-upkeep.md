@@ -86,8 +86,8 @@ and the measurement that proves the design.
   3. **A forgotten person** (STO-9.4), without the wait of STO-9.3.
   4. **Feeds and the server registry covered by a snapshot**, plus 24 hours, and snapshots
      older than the last 3, after 24 hours (STO-5.5).
-  5. **The browser application of a version** 30 days after the last server of that version
-     stopped (STO-11.7): its step of the bundles sequence and its files.
+  5. **The browser application of a version**, from 1.0.0: 30 days after the last server of that
+     version stopped (STO-11.7), its step of the bundles sequence and its files.
   6. **Sessions ended** more than one day ago with their renewal claims, and **sign-in
      attempts** older than 10 minutes plus one day (SGN-3.2).
   7. **Its own work**: work sequences and condemned lists older than 30 days, and proof
@@ -95,7 +95,7 @@ and the measurement that proves the design.
 
   The steps of one sequence are deleted in the order of their numbers, so a turn that stops
   halfway leaves no gap where the first listed step is the start (STO-11.13); any other sequence
-  shows one until the next turn ends its removal. The last step of `registry`, of `bundles` and of each
+  shows one until the next turn ends its removal. The last step of `registry` and of each
   sequence of `work/` is never deleted: the next writer goes on from its number, and a server
   that follows the sequence never misses a step.
 
@@ -126,7 +126,7 @@ and the measurement that proves the design.
   against its checksum and every sequence for gaps, and lists what a restore would drop: the
   steps after a gap and the steps copied without their content. It changes nothing; with
   `--repair`, on a store no server uses, it removes what it listed.
-- **STO-11.2.** The layout has a version, kept as the layout sequence, whose form never changes.
+- **STO-11.2.** **From 1.0.0** (RDM-8.15). The layout has a version, kept as the layout sequence, whose form never changes.
   Each step names the layout servers write from then on. A newer Ceyx reads an older layout
   (CON-1.4); it never rewrites it in place. Every server reads the sequence at every round
   (STO-5.3); a server that meets a layout it does not know stops serving at once with
@@ -138,7 +138,7 @@ and the measurement that proves the design.
   everything of STO-2.1 except sessions, sign-in attempts, renewal claims, passes of link
   passwords, feeds, the registry, snapshots, work sequences and proof objects. It holds no
   secret and no key. It may run while servers serve.
-- **STO-11.5.** A change of layout never stops the service. A newer Ceyx reads both layouts and
+- **STO-11.5.** **From 1.0.0** (RDM-8.15). A change of layout never stops the service. A newer Ceyx reads both layouts and
   keeps writing the old one while any server alive writes only the older one (STO-7.5). When all
   write the newer one, one server creates the next step of the layout sequence, with a rollback
   point: the last step of every sequence at that moment. A sequence goes on in the layout it
@@ -148,12 +148,12 @@ and the measurement that proves the design.
   content object against its name once a month [Default] and reports damage in Health: every
   server shows the number of damaged objects of the last finished verification (CON-53.3); a
   damaged object is never served and never deleted by Ceyx.
-- **STO-11.7.** **Two versions at once.** A server writes each document in the oldest contract
+- **STO-11.7.** **From 1.0.0** (RDM-8.15). **Two versions at once.** A server writes each document in the oldest contract
   version that every server alive reads (STO-7.5, CON-1.4). At start a server stores the files
   of its browser application as content and names them in a step of the bundles sequence
   (CON-59, CON-60); any
   server serves any hashed file of any stored version from storage (ADM-8.7).
-- **STO-11.8.** `ceyx storage rollback` takes the store back to the layout before the last
+- **STO-11.8.** **From 1.0.0** (RDM-8.15). `ceyx storage rollback` takes the store back to the layout before the last
   change. It runs only when no server is alive (`CYX_STO_ROLLBACK_REFUSED` otherwise). It lists
   the sequences started after the rollback point (the last step of the older layout), which
   the older Ceyx will not read, and, once confirmed, creates a layout step that names the older
@@ -164,12 +164,12 @@ and the measurement that proves the design.
   step of every sequence at its start, copies each sequence up to that step, then copies what
   those steps name, and verifies the archive before it ends with success.
 - **STO-11.10.** `ceyx restore` verifies the whole archive first (every content against its
-  name, every step against its checksum, every sequence without gaps, the layout version) and
-  refuses a damaged one or one of a newer layout with `CYX_STO_ARCHIVE_INVALID`. It writes only
+  name, every step against its checksum, every sequence without gaps, every document against its contract) and
+  refuses any other with `CYX_STO_ARCHIVE_INVALID`. It writes only
   into an empty store (`CYX_STO_NOT_EMPTY` otherwise). The first server then starts as
   STO-5.16 says.
-- **STO-11.11.** Backup and restore are tested in CI on every release, from 0.2.0 a restore of
-  the previous version's archive included.
+- **STO-11.11.** Backup and restore are tested in CI on every release: an archive the version writes is
+  restored by it. From 1.0.0 an archive of the previous version too (RDM-8.15).
 - **STO-11.12.** A command that writes (ADM-7.1) registers a feed identity of its own
   (STO-5.9), announces as a server does, leaves when it ends, and records its acts with the
   actor `operator` (ADM-7.3).
@@ -186,8 +186,8 @@ and the measurement that proves the design.
      (STO-11.9): each is listed, and what is before it is kept.
      Cleaning removes the first steps of some sequences (STO-9.10), so their first listed step
      is their start, and only an absent step after it is a gap: `registry`, `feeds/…`,
-     `work/…` and a sequence whose last step is a `ceyx.end` (CON-61). In `bundles`, whose
-     steps go one by one, an absent step is never a gap. Everywhere else an absent step 1 is a
+     `work/…` and a sequence whose last step is a `ceyx.end` (CON-61). From 1.0.0, in `bundles`,
+     whose steps go one by one, an absent step is never a gap. Everywhere else an absent step 1 is a
      gap. Backup and restore (STO-11.10, STO-11.18) judge gaps by this same rule, and one
      function gives what a step names to the check, the repair, the backup and the restore.
      Servers may write and clean while the check reads: a content a step names and the list
@@ -200,9 +200,9 @@ and the measurement that proves the design.
   a `ceyx.edit` (`identity` and `generation`, STO-6.1, CON-5.22), and each later version that
   adds a field naming content adds it here. In 0.3.0: `first_version` and `published.content`
   of `ceyx.entry_state`, `parts` of `ceyx.folder_tree`, `snapshot` and `condemned` of
-  `ceyx.work_step`, `parts` of `ceyx.activity_joined` and `files` of `ceyx.bundles`; a step
-  names as well what the content it names names in turn: `parts` of `ceyx.snapshot` and
-  `files` of `ceyx.bundle_files` (CON-48 to CON-60). Such content is verified, and its absence
+  `ceyx.work_step`, and `parts` of `ceyx.activity_joined`; a step
+  names as well what the content it names names in turn: `parts` of `ceyx.snapshot`
+  (CON-48 to CON-58). Such content is verified, and its absence
   makes the step unusable, as for content the step names itself. Nothing is written: no proof,
   no sign of life.
 - **STO-11.14.** **Repair.** With `--repair` and `--confirm` (ADM-7.4), it first refuses when a
@@ -212,7 +212,7 @@ and the measurement that proves the design.
   content object that a kept step names is never deleted. A delete that fails stops the
   repair with its failure; what is deleted stays deleted, and running it again goes on.
 
-- **STO-11.15.** **The layout sequence in 0.1.0.** It is the sequence `layout`; each step holds
+- **STO-11.15.** **From 1.0.0** (RDM-8.15). **The layout sequence.** It is the sequence `layout`; each step holds
   a `ceyx.layout` (CON-42) of kind `state`. This version knows and writes layout 1 only.
   `ceyx serve` (ADM-7.1), at start and before it serves, reads the sequence: when it has no step, it
   creates step 1 with layout 1 (two servers at once: one create succeeds and the other reads
@@ -228,12 +228,12 @@ and the measurement that proves the design.
   time 1980-01-01 00:00:00, no extra field and no comment, and the archive has no comment
   and no entry for a directory: the same objects give the same bytes on every platform
   (ENG-4.1). It holds the content objects and the steps of the sequences that STO-11.4 keeps.
-  In 0.1.0 these are the drafts (STO-6), the layout sequence and the activity log (`activity/`,
+  In 0.1.0 these are the drafts (STO-6) and the activity log (`activity/`,
   STO-8); the sequences `registry` and `feeds/…` and the names under `proof/` are left out.
   In 0.2.0 the sealed sequences (`sessions/…`, `sign_in_attempts/…` and `renewal_claims/…`,
   STO-2.3) are left out too, so an archive holds no sealed step, and `ceyx restore` refuses an
   entry under them (STO-11.18). Each version that adds a sequence to STO-2.3 says here whether
-  it is kept. In 0.3.0 `entries/…`, `folders`, `grants/…`, `names/…`, `bundles` and
+  it is kept. In 0.3.0 `entries/…`, `folders`, `grants/…`, `names/…` and
   `activity/<day>/joined` are kept; `work/…` is left out (STO-11.4), and with it the snapshots
   and condemned lists only its steps name.
 - **STO-11.17.** **`ceyx backup`** writes the archive to the path of `--archive`. It refuses a
@@ -341,7 +341,7 @@ and the measurement that proves the design.
 |---|---|---|---|---|
 | `CYX_STO_LAYOUT_NEWER` | The store uses a layout this Ceyx does not know | `unavailable` | The store was written by a newer Ceyx. | STO-11.2 |
 | `CYX_STO_READ_ONLY` | A write on a server in read-only mode | `unavailable` | Ceyx is read-only now. Nothing can be saved. | STO-11.3, ADM-6.6 |
-| `CYX_STO_ARCHIVE_INVALID` | An archive is damaged or of a newer layout | `invalid_document` | The archive cannot be restored. | STO-11.10 |
+| `CYX_STO_ARCHIVE_INVALID` | An archive is damaged or not in the current form | `invalid_document` | The archive cannot be restored. | STO-11.10 |
 | `CYX_STO_NOT_EMPTY` | A restore into a store that holds objects | `conflict` | The store is not empty. | STO-11.10 |
 | `CYX_STO_ARCHIVE_EXISTS` | `ceyx backup` to a path where a file exists | `conflict` | The archive file already exists. | STO-11.17 |
 | `CYX_STO_STORE_IN_USE` | A repair while a server is alive | `conflict` | A server is using the store. | STO-11.14 |
@@ -364,15 +364,15 @@ and the measurement that proves the design.
 | 11 | A person forgotten | Not delivered from the step on; record, views and sessions deleted at the next turn; history shows "former member" | STO-9.4 |
 | 12 | Object names in the store | No name, e-mail, title, session identifier or value | STO-10.3 |
 | 13 | A copy taken during writes, checked and repaired | The check lists the steps after a gap and without content; after `--repair` no error | STO-11.1 |
-| 14 | A server meets a layout step it does not know | Stops serving: `CYX_STO_LAYOUT_NEWER`; not ready | STO-11.2 |
+| 14 | From 1.0.0: A server meets a layout step it does not know | Stops serving: `CYX_STO_LAYOUT_NEWER`; not ready | STO-11.2 |
 | 15 | The store unreachable while a dashboard is open | Saving answers `CYX_STO_UNAVAILABLE`; a write in read-only mode answers `CYX_STO_READ_ONLY` | STO-11.3 |
 | 16 | `ceyx backup` during 50 acts per second | A consistent cut; no session, feed or key in it | STO-11.4, STO-11.9 |
-| 17 | Two versions alive, with the synthetic second layout | The old layout is written until the older server leaves; then one layout step with a rollback point | STO-11.5 |
+| 17 | From 1.0.0: Two versions alive, with the synthetic second layout | The old layout is written until the older server leaves; then one layout step with a rollback point | STO-11.5 |
 | 18 | The monthly verification meets a damaged object | Reported in Health; not served; not deleted | STO-11.6 |
-| 19 | A browser asks an older server for a hashed file of the newer version | Served from storage | STO-11.7 |
-| 20 | `ceyx storage rollback` with a server alive; with none | `CYX_STO_ROLLBACK_REFUSED`; the older Ceyx starts and lists what it does not read | STO-11.8 |
+| 19 | From 1.0.0: A browser asks an older server for a hashed file of the newer version | Served from storage | STO-11.7 |
+| 20 | From 1.0.0: `ceyx storage rollback` with a server alive; with none | `CYX_STO_ROLLBACK_REFUSED`; the older Ceyx starts and lists what it does not read | STO-11.8 |
 | 21 | An archive with one byte changed; a restore into a store with one object | `CYX_STO_ARCHIVE_INVALID`; `CYX_STO_NOT_EMPTY` | STO-11.10 |
-| 22 | The archive of the previous release restored by this one | Works | STO-11.11 |
+| 22 | An archive restored by the version that wrote it; from 1.0.0, that of the previous release | Works, each | STO-11.11 |
 | 23 | `ceyx install` beside two servers | Both list the resource within 5 seconds; the record's actor is `operator` | STO-11.12 |
 | 24 | Each row of STO-12.2 | Its "must be" | STO-12.3 to STO-12.17 |
 | 25 | A server writes 2 500 records in one burst on 2026-06-30 | Steps 1 to 3 of `activity/2026-06-30/<server>`, of 1 000, 1 000 and 501 records: `chain_opened`, then the 2 500; every `previous` names the record before | STO-2.3, STO-8.6 |
@@ -382,20 +382,20 @@ and the measurement that proves the design.
 | 29 | A store with a draft of 5 steps whose step 3 is absent; a draft whose step 2 names a snapshot that is absent; a content object with one byte changed | Steps 4 and 5 listed; steps 2 to its last listed; the content listed; nothing written | STO-11.13 |
 | 30 | The store of 29 repaired with a server alive; then with none alive | `CYX_STO_STORE_IN_USE`, nothing deleted; then the listed steps and the damaged content deleted, and a second check passes | STO-11.14 |
 | 31 | A damaged content object that a kept step names | Listed; never deleted by the repair | STO-11.13, STO-11.14 |
-| 32 | `ceyx check` on an empty store; on a store whose layout step names 1; names 2 | Passes, nothing written; passes; `CYX_STO_LAYOUT_NEWER` | STO-11.15 |
-| 33 | Two servers start at once on an empty store | One layout step 1, layout 1; both serve | STO-11.15, STO-3.3 |
+| 32 | From 1.0.0: `ceyx check` on an empty store; on a store whose layout step names 1; names 2 | Passes, nothing written; passes; `CYX_STO_LAYOUT_NEWER` | STO-11.15 |
+| 33 | From 1.0.0: Two servers start at once on an empty store | One layout step 1, layout 1; both serve | STO-11.15, STO-3.3 |
 | 34 | A store with a session of 3 steps whose step 2 is 36 bytes, an attempt whose step 1 is absent and step 2 present, and a claim of one step of 37 bytes of noise; `keys.sessions` configured | Steps 2 and 3 of the session and step 2 of the attempt listed; the claim kept; no step opened, no key read, nothing written | STO-11.19, STO-11.13 |
 | 35 | `ceyx backup` of a store with sessions, attempts and claims; `ceyx restore` of an archive with the entry `sessions/630dcd2966c4336691125448bbb25b4ff412a49c732db2c8abc1b8581bd710dd/000000000/000000000001` | No entry under `sessions/`, `sign_in_attempts/` or `renewal_claims/`; `CYX_STO_ARCHIVE_INVALID`, nothing written | STO-11.4, STO-11.16, STO-11.18 |
 | 36 | `ceyx backup` to a path where a file exists; a backup whose store fails during the copy | `CYX_STO_ARCHIVE_EXISTS`, the file unchanged; no file at the path | STO-11.17 |
 | 37 | Archives with a compressed entry; two entries of one name; an entry `feeds/<server>/000000000/000000000001`; a step of 5 000 001 bytes | `CYX_STO_ARCHIVE_INVALID`, nothing written, each | STO-11.18 |
 | 38 | The archive of 35 restored with `--confirm` into an empty folder | Every object written; `ceyx storage check` passes; a second `ceyx backup` gives the same bytes | STO-11.18, STO-11.10 |
-| 39 | `ceyx storage rollback --confirm` with no server alive; with one alive | `CYX_STO_ROLLBACK_REFUSED`, nothing written, each | STO-11.15, STO-11.8 |
+| 39 | From 1.0.0: `ceyx storage rollback --confirm` with no server alive; with one alive | `CYX_STO_ROLLBACK_REFUSED`, nothing written, each | STO-11.15, STO-11.8 |
 | 40 | `ceyx backup` twice of one store, on two platforms | The same bytes; entries in name order, stored, dated 1980-01-01; no `feeds/`, `registry` or `proof/` entry | STO-11.16 |
 | 41 | From 0.5.0: two servers publish one draft at once | Two records `attempted`; read as one `done` and one `not_done`, before and after the join | STO-8.2 |
 | 42 | An entry 30 days and 1 minute in the trash bin; two cleaning turns 24 hours apart | The first condemns it; the second ends its sequence with `removed`, releases its name, and the index of every server drops it | STO-9.10, STO-9.3 |
 | 43 | A folder deleted with 3 entries, past its time | The folder and the 3 entries removed in the same turn | STO-9.10 |
 | 44 | A session ended 3 days ago; a draft with 500 edits and an old step of a folder | The session and its renewal claims removed; the draft history and the old step kept | STO-9.10 |
-| 45 | The last server of a version stopped 31 days ago | Its bundles step and its files removed; those of a version still alive kept | STO-9.10, STO-11.7 |
+| 45 | From 1.0.0: The last server of a version stopped 31 days ago | Its bundles step and its files removed; those of a version still alive kept | STO-9.10, STO-11.7 |
 | 46 | A forgotten person | Removed at the next turn, without the 24 hours | STO-9.10, STO-9.4 |
 | 47 | `ceyx storage check` and `ceyx backup` after a cleaning turn removed the first steps of `registry`, of a feed and of `work/snapshots`, and a removed entry has only its last step | No error; the backup restores into an empty store | STO-11.13, STO-9.10 |
 | 48 | An entry whose published content is deleted; an archive of a store with entries | `ceyx storage check` lists the step that names it; the archive holds the content of every entry | STO-11.13, STO-11.16 |

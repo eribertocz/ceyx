@@ -398,8 +398,6 @@
       "required": [
         "kind",
         "version",
-        "layouts",
-        "contracts",
         "configuration"
       ],
       "properties": {
@@ -410,96 +408,6 @@
           "type": "string",
           "maxLength": 32,
           "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
-        },
-        "layouts": {
-          "type": "array",
-          "minItems": 1,
-          "maxItems": 16,
-          "items": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 999
-          }
-        },
-        "contracts": {
-          "type": "array",
-          "minItems": 1,
-          "maxItems": 64,
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "contract",
-              "version"
-            ],
-            "properties": {
-              "contract": {
-                "type": "string",
-                "enum": [
-                  "ceyx.dashboard",
-                  "ceyx.panel",
-                  "ceyx.intent",
-                  "ceyx.edit",
-                  "ceyx.check_report",
-                  "ceyx.change_summary",
-                  "ceyx.view_state",
-                  "ceyx.opening",
-                  "ceyx.panel_request",
-                  "ceyx.panel_result",
-                  "ceyx.export_request",
-                  "ceyx.capabilities",
-                  "ceyx.error",
-                  "ceyx.event",
-                  "ceyx.installation",
-                  "ceyx.activity_record",
-                  "ceyx.entry",
-                  "ceyx.folder",
-                  "ceyx.public_link",
-                  "ceyx.person",
-                  "ceyx.person_change",
-                  "ceyx.sessions",
-                  "ceyx.sign_out",
-                  "ceyx.step",
-                  "ceyx.feed_records",
-                  "ceyx.server_registration",
-                  "ceyx.activity_group",
-                  "ceyx.resources",
-                  "ceyx.layout",
-                  "ceyx.entry_state",
-                  "ceyx.folder_tree",
-                  "ceyx.folder_tree_part",
-                  "ceyx.grants",
-                  "ceyx.name_claim",
-                  "ceyx.work_step",
-                  "ceyx.snapshot",
-                  "ceyx.snapshot_part",
-                  "ceyx.condemned",
-                  "ceyx.activity_joined",
-                  "ceyx.activity_day",
-                  "ceyx.bundles",
-                  "ceyx.bundle_files",
-                  "ceyx.end",
-                  "ceyx.ui_manifest",
-                  "ceyx.ui_message",
-                  "ceyx.design_tokens",
-                  "ceyx.search_entry",
-                  "ceyx.reference",
-                  "ceyx.library_request",
-                  "ceyx.access_preview",
-                  "ceyx.page",
-                  "ceyx.admin_person",
-                  "ceyx.admin_personal_folder",
-                  "ceyx.health",
-                  "ceyx.activity_verification"
-                ]
-              },
-              "version": {
-                "type": "string",
-                "maxLength": 32,
-                "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
-              }
-            }
-          }
         },
         "configuration": {
           "$ref": "common.schema.json#/$defs/identity"

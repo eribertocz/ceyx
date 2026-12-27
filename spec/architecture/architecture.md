@@ -223,7 +223,7 @@ The number is the place of the module in the order of 8.7.
   "create only if absent" write. If two authors save the same version, the second write fails and
   that author receives the edit conflict notice. This works the same on object storage (the
   conditional header "only if absent" of S3) and on a local folder (STO-1).
-- During an upgrade, servers of two versions run together: each version publishes the files of
+- From 1.0.0, during an upgrade servers of two versions run together (RDM-8.15): each version publishes the files of
   its browser application to storage, so any server serves any of them, and a server writes the
   oldest contract version that every live server reads (STO-2, ADM-4.4).
 - A local folder serves one server; several servers use object storage.

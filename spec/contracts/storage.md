@@ -55,7 +55,7 @@ reads the same bytes the same way.
 | `announcement` | `sequence` (text(489)), `number` (integer 1..999999999999) | The act about to create step `number` of `sequence` (STO-5.1) |
 | `done` | `sequence`, `number`, `outcome` (`done` or `abandoned`) | How the announced act ended (STO-5.8, STO-3.16) |
 | `notice` | `topic`, then by topic: `draft_step`, `session_step` and `work_step`: `sequence`, `number`; `presence`: `sequence` (the draft), `session` (identity: the session's name, STO-7.6), `at` (instant) | STO-5.11, STO-7.1, STO-7.3, STO-7.4. `session_step` names a step of a session after its first, the step that ends it included (CON-14.12). The other notices of STO-5.11 enter as topics with the versions that write them |
-| `alive` | `version` (the Ceyx version, `MAJOR.MINOR.PATCH`), `layouts` (1 to 16 integers 1..999), `contracts` (1 to 64 objects of `contract`, a name of "Contracts Ceyx owns", and `version`, a contract version), `configuration` (identity: the hash of the configuration of roles and keys) | STO-7.5 |
+| `alive` | `version` (the Ceyx version, `MAJOR.MINOR.PATCH`), `configuration` (identity: the hash of the configuration of roles and keys) | STO-7.5 |
 | `leaving` | None | STO-7.8 |
 | `closed` | None | Written by another server, named by the step's `server` (STO-5.9) |
 
@@ -79,7 +79,7 @@ reads the same bytes the same way.
 
 ## CON-42 `ceyx.layout`
 
-- **CON-42.1.** The body of a step of the layout sequence (STO-11.2, STO-11.15): `contract`
+- **CON-42.1.** **From 1.0.0** (RDM-8.15). The body of a step of the layout sequence (STO-11.2, STO-11.15): `contract`
   (`ceyx.layout`), `contract_version` and `layout`, an integer 1..999: the layout servers write
   from that step on. All are required. A body that fails this contract is `CYX_STO_CORRUPT`.
   The rollback point of STO-11.5 and STO-11.8 enters as a field of a later version of this
@@ -116,5 +116,5 @@ None of its own: a damaged step is `CYX_STO_CORRUPT` (STO-3.7).
 | 10 | A record `notice` of topic `presence` without `session`; of an unknown topic | `CYX_STO_CORRUPT`, each | CON-39.2 |
 | 11 | A registry step whose body names another `server` | `CYX_STO_CORRUPT` | CON-40.1 |
 | 12 | A chain body with no record; with a record of an unknown `act` | `CYX_STO_CORRUPT`, each | CON-41.1 |
-| 13 | A layout body with `layout` 0; with `layout` 1 and an unknown field | `CYX_STO_CORRUPT`, each | CON-42.1 |
+| 13 | From 1.0.0: a layout body with `layout` 0; with `layout` 1 and an unknown field | `CYX_STO_CORRUPT`, each | CON-42.1 |
 | 14 | A record `notice` of topic `session_step` without `number`; with `session` | `CYX_STO_CORRUPT`, each | CON-39.2 |
