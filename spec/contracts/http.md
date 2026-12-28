@@ -286,11 +286,11 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 | Kind | Name | Payload |
 |---|---|---|
 | 1 | `result` | A whole `ceyx.panel_result` as JSON (CON-10.2). One per ask, and no other frame for that ask |
-| 2 | `head` | JSON: the members of CON-10.16 |
+| 2 | `head` | JSON: the fields of CON-10.7 known before the rows |
 | 3 | `rows` | The next bytes of the Arrow IPC stream of that ask, exactly as Accipiter sent them |
-| 4 | `tail` | JSON: the members of CON-10.17 |
+| 4 | `tail` | JSON: `receipts`, the freshness fields, `calculated`, `timing`, and `verdict` (`verified` or `failed`, with the `ceyx.error`) |
 | 5 | `beat` | Empty; `ask` is 0. Sent when no frame left for 15 seconds |
-| 6 | `end` | JSON: `{"answered":10}`, how many asks were answered (integer 0 to 120), and no other member. The last frame of every call |
+| 6 | `end` | JSON: how many asks were answered. The last frame of every call |
 
 - **CON-32.3.** Frames of different asks may alternate; the frames of one ask keep their
   order (`head`, `rows`…, `tail`). At most 4 asks have an open `rows` sequence at once per

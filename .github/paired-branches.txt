@@ -53,3 +53,4 @@
 843 spec/changes-offered
 861 spec/arrow-policy
 868 spec/identity-values
+870 spec/panel-frames
