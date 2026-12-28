@@ -5,13 +5,15 @@ The plan of the version in course, that of the next one, and the state of each o
 
 ## Plan of 0.5.0 (draft, not approved: no issue exists yet)
 
-Needs Accipiter 0.8.0 or later (RDM-4.4), released. Theme: First figure (RDM-2). 245 rules
+Needs Accipiter 0.8.0 or later (RDM-4.4), released. Theme: First figure (RDM-2). 246 rules
 (`coverage/0.5.0.md`). At the end a person publishes an imported dashboard of KPI cards and opens it,
 and every figure on it has a verified receipt.
 
-Nineteen issues, one for each area, medium or large (FLU-4.3). A screen starts after the maintainer's
+Twenty issues, one for each area, medium or large (FLU-4.3). A screen starts after the maintainer's
 yes to its sketch (FLU-6.6), so the sketches come first and hold no other area.
 The text of each issue is in `drafts/issues-0.5.0/`, one file for each row, until the issue exists.
+Wave 1: Shapes #859, Laboratory of speed #860, CI #861, Identity #862 (paired branch
+`spec/identity-values`), the two measures #858, which also repairs `main` (#857) and is merged first.
 Every rule of the coverage is in one of them, and those of one wave share no file (FLU-4.4).
 On 2026-12-25 the maintainer approved, as the least each screen must reach, the sketch of the
 dashboard with figures (the KPI card, its states, the receipt, the windows to publish and of the
@@ -36,6 +38,7 @@ history) and the one of the folder trees; both ask for a finish above the sketch
 | 3 | The folder trees of Folders and of Administration: an arrow that is easy to see and press, a level that opens softly, thin guide lines; Administration gets the arrow and one button to close or open all (its sketch was approved on 2026-12-25) | NAV-18.1, NAV-21.10, DSG-10.3 | Medium | Identity, KPI card |
 | 4 | Dashboard screen: the eight states, the header of a panel, the receipt in plain words | DSH-5, DSH-6, RCT-3, ERR-5, NAV, PRF-3 (browser), SGN-4.11 | Large | Viewing, Planner, KPI card, its sketch |
 | 4 | Library screens: publish, history, thumbnails, recents | NAV-12, CON-16, CON-19.5 | Medium | Publishing, The folder trees, its sketch |
+| 4 | One form (#864): the code kept only for older versions deleted, `open_groups` out of `ceyx.person`, and the line of the file in each refused key (D-44) | CFG-1.10, RDM-8.14 | Medium | Viewing |
 | 5 | Simple at first sight: the walk counts what a screen shows, and the screens that exist are counted and corrected | UXQ-7 | Medium | Dashboard screen, Library screens |
 | 5 | The whole path against a real Accipiter, and its records | PRF-7.8, PRF-8, the walks (UXQ-1) | Medium | Every area before it |
 

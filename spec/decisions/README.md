@@ -533,3 +533,16 @@ two more) and one paper of interviews on trust in data (VIS 2024, arXiv 2407.140
 
 **Not proved here:** a page that says nothing of a function does not prove the tool lacks it.
 **Libraries:** the card is drawn by the own engine (D-1); no new library is needed.
+
+## D-44 No backward compatibility before 1.0.0, compatibility after (2026-12-27, maintainer; for every project)
+- Before 1.0.0 there is none, without exceptions: configuration, commands, API, contracts, schemas,
+  stored data, backups and two versions at once. What is replaced goes in the same version with all its
+  code, and only the current form is known (RDM-8.14).
+- From 1.0.0 what is replaced works, with a notice, until the next major version, which deletes it. The
+  data of the user and the contracts others read are kept as RDM-8.15 says.
+- **History:** the first text of that day kept the stored data and the contracts of other projects always,
+  before 1.0.0 too; the maintainer took those exceptions out the same day.
+- **Reason:** nobody depends on Ceyx before 1.0.0, so an old form kept only adds code to maintain and
+  a second way to do one thing; from 1.0.0 people do depend on it.
+- **Rules it corrected:** CON-1.3, CON-1.15, CON-1.17, RDM-1.1, RDM-8.8 and REL-5.5 at once; those of
+  RDM-8.16 with #864, in 0.5.0, with their code.

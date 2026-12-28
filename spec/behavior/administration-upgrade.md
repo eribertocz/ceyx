@@ -30,10 +30,7 @@ of it, and the checks that prove it. The rest of the chapter is in
   file of the new version, after `ceyx check` of the new executable has passed on it. The order
   is: check the new file; start the newer servers one by one, each ready before the next
   (ADM-6.1); then stop the older ones one by one. Meanwhile
-  Health lists each server alive with its version (one of 0.2.0 writes no sign of life, so
-  against it Health lists the newer ones alone; `ceyx storage clean` and
-  `ceyx storage check --repair` cannot see it either, and the installation guide says to run
-  them only after the last server of 0.2.0 stopped), and a difference of configuration between
+  Health lists each server alive with its version, and a difference of configuration between
   servers of two versions is shown as CFG-1.5 says, never as a fault; a difference between two
   servers of one version is a fault (ADM-2.4). The installation guide gives these steps
   (ADM-9).
