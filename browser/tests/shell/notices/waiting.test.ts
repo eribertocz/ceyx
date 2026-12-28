@@ -22,6 +22,7 @@ afterEach(() => {
     stop();
   }
   document.body.replaceChildren();
+  Reflect.deleteProperty(Element.prototype, "animate");
   vi.useRealTimers();
 });
 
@@ -143,6 +144,45 @@ describe("it never blinks (IDY-3.3, NAV-1.8)", () => {
     await pass(400);
     expect(wait()).not.toBeNull();
     await pass(700);
+    expect(wait()).toBeNull();
+  });
+});
+
+describe("it leaves over what arrived (IDY-3.3)", () => {
+  /** The movements played on the logo, whose end the test says. */
+  function movements(): { duration: unknown; ends: EventTarget }[] {
+    const played: { duration: unknown; ends: EventTarget }[] = [];
+    Element.prototype.animate = function (this: Element, _, options) {
+      const ends = new EventTarget();
+      if (this.getAttribute("data-part") === "wait" && typeof options === "object") {
+        played.push({ duration: options.duration, ends });
+      }
+      return ends as unknown as Animation;
+    };
+    return played;
+  }
+
+  test("idy_3_3_it_fades_within_duration_open_and_is_gone_at_the_end", async () => {
+    const played = movements();
+    start(450);
+    await pass(480);
+    await vi.dynamicImportSettled();
+    await pass(1000);
+    expect(played.map(({ duration }) => duration)).toEqual([200]);
+    expect(wait()).not.toBeNull();
+    played[0]?.ends.dispatchEvent(new Event("finish"));
+    expect(wait()).toBeNull();
+  });
+
+  test("idy_3_3_removed_in_the_middle_of_its_fade_it_is_removed_once", async () => {
+    const played = movements();
+    start(450);
+    await pass(480);
+    await vi.dynamicImportSettled();
+    await pass(1000);
+    stops.splice(0).forEach((stop) => stop());
+    expect(wait()).toBeNull();
+    played[0]?.ends.dispatchEvent(new Event("finish"));
     expect(wait()).toBeNull();
   });
 });

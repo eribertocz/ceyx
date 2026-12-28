@@ -47,30 +47,26 @@
 
   const { waited, catalog }: Properties = $props();
 
-  let layer: HTMLElement | undefined = $state();
+  let layer: HTMLElement;
   let isSaid = $state(false);
   const text = $derived(textIn(catalog, waited === "opening" ? "start.wait" : "signin.leaving"));
 
   onMount(() => afterPaint(() => (isSaid = true)));
 
-  /** The logo leaves with a fade, and `gone` is told when it ends. */
+  /** The logo leaves with a fade, and `gone` is told when it ends, or at once where none is played. */
   export function fade(gone: () => void): void {
-    const leaving =
-      layer === undefined
-        ? undefined
-        : play(layer, {
-            from: { opacity: 1 },
-            to: { opacity: 0 },
-            duration: OPEN_DURATION,
-            easing: EASING_EXIT,
-            isHeld: true,
-          });
+    const leaving = play(layer, {
+      from: { opacity: 1 },
+      to: { opacity: 0 },
+      duration: OPEN_DURATION,
+      easing: EASING_EXIT,
+      isHeld: true,
+    });
     if (leaving === undefined) {
       gone();
       return;
     }
     leaving.addEventListener("finish", gone);
-    leaving.addEventListener("cancel", gone);
   }
 </script>
 

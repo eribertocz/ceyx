@@ -29,7 +29,7 @@ export interface Wait {
 }
 
 /**
- * A wait that begins now. `after` resolves some milliseconds later, never when its signal is
+ * A wait that begins now. `after` resolves some milliseconds later, or when its signal is
  * aborted, and `show` puts the logo in the page.
  */
 export function beginWait(
@@ -42,11 +42,7 @@ export function beginWait(
   let stayed: Promise<void> = Promise.resolve();
   /** Runs `next` after `milliseconds`, unless the wait stopped. */
   const once = async (milliseconds: number, next: () => void): Promise<void> => {
-    try {
-      await after(milliseconds, signal);
-    } catch {
-      return;
-    }
+    await after(milliseconds, signal);
     if (!signal.aborted) {
       next();
     }
