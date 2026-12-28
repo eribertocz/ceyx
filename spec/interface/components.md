@@ -178,7 +178,7 @@ section and an earlier one differ in how something is drawn, this one holds from
   `text-on-action`; the first focus of its dialog is on "Cancel". Every other Primary Button is on
   `action`.
 - **DSG-12.7.** **The cover of a card.** Until NAV-12.4 enters, a dashboard's card shows one drawing of a
-  dashboard, blocks of `selection` without a figure or a name, the same for every dashboard, so that
+  dashboard, blocks of 24 % `action` over `surface` without a figure or a name, the same for every dashboard, so that
   it never passes for the layout of that one; nothing more is read for it. A folder shows its icon.
 
 ## Test cases
