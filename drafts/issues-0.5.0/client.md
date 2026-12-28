@@ -21,7 +21,7 @@ The only module that talks to Accipiter: its calls, its limits of time, its retr
 - `spec/contracts/service.md`: CON-13
 - `spec/engineering/testing-and-ci.md`: CIN-5.1
 - `spec/roadmap.md`: RDM-4
-- The published contracts and examples of Accipiter 0.8.0
+- The published contracts and examples of Accipiter 0.8.0 and 0.9.0
 - `spec/engineering/standards.md`
 
 ## Files

@@ -15,7 +15,7 @@ No figure leaves the server before its receipt is verified: the signature, the f
 - `spec/behavior/receipt.md`: RCT-1, RCT-2
 - `spec/engineering/performance.md`: PRF-1, PRF-3
 - `spec/contracts/results.md`: CON-10
-- The published contracts, examples and test kit of receipts of Accipiter 0.8.0
+- The published contracts, examples and test kit of receipts of Accipiter 0.8.0 and 0.9.0
 - `spec/engineering/standards.md`
 
 ## Files

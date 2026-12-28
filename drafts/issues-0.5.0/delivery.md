@@ -21,7 +21,7 @@ What a person may not see is removed before any document leaves the server, and 
 - `spec/contracts/library-and-access.md`: CON-16
 - `spec/interface/design-system.md`: DSG-9
 - `spec/engineering/performance.md`: PRF-3
-- The published examples of the catalog of Accipiter 0.8.0
+- The published examples of the catalog of Accipiter 0.8.0 and 0.9.0
 - `spec/engineering/standards.md`
 
 ## Files

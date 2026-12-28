@@ -336,6 +336,13 @@ What cost time, and how to avoid it:
 - **The words of a screen are written before its issue is approved,** with the rules of the windows
   they belong to: the four drafts that lacked them also lacked the rules to publish and of the history.
 
+### Of 0.5.0
+
+- **The first command of a session is `git fetch origin main`.** The clone of a new session can hold an old
+  `origin/main`: a branch cut from it, or a conflict tested against it, is of another day (2026-12-28).
+- **A file of a neighbor in the same wave is not a reason to replace an issue.** #858 needed a workflow that is
+  of #861: the program stayed in one, its job became a criterion of the other, and nobody waited.
+
 ## How the maintainer works
 
 - The maintainer writes in Spanish, usually from a phone, without a terminal. Answer in Spanish, short
