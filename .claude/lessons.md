@@ -351,7 +351,9 @@ What cost time, and how to avoid it:
 - **One issue of a wave touches `Cargo.lock`.** Each library enters with the only issue of its wave that adds one.
 - **"Files" is read against what each rule makes, not only what it changes.** #862 was replaced by #868: a text a rule
   asks for needs `browser/src/texts/catalog/`; a file of a new kind served by the application needs
-  `crates/ceyx/src/server/embedding.rs`; a color that decides what is accepted needs the tests that pin it.
+  `crates/ceyx/src/server/embedding.rs`; a color that decides what is accepted needs the tests that pin it. #859 was replaced too: the
+  issue that raises the version needs every test that writes it, `main.rs` with its registry of keys, and the test of routes
+  without a handler. Before approving, raise the version in a copy and list what breaks.
 - **An issue that reads the plan needs it under "Read".** #859 had to ask for the drafts whose signatures it writes.
 
 ## How the maintainer works
