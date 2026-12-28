@@ -1,18 +1,18 @@
 The folder trees of Folders and of Administration: an arrow that is easy to see and to press, a level that opens softly, and thin guide lines.
 
-**To add before this issue is approved:** the table of texts of this area, in English and Spanish, in the specification: a key outside a table fails `catalog.test.ts`.
-
 ## Version and specification file
 
 0.5.0, the area "The folder trees" (plan of 0.5.0 in `spec/status.md`). `spec/interface/navigation-folders.md`, `spec/interface/navigation-depth.md`, `spec/interface/components.md`.
 
 ## Rule IDs
 
+- NAV-22.1 (its table).
 - NAV-18.1, NAV-21.10, DSG-10.3 (Tree).
 
 ## Read
 
 - `spec/02-principles.md`
+- `spec/interface/navigation-figures.md`: NAV-22 and "The texts of the folder trees"
 - `spec/interface/navigation-folders.md`: NAV-18
 - `spec/interface/navigation-depth.md`: NAV-21
 - `spec/interface/components.md`: DSG-10

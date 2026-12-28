@@ -107,6 +107,8 @@ Nobody reads your chat. What counts is the issue, the pull request and the code.
 ## 4. Never
 
 - Never invent behavior the specification does not define (ENG-6.2).
+- Never keep backward compatibility before 1.0.0, without exceptions: what is replaced goes in the
+  same version with all its code, and only the current form is known (PRI-27, RDM-8.14).
 - Never change the specification scope from an implementation session, nor code from a
   specification session (FLU-5.1).
 - Never weaken a check: no disabled lint, skipped test, suppression without a written reason,

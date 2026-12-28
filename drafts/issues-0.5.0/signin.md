@@ -15,6 +15,7 @@ SGN-12.1 to SGN-12.7, with the 8 test cases of the file. SGN-5.2 is not of this 
 - `spec/behavior/sign-in.md`: SGN-1, SGN-2.2, SGN-3, SGN-5.1, SGN-6.3, SGN-10
 - `spec/contracts/http.md`: CON-45.5
 - `spec/behavior/administration.md`: ADM-6.3, ADM-6.9
+- `spec/behavior/delivery.md`: REL-4.6, REL-5
 - `spec/engineering/standards.md`
 
 ## Files
@@ -24,9 +25,10 @@ SGN-12.1 to SGN-12.7, with the 8 test cases of the file. SGN-5.2 is not of this 
 - `crates/web_door/src/tests/`
 - `crates/configuration/src/installation/delivery.rs`
 - `crates/configuration/src/tests/`
-- `conformance/security/test_sign_in_returns.py`, `conformance/identity/`
+- `conformance/security/test_sign_in_returns.py`, `conformance/security/provider.py`, `conformance/identity/`
+- `crates/ceyx/src/server/issuer.rs`, `crates/ceyx/src/server/handlers.rs`
 - `docs/installation.md`
-- `scripts/ci/tests/` (only the test of test case 8)
+- `scripts/ci/tests/test_sign_in_guide.py` (new: test case 8)
 
 If another file must change, stop and say why in this issue.
 
@@ -43,6 +45,7 @@ None: no screen changes.
 
 ## Must not do
 
+- Change the signature of `discover` that `ceyx check` calls, or the fields of `SignInEntry`: their files belong to other issues of this wave. The status of the provider comes from a function beside it.
 - Add a member to the log line, an error code, or a text a person reads on a screen.
 - Write any value of the provider but the codes of SGN-12.4.
 

@@ -2,9 +2,9 @@
 
 use std::collections::BTreeSet;
 
+use super::accepted::ReadDocument;
 use super::finding::Finding;
 use super::pointer::JsonPointer;
-use super::read::ReadDocument;
 use crate::error::ErrorCode;
 
 /// The fewest characters of an identifier.

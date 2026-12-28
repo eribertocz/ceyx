@@ -7,8 +7,8 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 
 ## RDM-1 Principles
 
-- **RDM-1.1.** Semantic versioning (RDM-8). Before 1.0.0 a minor version may change the contracts,
-  listed in its release notes; at 1.0.0 they are frozen (CON-1.3).
+- **RDM-1.1.** Semantic versioning (RDM-8). Before 1.0.0 a minor version may change the contracts
+  (RDM-8.14); at 1.0.0 they are frozen (CON-1.3).
 - **RDM-1.2.** A version is released only when all its gates pass in CI (RDM-3).
 - **RDM-1.3.** Every version leaves something a person can use end to end. No version
   delivers half a function; what does not exist yet answers "not yet available" with the
@@ -121,17 +121,17 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 |---|---|---|---|---|
 | RDM-5.1 | Accipiter | The version of each row of RDM-2; 1.0.0 for Ceyx 1.0.0 | Everything that shows data | RDM-4.3 |
 | RDM-5.2 | Menura, through Accipiter | Stable `id` and `business` data of items (Menura 1.5.0, released; in the catalog from Accipiter 0.7.0, "Discover", as the board of the platform (ornis#28) gives it) | Renames without breaks; unit, owner, certification | Matched by name; values absent |
-| RDM-5.3 | Menura, through Accipiter | How a metric adds, in the catalog | Part-of-whole charts that state it | Totals are their own query; a part-of-whole chart warns (CHT-1.4) |
-| RDM-5.4 | Menura, through Accipiter | Subtotals of several levels in one request (planned for Menura 1.8.0, 2027-03-31), in the wide-table form (`grouping_sets`, Menura SQG-9): the SQL form takes the joins as written and does not expose a metric over several datasets (Menura SQJ-1.2, QRY-5.2) | A faster pivot table | One query per level (PVT-2) |
+| RDM-5.3 | Menura, through Accipiter | How a metric adds, in the catalog (planned for Menura 1.9.0, 2026-12-31; in Accipiter 0.10.0 only if that release comes before it) | Part-of-whole charts that state it | Totals are their own query; a part-of-whole chart warns (CHT-1.4) |
+| RDM-5.4 | Menura, through Accipiter | Subtotals of several levels in one request (Menura 1.8.0, released on 2026-12-26; in Accipiter 0.10.0, estimated for 2027-01-15), in the wide-table form (`grouping_sets`, Menura SQG-9): the SQL form takes the joins as written and does not expose a metric over several datasets (Menura SQJ-1.2, QRY-5.2) | A faster pivot table | One query per level (PVT-2) |
 | RDM-5.5 | Menura, through Accipiter | Row listings (tentative for Menura 1.11.0, no date) | "See the rows" one by one | Drill stops at the finest grouped level |
 | RDM-5.6 | Menura, through Accipiter | Filter on the result of a metric | "Only products above 1 000" | Not offered |
-| RDM-5.7 | Menura, through Accipiter | Windows, ranking, top N, a remainder group ("Other") computed by the model; hierarchies. Menura 1.5.0 gives windows and a ranking that keeps the first N per group; the remainder group is planned for 1.7.0 (2027-02-28) | Running totals, "top 10 and the rest", uneven hierarchies | Not offered; rank only over a complete set (PRI-2); what is left out is said as a count |
+| RDM-5.7 | Menura, through Accipiter | Windows, ranking, top N, a remainder group ("Other") computed by the model; hierarchies. Menura 1.5.0 gives windows and a ranking that keeps the first N per group; the remainder group (its F35) was moved out of its 1.7.0 on 2026-12-22, with no version: planned when a neighbor needs it | Running totals, "top 10 and the rest", uneven hierarchies | Not offered; rank only over a complete set (PRI-2); what is left out is said as a count |
 | RDM-5.8 | Menura | A structured form of filter, values apart from the text | No producer writes expression text | Ceyx writes the expression text itself, each value as a quoted literal (CON-3.7) |
 | RDM-5.9 | Menura | Marks on a field: ordered; latitude, longitude, region | Suggestions for charts and maps | The author chooses the fields |
 | RDM-5.10 | Accipiter | The exact metadata field of the receipt in Parquet and Arrow files (Accipiter names the key `accipiter.receipt`, its RCP-7.1, and fixes the field with its export, 0.11.0, its RCP-7.3). The test cases of the result fingerprint are published (Accipiter RCP-3.3b) | RCT-2, CON-11.4 | Every Parquet file carries its receipts under `ceyx.receipts` (EXP-5.2), renamed when Accipiter fixes one |
 | RDM-5.11 | Mergus | Its pieces and manifest; agreement on the sandboxed frame, the request relay and the signed statement exactly as CON-22.3 and CON-22.11 write them (`aud`, `jti` kept 60 seconds, `req`); its files asked with CORS under a mount address (CON-20.11, CON-20.12); no network from the piece | 0.17.0 | — |
 | RDM-5.12 | Identity provider | What 6.5 lists | 0.2.0 | — |
-| RDM-5.13 | Menura, through Accipiter | Fiscal and custom calendars (planned for Menura 1.7.0, 2027-02-28) | Fiscal periods in filters, levels and comparisons | Calendar years; ISO weeks, Monday first |
+| RDM-5.13 | Menura, through Accipiter | Fiscal and custom calendars (moved out of its 1.7.0 on 2026-12-22, with no version) | Fiscal periods in filters, levels and comparisons | Calendar years; ISO weeks, Monday first |
 | RDM-5.14 | Menura, through Accipiter | The base metric and the modifier of a context metric, in the catalog | Choosing "previous period of X" by itself | Comparisons by a second query with the dates moved (CHT-4), or a context metric the author picks |
 | RDM-5.15 | Accipiter | The label of a metric in the catalog: Menura's description gives it, `accipiter.catalog` does not list it. The name of the kind is settled: `kind` (`base`, `derived` or `context`), in both modules | Names of metrics; RDM-5.3 | A metric is named by its reference or by the column label of its result |
 | RDM-5.16 | Menura | Display format of a metric (decimals, pattern) | Formats without the author | Unit from the model; decimals from the type of the result; the author may shorten |
@@ -145,25 +145,25 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 | RDM-5.24 | Accipiter | Answered (Accipiter IDN-11.7): only invalid tokens count toward the brake, and `ACC_IDN_TOO_MANY_FAILURES` always carries `Retry-After`. The brake is per network origin: while it holds, it stops every person behind Ceyx's address | SGN-5.7 | Ceyx brakes itself first (SGN-5.7) |
 | RDM-5.25 | Accipiter | Whether a session opened by the `manifest_id` of the publication still current is of kind `past` | DSH-7.4 | DSH-7.4 holds either way |
 | RDM-5.26 | Accipiter | A values function that pages by cursor, takes the other filters and marks values without data in one call | Long filter lists; "has data" marks (DSH-2.9, DSH-2.10, CON-9.14) | First 1 000 values, then search only; a second query per list for the marks |
-| RDM-5.27 | Menura, through Accipiter | Query parameters (planned for Menura 1.7.0, 2027-02-28) | Author's parameters inside a metric (DSH-2.6) | Parameters act only as filters and choices |
+| RDM-5.27 | Menura, through Accipiter | Query parameters (its F41, tentative for Menura 1.11.0, no date) | Author's parameters inside a metric (DSH-2.6) | Parameters act only as filters and choices |
 | RDM-5.28 | Accipiter | Whether `reference_time` enters the cache key; the lane's time limit and longest queue wait per person in capabilities | Sharing the cache (PRF-6.18); exact time limits (PRF-4.4) | `reference_time` truncated to the minute; the lane limit from the documented defaults |
 | RDM-5.29 | Menura, through Accipiter | A mark for the main fields of a metric or a dataset, and a mark that a metric is a rate | "From a metric" (EDT-3.3); amounts on maps (`CYX_CHECK_MAP_AMOUNT`) | The first time field and three text fields in catalog order; a rate is recognised by a percentage unit |
 | RDM-5.30 | Menura, through Accipiter | Forecast and anomalies for a series. Menura answered that a forecast is outside its scope (it compiles fixed SQL); it gives the fitted trend and its limits (RDM-5.35), and a point outside those limits can be marked | KPI trend (KPI-1.26) | Not offered |
 | RDM-5.32 | Accipiter | Three functions for a draft of the model, asked with the token of the person who writes it and registering nothing: Menura's `validate` of a model document against the catalog schema of the adopted publication, answered as Menura's report; Menura's `diff` of that document against the active version; and the tables and columns of that publication the person may use. Accipiter 0.4.0 validates only when it registers a version, which it then keeps (Accipiter ADM-3.1, ADM-3.9), and gives the catalog schema to no client | The model editor (6.9): diagnostics after each saved edit (WSP-1.5), the review before publishing (WSP-1.8), the tables to build on and completion | Not offered: the model is written as a file (6.9) |
 | RDM-5.33 | Accipiter | Registering, proposing, approving and activating a version of the model with the token of a person who holds the scope `accipiter:admin` (Accipiter ADM-3, from its 0.3.0) | Publishing a model from the model editor (6.9) | Not offered: the model is registered with Accipiter's own command |
-| RDM-5.34 | Menura, through Accipiter | Groups of equal width for a number field (bins), with their limits, as a field of the model (planned for Menura 1.7.0, 2027-02-28) | A histogram (CHT-2.3) | Not offered; the author uses a field of ranges the model already has |
-| RDM-5.35 | Menura, through Accipiter | A fitted trend for a series (the line and its two limits), computed by the model and named in the catalog as such (a linear regression; planned for Menura 1.7.0, 2027-02-28) | A trend line over `line`, `bar` and `scatter` | Not offered; Ceyx fits nothing (PRI-2, VIS-11.1) |
-| RDM-5.36 | Menura, through Accipiter | Percentiles as metrics marked in the catalog as one family (lowest, lower quartile, median, upper quartile, highest) of the same base (planned for Menura 1.7.0, 2027-02-28) | A box plot (CHT-2.3) filled by picking one metric | Not offered until the catalog names the family; Menura already computes percentiles |
-| RDM-5.37 | Menura | Rows defined by the model over members (sums, differences and ratios of named rows), for statements such as a profit and loss (planned for Menura 1.9.0, 2027-04-30) | Statement rows in the pivot table (TBL-5.9) | Not offered |
+| RDM-5.34 | Menura, through Accipiter | Groups of equal width for a number field (bins), with their limits, as a field of the model (its F36, moved out of its 1.7.0 on 2026-12-22, with no version: planned when a neighbor needs it) | A histogram (CHT-2.3) | Not offered; the author uses a field of ranges the model already has |
+| RDM-5.35 | Menura, through Accipiter | A fitted trend for a series (the line and its two limits), computed by the model and named in the catalog as such (a linear regression; its F37, moved out of its 1.7.0 on 2026-12-22, with no version: planned when a neighbor needs it) | A trend line over `line`, `bar` and `scatter` | Not offered; Ceyx fits nothing (PRI-2, VIS-11.1) |
+| RDM-5.36 | Menura, through Accipiter | Percentiles as metrics marked in the catalog as one family (lowest, lower quartile, median, upper quartile, highest) of the same base (its F38, moved out of its 1.7.0 on 2026-12-22, with no version: planned when a neighbor needs it) | A box plot (CHT-2.3) filled by picking one metric | Not offered until the catalog names the family; Menura already computes percentiles |
+| RDM-5.37 | Menura | Rows defined by the model over members (sums, differences and ratios of named rows), for statements such as a profit and loss (its F39, planned for Menura 1.10.0, 2027-05-31) | Statement rows in the pivot table (TBL-5.9) | Not offered |
 | RDM-5.38 | Accipiter | A run for a person who is not signed in: Ceyx holds the person's offline grant (a refresh token with the scope `accipiter:background`) sealed, gets a fresh access token at each run, creates the job (`POST /v1/jobs`) and collects it with that same identity (Accipiter JOB-3.1); the actor is Ceyx's client (Accipiter IDN-8.1); the issuer's ceiling must allow the scope | Alerts and subscriptions (0.18.0), which require Accipiter 0.11.0 or later (jobs, their receipts and the `jobs` object of capabilities all arrive in 0.11.0) | When the configured Accipiter is older, or the person's identity does not get `accipiter:background`, alerts and subscriptions are unavailable with a message that says so; there is no fallback (no interactive query in their place, no other identity) |
 | RDM-5.39 | Accipiter | Revocation: a refused refresh, or `ACC_JOB_PERMISSIONS_CHANGED` at collection when the person's permissions changed (Accipiter JOB-3.2); Ceyx then ends the alert or subscription | Nobody keeps receiving data they lost (PRI-7) | — |
 | RDM-5.40 | Accipiter | A receipt on every job result, and an audit record and a receipt for each collection (Accipiter JOB-1.1, JOB-3.3) | Every figure sent is verified (PRI-4) | — |
-| RDM-5.41 | Accipiter | The `jobs` object of capabilities for an identity with `accipiter:background`: concurrent jobs, stored bytes, result expiry, the installation's cap and current use (Accipiter DIS-7.1, `accipiter.capabilities` 1.1.0) | Scheduling runs within the limits | — |
+| RDM-5.41 | Accipiter | The `jobs` object of capabilities for an identity with `accipiter:background`: concurrent jobs, stored bytes, result expiry, the installation's cap and current use (Accipiter DIS-7.1, `accipiter.capabilities` 1.2.0) | Scheduling runs within the limits | — |
 | RDM-5.42 | `ornis` | Answered: `ornis-delivery` is released (0.2.0, read on 2026-12-22). `keys.sessions` and `keys.signing` take the generated secrets of C6, `roles.mapping` its mapping of groups, and `accipiter.resource` and `accipiter.version` have a default, so no binding is missing (REL-2.3, REL-3) | Ceyx 0.4.0 | — |
 | RDM-5.43 | `ornis` | Asked on 2026-12-23: its provider gives a token only to a request with `resource`, sent from 0.4.0 (SGN-5.1), and one audience for each token. So the single token of SGN-8.4, for Ceyx and Accipiter at once, cannot exist there: SGN-8.4 is settled again before 0.15.0 | A program works beside `ornis` | What needs Accipiter answers `CYX_SIGN_ACCIPITER_AUDIENCE` |
 | RDM-5.44 | Nucifraga | Its manifest, with a small guest for the tests, and its format of the signature of a person (`Person-Proof`) with its test kit, published with its 0.5 (agreed on #828, no date yet) | The host tested against a real guest (0.17.0); the acts that only a person decides, done by a program (0.21.0) | 0.17.0 is tested with a guest Ceyx writes; the signed acts wait |
-| RDM-5.45 | Menura | The document `menura.permissions` (Menura 1.9.0, planned for 2027-04-30): when it is loaded, the model carries no permissions; a person in several groups sees what each group alone would show, added over the whole query and not table by table; a group that is not in it adds nothing; a restricted column is seen only by who has it in all the groups that give them rows of that table; and a function that takes the permissions out of a model into the document, with a report of what changes for a person in several groups | The window "Who sees what" (RDM-9.5) | Not offered: the permissions are written in the model |
-| RDM-5.46 | Accipiter | The version that adopts RDM-5.45, with its date: it keeps, versions and activates the document as a model is, only from the active one and with its second approval; activates a model without permissions and its document in one step; applies a change to the sessions already open, in some 5 seconds; and writes `permissions_hash` in every receipt | The same window; a dashboard asked again whole when the hash changes (PRI-10) | The same |
+| RDM-5.45 | Menura | The document `menura.permissions` (Menura 1.9.0, planned for 2026-12-31): when it is loaded, the model carries no permissions; a person in several groups sees what each group alone would show, added over the whole query and not table by table; a group that is not in it adds nothing; a restricted column is seen only by who has it in all the groups that give them rows of that table; and a function that takes the permissions out of a model into the document, with a report of what changes for a person in several groups | The window "Who sees what" (RDM-9.5) | Not offered: the permissions are written in the model |
+| RDM-5.46 | Accipiter | The version that adopts RDM-5.45, with its date (its roadmap says after its 1.0.0, without one): it keeps, versions and activates the document as a model is, only from the active one and with its second approval; activates a model without permissions and its document in one step; applies a change to the sessions already open, in some 5 seconds; and writes `permissions_hash` in every receipt | The same window; a dashboard asked again whole when the hash changes (PRI-10) | The same |
 | RDM-5.47 | `ornis` | The list of groups of C6 1.3: always whole, with a number that only grows, a restore included; for each group its code, its name and its state, `active` or `removed`, and one missing from the list counts as removed; brought by an order to the running service (its DLV-7.9). The code is the one the claim `groups` carries, for Ceyx and for Accipiter. With a provider that gives no list, a group is added by hand in `ornis` | The groups a folder is shared with (ROL-1.5), from 0.17.0; the window of RDM-9.5 | The groups declared in the configuration (ROL-1.5, CFG-1.5) |
 
 A need that is not met when its version starts does not stop the version: the function that
@@ -211,11 +211,9 @@ ships only when its gates pass (RDM-1.2), and only the maintainer tags (CIN-4.1)
 - **RDM-8.7.** **No maintenance branches.** Only the latest version is supported. A fix that
   cannot wait for the target date is shipped by tagging the next minor version early from
   `main`, which only ever holds complete items (RDM-8.3, RDM-8.4).
-- **RDM-8.8.** **Major versions break contracts.** A major version (X.0.0) is the only place for
-  breaking changes, announced in the roadmap at least one minor version ahead, with the
-  replaced behavior deprecated in the meantime (CON-1.3, CON-1.17). Before 1.0.0 a minor
-  version takes the place of the major one for this rule (RDM-1.1): a contract change is
-  announced in the roadmap row of the version before it.
+- **RDM-8.8.** **Only a major version breaks, from 1.0.0.** From 1.0.0, a major version (X.0.0) is the
+  only place for breaking changes (RDM-8.15). Before it, a minor version takes that place, and
+  RDM-8.14 says how.
 - **RDM-8.9.** **Cross-project needs.** A request from another project goes into the next
   planned release of its kind (patch or minor), not into a release of its own, unless it
   blocks that project's production use.
@@ -237,6 +235,28 @@ ships only when its gates pass (RDM-1.2), and only the maintainer tags (CIN-4.1)
   the next version starts the same day; what is finished stays on `main` unreleased
   (RDM-8.4) and ships with its own version, whose date comes earlier only when the versions of
   other modules it needs are already released.
+- **RDM-8.14.** **Before 1.0.0 there is no backward compatibility, without exceptions** (mandatory, D-44).
+  It covers everything: configuration, commands, API, contracts, schemas, stored data, backups and
+  servers of two versions at once. What is replaced is retired in the same version with all its code.
+  The program and its CI know only the current form: nothing reads, detects, compares, warns of or
+  converts an older one. Anything else is an ordinary error, which says where it is and what is
+  accepted (in the configuration, the file and the line, CFG-1.10). The release notes say what changed
+  and how it is written now.
+- **RDM-8.15.** **From 1.0.0 there is backward compatibility, inside each major version** (mandatory,
+  D-44).
+  - **In all of 1.x** what is replaced goes on working, with a notice that names the new form. Only a
+    major version retires anything, announced at least one minor version before.
+  - **In 2.0.0** all the old code is deleted and one form is left. Using the old one is an error that
+    says what to write.
+  - **Contracts:** 2.0.0 accepts one version, the new one. The projects that use a contract are told at
+    least one minor version before.
+  - **Compatibility tests:** in 2.0.0 those of 1.x are deleted and they start again.
+  - The data of the user is never lost: an upgrade brings it to the new version.
+
+  Each later major version does the same.
+- **RDM-8.16.** **What says otherwise today** (CON-1.4, CON-1.15 in its check, STO-11.2, STO-11.5, STO-11.7,
+  STO-11.8, STO-11.11, CIN-4.7, ADM-4.4, ADM-11, CFG-1.5, REL-2.2, REL-3.9 and the row "Compatibility" of
+  RDM-3) changes with its code in the issue "One form" of 0.5.0 (#864). Until then RDM-8.14 wins.
 
 ## RDM-9 The versions of the neighbors
 
@@ -250,10 +270,10 @@ ships only when its gates pass (RDM-1.2), and only the maintainer tags (CIN-4.1)
 
 | Neighbor | Last release read | Read on | What Ceyx uses of it |
 |---|---|---|---|
-| Accipiter | 0.8.0 | 2026-12-25 | Ceyx 0.4.0 calls no Accipiter beyond 0.2.0. Ceyx 0.5.0 needs Accipiter 0.8.0 (RDM-4.4), released, and Ceyx 0.11.0 waits for Accipiter 0.11.0, "Jobs", estimated for 2027-01-20 (its roadmap) |
-| Menura | 1.7.0 | 2026-12-25 | Nothing directly. What it gives reaches Ceyx in the Accipiter version that adopts it (RDM-5). The ontology of Apache Ossie is tentative there, for 1.13.0 to 1.15.0 |
-| Mergus | 0.8.0, "Run unattended" | 2026-12-25 | Nothing before the Host (0.17.0, RDM-5.11) |
-| `ornis` | 0.2.2 | 2026-12-25 | Ceyx 0.4.0 delivers under C6 1.0 and checks its release with `ornis-delivery` (RDM-5.42) |
+| Accipiter | 0.9.0 | 2026-12-28 | Ceyx 0.5.0 needs Accipiter 0.8.0 or later (RDM-4.4) and is tested with 0.8.0 and 0.9.0. What 0.9.0 adds needs no new rule: `usage` and the daily quota in capabilities, used from 0.9.0 of Ceyx (CON-12.8), and the refusals of its queues, of its overload and of its circuit breaker, given their class by ERR-3.4. Ceyx 0.11.0 waits for Accipiter 0.11.0, "Jobs", estimated for 2027-01-20 (its roadmap) |
+| Menura | 1.8.0 | 2026-12-28 | Nothing directly. What it gives reaches Ceyx in the Accipiter version that adopts it (RDM-5). The ontology of Apache Ossie is tentative there, for 1.13.0 to 1.15.0 |
+| Mergus | 0.9.1, "Write step by step" | 2026-12-28 | Nothing before the Host (0.17.0, RDM-5.11), which its 1.1 answers, planned before 2027-03-04 |
+| `ornis` | 0.2.3 | 2026-12-28 | Ceyx delivers under C6 1.0 and checks its release with `ornis-delivery` (RDM-5.42). Its 0.3.0 waits for Ceyx 0.5.0 |
 
 - **RDM-9.2.** The specification author reads the last release of each neighbor, its release
   notes and its roadmap, and brings RDM-9.1 and the rows of RDM-5 up to date, at four

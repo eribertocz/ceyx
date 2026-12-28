@@ -325,6 +325,31 @@ What cost time, and how to avoid it:
 13. **What a neighbor's decision changes is read whole in its repository.** Asked for two icons of
     Mergus, its list showed four more that ours had never had.
 
+### From the hand-over to 0.5.0 (2026-12-27)
+
+- **A rule of the maintainer is written as it was said.** The rule on compatibility was corrected five
+  times, because each version added an exception the maintainer had not given (stored data, two servers
+  at once, a message for an old file). Write it literally; what seems to need an exception is asked.
+- **A pull request that waits with no check started waits for another run.** Look for the runs in course
+  (`actions/runs?status=in_progress`): here it was one of an earlier push of the same branch, which the
+  push should have cancelled (AGENTS.md 8).
+- **The words of a screen are written before its issue is approved,** with the rules of the windows
+  they belong to: the four drafts that lacked them also lacked the rules to publish and of the history.
+
+### Of 0.5.0
+
+- **The first command of a session is `git fetch origin main`.** The clone of a new session can hold an old
+  `origin/main`: a branch cut from it, or a conflict tested against it, is of another day (2026-12-28).
+- **A file of a neighbor in the same wave is not a reason to replace an issue.** #858 needed a workflow that is
+  of #861: the program stayed in one, its job became a criterion of the other, and nobody waited.
+- **A list of the specification scope can be fixed by a test of the code.** `deny.toml` could not accept `chrono`
+  because `scripts/ci/tests/test_checks_fail.py` asks for an empty list. After changing any list, run
+  `python3 -m unittest discover -s scripts/ci/tests`; if a test holds it, pair the branch with the issue that
+  owns the test (CIN-3.11).
+- **Try a new library before the issue that brings it.** A crate of two lines in a worktree and `cargo deny check`
+  take a minute and show licences and advisories that the technology table does not.
+- **One issue of a wave touches `Cargo.lock`.** Each library enters with the only issue of its wave that adds one.
+
 ## How the maintainer works
 
 - The maintainer writes in Spanish, usually from a phone, without a terminal. Answer in Spanish, short
@@ -333,8 +358,7 @@ What cost time, and how to avoid it:
   stop and say so; never look for another way (FLU-5.3).
 - Technical decisions are the specification author's. The maintainer is asked only about product, scope,
   risk and cost, always with options and a recommendation (FLU-11).
-- No pull request unless the maintainer asks. Requests to other modules are files the
-  maintainer sends.
+- Requests to other modules are files the maintainer sends.
 - The maintainer approves by merging the specification and each milestone's plan; issues are then
   created, approved and followed by the specification author without asking again (D-37). Quality is
   never traded for speed (D-7); every part is always complete.
@@ -357,8 +381,8 @@ What cost time, and how to avoid it:
 
 ## How the specification author works
 
-- Subscribe at once to every open pull request, the implementers' included; every round lists the
-  open pull requests first.
+- Subscribe at once to its own pull requests. Those of the implementers are only looked at, in every
+  round and every 5 minutes once their link was given: each implementer is subscribed to its own.
 - Give the maintainer a link to merge only when every check of the head is green (success or
   skipped), none queued or in progress, and read its state again right before.
 - After each merge: archive the session of the merged pull request, launch the sessions it
@@ -368,17 +392,17 @@ What cost time, and how to avoid it:
 - An outage gets one re-run of the failed jobs; a second failure is a defect.
 - Run `python3 scripts/build_index.py --check` and read its exit code, never through a pipe.
 - An implementation session starts with `create_session`: source
-  `https://github.com/eribertocz/ceyx`, title `Ceyx #N`, the issue's branch as revision when it
-  exists, and this first message: "Implement issue #N of eribertocz/ceyx with the implement-issue
-  skill. Do it now. Check CI yourself after each push and do not stop until every check is green or
-  you post a blocker on the issue. An outage of a runner is not a blocker: re-run the failed jobs
-  once. If you need `full-matrix`, post one comment on #N with the branch name. Write no text in
-  this chat, only tool calls and the final line."
+  `https://github.com/eribertocz/ceyx`, title `Ceyx #N`, `outcome_branch` `issue-N-<name>`. Its first
+  message names the issue and its link, the branch and the commit of `main`, the paired branch if it
+  has one, what must be merged before, and what nobody may touch meanwhile; and says to push once, to
+  write the description before opening the pull request, to put blockers in the issue and to subscribe
+  to its pull request. One session, one issue; it is archived after its merge.
+- What counts is written on GitHub; then `send_message` points the session to it in one line.
 
 ## How a specification session starts
 
 The maintainer opens a session on this repository with one message: "You are the specification
-author of Ceyx. Read AGENTS.md, .claude/handoff.md and .claude/lessons.md, and continue."
+author of Ceyx. Read AGENTS.md, .claude/handoff.md, .claude/lessons.md and spec/status.md, and continue."
 Before any other work, the session reads the last release, the release notes and the roadmap of
 Accipiter, Menura and Mergus, and brings RDM-9.1 and the line on the neighbors above up to date
 (RDM-9.2). It then reads every comment of the `ornis` request issue #614 and answers there, reads

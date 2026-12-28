@@ -8,20 +8,26 @@ The only module that talks to Accipiter: its calls, its limits of time, its retr
 
 - SGN-5.7 (the count of refusals; the wait at sign-in is of "Viewing").
 - PRF-4.1, PRF-4.3, PRF-4.4, PRF-4.5, PRF-4.8, PRF-5.1, PRF-5.4.
-- ERR-3.1 to ERR-3.7, ERR-6.1, CON-13.11.
-- ADM-4.2, ADM-4.3, ADM-6.2, and `accipiter` in the matrix of ADM-2.3 (`compatibility.json`, CIN-5.1).
+- ERR-3.1, ERR-3.2 (it says that a query is defective; "Viewing" counts it), ERR-3.4 to ERR-3.7, ERR-6.1, CON-13.11.
+- DSG-9.4 (the catalog asked in the language of the interface).
+- ADM-4.2 (what is tried again), ADM-6.2, and `accipiter` in the matrix of ADM-2.3 (`compatibility.json`, CIN-5.1).
 
 ## Read
 
 - `spec/02-principles.md`
 - `spec/behavior/sign-in.md`: SGN-5
-- `spec/engineering/performance.md`: PRF-4, PRF-5
+- `spec/engineering/performance.md`: PRF-4, PRF-5, PRF-6.14, PRF-6.15
 - `spec/behavior/errors.md`: ERR-3, ERR-6
-- `spec/behavior/administration.md`: ADM-2, ADM-4, ADM-6
+- `spec/behavior/administration.md`: ADM-2, ADM-4, ADM-5.3, ADM-6
+- `spec/behavior/administration-commands.md`: ADM-7.6, ADM-7.13
+- `spec/behavior/configuration.md`: CFG-4
+- `spec/behavior/delivery.md`: REL-3.7
+- `spec/contracts/results.md`: CON-10.13
+- `spec/interface/design-system.md`: DSG-9
 - `spec/contracts/service.md`: CON-13
 - `spec/engineering/testing-and-ci.md`: CIN-5.1
 - `spec/roadmap.md`: RDM-4
-- The published contracts and examples of Accipiter 0.8.0
+- The published contracts and examples of Accipiter 0.8.0 and 0.9.0
 - `spec/engineering/standards.md`
 
 ## Files
@@ -29,10 +35,14 @@ The only module that talks to Accipiter: its calls, its limits of time, its retr
 - `crates/accipiter_client/`
 - `crates/http_client/`
 - `crates/commands/src/check/`
-- `crates/commands/src/tests/`
-- `compatibility.json`
-- `conformance/accipiter/`
 - `crates/commands/src/check.rs`
+- `crates/commands/src/lines.rs`
+- `crates/commands/src/serve.rs`
+- `crates/commands/src/ports.rs`
+- `crates/commands/src/reach.rs`
+- `crates/commands/src/tests/`
+- `crates/ceyx/tests/executable.rs`
+- `compatibility.json`
 
 If another file must change, stop and say why in this issue.
 
@@ -43,15 +53,18 @@ None: no screen changes.
 ## Acceptance criteria
 
 1. Every rule ID above has a test whose name contains its identifier, or a conformance case that names it; every row of their "Test cases" tables that speaks of this area is a test.
-2. Each call is tested against the test implementation of Accipiter of the first wave: the good answer, each error of ERR-3.5 with its own code, a stream cut in the middle, silence for longer than PRF-4.5, a certificate that is not trusted.
+2. Each call is tested in Rust against the test implementation of Accipiter of the first wave, a program started by the test (`CEYX_LABORATORY`): the good answer, each error of ERR-3.5 with its own code, a stream cut in the middle, silence for longer than PRF-4.5, a certificate that is not trusted.
 3. The time limits are proved with the clock of the tests, never with a real wait.
 4. Under a fault of Accipiter for 60 seconds, the retries stay within PRF-5.4, counted by the test implementation.
 5. Closing a call cancels in Accipiter what it had asked, and leaves no task running.
-6. `ceyx check` names the version of Accipiter that is outside the matrix, and exits as ADM-2 says.
+6. `ceyx check` has the steps `accipiter.version` and `accipiter.ready` of ADM-2.3; `ceyx serve` has only the first, and starts with Accipiter down. No signature of `Ports` changes: the steps use the HTTP client that `Reach` holds.
+7. The share of a server (SGN-5.7, ADM-5.3) enters as a value of the caller: this module does not use Limits.
+8. The answers of a version of Accipiter above the highest tested are read as those of the highest: a member it does not know is ignored, and a code it does not know takes its class by ERR-3.4.
 
 ## Must not do
 
-- Wire the client into the server: the issue "Viewing" does.
+- Wire the client into the server, or publish a metric: the issue "Viewing" does. What the metrics count is returned.
+- Send a batch: Accipiter has it from 0.11.0 (RDM-4.3).
 - Rename or group an error of Accipiter.
 - Write a token, a ticket or a result value in a log, a trace, an error or an address.
 

@@ -1,59 +1,80 @@
 # Hand-over
 
-One page, rewritten whole at each release (FLU-14.2). Read with `AGENTS.md` and
-`.claude/lessons.md`. The plan of 0.5.0, row by row, is `spec/status.md`.
+One page, rewritten whole at each release (FLU-14.2). Written 2026-12-28, for the specification author
+of **0.5.0 "First figure"**. The version is specified: review it, fix the gaps, go on; redo nothing.
 
-## Released
+## Start here, in this order
 
-- 0.1.0 "Foundations", 2026-12-12. 0.2.0 "Sign-in and frame", 2026-12-18. 0.3.0 "Library",
-  2026-12-23.
-- 0.4.0 "Delivery", 2026-12-27; notes `spec/releases/0.4.0.md`.
+1. Read `AGENTS.md`, this page, `.claude/lessons.md` and `spec/status.md` ("Plan of 0.5.0").
+2. Read the neighbors (below), #614 and eribertocz/ornis#28.
+3. Follow #858, which is being programmed. Nothing else of 0.5.0 merges before it.
+4. When #857 closes, start the sessions of #859, #860, #861 and #862, at the same time.
 
-## Next version: 0.5.0 "First figure"
+## Where everything is
 
-- **Rules:** written, 245 (`spec/coverage/0.5.0.md`). **Plan:** `spec/status.md`, 19 issues in 5
-  waves. Estimated tag: 2027-01-03 (RDM-8.2).
-- **Issues:** the 19 are written in `drafts/issues-0.5.0/`, by area, each with its files. They are
-  created, wave by wave, once the maintainer approves the plan; each file is read again against `main`
-  before its wave, and goes away when its issue exists. Four wait for their table of texts and
-  one for the member of `ceyx.health`: each file says so at its start. None is of the first wave.
-- **Approved sketches,** as the least each screen must be: the dashboard with figures and the folder
-  trees with an arrow. The identity (chapter 30) is the maintainer's own package, used as it is.
-- **Still to show before it is built (FLU-6.6):** the thumbnails of the library, and the screens that
-  UXQ-7.2 finds over its bound: the specification author counts them first.
-- **Paired branch to write:** `spec/identity-values`, the values of the tokens and the tables of
-  DSG-2 and DSG-3, for the issue of the identity.
+| What | Where |
+|---|---|
+| The plan: 20 issues, 5 waves, who waits for whom | `spec/status.md` |
+| The 251 rules of the version | `spec/coverage/0.5.0.md` |
+| The 14 issues still to create, whole, with their files | `drafts/issues-0.5.0/` |
+| The words of every new screen, in both languages | `spec/interface/navigation-figures.md` |
+| The versions up to 1.0 and what other modules give us or wait for | `spec/roadmap.md`: RDM-2, RDM-5, RDM-9 |
+| How the work is done, and every mistake made | `.claude/lessons.md`, `spec/engineering/development-workflow.md` |
 
-## Neighbors (RDM-9.1)
+**Released:** 0.1.0 (2026-12-12), 0.2.0 (12-18), 0.3.0 (12-23), 0.4.0 "Delivery" (12-27, `spec/releases/0.4.0.md`).
+**0.5.0:** estimated tag 2027-01-03 (RDM-8.2). 1.0: about 2027-04-03.
 
-- Read on 2026-12-25: Accipiter 0.8.0, Menura 1.7.0, Mergus 0.8.0, `ornis` 0.2.2. Board:
-  eribertocz/ornis#28. 0.5.0 needs Accipiter 0.8.0 (RDM-4.4), released: nothing holds it back.
-- `ornis` waited for 0.4.0, and asked for the sign-in that explains itself (#614).
-- Mergus: we owe it signed statements in the test kit and the icons of its sections (12, the list in
-  `spec/contracts/host.md`) before 0.17.0, and a manifest field for the tree before 0.19.0. It owes us
-  its trial in Firefox and WebKit (its 0.10) and its measured size (its 0.11).
-- Nucifraga: its 21 requests (#828) are planned by version (RDM-9.4).
+## The issues of 0.5.0
 
-## Requests to other modules (in `drafts/`, sent only by the maintainer)
+| Wave | State |
+|---|---|
+| 1 | #858 in course: branch `issue-858-two-measures`, session "Ceyx #858"; it repairs `main` (#857). #859, #860, #861, #862: approved, wait for #857 to close |
+| 2 | Drafts `client`, `receipt-check`, `delivery`, `kpi-card`, `signin`, `overload` |
+| 3 | Drafts `planner`, `viewing`, `publishing`, `trees` |
+| 4 | Drafts `dashboard`, `library-screens`; #864 "One form", created and not approved |
+| 5 | Drafts `simple`, `whole-path` |
 
-P-1, P-2 (to rewrite: Menura 1.5.0 has windows), P-3, P-4 (to align with CON-22) and P-6 are written
-and not sent; P-5 (RDM-5.17 to RDM-5.30) is not written.
+For each wave: read its drafts against `main`, create the issues, delete the drafts, and approve them all in
+one pull request (`.github/approved-issues.txt`, and `.github/paired-branches.txt` for a paired one).
 
-## The maintainer's decisions since the last hand-over
+**Paired branches, written, never with a pull request of their own** (CIN-3.11): `spec/identity-values`
+(#862, listed); `spec/health-accipiter` ("Viewing"); `spec/one-form` (#864). Before its wave each merges
+`main` and runs `build_index.py`: a conflict in `spec/coverage/README.md` is only the generated file.
 
-- Every issue with visible work shows them the real result, before and after, and waits for its own
-  yes, besides the yes to the sketch (FLU-6.7). Sketches are web pages, never images.
-- Every screen is simple at first sight (UXQ-7). Folder trees use an arrow.
-- No check repeats what already passed for the same content (CIN-3.17). What is downloaded to build
-  is verified first (ENG-7.5).
-- Two versions more: 0.20.0 "Assistant" and 0.21.0 "Whole platform"; 1.0 about 2027-04-03. Ceyx is
-  not for use before 1.0: no security advisory for the versions before it.
-- The specification author writes to its own sessions with `send_message` (AGENTS.md).
+## Waiting for the maintainer
 
-## Open items and points to verify
+- The yes to the sketch of the thumbnails: https://claude.ai/artifact/RXAtgBsT81Hqu9b8K2ows2. Without it
+  "Library screens" is not approved. Already approved, as a base to go beyond: the dashboard with
+  figures, publishing and history, the folder trees; and the identity (chapter 30), used as it is.
+- The package `ceyx` made public on GitHub. Then tell `ornis` on #614 that 0.4.0 can be used.
+- The result of the two commands that verify the signature of 0.4.0 (`docs/installation.md`).
+- The check `changes` made a required check of `main`, once #857 closes.
+- Whether P-1 to P-4 and P-6 (`drafts/`) are sent to the other modules. P-2 and P-4 are corrected first.
 
-- For 0.6.0, to decide with the maintainer: the reference computer (PRF-2.3) needs a runner with a
-  graphics processor, and the standard ones have none.
-- Not checked by hand in 0.4.0: iPhone, Mac, VoiceOver and JAWS (its notes say so).
-- The check `changes` is to be a required check of `main`: the maintainer's setting.
-- The ontology of Apache Ossie (6.7): look at each reading of the neighbors whether it is released.
+## The repositories to follow
+
+Read the last release, the notes and the roadmap of each at the start and at each version (RDM-9.2). Read
+whole on 2026-12-25; since then their `main` moved to the numbers in brackets, whose content is not read.
+
+| Repository | Read | What is between us |
+|---|---|---|
+| `accipiter` | 0.8.0 (0.9.0) | Gives every figure and its receipt. 0.5.0 needs 0.8.0, released: nothing holds it back |
+| `menura` | 1.7.0 (1.8.0) | The model, reached only through Accipiter. Look whether the ontology of Apache Ossie (6.7) is released |
+| `mergus` | 0.8.0 (0.9.1) | We owe signed statements in the test kit and 12 icons (`spec/contracts/host.md`) before our 0.17.0, and a field for the tree before 0.19.0. It owes its trial in Firefox and WebKit, and its size |
+| `ornis` | 0.2.2 (0.2.3) | Installs Ceyx. Its requests are #614; the board of the platform is its #28. It waits for the sign-in that explains itself (draft `signin`), and is told on #614 when `spec/one-form` changes the release sheet (REL-2.2) |
+| `nucifraga` | #828 | Its 21 requests are planned by version (RDM-9.4). Private: copy nothing from it here |
+
+## Rules of the maintainer that are easy to miss
+
+- **Before 1.0.0 nothing of an older version is kept, without exceptions** (RDM-8.14, D-44). From 1.0.0, RDM-8.15.
+- Every screen: a yes to its sketch (a web page, never an image, naming its libraries) before it is built,
+  and another to the real screen, before and after, before its merge (FLU-6.7). Silence is never a yes.
+- A link to merge is given only when it can be merged now. Messages in Spanish, very short, plain words.
+- Every screen is simple at first sight (UXQ-7). No check repeats what passed for the same content (CIN-3.17).
+- A run of `main`, or of another session, is cancelled only with their yes, asked each time.
+
+## To decide or check later
+
+- Wave 5: count UXQ-7.2 on every screen once wave 4 is merged, then a sketch of each one over the bound.
+- For 0.6.0: the reference computer (PRF-2.3) needs a runner with a graphics processor.
+- Not checked by hand in 0.4.0: iPhone, Mac, VoiceOver, JAWS. P-5 (RDM-5.17 to RDM-5.30) is not written.

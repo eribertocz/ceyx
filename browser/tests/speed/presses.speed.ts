@@ -11,7 +11,7 @@ import { collected, opened, settled, slowed, traced } from "./phone";
 import { figuresOf } from "./figures";
 import { withFixedWork } from "./fixed_work";
 import { judge, tellWhatBroke } from "./judge";
-import { longestTaskOf, overBound } from "./longest_task";
+import { answeredLate, longestTaskOf, overBound } from "./longest_task";
 import { SCREENS, type Screen } from "./screens";
 import { percentile95, pressOf, type Press } from "./trace";
 import type { Figure } from "./verdict";
@@ -79,10 +79,12 @@ async function pressesOf(page: Page, screen: Screen): Promise<Press[][]> {
   return presses;
 }
 
-/** Tells what each press of `controls` with a task over its bound, among `figures`, did. */
+/** Tells what each press of `controls` answered, or with a task, over its bound in `figures` did. */
 function tellWhatRan(controls: readonly Press[][], figures: readonly Figure[]): void {
-  const longest = figures.find(({ name }) => name.endsWith(".longest_task"));
-  for (const line of longest === undefined ? [] : overBound(controls, longest.bound)) {
+  const boundOf = (figure: string): number =>
+    figures.find(({ name }) => name.endsWith(`.${figure}`))?.bound ?? Infinity;
+  const late = answeredLate(controls, boundOf("answered"));
+  for (const line of [...late, ...overBound(controls, boundOf("longest_task"))]) {
     console.log(`  ${line}`);
   }
 }

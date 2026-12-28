@@ -1,6 +1,6 @@
 The way of a figure through the server: the dashboard opens, its panels ask, each receipt is verified and the answers arrive in frames as soon as each is ready.
 
-**To add before this issue is approved:** the paired branch `spec/health-accipiter`: the member `accipiter` of `ceyx.health`, in the table of CON-67.5 and in its schema together.
+Paired branch `spec/health-accipiter` (CIN-3.11): the member `accipiter` of `ceyx.health`, in the table of CON-67.5, and `panel_types` of `ceyx.capabilities` (CON-12.12), with their schemas, examples and test kits.
 
 ## Version and specification file
 
@@ -11,7 +11,8 @@ The way of a figure through the server: the dashboard opens, its panels ask, eac
 - CON-9.1, CON-9.5, CON-9.6, CON-9.10, CON-9.11, CON-9.13, CON-9.14, CON-9.15, and what the server does with CON-9.12 and CON-9.16.
 - CON-10.1 to CON-10.5, CON-10.9, CON-10.13.
 - CON-14.3, CON-14.7, CON-14.9, CON-15.6, CON-29.9, CON-30.4, CON-32.1, CON-32.6.
-- STO-7.9, ADM-6.16.
+- STO-7.9, ADM-4.3, ADM-6.16, CON-12.10, and `accipiter.version` and `panel_types` of CON-12.12.
+- RCT-2.5 (the activity record and the line of the log), ERR-3.2 (its line and its metric), ERR-3.3, and the metrics of Accipiter and of the receipts of ADM-6.11.
 - SGN-5.2, SGN-5.6, and the wait of SGN-5.7 at sign-in and at renewal; CON-19.7 (the visit is recorded, and `previous_visit` answered).
 - PRF-3.15, PRF-4.11, PRF-6.18, PRF-6.19.
 
@@ -20,7 +21,9 @@ The way of a figure through the server: the dashboard opens, its panels ask, eac
 - `spec/02-principles.md`
 - `spec/contracts/viewing.md`: CON-9
 - `spec/contracts/results.md`: CON-10
-- `spec/contracts/service.md`: CON-14
+- `spec/contracts/service.md`: CON-12, CON-14
+- `spec/behavior/receipt.md`: RCT-2
+- `spec/behavior/errors.md`: ERR-3, ERR-6
 - `spec/contracts/http.md`: CON-27, CON-29, CON-30, CON-32
 - `spec/contracts/activity.md`: CON-15
 - `spec/behavior/storage.md`: STO-7
@@ -46,6 +49,10 @@ The way of a figure through the server: the dashboard opens, its panels ask, eac
 - `perf/benches/viewing/`, `perf/counts/viewing.toml`
 - `crates/storage/src/session/`
 - `crates/web_door/src/viewing/`
+- `crates/web_door/src/capabilities/`
+- `crates/activity_log/src/record/recorder.rs`, `crates/activity_log/src/record/tests/receipts.rs` (new), `crates/activity_log/src/record/tests/mod.rs` (the record `receipt_failed`)
+- `crates/ceyx/src/server/door.rs`
+- `crates/ceyx/src/server/asker.rs`
 - `crates/web_door/src/events.rs`
 - `crates/web_door/src/health.rs`
 - `crates/web_door/src/admin/health.rs`
@@ -62,6 +69,7 @@ The way of a figure through the server: the dashboard opens, its panels ask, eac
 - `crates/ceyx/src/server/library_events.rs`
 - `crates/ceyx/src/server/tests/`
 - `conformance/security/test_viewing.py`
+- `conformance/security/test_isolation.py`, `conformance/security/isolation.py` (the search by names of the model, CON-16.15)
 - `docs/installation.md` (Accipiter: its address, its version and the limits it must give, ADM-9.1)
 
 If another file must change, stop and say why in this issue.

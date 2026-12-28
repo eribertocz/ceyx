@@ -51,3 +51,5 @@
 824 spec/depth
 830 spec/at-size
 843 spec/changes-offered
+862 spec/identity-values
+861 spec/arrow-policy

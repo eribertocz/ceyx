@@ -56,7 +56,7 @@ prints. The rest of the chapter is in [`administration.md`](administration.md).
   - a step that passes prints `ok <step>`;
   - a step that fails prints one line per problem: `FAIL <step> <code>`, then, when the problem
     has a place, a space and the place (the JSON Pointer of the key for the configuration and
-    its secrets, CFG-1.2; the object name for storage), then, when it gives what is accepted,
+    its secrets, CFG-1.2, followed by its file and line, CFG-1.10; the object name for storage), then, when it gives what is accepted,
     ` accepted` and each accepted text after one space. The problems of one step are printed
     in the order of their places, compared byte by byte, then of their codes;
   - a step that needs a step that failed prints `skip <step>`;
@@ -143,7 +143,8 @@ prints. The rest of the chapter is in [`administration.md`](administration.md).
   Without `--confirm`, `restore.write` prints `skip restore.write` and nothing is written
   (ADM-7.4); with it, `ok restore.write` or `FAIL restore.write <code>` with the object name.
 - **ADM-7.13.** **The steps of `ceyx serve`**, in this order: the steps of `ceyx check`
-  (ADM-2.3) with their needs, then `brand.store`, `server.register` and `server.listen`, each
+  (ADM-2.3) with their needs, but `accipiter.ready`, since a server starts with Accipiter down
+  (ADM-4.3); then `brand.store`, `server.register` and `server.listen`, each
   needing every step before it. In `serve`, `storage.folder` also takes the lock of STO-4.3: a
   folder in use prints `FAIL storage.folder CYX_STO_FOLDER_IN_USE`. `brand.store` applies only
   with the table `brand`: it writes as content (STO-2.1) the files `brand` read, written again as

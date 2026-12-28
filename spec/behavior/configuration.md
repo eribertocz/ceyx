@@ -90,6 +90,12 @@ not a finding. A role list (CFG-3.7) that is written and empty is a finding at i
      `127.0.0.0/8` or `::1`, and `server.listen` is an address of `127.0.0.0/8` or `::1`:
      otherwise the finding is at the key, accepting `localhost`, `127.0.0.1` and `::1`
      (ADM-8.8). A public address is any other.
+- **CFG-1.10.** **Where in the file.** In the lines of ADM-7.6, a finding of the configuration says,
+  after its place, ` at <file>:<line>`: the file as it was given, with each character that is not
+  printable ASCII written `?`, and the line of the key, counted from 1. For a key that is missing it
+  is the line of the header of its table, or 1 when the table is missing. A key that
+  does not exist gives in `accepted` the keys of its table, in byte order; one retired is like any
+  other that does not exist (RDM-8.14), so REL-3.9 leaves with this rule.
 
 ## CFG-2 Server and network
 
@@ -300,6 +306,7 @@ ADM-2.1: `CYX_ADM_CONFIG_INVALID` and `CYX_ADM_SECRET_UNREADABLE`.
 | 10 | `storage.region = "EU West"; `storage.prefix = "a//b"`; `storage.credentials = { file = "relative" }` | Refused at each key, naming what is accepted | CFG-1.7 |
 | 11 | No table `storage`; both `storage.folder` and `storage.endpoint`; `storage.endpoint` without `storage.bucket`; `storage.folder` with `storage.region` | One finding each, at `/storage`, `/storage`, `/storage/bucket` and `/storage/region` | CFG-1.8 |
 | 12 | `observability.traces = "http://collector:4318"` outside development mode; `observability.metrics = "stdout"` | Refused at each key | CFG-1.7 |
+| 13 | A file `ceyx.toml` with `server.listen` in its line 4; one without the table `keys`; one whose path has a `ñ` | `at ceyx.toml:4` and the keys of `server`; `at …:1`; `?` in its place | CFG-1.10 |
 
 ## To verify
 

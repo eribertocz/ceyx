@@ -1,13 +1,12 @@
 A person opens a dashboard and sees its figures: the panels in view first, each with its state, its menu and its receipt in plain words.
 
-**To add before this issue is approved:** the table of texts of this area, in English and Spanish, in the specification: a key outside a table fails `catalog.test.ts`.
-
 ## Version and specification file
 
 0.5.0, the area "Dashboard screen" (plan of 0.5.0 in `spec/status.md`). `spec/interface/dashboard.md`, `spec/behavior/receipt.md`.
 
 ## Rule IDs
 
+- NAV-22.1 (its two tables).
 - DSH-5.1 to DSH-5.5, DSH-6.1 to DSH-6.13.
 - RCT-1.1, RCT-1.3, RCT-1.4, RCT-3.1 to RCT-3.5.
 - ERR-5.1, ERR-5.8, ERR-5.9.
@@ -18,6 +17,7 @@ A person opens a dashboard and sees its figures: the panels in view first, each 
 ## Read
 
 - `spec/02-principles.md`
+- `spec/interface/navigation-figures.md`: NAV-22 and "The texts of a dashboard" and "The texts of the receipt"
 - `spec/interface/dashboard.md`
 - `spec/interface/layout.md`: LAY-1
 - `spec/behavior/receipt.md`: RCT-1, RCT-3

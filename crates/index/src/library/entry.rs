@@ -3,11 +3,10 @@
 
 use std::sync::Arc;
 
-use ceyx_contracts::document::{DocumentIdentity, Identifier, canonical_bytes};
+use ceyx_contracts::document::{DocumentIdentity, Identifier};
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{
     EntryStateContentName, EntryStateDocument, EntryStateKind, EntryStateTrash, Identity, Instant,
-    write_entry_state,
 };
 use ceyx_storage::sequence::{ContentName, StepNumber};
 
@@ -70,7 +69,7 @@ impl FoundEntry {
     ///
     /// [`Failure::internal`] when it is not one, which it is.
     pub fn identity(&self) -> Result<Identity, Failure> {
-        let identity = DocumentIdentity::of(&[], &|_: &[u8]| self.0.identity);
+        let identity = DocumentIdentity::of(&[], &|_: &[u8]| self.0.packed.identity);
         Identity::parse(identity.as_str()).ok_or_else(Failure::internal)
     }
 
@@ -91,9 +90,7 @@ pub(super) struct HeldEntry {
     pub(super) head: EntryHead,
     /// The last step of its sequence the index knows.
     pub(super) last_step: StepNumber,
-    /// The SHA-256 of the canonical bytes of its state.
-    identity: [u8; 32],
-    /// Its state.
+    /// Its state, with its identity.
     packed: Arc<PackedEntry>,
     /// Its texts for search, in the search form.
     pub(super) texts: SearchTexts,
@@ -126,7 +123,6 @@ impl HeldEntry {
                 trash: document.trash.clone().map(Box::new),
             },
             last_step: state.number,
-            identity: ceyx_crypto::sha256(&canonical_bytes(&write_entry_state(&document))),
             packed: Arc::clone(packed),
             texts,
         };
