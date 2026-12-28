@@ -34,6 +34,11 @@ nothing redraws, approximates or rounds them. The real screens are shown before 
 - **IDY-1.4.** **The drawing follows the surface it is on**, not the theme alone: on the bar at the side
   and on the hero, the dark one; on the top bar of a phone in the light theme, the light one.
 - **IDY-1.5.** The logo of the installation (ADM-10.3) goes before that of Ceyx, as today.
+- **IDY-1.6.** **The installed application.** The page links a web manifest served with the application, without
+  sign-in, as `application/manifest+json`: `name` and `short_name` "Ceyx", `start_url` and `scope` `/`,
+  `display` `standalone`, and the icons of 192, 512 and 512 `maskable`. It gives no color and nothing of
+  the installation. The page links `ceyx-apple-touch-icon.png` and `ceyx-favicon.svg` too. Ceyx never
+  asks a person to install it.
 
 ## IDY-2 The colors
 
@@ -84,7 +89,8 @@ nothing redraws, approximates or rounds them. The real screens are shown before 
   its surface, so the two themes have no outline steps (DSG-3.6), and the separations of DSG-3.2
   and the distances of DSG-3.8 pass. The two of high contrast do not change.
 - **IDY-2.4.** **What does not change:** the magnitude and two-direction scales of DSG-3.4 and `highlight`.
-  A brand of the administrator still takes the place of the indigo, by the derivation of DSG-2.5.
+  A brand of the administrator still takes the place of the indigo, by the derivation of DSG-2.5. Its nine
+  steps stand for 100 to 900; a role whose value is the indigo 50 takes the step 1, and 950 the step 9.
 
 ## IDY-3 The logo that says "wait"
 
@@ -98,7 +104,15 @@ nothing redraws, approximates or rounds them. The real screens are shown before 
   NAV-1.8 holds until those 400 ms. This never delays what is ready to be pressed: what arrives is
   drawn under it at once, and it leaves over it within `duration.open`.
 - **IDY-3.4.** **For everyone.** With reduced motion the mark is still. It is `aria-hidden`; a text says the
-  wait, once. In high contrast and forced colors it is still too, in one ink.
+  wait, once: `start.wait` while Ceyx opens, `signin.leaving` while it leaves for the sign-in page. Before
+  `GET /installation` answers, its language is the first of the browser that the interface has, else English. In high contrast and forced colors it is still too, in one ink.
+
+## The texts of the wait
+
+| Key | English | Spanish | Rule |
+|---|---|---|---|
+| `start.wait` | Opening Ceyx | Abriendo Ceyx | IDY-3.4 |
+| `signin.leaving` | Going to the sign-in page | Abriendo la página de inicio de sesión | IDY-3.4 |
 
 ## Test cases
 
@@ -113,3 +127,4 @@ nothing redraws, approximates or rounds them. The real screens are shown before 
 | 7 | Five images of the movement | Each reflection as high as its bar | IDY-3.1 |
 | 8 | A dashboard of ten panels loading; a busy Button | Ten skeletons, no logo; its own sign | IDY-3.2 |
 | 9 | The wait with reduced motion, with forced colors and with a screen reader | Still; still in one ink; the text said once | IDY-3.4 |
+| 10 | The manifest, without a session; with a brand and a logo of the installation | Its members and its three icons, each served; the same bytes | IDY-1.6 |

@@ -100,7 +100,7 @@ motion, icons and languages. The approved reference images live in `spec/interfa
   Color Module Level 4 (its binary search on chroma in OKLCH, until the clipped color is within
   an OKLab distance of 0.02 of the searched one, with a search tolerance of 0.0001); each channel is rounded to the nearest of its 256 levels. Same input, same
   bytes. The brand scale takes the place of the indigo in `action`, `focus`, `selection`,
-  `chip-filter` and `text-on-action` of DSG-2.3, step for step. It is accepted only if, in the four
+  `chip-filter` of DSG-2.3, step for step (IDY-2.4); `text-on-action` keeps its value. It is accepted only if, in the four
   themes, the pairs of DSG-2.4 that use those values pass, and `action` differs from `positive`,
   `negative`, `warning` and `highlight` by an OKLab distance (× 100) of at least 10 under normal
   vision and 5 under the protan and deutan simulations of DSG-3.2. A brand whose hue is within
@@ -436,7 +436,7 @@ A language or a `formats` locale outside its closed list is refused as any prefe
 | 5 | Dashboard `look.theme` = `light`, person in high-contrast dark; then person in dark | High-contrast dark stays; then light | DSG-1.8 |
 | 6 | Dashboard `look.density` = `compact`, person set comfortable | Comfortable | DSG-1.8 |
 | 7 | Brand `#7c3aed`; brand `#0e7490` | Accepted; scales `#f0eefe #e1dbfe #c7bafd #a991f9 #8e67f0 #723dd6 #562da3 #432480 #331d62` and `#eaf2f5 #d2e3ea #aacbd8 #78aec2 #4592ac #0a738f #08566c #094354 #0a3441` | DSG-2.5 |
-| 8 | Brand `#c62828` (hue 27°); brand `#0f766e`; brand `#808080` | `CYX_DSG_BRAND_REFUSED`: within 30° of `negative`, nearest `#b82b82`; 8.0 from `positive`, nearest `#05747c`; no hue, none | DSG-2.5 |
+| 8 | Brand `#c62828` (hue 27°); brand `#0f766e`; brand `#808080` | `CYX_DSG_BRAND_REFUSED`: within 30° of `negative`, nearest `#983eb8`; 8.0 from `positive`, nearest `#05747c`; no hue, none | DSG-2.5 |
 | 9 | Palette check, four themes | The seven 8 × 8 matrices of each theme printed; a pair under 10.5 (normal), 5.5 (severity 1.0) or 7.5 (severity 0.6) fails | DSG-3.2, DSG-3.5 |
 | 10 | Light theme, bar in slot 5 on `#ffffff` | Fill `#d0a157` with a 1 px outline `#b98b41`; a line in slot 5 is `#b98b41` | DSG-3.6 |
 | 11 | A field with 11 members over two panels (top 8 each, different sets) | No color by member: slot 1 with direct labels, or small multiples | DSG-3.7 |
