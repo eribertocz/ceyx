@@ -1,7 +1,7 @@
 //! The laboratory: the results built beforehand, what the case asks and what each request
 //! leaves behind it.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::error::Error;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock, RwLockReadGuard};
@@ -13,12 +13,12 @@ use serde_json::{Value, json};
 use tokio::sync::watch;
 use uuid::Builder;
 
-use crate::body::Ending;
 use crate::case::Case;
+use crate::check::Known;
+use crate::course::{Record, State};
 use crate::instant;
-use crate::operation::Operation;
 use crate::receipts::ReceiptKeys;
-use crate::seen::{Turn, Watch};
+use crate::seen::Watch;
 use crate::sessions::{Current, Sessions};
 
 /// The current publication when no case says another.
@@ -28,6 +28,8 @@ const MANIFEST: &str = "m-2026-11-28-01";
 pub(crate) struct Prepared {
     /// The question.
     pub(crate) question: Question,
+    /// Its names: one in each fixture that asks it.
+    pub(crate) names: Vec<String>,
     /// The rows it has.
     pub(crate) rows: usize,
     /// The fingerprint of the result.
@@ -59,18 +61,18 @@ impl From<Built> for ResultBytes {
     }
 }
 
-/// What is known of a request after it came (Accipiter API-6.1).
-pub(crate) struct Record {
-    /// Who asked.
-    pub(crate) person: String,
-    /// Its status.
-    pub(crate) status: &'static str,
-    /// The rows of its result.
-    pub(crate) rows: usize,
-    /// The bytes of its result.
-    pub(crate) bytes: usize,
-    /// Its receipt.
-    pub(crate) receipt: String,
+/// What makes a computed result another one: its query, its "now", its time zone, the version of
+/// the model and the publication.
+#[derive(PartialEq, Eq, Hash)]
+pub(crate) struct Computed {
+    /// The canonical form of the query.
+    pub(crate) query: String,
+    /// The "now".
+    pub(crate) reference_time: String,
+    /// The time zone.
+    pub(crate) time_zone: String,
+    /// What was pinned.
+    pub(crate) pinned: Current,
 }
 
 /// The laboratory, shared by every request.
@@ -85,10 +87,14 @@ pub(crate) struct Laboratory {
     sessions: Mutex<Sessions>,
     /// The requests, by their identifiers.
     records: Mutex<HashMap<String, Record>>,
-    /// When each result was first computed, by its query and its "now".
-    computed: Mutex<HashMap<(String, String), Duration>>,
+    /// When each result was first computed.
+    computed: Mutex<HashMap<Computed, Duration>>,
     /// What was seen.
     pub(crate) watch: Watch,
+    /// What a case may name.
+    known: Known,
+    /// How many identifiers were made.
+    identifiers: AtomicU64,
     /// Whether nothing listens at the address of Accipiter.
     pub(crate) stopped: watch::Sender<bool>,
 }
@@ -105,21 +111,36 @@ impl Laboratory {
     ///
     /// The reason a result could not be built, or a key made.
     pub(crate) fn with(fixtures: &[Fixture]) -> Result<Self, Box<dyn Error>> {
-        let mut results = HashMap::new();
+        let mut results: HashMap<String, Prepared> = HashMap::new();
+        let mut questions = BTreeSet::new();
         for question in fixtures.iter().flat_map(|fixture| fixture.questions()) {
+            questions.insert(question.name.clone());
+            if let Some(prepared) = results.get_mut(&question.key()) {
+                prepared.names.push(question.name);
+                continue;
+            }
             let built = question.built()?;
             let prepared = Prepared {
                 rows: built.rows,
                 fingerprint: built.fingerprint.clone(),
                 meaning: model::meaning_of(&question.columns),
                 bytes: built.into(),
+                names: vec![question.name.clone()],
                 question,
             };
-            results.insert(prepared.question.key(), Arc::new(prepared));
+            results.insert(prepared.question.key(), prepared);
         }
         let no_key = "the cryptographic library refused a test key";
         Ok(Self {
-            results,
+            results: results
+                .into_iter()
+                .map(|(key, prepared)| (key, Arc::new(prepared)))
+                .collect(),
+            known: Known {
+                questions,
+                references: references(),
+            },
+            identifiers: AtomicU64::new(0),
             case: Mutex::default(),
             keys: RwLock::new(ReceiptKeys::new().ok_or(no_key)?),
             sessions: Mutex::new(Sessions::new().ok_or(no_key)?),
@@ -140,13 +161,30 @@ impl Laboratory {
         held(&self.case)
     }
 
-    /// Puts `case` in the place of the one before.
-    pub(crate) fn take_case(&self, case: Case) {
+    /// Puts `case` in the place of the one before, or says why it cannot be taken. A new receipt
+    /// key signs from the instant it is published.
+    pub(crate) fn take_case(&self, case: Case) -> Result<(), String> {
         let mut keys = self.keys.write().unwrap_or_else(PoisonError::into_inner);
-        keys.publish_until(case.receipt_key);
-        drop(keys);
+        self.known.check(&case, keys.count())?;
+        if let Some(place) = case.receipt_key {
+            keys.publish_until(place);
+        }
         self.stopped.send_replace(case.stopped);
         *self.case() = case;
+        Ok(())
+    }
+
+    /// Puts everything as at the start: the case, the keys, the sessions, the requests, those in
+    /// course included, the results computed and what was seen.
+    pub(crate) fn start_again(&self) {
+        let mut keys = self.keys.write().unwrap_or_else(PoisonError::into_inner);
+        keys.start_again();
+        self.stopped.send_replace(false);
+        *self.case() = Case::default();
+        self.watch.forget();
+        self.sessions().forget();
+        self.records().clear();
+        held(&self.computed).clear();
     }
 
     /// The keys of the receipts.
@@ -174,119 +212,54 @@ impl Laboratory {
         }
     }
 
-    /// When the result of `query` at `now` was first computed, and whether that was before this
+    /// When the result that `asked` names was first computed, and whether that was before this
     /// request: then it comes from the cache.
-    pub(crate) fn computed(&self, query: String, now: String) -> (Duration, bool) {
+    pub(crate) fn computed(&self, asked: Computed) -> (Duration, bool) {
         let mut computed = held(&self.computed);
-        if let Some(before) = computed.get(&(query.clone(), now.clone())) {
+        if let Some(before) = computed.get(&asked) {
             return (*before, true);
         }
         let instant = instant::now();
-        computed.insert((query, now), instant);
+        computed.insert(asked, instant);
         (instant, false)
     }
 
-    /// Forgets the results computed, as a new cache.
-    pub(crate) fn empty_cache(&self) {
-        held(&self.computed).clear();
+    /// The queries in course, as the control address says them: the only way to know one whose
+    /// answer has not started.
+    pub(crate) fn running(&self) -> Value {
+        let records = self.records();
+        let running: BTreeMap<&String, &String> = records
+            .iter()
+            .filter(|(_, record)| record.state == State::Running)
+            .map(|(request_id, record)| (request_id, &record.person))
+            .collect();
+        json!(running)
+    }
+
+    /// A new identifier of a request or a session: a UUID of version 7, whose last bits are the
+    /// number of those made before it. Nothing here is a secret, so nothing has to be random.
+    pub(crate) fn new_identifier(&self) -> String {
+        let number = self.identifiers.fetch_add(1, Ordering::Relaxed);
+        let mut last = [0; 10];
+        last[2..].copy_from_slice(&number.to_be_bytes());
+        let milliseconds = u64::try_from(instant::now().as_millis()).unwrap_or(u64::MAX);
+        Builder::from_unix_timestamp_millis(milliseconds, &last)
+            .into_uuid()
+            .to_string()
     }
 }
 
-/// How many identifiers were made.
-static IDENTIFIERS: AtomicU64 = AtomicU64::new(0);
-
-/// A new identifier of a request or a session: a UUID of version 7, whose last bits are the
-/// number of those made before it. Nothing here is a secret, so nothing has to be random.
-pub(crate) fn new_identifier() -> String {
-    let [_, _, number @ ..] = u128::from(IDENTIFIERS.fetch_add(1, Ordering::Relaxed)).to_be_bytes();
-    let [_, _, _, _, last @ ..] = number;
-    let milliseconds = u64::try_from(instant::now().as_millis()).unwrap_or(u64::MAX);
-    Builder::from_unix_timestamp_millis(milliseconds, &last)
-        .into_uuid()
-        .to_string()
-}
-
-/// A request in course, from its head to the last byte of its answer. When it is dropped before
-/// its end is told, the caller left it.
-pub(crate) struct Course {
-    /// The laboratory.
-    pub(crate) laboratory: Arc<Laboratory>,
-    /// The function.
-    pub(crate) operation: Operation,
-    /// The identifier.
-    pub(crate) request_id: String,
-    /// Its place in the limits of its person, while it lasts.
-    pub(crate) turn: Option<Turn>,
-    /// Whether its end was told.
-    is_over: bool,
-}
-
-impl Course {
-    /// The request `request_id` of `operation`.
-    pub(crate) fn new(
-        laboratory: Arc<Laboratory>,
-        operation: Operation,
-        request_id: String,
-    ) -> Self {
-        Self {
-            laboratory,
-            operation,
-            request_id,
-            turn: None,
-            is_over: false,
-        }
-    }
-
-    /// Ends the request: a result that was taken whole has its receipt from now on.
-    pub(crate) fn end(&mut self, ending: Ending) {
-        self.is_over = true;
-        // The place is free before the caller has the last byte.
-        self.turn = None;
-        let mut records = self.laboratory.records();
-        let record = records.get_mut(&self.request_id);
-        let was_running = record.is_none_or(|record| {
-            let was_running = record.status == "running";
-            if was_running {
-                record.status = match ending {
-                    Ending::Whole => "succeeded",
-                    Ending::Cut => "failed",
-                    Ending::Left => "cancelled",
-                };
-            }
-            was_running
-        });
-        drop(records);
-        if ending == Ending::Left && was_running {
-            self.laboratory.watch.cancelled(self.operation);
-        }
-    }
-}
-
-impl Drop for Course {
-    fn drop(&mut self) {
-        if !self.is_over {
-            self.end(Ending::Left);
-        }
-    }
-}
-
-/// The status of a request, as Accipiter answers it.
-pub(crate) fn status_of(request_id: &str, record: &Record) -> Value {
-    let is_sent = record.status == "succeeded";
-    let error = (record.status == "cancelled" || record.status == "failed").then(|| {
-        let code = if record.status == "failed" {
-            "ACC_EXD_WORKER_LOST"
-        } else {
-            "ACC_REC_CANCELLED"
-        };
-        crate::problem::Problem::of(code).document(request_id)
-    });
-    json!({
-        "request_id": request_id,
-        "status": record.status,
-        "queue_position": null,
-        "rows_sent": if is_sent { record.rows } else { 0 },
-        "bytes_sent": if is_sent { record.bytes } else { 0 },
-        "error": error,
-    })
+/// The references of the whole catalog.
+fn references() -> BTreeSet<String> {
+    let catalog = model::catalog(model::VERSION, &[]);
+    let entries = |of: &Value, kind: &str| of[kind].as_array().cloned().unwrap_or_default();
+    let datasets = entries(&catalog, "datasets");
+    let fields = datasets
+        .iter()
+        .flat_map(|dataset| entries(dataset, "fields"));
+    let every = fields.chain(entries(&catalog, "metrics"));
+    every
+        .chain(datasets.iter().cloned())
+        .filter_map(|entry| entry["reference"].as_str().map(str::to_owned))
+        .collect()
 }

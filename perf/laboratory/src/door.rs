@@ -15,7 +15,8 @@ use tokio::time::sleep;
 use crate::answer::{Answer, Content};
 use crate::body::AnswerBody;
 use crate::case::{Faults, Instead};
-use crate::laboratory::{Course, Laboratory, new_identifier};
+use crate::course::Course;
+use crate::laboratory::Laboratory;
 use crate::operation::{Asked, Operation};
 use crate::person;
 use crate::problem::Problem;
@@ -98,7 +99,7 @@ pub(crate) async fn answer(
     laboratory: Arc<Laboratory>,
     request: Request<Incoming>,
 ) -> Result<Response<AnswerBody>, Closed> {
-    let request_id = new_identifier();
+    let request_id = laboratory.new_identifier();
     let (operation, identifier) = match Operation::asked(request.method(), request.uri().path()) {
         Asked::Function(operation, identifier) => (operation, identifier),
         other => return Ok(outside(&laboratory, &request, &other, &request_id)),
@@ -111,8 +112,12 @@ pub(crate) async fn answer(
             course.end(crate::body::Ending::Cut);
             return Err(Closed);
         }
-        Err(Refused::With(problem)) => (Answer::problem(&problem, &request_id), Faults::default()),
+        Err(Refused::With(problem)) => {
+            course.fail(&problem);
+            (Answer::problem(&problem, &request_id), Faults::default())
+        }
     };
+    let is_result = matches!(answer.content, Content::Result(_) | Content::Stream(_));
     if let Some(members) = laboratory.case().members.get(&operation) {
         answer.put(members);
     }
@@ -120,6 +125,10 @@ pub(crate) async fn answer(
         let body = match faults.middle {
             Some(middle) => body.with(middle),
             None => body,
+        };
+        let body = match operation {
+            Operation::Query if is_result => body.until(course.stopped()),
+            _ => body,
         };
         body.telling(move |ending| course.end(ending))
     }))
@@ -175,14 +184,20 @@ async fn serve(
         body: read(body).await?,
     };
     // Only a query names a question, which a failure of the case may ask for.
-    let asked = (operation == Operation::Query).then(|| queries::asked(laboratory, &call));
-    let question = match &asked {
-        Some(Ok(asked)) => Some(asked.prepared.question.name.as_str()),
-        _ => None,
+    let asked = (operation == Operation::Query).then(|| {
+        course.record(&call.person);
+        queries::asked(laboratory, &call)
+    });
+    let names = match &asked {
+        Some(Ok(asked)) => asked.prepared.names.as_slice(),
+        _ => &[],
     };
-    let faults = laboratory.case().faults(operation, &call.person, question);
+    let faults = laboratory.case().faults(operation, &call.person, names);
     if let Some(time) = faults.slow {
-        sleep(time).await;
+        tokio::select! {
+            () = sleep(time) => {}
+            () = course.stopped() => return Err(Problem::of("ACC_REC_CANCELLED").into()),
+        }
     }
     match &faults.instead {
         Some(Instead::Nothing) => return Err(Refused::Closed),
@@ -280,7 +295,7 @@ fn of_session(
     let current = laboratory.current();
     if operation == Operation::OpenSession {
         let wanted = Wanted::read(&call.body, false)?;
-        let session = Session::open(new_identifier(), &call.person, current, wanted);
+        let session = Session::open(laboratory.new_identifier(), &call.person, current, wanted);
         return Ok(Answer::document(laboratory.sessions().keep(session)));
     }
     let wanted = match operation {
@@ -303,7 +318,7 @@ fn of_session(
         })),
         Operation::RenewSession => {
             let changed = session.changed(&current);
-            let renewed = Session::open(new_identifier(), &call.person, current, wanted);
+            let renewed = Session::open(laboratory.new_identifier(), &call.person, current, wanted);
             let mut description = sessions.keep(renewed);
             description["changed"] = json!(changed);
             Answer::document(description)
@@ -312,8 +327,13 @@ fn of_session(
     })
 }
 
+/// The answer to a case that cannot be taken, with the `reason`.
+fn refused(reason: &str) -> Answer {
+    Answer::of(400, Content::Document(json!({"error": reason})))
+}
+
 /// Answers a request to the control address: `PUT /case` takes a case, `DELETE /case` puts
-/// everything as at the start and forgets what was seen, `GET /seen` says what was seen.
+/// everything as at the start, `GET /seen` says what was seen.
 pub(crate) async fn control(
     laboratory: Arc<Laboratory>,
     request: Request<Incoming>,
@@ -321,22 +341,22 @@ pub(crate) async fn control(
     let (head, body) = request.into_parts();
     let answer = match (head.method.as_str(), head.uri.path()) {
         ("PUT", "/case") => match read(body).await.map(|body| serde_json::from_slice(&body)) {
-            Ok(Ok(case)) => {
-                laboratory.take_case(case);
-                Answer::of(204, Content::Nothing)
-            }
-            Ok(Err(error)) => {
-                Answer::of(400, Content::Document(json!({"error": error.to_string()})))
-            }
-            Err(_) => Answer::of(400, Content::Document(json!({"error": "no body"}))),
+            Ok(Ok(case)) => match laboratory.take_case(case) {
+                Ok(()) => Answer::of(204, Content::Nothing),
+                Err(reason) => refused(&reason),
+            },
+            Ok(Err(error)) => refused(&error.to_string()),
+            Err(_) => refused("no body"),
         },
         ("DELETE", "/case") => {
-            laboratory.take_case(crate::case::Case::default());
-            laboratory.watch.forget();
-            laboratory.empty_cache();
+            laboratory.start_again();
             Answer::of(204, Content::Nothing)
         }
-        ("GET", "/seen") => Answer::document(json!(laboratory.watch.seen())),
+        ("GET", "/seen") => {
+            let mut seen = json!(laboratory.watch.seen());
+            seen["running"] = laboratory.running();
+            Answer::document(seen)
+        }
         _ => Answer::of(404, Content::Nothing),
     };
     Ok(answer.response("-", |body| body))

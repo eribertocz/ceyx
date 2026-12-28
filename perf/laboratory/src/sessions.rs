@@ -24,7 +24,7 @@ const MOST_SECONDS: u64 = 24 * 3_600;
 pub(crate) const TIME_ZONE: &str = "America/La_Paz";
 
 /// What is current when a session opens: the version of the model and the publication.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub(crate) struct Current {
     /// The version of the model.
     pub(crate) model: String,
@@ -183,6 +183,12 @@ impl Sessions {
             open: BTreeMap::new(),
             closed: BTreeSet::new(),
         })
+    }
+
+    /// Forgets every session.
+    pub(crate) fn forget(&mut self) {
+        self.open.clear();
+        self.closed.clear();
     }
 
     /// Keeps `session` and gives its description with its ticket.

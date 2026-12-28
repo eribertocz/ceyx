@@ -5,12 +5,14 @@ use std::error::Error;
 use std::io;
 use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
+use std::time::Duration;
 
 use hyper::service::service_fn;
 use hyper_util::rt::{TokioExecutor, TokioIo};
 use hyper_util::server::conn::auto::Builder;
 use tokio::net::{TcpListener, TcpStream};
 use tokio::task::JoinSet;
+use tokio::time::{Instant, sleep};
 use tokio_rustls::TlsAcceptor;
 
 use crate::door;
@@ -52,9 +54,30 @@ pub(crate) async fn serve(
     }
 }
 
-/// Listens again on `address`, which the connections just closed may hold for an instant.
+/// How long an address is asked for again before giving up.
+const BIND_AGAIN: Duration = Duration::from_secs(10);
+
+/// The pause between two tries.
+const BIND_PAUSE: Duration = Duration::from_millis(20);
+
+/// Listens again on `address`, which the connections just closed, or another program, may hold for
+/// a time: it tries until [`BIND_AGAIN`] passes.
+///
+/// # Errors
+///
+/// The address and the last error of the system.
 async fn bind_again(address: SocketAddr) -> io::Result<TcpListener> {
-    TcpListener::bind(address).await
+    let start = Instant::now();
+    loop {
+        match TcpListener::bind(address).await {
+            Ok(listener) => return Ok(listener),
+            Err(error) if start.elapsed() >= BIND_AGAIN => {
+                let reason = format!("{address} cannot be listened on again: {error}");
+                return Err(io::Error::new(error.kind(), reason));
+            }
+            Err(_) => sleep(BIND_PAUSE).await,
+        }
+    }
 }
 
 /// Accepts every connection of `listener`, each in a task of `connections`.
@@ -109,5 +132,21 @@ pub(crate) async fn control(laboratory: Arc<Laboratory>, listener: TcpListener) 
                     .await;
             });
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn prf_2_12_an_address_that_is_held_for_a_time_is_listened_on_again() {
+        let holder = listen(0).await.unwrap();
+        let address = holder.local_addr().unwrap();
+        let again = tokio::spawn(bind_again(address));
+        sleep(Duration::from_millis(200)).await;
+        assert!(!again.is_finished());
+        drop(holder);
+        assert_eq!(again.await.unwrap().unwrap().local_addr().unwrap(), address);
     }
 }

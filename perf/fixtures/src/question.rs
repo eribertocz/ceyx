@@ -58,9 +58,13 @@ impl Question {
     ///
     /// # Errors
     ///
-    /// [`BuildFailure`] when the Arrow library refuses.
+    /// [`BuildFailure`] when the Arrow library refuses, or the result has no value to change.
     pub fn built_with_a_changed_value(&self, signed: &str) -> Result<Built, BuildFailure> {
-        let changed = ChangedFirstRow(&*self.rows);
+        let last = self.columns.last().filter(|_| self.rows.count() > 0);
+        let changed = ChangedFirstRow {
+            rows: &*self.rows,
+            last: last.ok_or(BuildFailure::NothingToChange)?.logical_type,
+        };
         Ok(Built {
             fingerprint: signed.to_owned(),
             ..Built::without_fingerprint(&self.columns, &changed)?

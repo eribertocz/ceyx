@@ -169,7 +169,7 @@ fn filter(reference: &str) -> Value {
 /// The columns of the grid of a tab.
 const GRID: usize = 24;
 
-/// The places of `panels`: the cards four in a row and 4 rows high, then the others two in a row
+/// The places of `panels`: the cards four in a row and 4 rows high, then the others four in a row
 /// and 10 rows high, so that the first screen of the reference computer shows the first 8 of
 /// Dashboard A.
 fn placements(panels: &[Panel]) -> Vec<Value> {

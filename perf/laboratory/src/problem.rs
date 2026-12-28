@@ -63,6 +63,11 @@ impl Problem {
         Some(Self::written(code, &known.class, known.status, message))
     }
 
+    /// Whether Accipiter has the class `class` of errors.
+    pub(crate) fn is_class(class: &str) -> bool {
+        CODES.iter().any(|known| known.class == class)
+    }
+
     /// An error with a code, a class, a status and a message of its own.
     pub(crate) fn written(code: &str, class: &str, status: u16, message: &str) -> Self {
         let source = if code.starts_with("ACC_") {
@@ -105,6 +110,13 @@ impl Problem {
         let message = "The fixtures of the laboratory have no result for this query.";
         Self::written("E_NAME_NOT_FOUND", "invalid_query", 422, message)
             .with("location", json!("/query"))
+    }
+
+    /// The error of a time zone that is none of those the laboratory knows, as Menura says it
+    /// (Menura QRY-2).
+    pub(crate) fn unknown_time_zone() -> Self {
+        Self::written("EQRY-02", "invalid_query", 422, "Unknown time zone")
+            .with("location", json!("/time_zone"))
     }
 
     /// The error of a request whose member at `location` is wrong.

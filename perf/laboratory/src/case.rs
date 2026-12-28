@@ -29,8 +29,8 @@ pub(crate) struct Case {
     pub(crate) limits: Limits,
     /// The people the case knows, by the subject of their access token.
     pub(crate) people: BTreeMap<String, Person>,
-    /// Which test key signs the receipts, from 0; a new one is published when it first signs.
-    pub(crate) receipt_key: usize,
+    /// The test key that signs the receipts from now on, from 0; the one in force when absent.
+    pub(crate) receipt_key: Option<usize>,
     /// The instant from which a receipt key is revoked, by its number.
     pub(crate) revoked_receipt_keys: BTreeMap<usize, String>,
     /// Members added to every document a function answers, or put in place of its own.
@@ -121,13 +121,13 @@ pub(crate) enum Fault {
 #[serde(deny_unknown_fields)]
 pub(crate) struct Refusal {
     /// The code. One that Accipiter's registry has needs nothing more.
-    code: String,
+    pub(crate) code: String,
     /// The seconds to wait, when the code has another number or none.
     retry_after_seconds: Option<u64>,
     /// The class of a code nobody knows.
-    class: Option<String>,
+    pub(crate) class: Option<String>,
     /// The status of a code nobody knows.
-    status: Option<u16>,
+    pub(crate) status: Option<u16>,
 }
 
 impl Refusal {
@@ -182,23 +182,23 @@ pub(crate) enum Instead {
 }
 
 impl Case {
-    /// What happens to a request of `operation` by `person` for `question`: each failure that
+    /// What happens to a request of `operation` by `person` for the question of those names: each failure that
     /// names it, which then has one time less.
     pub(crate) fn faults(
         &mut self,
         operation: Operation,
         person: &str,
-        question: Option<&str>,
+        question: &[String],
     ) -> Faults {
         let mut faults = Faults::default();
         for failure in &mut self.failures {
-            let is_named = |wanted: &Option<String>, given: Option<&str>| {
-                wanted.as_deref().is_none_or(|wanted| Some(wanted) == given)
-            };
             if failure.operation != operation
                 || failure.times == Some(0)
-                || !is_named(&failure.question, question)
-                || !is_named(&failure.person, Some(person))
+                || failure
+                    .question
+                    .as_ref()
+                    .is_some_and(|name| !question.contains(name))
+                || failure.person.as_ref().is_some_and(|name| name != person)
             {
                 continue;
             }

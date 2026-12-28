@@ -1,6 +1,7 @@
 //! The rows of a result, made when they are asked for, each by its place.
 
 use crate::cell::Cell;
+use crate::column::LogicalType;
 use crate::seeded;
 
 /// The rows of a result: how many, and each one by its place.
@@ -85,23 +86,32 @@ impl Rows for Combinations {
 }
 
 /// The rows of another result, whose first one has another last value.
-pub(crate) struct ChangedFirstRow<'a>(pub(crate) &'a dyn Rows);
+pub(crate) struct ChangedFirstRow<'a> {
+    /// The rows.
+    pub(crate) rows: &'a dyn Rows,
+    /// The type of the last column, for a value in the place of a null.
+    pub(crate) last: LogicalType,
+}
 
 impl Rows for ChangedFirstRow<'_> {
     fn count(&self) -> usize {
-        self.0.count()
+        self.rows.count()
     }
 
     fn row(&self, place: usize) -> Vec<Cell> {
-        let mut cells = self.0.row(place);
+        let mut cells = self.rows.row(place);
         if let Some(cell) = cells.last_mut().filter(|_| place == 0) {
-            *cell = match cell {
-                Cell::Null => Cell::Null,
-                Cell::Text(text) => Cell::Text(format!("{text} changed")),
-                Cell::Integer(value) => Cell::Integer(*value + 1),
-                Cell::Decimal(value) => Cell::Decimal(*value + 1),
-                Cell::Float(value) => Cell::Float(*value + 1.0),
-                Cell::Date(value) => Cell::Date(*value + 1),
+            *cell = match (&*cell, self.last) {
+                (Cell::Text(text), _) => Cell::Text(format!("{text} changed")),
+                (Cell::Integer(value), _) => Cell::Integer(value + 1),
+                (Cell::Decimal(value), _) => Cell::Decimal(value + 1),
+                (Cell::Float(value), _) => Cell::Float(value + 1.0),
+                (Cell::Date(value), _) => Cell::Date(value + 1),
+                (Cell::Null, LogicalType::Text) => Cell::Text("changed".to_owned()),
+                (Cell::Null, LogicalType::Integer) => Cell::Integer(1),
+                (Cell::Null, LogicalType::Decimal) => Cell::Decimal(1),
+                (Cell::Null, LogicalType::Float) => Cell::Float(1.0),
+                (Cell::Null, LogicalType::Date) => Cell::Date(1),
             };
         }
         cells

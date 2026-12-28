@@ -80,6 +80,16 @@ impl Operation {
         !matches!(self, Self::ReceiptKeys | Self::Healthz | Self::Readyz)
     }
 
+    /// Whether its answer has a body.
+    pub(crate) const fn answers_a_body(self) -> bool {
+        !matches!(self, Self::CloseSession | Self::Healthz | Self::Readyz)
+    }
+
+    /// Whether its answer is a document, to which a case may add members.
+    pub(crate) const fn answers_a_document(self) -> bool {
+        self.answers_a_body() && !matches!(self, Self::Query | Self::GetReceipt)
+    }
+
     /// Whether it counts in the limits of a person: a query and the discover functions but the
     /// capabilities (Accipiter LIM-4.2, DIS-1.8).
     pub(crate) const fn is_limited(self) -> bool {

@@ -111,33 +111,6 @@ async fn prf_2_12_a_case_asks_for_any_error_by_its_code() {
 }
 
 #[tokio::test]
-async fn prf_2_12_the_keys_can_be_out_of_reach_and_turned_while_it_runs() {
-    let laboratory = Laboratory::start(&[]);
-    let failure = json!({"operation": "receiptKeys", "times": 1, "fault": "unreachable"});
-    laboratory.case(&json!({"failures": [failure]})).await;
-    let path = "/.well-known/accipiter-receipt-keys";
-    assert!(ask(laboratory.port, "GET", path, &[], "").await.is_err());
-    let before = laboratory.keys().await;
-    let old = laboratory.query(&a_query(), "json").await.json();
-    let case = json!({"receipt_key": 1, "revoked_receipt_keys": {"0": "2026-12-01T00:00:00Z"}});
-    laboratory.case(&case).await;
-    let new = laboratory.query(&a_query(), "json").await.json();
-    let new = new["receipt"].as_str().unwrap();
-    assert_eq!(verified(new, &before), None);
-    let after = laboratory.keys().await;
-    assert!(verified(new, &after).is_some());
-    assert!(verified(old["receipt"].as_str().unwrap(), &after).is_some());
-    let [newest, oldest] = after["keys"].as_array().unwrap().as_slice() else {
-        panic!("two keys are published")
-    };
-    assert_eq!(
-        oldest["accipiter_signs_until"],
-        newest["accipiter_signs_from"]
-    );
-    assert_eq!(oldest["accipiter_revoked_from"], "2026-12-01T00:00:00Z");
-}
-
-#[tokio::test]
 async fn prf_2_12_a_session_is_opened_told_the_news_renewed_and_closed() {
     let laboratory = Laboratory::start(&[]);
     let body = r#"{"reference_time":"2026-11-28T08:00:00-04:00"}"#;

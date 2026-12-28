@@ -238,3 +238,60 @@ fn prf_2_6_the_days_go_there_and_back() {
         );
     }
 }
+
+/// The bytes that `text` writes in hexadecimal, its spaces apart.
+fn bytes_of(text: &str) -> Vec<u8> {
+    let digits: String = text.split_whitespace().collect();
+    (0..digits.len() / 2)
+        .map(|place| u8::from_str_radix(&digits[place * 2..place * 2 + 2], 16).unwrap())
+        .collect()
+}
+
+/// The canonical bytes of each type, written by hand from the table of RCP-3.3 of Accipiter: the
+/// tag, then the value in network order.
+#[test]
+fn prf_2_12_the_bytes_of_every_type_are_those_of_the_table_of_accipiter() {
+    for (cell, written) in [
+        (Cell::Null, "00"),
+        (Cell::Text("aé".to_owned()), "05 00000003 61 c3a9"),
+        (Cell::Integer(1_250), "02 000000000000000000000000000004e2"),
+        (Cell::Integer(-7), "02 fffffffffffffffffffffffffffffff9"),
+        // 1250000.50 and -0.05, of scale 2.
+        (
+            Cell::Decimal(125_000_050),
+            "03 02 00000000000000000000000007735972",
+        ),
+        (Cell::Decimal(-5), "03 02 fffffffffffffffffffffffffffffffb"),
+        // 41.25 is 1.2890625 by 2 to the 5th: exponent 0x404, fraction 0x4a.
+        (Cell::Float(41.25), "04 4044a00000000000"),
+        (Cell::Float(-0.0), "04 0000000000000000"),
+        // 2000-01-01 is the day 10 957.
+        (
+            Cell::Date(dates::days_since_epoch(2000, 1, 1)),
+            "06 00002acd",
+        ),
+        (Cell::Date(-1), "06 ffffffff"),
+    ] {
+        let mut encoded = Vec::new();
+        cell.encode(&mut encoded);
+        assert_eq!(encoded, bytes_of(written), "{cell:?}");
+    }
+}
+
+#[test]
+fn prf_2_12_a_changed_value_is_there_whatever_the_first_row_holds() {
+    let (mut questions, mut nulls) = (Dashboard::A.questions(), 0);
+    questions.extend(Dashboard::B.questions());
+    for question in &questions {
+        let first = question.rows.row(0);
+        nulls += usize::from(first.last() == Some(&Cell::Null));
+        let right = question.built().unwrap();
+        let changed = question.built_with_a_changed_value("signed").unwrap();
+        assert_ne!(changed.json_rows, right.json_rows, "{}", question.name);
+        assert_eq!(changed.fingerprint, "signed");
+    }
+    assert!(nulls > 0, "a first row ends with a null");
+    let none: Vec<Vec<Cell>> = Vec::new();
+    questions[0].rows = std::sync::Arc::new(none);
+    assert!(questions[0].built_with_a_changed_value("signed").is_err());
+}

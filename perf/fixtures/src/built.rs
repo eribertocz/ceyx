@@ -20,6 +20,8 @@ pub enum BuildFailure {
     Arrow(ArrowError),
     /// The fingerprint could not be computed.
     Fingerprint(FingerprintFailure),
+    /// A value had to be changed in a result that has none.
+    NothingToChange,
 }
 
 impl fmt::Display for BuildFailure {
@@ -29,6 +31,7 @@ impl fmt::Display for BuildFailure {
                 write!(formatter, "the Arrow stream could not be written: {error}")
             }
             Self::Fingerprint(error) => error.fmt(formatter),
+            Self::NothingToChange => formatter.write_str("the result has no value to change"),
         }
     }
 }

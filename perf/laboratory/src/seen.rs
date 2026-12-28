@@ -45,6 +45,8 @@ struct Course {
 struct Books {
     /// What was seen.
     seen: Seen,
+    /// How many times everything seen was forgotten.
+    times_forgotten: u64,
     /// The requests in course, by person.
     courses: BTreeMap<String, Course>,
 }
@@ -68,6 +70,7 @@ impl Watch {
     pub(crate) fn forget(&self) {
         let mut books = self.books();
         books.seen = Seen::default();
+        books.times_forgotten += 1;
         for course in books.courses.values_mut() {
             course.recent.clear();
         }
@@ -85,9 +88,18 @@ impl Watch {
         self.books().seen.unexpected_tokens += 1;
     }
 
-    /// Writes down that the caller left a request of `operation`.
-    pub(crate) fn cancelled(&self, operation: Operation) {
-        *self.books().seen.cancelled.entry(operation).or_default() += 1;
+    /// How many times everything seen was forgotten.
+    pub(crate) fn times_forgotten(&self) -> u64 {
+        self.books().times_forgotten
+    }
+
+    /// Writes down that the caller left a request of `operation`, unless it came before what was
+    /// seen was last forgotten: `since` is how many times it was when the request came.
+    pub(crate) fn cancelled(&self, operation: Operation, since: u64) {
+        let mut books = self.books();
+        if books.times_forgotten == since {
+            *books.seen.cancelled.entry(operation).or_default() += 1;
+        }
     }
 
     /// Admits a request of `person` within `limits`, or says which one refuses it.

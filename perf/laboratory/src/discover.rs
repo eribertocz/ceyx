@@ -11,6 +11,7 @@ use crate::laboratory::Laboratory;
 use crate::operation::Operation;
 use crate::problem::Problem;
 use crate::receipts::{DATA_AS_OF, Delivery, PUBLISHED_AT};
+use crate::sessions::TIME_ZONE;
 use crate::signing::{base64url, from_base64url};
 
 /// The capabilities Accipiter publishes as the example of its contract, with the limits its
@@ -255,11 +256,14 @@ pub(crate) fn values(laboratory: &Laboratory, call: &Call) -> Result<Answer, Pro
     let session = call.session(laboratory, wanted.ticket.as_deref())?;
     let (columns, rows) = wanted.found(laboratory, &call.person)?;
     let built = Built::of(&columns, &rows).map_err(|_| Problem::of("ACC_INTERNAL"))?;
+    let current = laboratory.current();
     let now = instant::now();
     let asked_at = instant::with_microseconds(now);
     let delivery = Delivery {
         call,
         session: session.as_ref(),
+        pinned: session.as_ref().map_or(&current, |session| &session.pinned),
+        time_zone: TIME_ZONE,
         computed_at: now,
         is_cached: false,
         reference_time: session

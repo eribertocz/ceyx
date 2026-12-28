@@ -10,7 +10,7 @@ use crate::door::Call;
 use crate::instant;
 use crate::laboratory::Laboratory;
 use crate::problem::Problem;
-use crate::sessions::{Current, Session, TIME_ZONE};
+use crate::sessions::{Current, Session};
 use crate::signing::Key;
 
 /// The type of a receipt.
@@ -48,6 +48,10 @@ pub(crate) struct Delivery<'a> {
     pub(crate) computed_at: Duration,
     /// Whether the result was asked before.
     pub(crate) is_cached: bool,
+    /// The model and the publication.
+    pub(crate) pinned: &'a Current,
+    /// Its time zone.
+    pub(crate) time_zone: &'a str,
     /// The "now" of the request.
     pub(crate) reference_time: &'a str,
     /// The meaning of the columns.
@@ -70,16 +74,12 @@ impl Delivery<'_> {
         laboratory: &Laboratory,
         is_wrong: bool,
     ) -> Result<String, Problem> {
-        let current = laboratory.current();
-        let mut receipt = self.receipt(self.session.map_or(&current, |session| &session.pinned));
-        let place = {
-            let case = laboratory.case();
-            receipt.extend(case.receipt_members.clone());
-            case.receipt_key
-        };
-        laboratory
-            .keys()
-            .sign(place, &Value::Object(receipt), is_wrong)
+        // The instant of the delivery is taken while the key in force cannot change, so it is
+        // always inside the time in which that key signs (Accipiter RCP-4.3).
+        let keys = laboratory.keys();
+        let mut receipt = self.receipt(self.pinned);
+        receipt.extend(laboratory.case().receipt_members.clone());
+        keys.sign(&Value::Object(receipt), is_wrong)
             .ok_or_else(|| Problem::of("ACC_RCP_SIGNING_UNAVAILABLE"))
     }
 
@@ -97,7 +97,7 @@ impl Delivery<'_> {
             "manifest_id": pinned.manifest_id,
             "data_versions_hash": format!("sha256:{}", "ab".repeat(32)),
             "reference_time": self.reference_time,
-            "time_zone": TIME_ZONE,
+            "time_zone": self.time_zone,
             "confidence": "verifiable",
             "notices": [],
             "freshness": {"published_at": PUBLISHED_AT, "data_as_of": DATA_AS_OF},
@@ -140,10 +140,20 @@ impl ReceiptKeys {
         }
     }
 
-    /// The JWS of `receipt` by the key at `place`; with a signature that is not of the key when
-    /// it `is_wrong`.
-    pub(crate) fn sign(&self, place: usize, receipt: &Value, is_wrong: bool) -> Option<String> {
-        let (key, _) = self.keys.get(place)?;
+    /// How many keys are published.
+    pub(crate) const fn count(&self) -> usize {
+        self.keys.len()
+    }
+
+    /// Leaves the first key alone, as at the start.
+    pub(crate) fn start_again(&mut self) {
+        self.keys.truncate(1);
+    }
+
+    /// The JWS of `receipt` by the key in force, the newest one; with a signature that is not of
+    /// the key when it `is_wrong`.
+    pub(crate) fn sign(&self, receipt: &Value, is_wrong: bool) -> Option<String> {
+        let (key, _) = self.keys.last()?;
         let signer = if is_wrong { &self.stranger } else { key };
         Some(signer.sign_as(&key.identifier, RECEIPT_TYPE, receipt))
     }

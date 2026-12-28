@@ -18,6 +18,7 @@ use serde_json::{Value, json};
 use std::convert::Infallible;
 use std::pin::Pin;
 use std::task::{Context, Poll};
+use std::time::{Duration, Instant};
 use tokio::net::TcpStream;
 
 /// A running laboratory, which ends with the test.
@@ -48,6 +49,8 @@ pub struct Answer {
     pub body: Vec<u8>,
     /// Whether it had its end.
     pub is_whole: bool,
+    /// How long after the question its first bytes came.
+    pub first: Duration,
 }
 
 impl Answer {
@@ -123,6 +126,25 @@ impl Laboratory {
         ask(self.control, method, path, &[], body).await.unwrap()
     }
 
+    /// Why it refuses the case `case`.
+    pub async fn refused(&self, case: &Value) -> String {
+        let answer = self.control("PUT", "/case", &case.to_string()).await;
+        assert_eq!(answer.status, 400, "{case}");
+        answer.json()["error"].as_str().unwrap().to_owned()
+    }
+
+    /// The identifier of the one query in course, once there is one.
+    pub async fn running(&self) -> String {
+        for _ in 0..200 {
+            let seen = self.seen().await;
+            if let Some((id, _)) = seen["running"].as_object().unwrap().iter().next() {
+                return id.clone();
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        panic!("no query is in course")
+    }
+
     /// What it saw.
     pub async fn seen(&self) -> Value {
         self.control("GET", "/seen", "").await.json()
@@ -192,11 +214,13 @@ pub async fn ask(
         request = request.header(*name, *value);
     }
     let bytes = (!body.is_empty()).then(|| Bytes::from(body.to_owned()));
+    let start = Instant::now();
     let response = sender
         .send_request(request.body(Sent(bytes)).unwrap())
         .await?;
     let (head, mut body) = response.into_parts();
     let mut read = Vec::new();
+    let mut first = None;
     let mut is_whole = true;
     while let Some(frame) =
         std::future::poll_fn(|context| Pin::new(&mut body).poll_frame(context)).await
@@ -205,6 +229,7 @@ pub async fn ask(
             is_whole = false;
             break;
         };
+        first.get_or_insert_with(|| start.elapsed());
         read.extend(frame.into_data().unwrap());
     }
     Ok(Answer {
@@ -212,6 +237,7 @@ pub async fn ask(
         headers: head.headers,
         body: read,
         is_whole,
+        first: first.unwrap_or_default(),
     })
 }
 

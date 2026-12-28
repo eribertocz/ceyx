@@ -5,13 +5,15 @@
 //!
 //! - `door`: what every request passes, and the control address.
 //! - `queries`, `receipts`, `sessions`, `discover`: the functions of the API.
-//! - `case`: what a case asks; `seen`: what it reads afterwards.
-//! - `laboratory`: what is kept between requests; `listening`: the two addresses.
+//! - `case`: what a case asks; `check`: what it may not; `seen`: what it reads afterwards.
+//! - `laboratory`: what is kept between requests; `course`: a request until its end; `listening`: the two addresses.
 
 mod answer;
 mod arguments;
 mod body;
 mod case;
+mod check;
+mod course;
 mod discover;
 mod door;
 mod instant;

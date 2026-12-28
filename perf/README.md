@@ -40,7 +40,9 @@ receipt of a request, the sessions with their news, the catalog, the values of a
 freshness, the capabilities, the receipt keys and the health checks. A result is found by the
 canonical form (RFC 8785) of the member `query`; a query that no fixture has is refused as Menura
 refuses one, and no result is ever invented. The batch answers "not available yet", as Accipiter
-0.9.0 does: its form is not published.
+0.9.0 does: its form is not published. A query without a session may ask one of five time zones:
+`America/La_Paz`, which is that of the business, `America/New_York`, `Asia/Tokyo`, `Europe/Madrid`
+and `UTC`. Any other name is refused as unknown.
 
 The limits of a person are the defaults of Accipiter, 120 requests a minute and 8 at once, and it
 refuses what passes them. A test that asks more says other limits in its case.
@@ -48,7 +50,11 @@ refuses what passes them. A test that asks more says other limits in its case.
 ## What a case may ask
 
 `PUT /case` at the control address takes a JSON document, in the place of the one before.
-`DELETE /case` puts everything as at the start and forgets what was seen. Every member is optional:
+`DELETE /case` puts everything as at the start: it forgets the requests, those in course included,
+the sessions, the results in the cache and what was seen, and leaves the first receipt key alone. A
+case that could do nothing is refused with status 400 and the reason, and changes nothing: a
+question no fixture in use has, a fault its function does not do, a code nobody knows without its
+class and its status. Every member is optional:
 
 | Member | What it does |
 |---|---|
@@ -58,9 +64,9 @@ refuses what passes them. A test that asks more says other limits in its case.
 | `stopped` | Nothing listens at the address of Accipiter, from an instant after the answer; `false` brings it back at the same address |
 | `not_ready` | `/readyz` answers 503 |
 | `accipiter_version`, `model`, `manifest_id` | The version it says it has, the active model and the current publication; a session that pinned others has news |
-| `receipt_key` | The number of the test key that signs, from 0: another number turns the keys, and those before stay published |
+| `receipt_key` | The number of the test key that signs from now on, from 0: a new number turns the keys, and those before stay published with their end. A case that names none leaves the one in force; one that names a replaced key is refused |
 | `revoked_receipt_keys` | By the number of a key, the instant from which it is revoked |
-| `members` | By function, members added to its document, or put in the place of its own |
+| `members` | By function, members added to its document, or put in the place of its own. Not of a query, a receipt or an answer without a document |
 | `receipt_members` | The same for every receipt of a query, before it is signed |
 
 A failure names its function by its identifier in Accipiter's description of the API
@@ -70,7 +76,7 @@ A failure names its function by its identifier in Accipiter's description of the
 | `fault` | What happens |
 |---|---|
 | `"wrong_signature"` | The receipt names a published key, and another one signed it |
-| `"changed_value"` | One value of the result is not the one the receipt signs |
+| `"changed_value"` | The last value of the first row is not the one the receipt signs |
 | `"cut"` | The answer stops in the middle, without its end, and has no receipt |
 | `{"silence": 30000}` | Nothing is sent for those milliseconds in the middle of the answer, which then goes on |
 | `{"slow": 250}` | The answer starts those milliseconds later |
@@ -81,7 +87,10 @@ A failure names its function by its identifier in Accipiter's description of the
 
 `GET /seen` says the requests of each function by person, the most of each person at once, those
 the limits refused, those the caller left or cancelled, and how many had a token that was not
-expected. No token is ever kept there or printed.
+expected. Its `running` has the identifier of each query in course and its person, so a test can
+cancel one that has not started to answer. A query that is cancelled frees its place at once: its
+answer is `ACC_REC_CANCELLED`, or stops without its end when it had started, and it has no receipt.
+No token is ever kept there or printed.
 
 ## What it is made from
 

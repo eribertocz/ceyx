@@ -40,7 +40,10 @@ pub(crate) enum Ending {
 }
 
 /// What is told when a body ends.
-type Told = Box<dyn FnOnce(Ending) + Send + Sync>;
+type Told = Box<dyn FnOnce(Ending) + Send>;
+
+/// What ends when the answer must stop.
+type Stop = Pin<Box<dyn Future<Output = ()> + Send>>;
 
 /// The body of an answer.
 pub(crate) struct AnswerBody {
@@ -52,6 +55,8 @@ pub(crate) struct AnswerBody {
     waiting: Option<Pin<Box<Sleep>>>,
     /// What to tell at the end.
     told: Option<Told>,
+    /// What stops it where it is, without its end.
+    stop: Option<Stop>,
 }
 
 impl AnswerBody {
@@ -67,6 +72,7 @@ impl AnswerBody {
             left: is_whole.then_some(length as u64),
             waiting: None,
             told: None,
+            stop: None,
         }
     }
 
@@ -102,8 +108,14 @@ impl AnswerBody {
     }
 
     /// The body, which tells `told` how it ended.
-    pub(crate) fn telling(mut self, told: impl FnOnce(Ending) + Send + Sync + 'static) -> Self {
+    pub(crate) fn telling(mut self, told: impl FnOnce(Ending) + Send + 'static) -> Self {
         self.told = Some(Box::new(told));
+        self
+    }
+
+    /// The body, which stops where it is, without its end, when `stop` ends.
+    pub(crate) fn until(mut self, stop: impl Future<Output = ()> + Send + 'static) -> Self {
+        self.stop = Some(Box::pin(stop));
         self
     }
 
@@ -124,6 +136,14 @@ impl Body for AnswerBody {
         context: &mut Context<'_>,
     ) -> Poll<Option<Result<Frame<Bytes>, io::Error>>> {
         let body = self.get_mut();
+        if let Some(stop) = &mut body.stop
+            && stop.as_mut().poll(context).is_ready()
+        {
+            body.stop = None;
+            body.parts.clear();
+            body.tell(Ending::Cut);
+            return Poll::Ready(Some(Err(io::ErrorKind::ConnectionAborted.into())));
+        }
         loop {
             if let Some(waiting) = &mut body.waiting {
                 if waiting.as_mut().poll(context).is_pending() {
@@ -148,6 +168,7 @@ impl Body for AnswerBody {
                         body.parts.push_front(Part::Data(bytes));
                     } else if body.parts.is_empty() {
                         // Told before the caller has the last byte, who may ask for the receipt.
+                        body.stop = None;
                         body.tell(Ending::Whole);
                     }
                     return Poll::Ready(Some(Ok(Frame::data(frame))));
