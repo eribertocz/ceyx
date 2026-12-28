@@ -144,3 +144,31 @@ fn con_1_27_a_marked_place_holds_a_value_of_accipiter() {
     assert_eq!(*code, "CYX_CON_VALUE_INVALID");
     assert!(place.starts_with("/rows"), "{place}");
 }
+
+#[test]
+fn con_1_19_con_1_27_the_places_inside_a_value_of_accipiter_are_in_document_order() {
+    let versions = [version("1.0.0")];
+    let contract = (ContractName::Error, &versions[..]);
+    let body = with_envelope(r#""rows":[[null,true,2.5,"a",{"b":[1],"c":"d"}]],"z":1"#);
+    let marks = Some(&SAMPLE_VALUES_MARKS);
+    let limits = limits(1_024, 9);
+    let document = read_marked(body.as_bytes(), contract, limits, &|_| true, marks).unwrap();
+    let root = JsonPointer::root();
+    let row = root.property("rows").index(0);
+    let object = row.index(4);
+    let places = [
+        row.clone(),
+        row.index(0),
+        row.index(1),
+        row.index(2),
+        row.index(3),
+        object.clone(),
+        object.property("b"),
+        object.property("b").index(0),
+        object.property("c"),
+        row.index(5),
+        root.property("z"),
+    ];
+    let positions: Vec<_> = places.iter().map(|at| document.position_of(at)).collect();
+    assert!(positions.windows(2).all(|pair| pair[0] < pair[1]));
+}
