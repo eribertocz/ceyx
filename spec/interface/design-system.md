@@ -368,7 +368,7 @@ motion, icons and languages. The approved reference images live in `spec/interfa
 | Hover | `surface-sunken` behind it, or `border-control`; never the only sign of anything |
 | Pressed | `selection` behind it for `duration.touch` |
 | Focus | The ring of DSG-5.5 |
-| Selected | `selection` behind it, a check mark, and `aria-selected` or `aria-current`; in high contrast also a 2 px `action` border |
+| Selected | `selection` behind it, a check mark, and `aria-selected` or `aria-current`; a 1 px edge of 45 % `action` over `surface` in light and dark, a 2 px `action` border in high contrast |
 | Disabled | `text-muted` on its surface, `aria-disabled`, no focus, no action |
 | Loading | A skeleton in `skeleton` with the final shape and size; `aria-busy` |
 | Empty | "No results", its cause and one action; inside a dialog, "No results" alone, the Close of the dialog being the way out |
@@ -436,7 +436,7 @@ A language or a `formats` locale outside its closed list is refused as any prefe
 | 5 | Dashboard `look.theme` = `light`, person in high-contrast dark; then person in dark | High-contrast dark stays; then light | DSG-1.8 |
 | 6 | Dashboard `look.density` = `compact`, person set comfortable | Comfortable | DSG-1.8 |
 | 7 | Brand `#7c3aed`; brand `#0e7490` | Accepted; scales `#f0eefe #e1dbfe #c7bafd #a991f9 #8e67f0 #723dd6 #562da3 #432480 #331d62` and `#eaf2f5 #d2e3ea #aacbd8 #78aec2 #4592ac #0a738f #08566c #094354 #0a3441` | DSG-2.5 |
-| 8 | Brand `#c62828` (hue 27°); brand `#0f766e`; brand `#808080` | `CYX_DSG_BRAND_REFUSED`: within 30° of `negative`, nearest `#983eb8`; 8.0 from `positive`, nearest `#05747c`; no hue, none | DSG-2.5 |
+| 8 | Brand `#c62828` (hue 27°); brand `#0f766e`; brand `#808080` | `CYX_DSG_BRAND_REFUSED`: within 30° of `negative`, nearest `#983eb8`; 8.0 from `positive`, nearest `#04747c`; no hue, none | DSG-2.5 |
 | 9 | Palette check, four themes | The seven 8 × 8 matrices of each theme printed; a pair under 10.5 (normal), 5.5 (severity 1.0) or 7.5 (severity 0.6) fails | DSG-3.2, DSG-3.5 |
 | 10 | Light theme, bar in slot 5 on `#ffffff` | Fill `#d0a157` with a 1 px outline `#b98b41`; a line in slot 5 is `#b98b41` | DSG-3.6 |
 | 11 | A field with 11 members over two panels (top 8 each, different sets) | No color by member: slot 1 with direct labels, or small multiples | DSG-3.7 |
