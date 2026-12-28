@@ -60,8 +60,8 @@ ERR).
   the last two to point at a field of a panel. Ceyx adds its own class by ERR-3.4 and
   ERR-3.5 (the mapping by code is CON-10.13), so the interface has one way to show them.
 - **ERR-3.2.** A query refused by Menura for a reason other than the model having changed is
-  a defect of Ceyx: it is logged with both request identifiers and counted in a metric that
-  must stay at zero in CI.
+  a defect of Ceyx: it is logged with both request identifiers and counted in `ceyx_accipiter_queries_defective_total`
+  (ADM-6.11), which must stay at zero in CI.
 - **ERR-3.3.** "Not available with your permissions" (2.4) is not an error: Delivery removed
   the item before asking, and the panel says so without names. A panel whose query Accipiter
   refuses for the person's permissions shows the same sentence, also without names (PRI-8).

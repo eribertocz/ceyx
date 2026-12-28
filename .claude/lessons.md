@@ -342,6 +342,13 @@ What cost time, and how to avoid it:
   `origin/main`: a branch cut from it, or a conflict tested against it, is of another day (2026-12-28).
 - **A file of a neighbor in the same wave is not a reason to replace an issue.** #858 needed a workflow that is
   of #861: the program stayed in one, its job became a criterion of the other, and nobody waited.
+- **A list of the specification scope can be fixed by a test of the code.** `deny.toml` could not accept `chrono`
+  because `scripts/ci/tests/test_checks_fail.py` asks for an empty list. After changing any list, run
+  `python3 -m unittest discover -s scripts/ci/tests`; if a test holds it, pair the branch with the issue that
+  owns the test (CIN-3.11).
+- **Try a new library before the issue that brings it.** A crate of two lines in a worktree and `cargo deny check`
+  take a minute and show licences and advisories that the technology table does not.
+- **One issue of a wave touches `Cargo.lock`.** Each library enters with the only issue of its wave that adds one.
 
 ## How the maintainer works
 

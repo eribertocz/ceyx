@@ -8,8 +8,7 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 - **ADM-1.1.** The administrator manages Ceyx, not data: no act here shows a figure the
   administrator's own permissions in Accipiter do not give (PRI-7). Definitions reach the
   administrator through Delivery like anyone else (ROL-4).
-- **ADM-1.2.** Every act of an administrator is an activity record (CON-15), refused acts
-  included.
+- **ADM-1.2.** Every act of an administrator is an activity record (CON-15), refused acts included.
 - **ADM-1.3.** See before doing: an act that changes who can see something shows its effect
   first (CON-17.4).
 - **ADM-1.4.** Two places, never mixed. What defines the installation (issuers, groups and
@@ -25,14 +24,13 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
   error (`CYX_ADM_CONFIG_INVALID`). Secrets are never in it: each is a path to a file or the
   name of an environment variable (SGN-2.1); one that cannot be read is
   `CYX_ADM_SECRET_UNREADABLE`. Every key, with its default and its bounds, is in CFG.
-- **ADM-2.2.** It holds: the address of this Ceyx and the proxies it trusts (ADM-8.3); the
-  issuer of people and, if used, of the public identity (SGN-2); groups, roles and shareable
-  groups (ROL-1); Accipiter's address, resource identifier and version (ADM-4.1); storage: a
-  folder, or an endpoint with its region, addressing and source of credentials (STO-4.7), and
-  who cleans (STO-9.9); keys (SGN-11); limits of use (ADM-5.1); languages; the company brand
-  (ADM-10); the hosts a link or a button of a dashboard may point to (CON-3.3) [Default: none];
-  the modules mounted (CON-20.4); the program door on or off [Default: off]; where logs,
-  traces and metrics go.
+- **ADM-2.2.** It holds: the address of this Ceyx and the proxies it trusts (ADM-8.3); the issuer of
+  people and, if used, of the public identity (SGN-2); groups, roles and shareable groups (ROL-1);
+  Accipiter's address, resource identifier and version (ADM-4.1); storage: a folder, or an endpoint with
+  its region, addressing and source of credentials (STO-4.7), and who cleans (STO-9.9); keys (SGN-11);
+  limits of use (ADM-5.1); languages; the company brand (ADM-10); the hosts a link or a button of a
+  dashboard may point to (CON-3.3) [Default: none]; the modules mounted (CON-20.4); the program door on
+  or off [Default: off]; where logs, traces and metrics go.
 - **ADM-2.3.** `ceyx check` validates a configuration without starting. It prints one line per
   check and the detail only of what fails. It makes these checks, each from the version named:
 
@@ -63,13 +61,17 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
   every problem, each at the pointer of the key that names its file, an item of
   `brand.typeface` at `/brand/typeface/<index>` (from 0). A file that is missing or cannot be
   read is `CYX_ADM_BRAND_LOGO` for a logo and `CYX_DSG_TYPEFACE_REFUSED` for a typeface file.
-  The brand color is checked by the step `configuration` (ADM-2.5), never here. With `--print`, the effective
+  The brand color is checked by the step `configuration` (ADM-2.5), never here. Those of 0.5.0 are
+  `accipiter.version` and then `accipiter.ready`, each needing only `configuration`.
+  `accipiter.version` applies when the file writes that key: a version outside the matrix (CIN-5.1)
+  is `CYX_ADM_ACCIPITER_UNSUPPORTED` at `/accipiter/version`, accepting the lowest and the highest
+  version tested. `accipiter.ready` passes when `/readyz` of `accipiter.address` answers 200; no
+  answer, or any other, is `CYX_ADM_NEIGHBOR_UNAVAILABLE` at `/accipiter/address`. With `--print`, the effective
   configuration (CFG-1.6) follows the last line when the step `configuration` passed.
 
-- **ADM-2.4.** A change of configuration takes effect on restart; several servers are
-  restarted one by one without stopping the service (8.9). Servers alive with different
-  configurations (the hash of STO-7.5) are found through their signs of life (STO-7.5) and shown
-  in Health within 2 minutes.
+- **ADM-2.4.** A change of configuration takes effect on restart; several servers are restarted one by
+  one without stopping the service (8.9). Servers alive with different configurations (the hash of
+  STO-7.5) are found through their signs of life (STO-7.5) and shown in Health within 2 minutes.
 - **ADM-2.5.** The brand color is checked when the configuration is read, by the tests of
   DSG-2.5. A color that fails is refused with `CYX_DSG_BRAND_REFUSED`: one finding at
   `/brand/color` that names the first test that failed, written as DSG-2.5 writes it, and the
@@ -80,15 +82,13 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 - **ADM-3.1.** The areas an administrator sees are in their capabilities like everything
   else (CON-12); a person who is not an administrator receives none of them, and an
   administration act they ask is refused with `CYX_ADM_NOT_ADMINISTRATOR` and recorded.
-- **ADM-3.2.** Installing a resource validates it first (format, size, licence credit
-  present for a base map; `CYX_ADM_RESOURCE_INVALID` otherwise) and shows what will change:
-  which dashboards use the boundary set being replaced and how many of their values will no
-  longer match (MAP-4.3).
-- **ADM-3.3.** Removing a resource in use is refused with `CYX_ADM_RESOURCE_IN_USE` and the
-  list of dashboards that use it, or done with those panels marked as broken, as the
-  administrator chooses after seeing the list. The list holds only dashboards the
-  administrator may see, with the count of the others (STO-3.14 decides a removal that
-  crosses a publication).
+- **ADM-3.2.** Installing a resource validates it first (format, size, licence credit present for a base
+  map; `CYX_ADM_RESOURCE_INVALID` otherwise) and shows what will change: which dashboards use the
+  boundary set being replaced and how many of their values will no longer match (MAP-4.3).
+- **ADM-3.3.** Removing a resource in use is refused with `CYX_ADM_RESOURCE_IN_USE` and the list of
+  dashboards that use it, or done with those panels marked as broken, as the administrator chooses after
+  seeing the list. The list holds only dashboards the administrator may see, with the count of the
+  others (STO-3.14 decides a removal that crosses a publication).
 - **ADM-3.4.** The Administration screen has these areas, each from the version named; a part that says its own version enters then:
 
 | ID | Area | What the administrator does | From |
@@ -104,15 +104,14 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 
 ## ADM-4 Versions and neighbors
 
-- **ADM-4.1.** The version of Accipiter is a key of the configuration. Ceyx does not start
-  when it is outside the compatibility matrix (`CYX_ADM_ACCIPITER_UNSUPPORTED`). Accipiter's
-  `/readyz` proves only that it can be reached (Accipiter API-9.3). Capabilities need a
-  person's token (Accipiter DIS-7.2): Ceyx reads them with the first valid one and again
-  every 5 minutes [Default] with any live one. When they state a version outside the matrix,
-  or another than the configured one in a way the matrix does not allow, Ceyx goes into
-  maintenance: readers see a notice, nothing more is asked of Accipiter
-  (`CYX_ADM_MAINTENANCE`), and the administrator is told what was found and what is supported
-  (SC-12). The fields that depend on the person (`functions`, `limits`) are read per person.
+- **ADM-4.1.** The version of Accipiter is a key of the configuration. Ceyx does not start when it is
+  outside the compatibility matrix (`CYX_ADM_ACCIPITER_UNSUPPORTED`). Accipiter's `/readyz` proves only
+  that it can be reached (Accipiter API-9.3). Capabilities need a person's token (Accipiter DIS-7.2):
+  Ceyx reads them with the first valid one and again every 5 minutes [Default] with any live one. When
+  they state a version outside the matrix, or another than the configured one in a way the matrix does
+  not allow, Ceyx goes into maintenance: readers see a notice, nothing more is asked of Accipiter
+  (`CYX_ADM_MAINTENANCE`), and the administrator is told what was found and what is supported (SC-12).
+  The fields that depend on the person (`functions`, `limits`) are read per person.
 - **ADM-4.2.** When Accipiter answers `rate_limited` or `unavailable`, only the server tries
   again, as PRF-5.1 says and never more; the panel stays "updating" and never shows an old
   figure as current (SC-12). There is no retry for `ACC_LIM_QUOTA`, `ACC_JOB_USER_QUOTA` and
@@ -141,13 +140,12 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 
 - **ADM-5.2.** Over a limit the answer is `CYX_ADM_TOO_MANY_REQUESTS` with the seconds to wait.
   The interface tries a read again by itself once, as PRF-5.2 says, and says so.
-- **ADM-5.3.** With several servers, each counts on its own; nothing is written to storage per
-  request. The share of a server for the two limits of requests is the limit divided by the servers
-  alive (STO-7.5), rounded up, never below 1, as Accipiter LIM-4.5 does. So the total stays at
-  most the limit plus the number of servers minus 1, and for 90 seconds after a server joins or
-  leaves it may reach the limit times (N + 1) ÷ N. The two limits "at once" are not divided: each
-  is counted on the server that holds the stream of the call. The brake of a link password is not
-  divided either (CON-18.11).
+- **ADM-5.3.** With several servers, each counts on its own; nothing is written to storage per request.
+  The share of a server for the two limits of requests is the limit divided by the servers alive
+  (STO-7.5), rounded up, never below 1, as Accipiter LIM-4.5 does. So the total stays at most the limit
+  plus the number of servers minus 1, and for 90 seconds after a server joins or leaves it may reach the
+  limit times (N + 1) ÷ N. The two limits "at once" are not divided: each is counted on the server that
+  holds the stream of the call. The brake of a link password is not divided either (CON-18.11).
 - **ADM-5.4.** Overload. Each server has maximums of the work it holds at once, refuses work
   class by class before it reaches them, and answers `CYX_ADM_OVERLOADED` at once: the
   maximums, the order and what is never refused are PRF-6.1 to PRF-6.13.
@@ -167,26 +165,25 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 ## ADM-6 Watching the installation
 
 - **ADM-6.1.** Two health checks without sign-in. "Alive": the process answers. "Ready": the
-  configuration is valid; the proof of storage passed at start (STO-4.2); the index is loaded
-  and not behind (STO-5.16, STO-5.10); the layout is known (STO-11.2); the identity keys are
-  loaded (SGN-2.2); the server is not stopping (ADM-8.6); and what ADM-6.16 adds. They reveal no
-  version, address or name: they answer the status code only (CON-27.3). "Alive" and "ready"
-  answer 200, "not ready" 503, each with no body and no `Retry-After`, with `Cache-Control:
-  no-store` and the headers of ADM-8.4.
+  configuration is valid; the proof of storage passed at start (STO-4.2); the index is loaded and not
+  behind (STO-5.16, STO-5.10); the layout is known (STO-11.2); the identity keys are loaded (SGN-2.2);
+  the server is not stopping (ADM-8.6); and what ADM-6.16 adds. They reveal no version, address or name:
+  they answer the status code only (CON-27.3). "Alive" and "ready" answer 200, "not ready" 503, each
+  with no body and no `Retry-After`, with `Cache-Control: no-store` and the headers of ADM-8.4.
 - **ADM-6.2.** Logs, traces and metrics follow OpenTelemetry (8.8). Each request has one
-  identifier, given to the person in every error (SC-12), found in the log, and passed to
-  Accipiter so both sides can be joined.
+  identifier, given to the person in every error (SC-12) and found in the log. Accipiter takes no
+  identifier from its client: the one it gives each answer (`Accipiter-Request-Id`) is written
+  beside that of Ceyx, as `neighbor_request_id` (ADM-6.9), so both sides can be joined.
 - **ADM-6.3.** Never in a log, trace or metric: a token, a ticket, a cookie, a password, a
   secret of a link, a result value, a filter value, a person's name or e-mail (PRI-15). A
   test feeds marked values through every path and fails if one appears.
-- **ADM-6.4.** Metrics published: requests and their time by kind; queries sent to
-  Accipiter, their time and outcome class; receipts refused; sign-ins and failures;
-  sessions open; storage requests by operation, conflicts, void steps and time; the age of the
-  last complete round of the feeds (STO-5.10); the size of the index; servers alive; exports
-  running; refusals without a session (CON-15.9); requests over the limit (ADM-5.2); activity
-  records and days closed (CON-15); each maintenance turn (STO-7.4); the memory of the index
-  (STO-5); imports (EXP-7); and the metrics of PRF-6.14. No label of a
-  metric holds a name of a person, a dashboard or a field.
+- **ADM-6.4.** Metrics published: requests and their time by kind; queries sent to Accipiter, their time
+  and outcome class; receipts refused; sign-ins and failures; sessions open; storage requests by
+  operation, conflicts, void steps and time; the age of the last complete round of the feeds (STO-5.10);
+  the size of the index; servers alive; exports running; refusals without a session (CON-15.9); requests
+  over the limit (ADM-5.2); activity records and days closed (CON-15); each maintenance turn (STO-7.4);
+  the memory of the index (STO-5); imports (EXP-7); and the metrics of PRF-6.14. No label of a metric
+  holds a name of a person, a dashboard or a field.
 - **ADM-6.5.** No usage analytics leave the installation (6.3). What Ceyx counts stays in
   the installation's own metrics.
 - **ADM-6.6.** **Read-only mode.** A server whose proof of storage fails after start
@@ -213,11 +210,12 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
   milliseconds, `2026-12-10T09:00:00.000Z`, from the clock port; left out
   outside the years 1970 to 9999), `level` (`error`, `warning`
   or `information`), `event` (the record's fixed name), `request_id`, `code` (a code of the
-  registry), `place` (the source file and line, `/` as separator), `neighbor_code` and
-  `neighbor_status` (what a neighbor answered, ERR-6.2). Nothing else is written: a field of
+  registry), `place` (the source file and line, `/` as separator), `neighbor_code`,
+  `neighbor_status` (what a neighbor answered, ERR-6.2) and, from 0.5.0, `neighbor_request_id`
+  (the identifier Accipiter gave its answer, ADM-6.2). Nothing else is written: a field of
   any other name is dropped, and a value outside its form is dropped with its field. The forms:
   `event` and `neighbor_code` 1 to 64 of `A`–`Z`, `a`–`z`, `0`–`9`, `_`, `.`, `-`, the first
-  a letter; `request_id` a UUID in lowercase; `code` a code of the registry; `place` 1 to 200 of
+  a letter; `request_id` and `neighbor_request_id` a UUID in lowercase; `code` a code of the registry; `place` 1 to 200 of
   the same characters and `/`, `:`; `neighbor_status` an integer from 100 to 599. A record
   without a valid `event` is not written. To an OTLP destination the same record goes as a log
   record: its attributes are the members other than `time` and `level`, with the same names and
@@ -248,6 +246,7 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 | `ceyx_accipiter_queries_total` | counter | `outcome` | 0.5.0 |
 | `ceyx_accipiter_query_duration_seconds` | histogram | none | 0.5.0 |
 | `ceyx_accipiter_retries_total` | counter | `decision` (`made`, `refused`) | 0.5.0 |
+| `ceyx_accipiter_queries_defective_total` | counter | none (the queries of ERR-3.2) | 0.5.0 |
 | `ceyx_receipts_refused_total` | counter | none | 0.5.0 |
 | `ceyx_sign_ins_total` | counter | `outcome` | 0.2.0 |
 | `ceyx_sessions_open` | gauge | none | 0.2.0 |
@@ -288,7 +287,7 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
   call made for it is a child span named `storage read`, `storage create`, `storage list`,
   `storage delete` or `accipiter query`, with `ceyx.outcome`. A span whose outcome is not `ok`
   has the status error. Every request is traced; a `traceparent` the request carries is
-  ignored, and Ceyx sends none to its neighbors: the request identifier joins the two sides
+  ignored, and Ceyx sends none to its neighbors: the request identifiers join the two sides
   (ADM-6.2). Times come from the clock port. Nothing else enters a span (ADM-6.3), and the calls
   of OTLP itself are never traced.
 - **ADM-6.16.** From 0.5.0 "ready" also needs Accipiter reached at least once, and the server not

@@ -15,6 +15,10 @@ A server with too much work refuses the least important first, at once, and neve
 - `spec/behavior/administration.md`: ADM-5, ADM-6
 - `spec/engineering/performance.md`: PRF-6
 - `spec/behavior/configuration.md`: CFG-2
+- `spec/behavior/errors.md`: ERR-2.2
+- `spec/contracts/http.md`: CON-26, CON-27, CON-29
+- `spec/contracts/service.md`: CON-12
+- `spec/contracts/viewing.md`: CON-9
 - `spec/engineering/standards.md`
 
 ## Files
@@ -23,6 +27,7 @@ A server with too much work refuses the least important first, at once, and neve
 - `crates/http_server/`
 - `crates/telemetry/`
 - `crates/ceyx/src/server/door.rs`
+- `crates/ceyx/src/server/overload.rs` (new)
 - `crates/ceyx/src/server/gauges.rs`
 - `crates/ceyx/src/server/observability.rs`
 - `crates/ceyx/src/server/settings.rs`
@@ -43,8 +48,9 @@ None: no screen changes.
 2. A server filled to 100 % of its maximums answers each class refused within 50 ms and still serves the classes PRF-6.12 names, in a test that sends both at once.
 3. The order of refusal is one table, read by the code and by the test.
 4. One person with 500 asks does not make a second one wait more than the queue of PRF-6.15 allows; the place of an ask that is cancelled is given up at once.
-5. The metrics of ADM-6.9 marked 0.5.0 that belong here are published, with no name of a person in them.
-6. After the load ends, the memory and the tasks return to where they were.
+5. `crates/telemetry/` has every metric of ADM-6.11 marked 0.5.0 and the member `neighbor_request_id` of ADM-6.9. Those of requests refused, event streams and queues are published here; those of Accipiter and of the receipts have their methods, which "Viewing" calls. None holds a name of a person.
+6. The class of an ask (PRF-6.8, PRF-6.11) is given by the handler, since both come by one route: here the decision is offered and tested with a handler of the test. Saves are, until 0.10.0, the acts on folders, entries and the person (PRF-6.12). The rows of exports (PRF-6.9) are of 0.8.0.
+7. After the load ends, the memory and the tasks return to where they were.
 
 ## Must not do
 

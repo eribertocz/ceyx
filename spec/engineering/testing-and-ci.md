@@ -11,14 +11,12 @@ what a product with an interface adds: image tests, real browsers, accessibility
 - **TST-1.2.** Every row of a "Test cases" table is a mandatory test.
 - **TST-1.3.** No test is weakened, skipped, disabled or retried until it passes. A test
   that fails sometimes is a failure: an issue is opened and it is fixed.
-- **TST-1.4.** A version is released only with every test green, and publishes its
-  traceability table: each rule with the tests that cover it, and each exempt rule with its
-  check.
+- **TST-1.4.** A version is released only with every test green, and publishes its traceability table:
+  each rule with the tests that cover it, and each exempt rule with its check.
 - **TST-1.5.** Test data is invented. Model examples come from what Menura and Mergus
   publish; Accipiter's documents from Accipiter's own examples. Ceyx writes none of them.
-- **TST-1.6.** Changes to sign-in, permissions, the activity log, receipt checks and the
-  host are reviewed with special care by the specification author and named as such to the
-  maintainer.
+- **TST-1.6.** Changes to sign-in, permissions, the activity log, receipt checks and the host are
+  reviewed with special care by the specification author and named as such to the maintainer.
 - **TST-1.7.** The rules of these prefixes say how Ceyx is built, not what it does, so they
   have no named test of their own. Each is enforced by the check this table names, and a rule of
   these prefixes that names a check in its own text is enforced by that check:
@@ -33,13 +31,12 @@ what a product with an interface adds: image tests, real browsers, accessibility
 | FLU | `scope`, `co-author`, `issue-label`, `language`, the repository's protection settings, and the test cases of chapter 23 |
 | RDM | `spec-structure` (every rule in exactly one version) and the release gate (CIN-4.2) |
 
-- **TST-1.8.** Every check named by TST-1.7, by a rule of an exempt prefix or by a rule marked
-  `exempt` in `coverage/sections.md` is listed in `scripts/ci/enforcement.toml` with the
-  workflow and the job that run it and the test of its script that proves it fails on a
-  violation. `spec-structure` fails when an exempt rule names a check with no entry, when an
-  entry names a workflow or a job that does not exist, or when its test does not exist. A check
-  of CIN-2.1 exists only when its workflow has a `schedule` trigger. A check that comes in a
-  later version says so in its entry, with the version.
+- **TST-1.8.** Every check named by TST-1.7, by a rule of an exempt prefix or by a rule marked `exempt`
+  in `coverage/sections.md` is listed in `scripts/ci/enforcement.toml` with the workflow and the job
+  that run it and the test of its script that proves it fails on a violation. `spec-structure` fails
+  when an exempt rule names a check with no entry, when an entry names a workflow or a job that does not
+  exist, or when its test does not exist. A check of CIN-2.1 exists only when its workflow has a
+  `schedule` trigger. A check that comes in a later version says so in its entry, with the version.
 - **TST-1.9.** Coverage has a floor. `coverage` measures the lines and regions of the server and
   the lines and branches of the browser application, and fails when a crate or a browser module
   falls under its floor in `coverage-floors.toml`. A floor only rises. Sign-in, Crypto,
@@ -53,13 +50,12 @@ what a product with an interface adds: image tests, real browsers, accessibility
   browser, with software rendering, one pinned set of typefaces and a fixed window, inside a
   pinned container; it runs nowhere else. There is no tolerance and no other rule on image
   comparison in this specification. A reference image changes only as FLU-6.5 says.
-- **TST-2.2.** The manual part of accessibility cannot be automated and is never skipped. It
-  is a checklist signed per version, in each interface language, over these paths: sign-in,
-  home and search, opening a dashboard, filtering, selecting, drilling, a pivot table, a map,
-  exporting, editing and publishing. It is done with these pairs of screen reader and browser:
-  NVDA with Firefox and JAWS with Chrome, on Windows; VoiceOver with Safari, on macOS and on
-  iOS; TalkBack with Chrome, on Android. The versions used are stated in the compatibility
-  matrix (CIN-5.1).
+- **TST-2.2.** The manual part of accessibility cannot be automated and is never skipped. It is a
+  checklist signed per version, in each interface language, over these paths: sign-in, home and search,
+  opening a dashboard, filtering, selecting, drilling, a pivot table, a map, exporting, editing and
+  publishing. It is done with these pairs of screen reader and browser: NVDA with Firefox and JAWS with
+  Chrome, on Windows; VoiceOver with Safari, on macOS and on iOS; TalkBack with Chrome, on Android. The
+  versions used are stated in the compatibility matrix (CIN-5.1).
 - **TST-2.3.** The image, interaction and accessibility tests (kinds 9 to 11) run in every
   interface language and in a pseudo-language made from the English catalog (every text 40 %
   longer, with accented letters), and in the four appearances: light, dark, high contrast
@@ -100,22 +96,20 @@ what a product with an interface adds: image tests, real browsers, accessibility
 | 15 | Garbage | Random, malformed documents through every door: none stops the server, gives `CYX_INTERNAL` or returns anything but an error with a code. Every function that reads bytes from outside the process (a request, an answer of another server, a stored object, the configuration, a secret, an uploaded file) has a fuzz target under `fuzz/targets/`, named by the function, with its corpus committed under `fuzz/corpus/<target>/`; a crash adds its input to the corpus and a unit test that fails first |
 | 16 | Upgrade | Version N+1 reads what N stored; N and N+1 serve together, browser files included (ADM-4.4) |
 
-- **TST-2.6.** Observation with people. From 0.7.0, before each release, the maintainer watches
-  three to five people of the audience of Ceyx (people who read or build dashboards) do tasks of
-  that version, one person at a time, from a written guide that the specification author
-  prepares: the task in plain words, what counts as done, nothing more. The maintainer helps
-  only when a person gives up, and notes where each one hesitated, erred or gave up. Each note
-  becomes an issue, or a change of the specification, before the next release; a note that
-  stops a task gates the release as a failed check does. The guide and the notes, without names
-  of people, go in the release notes of the version.
-- **TST-2.7.** **A reference image is the one CI drew.** The exactness of TST-2.1 holds on the
-  runner of CI and nowhere else: the same pinned container draws a few pixels differently on
-  another machine. So when `image`, or the `end-to-end` job of the nightly `full-matrix`, fails,
-  the workflow uploads one artifact, kept 7 days, with
-  the images it drew, the references they were compared with and the differences, and a
-  reference image is always taken from that artifact, never drawn on another machine. The
-  artifact holds only images of invented data (TST-1.5); nothing else is uploaded, and a run
-  that passes uploads nothing.
+- **TST-2.6.** Observation with people. From 0.7.0, before each release, the maintainer watches three to
+  five people of the audience of Ceyx (people who read or build dashboards) do tasks of that version,
+  one person at a time, from a written guide that the specification author prepares: the task in plain
+  words, what counts as done, nothing more. The maintainer helps only when a person gives up, and notes
+  where each one hesitated, erred or gave up. Each note becomes an issue, or a change of the
+  specification, before the next release; a note that stops a task gates the release as a failed check
+  does. The guide and the notes, without names of people, go in the release notes of the version.
+- **TST-2.7.** **A reference image is the one CI drew.** The exactness of TST-2.1 holds on the runner of
+  CI and nowhere else: the same pinned container draws a few pixels differently on another machine. So
+  when `image`, or the `end-to-end` job of the nightly `full-matrix`, fails, the workflow uploads one
+  artifact, kept 7 days, with the images it drew, the references they were compared with and the
+  differences, and a reference image is always taken from that artifact, never drawn on another machine.
+  The artifact holds only images of invented data (TST-1.5); nothing else is uploaded, and a run that
+  passes uploads nothing.
 
 ## TST-3 What tests run against
 
@@ -214,14 +208,13 @@ what a product with an interface adds: image tests, real browsers, accessibility
 | `scope`, `co-author`, `issue-label` | Branch name and linked issue against the files changed (CIN-3.5); session commits carry their trailer; the issue has one of `spec` or `impl` | Yes |
 | `language` | Titles, bodies and commits not in English | Warns |
 
-- **CIN-1.5.** `spec-structure` runs `scripts/build_index.py --check` and fails when: the
-  index or a generated reference is out of date; an identifier is defined twice; a rule
-  reference, a chapter reference ("8.5") or an error code cited anywhere in `spec/` does not
-  exist; a reference to a rule of another module lacks the module's name; the rules of a
-  section are not in numeric order; a rule is in no version or in more than one; a rule file
-  lacks a part of the template of the README (purpose, rules, `## Errors`, `## Test cases`) or
-  has them out of order; an Errors table lacks a column or holds a code of another form than
-  CNV-2.2; a test case names no rule; a file has more than 500 lines.
+- **CIN-1.5.** `spec-structure` runs `scripts/build_index.py --check` and fails when: the index or a
+  generated reference is out of date; an identifier is defined twice; a rule reference, a chapter
+  reference ("8.5") or an error code cited anywhere in `spec/` does not exist; a reference to a rule of
+  another module lacks the module's name; the rules of a section are not in numeric order; a rule is in
+  no version or in more than one; a rule file lacks a part of the template of the README (purpose,
+  rules, `## Errors`, `## Test cases`) or has them out of order; an Errors table lacks a column or holds
+  a code of another form than CNV-2.2; a test case names no rule; a file has more than 500 lines.
 
 ## CIN-2 Scheduled
 
@@ -252,28 +245,26 @@ what a product with an interface adds: image tests, real browsers, accessibility
   revision of the issue that was approved (FLU-4.9), never from its current body, and
   fails when the issue is not approved: its number is not in `.github/approved-issues.txt` of
   `main` (nor, until that check is taught the list, does it carry the label `approved`).
-- **CIN-3.6.** Every pull request with visible work has a preview the maintainer can open
-  (FLU-6.4). The pull request's own workflow builds it without any secret, as static files with
-  a test implementation of the Server client and invented data, and uploads it as an artifact.
-  A separate workflow, whose code is that of `main` and which runs nothing from the pull
-  request, publishes the artifact. The preview is served from an origin that shares nothing with
-  any Ceyx installation and requires sign-in. The end of each `ci` removes those of closed pull requests.
-  The host is Cloudflare Pages, in the project `ceyx-preview`, with every deployment of the
-  project behind Cloudflare Access, so that only the people its policy names can open it. The
-  publishing workflow deploys the preview of pull request N as the branch `pr-N` (never the
-  production branch of the project) with the command line of Cloudflare, `wrangler` 4.173.1
-  (MIT or Apache-2.0), installed by `npm ci` from a lock file of its own, with the hash of each
-  package (ENG-7.5): it runs beside a secret, and no action of another repository is
-  needed. It reads `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` from the GitHub
-  environment `preview` and from nowhere else, writes the address of the preview in one comment
-  on the pull request, updated on each run, and deletes the deployments of `pr-N` through the
-  Cloudflare API when the pull request closes. Without the two secrets it publishes nothing and
-  says so in its summary; the build of the pull request is unchanged. "Visible work" is every
-  kind of `scripts/ci/changed_paths.py` but `text`: a pull request of kind `text` builds no
-  preview, uploads no artifact and gets no comment. The preview is built from a folder outside
-  the modules, `browser/preview/` (its document, its entry, which composes the application with
-  the test implementation of the Server client, and its build configuration), and shows what
-  the entry of the application mounts at the head of the pull request, with no page of its own:
+- **CIN-3.6.** Every pull request with visible work has a preview the maintainer can open (FLU-6.4). The
+  pull request's own workflow builds it without any secret, as static files with a test implementation of
+  the Server client and invented data, and uploads it as an artifact. A separate workflow, whose code is
+  that of `main` and which runs nothing from the pull request, publishes the artifact. The preview is
+  served from an origin that shares nothing with any Ceyx installation and requires sign-in. The end of
+  each `ci` removes those of closed pull requests. The host is Cloudflare Pages, in the project
+  `ceyx-preview`, with every deployment of the project behind Cloudflare Access, so that only the people
+  its policy names can open it. The publishing workflow deploys the preview of pull request N as the
+  branch `pr-N` (never the production branch of the project) with the command line of Cloudflare,
+  `wrangler` 4.173.1 (MIT or Apache-2.0), installed by `npm ci` from a lock file of its own, with the
+  hash of each package (ENG-7.5): it runs beside a secret, and no action of another repository is needed.
+  It reads `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` from the GitHub environment `preview` and
+  from nowhere else, writes the address of the preview in one comment on the pull request, updated on
+  each run, and deletes the deployments of `pr-N` through the Cloudflare API when the pull request
+  closes. Without the two secrets it publishes nothing and says so in its summary; the build of the pull
+  request is unchanged. "Visible work" is every kind of `scripts/ci/changed_paths.py` but `text`: a pull
+  request of kind `text` builds no preview, uploads no artifact and gets no comment. The preview is built
+  from a folder outside the modules, `browser/preview/` (its document, its entry, which composes the
+  application with the test implementation of the Server client, and its build configuration), and shows
+  what the entry of the application mounts at the head of the pull request, with no page of its own:
   until the Shell mounts a screen it is an empty document.
 - **CIN-3.7.** `main` is red when a check of CIN-1.4 fails on a push to it or a check of
   CIN-2.1 fails. The workflow then opens an issue with the label `red-main`, or adds to the
@@ -450,6 +441,13 @@ what a product with an interface adds: image tests, real browsers, accessibility
 | Browsers | The versions of Chromium, Firefox and WebKit of the test runner, and the oldest version of each browser the release supports |
 | Screen readers | The version of each pair of TST-2.2 used for the signed checklist |
 | Unicode | The Unicode version of the door Text (9.3) |
+
+  It is one JSON object at the root of the repository, built into the executable, with these
+  members: `ceyx` (its version); `accipiter` (`lowest` and `highest`); `identity_providers`,
+  `object_stores` and `screen_readers` (lists of `name` and `version`); `browsers` (a list of
+  `name`, `tested` and `oldest`); and `unicode`. Each list is in the order of `name`; one with
+  nothing tested yet is empty. A version of Accipiter is inside the matrix when its major and minor
+  numbers are not under those of `lowest` nor over those of `highest`: a patch changes no contract.
 
 ## Errors
 

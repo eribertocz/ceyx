@@ -6,9 +6,9 @@ What a person may not see is removed before any document leaves the server, and 
 
 ## Rule IDs
 
-- ROL-1.6, ROL-2.1, ROL-4.1, ROL-4.2, SGN-6.4, ADM-1.1.
-- CON-12.10, CON-16.15, CON-16.16.
-- DSG-9.3, DSG-9.4.
+- ROL-1.6, ROL-2.1, ROL-4.1 (as a function: "Viewing" and "Publishing" deliver by it), ROL-4.2, SGN-6.4, ADM-1.1.
+- CON-16.15, CON-16.16.
+- DSG-9.3.
 - PRF-3.7.
 
 ## Read
@@ -18,6 +18,9 @@ What a person may not see is removed before any document leaves the server, and 
 - `spec/behavior/sign-in.md`: SGN-6
 - `spec/behavior/administration.md`: ADM-1
 - `spec/contracts/service.md`: CON-12
+- `spec/contracts/dashboard.md`, `spec/contracts/panel.md`, `spec/contracts/panel-options.md`: the places of a name
+- `spec/contracts/library-requests.md`: CON-65
+- `spec/behavior/storage.md`: STO-5
 - `spec/contracts/library-and-access.md`: CON-16
 - `spec/interface/design-system.md`: DSG-9
 - `spec/engineering/performance.md`: PRF-3
@@ -29,9 +32,12 @@ What a person may not see is removed before any document leaves the server, and 
 - `crates/delivery/`
 - `crates/index/`
 - `crates/roles/`
-- `crates/web_door/src/capabilities/`
 - `crates/library/`
 - `crates/web_door/src/library/`
+- `crates/ceyx/src/server/library_routes.rs`
+- `crates/ceyx/src/server/asker.rs`
+- `crates/ceyx/examples/records/heaviest.rs`
+- `crates/maintenance/examples/library_load/index_rows.rs`
 
 If another file must change, stop and say why in this issue.
 
@@ -45,11 +51,12 @@ None: no screen changes.
 2. For every place of a definition that can name a metric, a field or a text derived from one, a test removes the permission and finds nothing of it in the document delivered: neither the name, nor a gap that tells it, nor a different status or number of bytes that depends on the name.
 3. The list of those places is taken from the schemas of the contracts, so a field added later without its place in Delivery makes the test fail.
 4. Two people with the same role and different permissions search the same word, and neither learns from the count, the order or the time that the other sees more.
-5. The catalogs in memory stay within PRF-3.7 with 1 000 people, and one read again after a change of permissions is used at once.
+5. The catalogs in memory stay within PRF-3.7 with 1 000 people, and one read again after a change of permissions is used at once; the test says the change to the port, since the event is of "Viewing".
 
 ## Must not do
 
-- Ask Accipiter: the catalog enters by the port of "Shapes".
+- Ask Accipiter: the catalog enters by the port of "Shapes". The server takes it from `asker.rs`, which until "Viewing" changes it gives none: a search finds no name of the model, as today.
+- Change `ceyx.capabilities`: "Viewing" does, with its paired branch.
 - Say "you may not see this" where the rule asks for silence.
 
 ## Depends on

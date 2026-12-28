@@ -155,7 +155,7 @@ Units: 1 KB is 1 000 bytes and 1 MB is 1 000 KB (sizes on the wire and in the br
 | ID | Call | Time limit | Ends as |
 |---|---|---|---|
 | PRF-4.2 | Connecting to any neighbor | 2 s | `unavailable` |
-| PRF-4.3 | Accipiter: capabilities, opening a session, news, sending a batch until its answer starts | 5 s | `unavailable`, `CYX_ADM_NEIGHBOR_UNAVAILABLE` |
+| PRF-4.3 | Accipiter: `/readyz`, capabilities, the catalog, opening a session, news, sending a batch until its answer starts | 5 s | `unavailable`, `CYX_ADM_NEIGHBOR_UNAVAILABLE` |
 | PRF-4.4 | Accipiter: collecting one result | The time limit of the lane plus its longest wait in the queue, both read from the person's `accipiter.capabilities`, plus 5 s | `timeout`, `CYX_ADM_CALL_TIMEOUT` |
 | PRF-4.5 | Accipiter: no byte on an open answer | 30 s (below the 60 s of Accipiter LIM-7.3) | `unavailable`, `CYX_ADM_NEIGHBOR_UNAVAILABLE` |
 | PRF-4.6 | Storage: a read, a create or a delete | 5 s | `unavailable`, `CYX_STO_UNAVAILABLE` |
@@ -241,8 +241,9 @@ Units: 1 KB is 1 000 bytes and 1 MB is 1 000 KB (sizes on the wire and in the br
   the queue after the `retry_after_seconds` given.
 - **PRF-6.16.** The queries of every public link share one queue, sized the same way from the
   capabilities of the public identity.
-- **PRF-6.17.** With several servers, the limits of PRF-6.15 and PRF-6.16 are divided as ADM-5.3
-  says.
+- **PRF-6.17.** With several servers, the requests per minute of PRF-6.15 and PRF-6.16 are divided as
+  ADM-5.3 says. The queries at once are divided rounding down, never below 1: only with more
+  servers than that limit can Accipiter reject one, which then goes back to the queue (PRF-6.15).
 - **PRF-6.18.** So that people who open the same dashboard share Accipiter's cache, the server
   opens a session with `reference_time` cut down to the whole minute in UTC [Default: 1 minute;
   0 turns it off]. The "today" and the time zone still come from that session (PRI-12).
