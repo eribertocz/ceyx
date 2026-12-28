@@ -28,6 +28,9 @@ export const SLOW = "slow";
 /** The time a slow server takes to open Ceyx, and to leave it, in milliseconds. */
 export const SLOW_TIME = 5000;
 
+/** The preview of an installation without a name or a logo, whose bars have those of Ceyx. */
+const NAMELESS = "nameless";
+
 /** How many identity providers the preview of several has. */
 const ISSUERS = 3;
 
@@ -79,7 +82,7 @@ function isRefused(url: string, { method = "GET" }: RequestInit): boolean {
 /**
  * The ports of the preview, as `asked`, the query of its address, says: `signed-out` for a person
  * who signed out, `issuers` for several identity providers, `read-only` for a server that is,
- * `slow` for one that takes a while to open Ceyx, and `others` for another person who works in the folder that opens (NAV-21.17).
+ * `nameless` for an installation without a name, `slow` for one that takes a while to open Ceyx, and `others` for another person who works in the folder that opens (NAV-21.17).
  */
 export function previewPorts(asked: URLSearchParams): Ports {
   const isSignedOut = asked.has("signed-out");
@@ -92,7 +95,7 @@ export function previewPorts(asked: URLSearchParams): Ports {
     ...ADMINISTRATOR,
     feed,
     installation: {
-      name: "Andina Retail",
+      ...(asked.has(NAMELESS) ? {} : { name: "Andina Retail" }),
       ...issuersOf(asked.has(SEVERAL_ISSUERS) ? ISSUERS : 1),
       language: isSpanish ? "es" : "en",
       locale: isSpanish ? "es-ES" : "en-US",

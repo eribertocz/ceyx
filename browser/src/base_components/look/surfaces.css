@@ -34,7 +34,7 @@
 }
 
 /* Its edge stands at the end of its surface, inside the border high contrast draws. */
-.ceyx-place[aria-current]:not([data-place="tab"]) {
+.ceyx-place[aria-current]:not([data-place="bar"], [data-place="tab"]) {
   background-clip: padding-box;
 }
 
