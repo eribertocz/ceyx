@@ -219,11 +219,12 @@ INSTALL = ["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"]
 
 
 class WranglerTest(unittest.TestCase):
-    PACKAGE = archive({
+    FILES = {
         "package/package.json": json.dumps({
             "name": "wrangler", "version": WRANGLER_VERSION, "bin": "wrangler.js",
             "scripts": {"postinstall": "touch ran"}}).encode(),
-        "package/wrangler.js": b"#!/usr/bin/env node\n"})
+        "package/wrangler.js": b"#!/usr/bin/env node\n"}
+    PACKAGE = archive(FILES)
 
     def install(self, answer):
         """Install the invented `wrangler` of a lock file as the workflow does, from a registry of
@@ -268,11 +269,15 @@ class WranglerTest(unittest.TestCase):
         self.assertTrue((folder / "wrangler.js").is_file())
         self.assertFalse((folder / "ran").exists())
 
-    def test_eng_7_5_case_25a_a_package_of_wrangler_with_one_byte_changed_is_never_unpacked(self):
-        status, output, folder = self.install(one_byte_changed(self.PACKAGE))
+    def test_eng_7_5_case_25a_a_package_of_wrangler_with_one_byte_changed_installs_nothing(self):
+        """The changed byte is one of a file, in a package that `npm` could unpack. `npm` compares
+        while it reads: it stops, and leaves no file of the package."""
+        name = "package/wrangler.js"
+        changed = archive({**self.FILES, name: one_byte_changed(self.FILES[name])})
+        status, output, folder = self.install(changed)
         self.assertNotEqual(status, 0)
         self.assertIn("EINTEGRITY", output)
-        self.assertFalse((folder / "wrangler.js").exists())
+        self.assertFalse(folder.exists())
 
     def test_eng_7_5_cin_3_6_the_lock_file_of_wrangler_has_the_hash_of_every_package(self):
         used = json.loads((WRANGLER / "package.json").read_text(encoding="utf-8"))
