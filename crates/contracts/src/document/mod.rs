@@ -26,6 +26,7 @@
 //! a text is in NFC (Text, module 5) and SHA-256 (Crypto, module 7). The composition root
 //! passes them; this crate holds no NFC table and no hash.
 
+mod accepted;
 mod accipiter_value;
 mod canonical;
 mod contract_name;
@@ -42,6 +43,7 @@ mod read;
 mod shape;
 mod tree;
 
+pub use accepted::ReadDocument;
 pub(crate) use accipiter_value::MarkedPlaces;
 pub use accipiter_value::{AccipiterNumber, AccipiterValue};
 pub use canonical::{DocumentIdentity, canonical_bytes};
@@ -53,7 +55,7 @@ pub use json_object::read_json_object;
 pub use limits::{DocumentLimits, MaxDepth, MaxDocumentBytes};
 pub use open_json_object::read_open_json_object;
 pub use pointer::JsonPointer;
-pub use read::{ReadDocument, read_document};
+pub use read::read_document;
 pub use tree::{Node, SafeInteger};
 
 /// The rejection of `first` and `more`, sorted and capped (CON-1.19): how the readers generated

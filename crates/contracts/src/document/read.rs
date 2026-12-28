@@ -2,6 +2,7 @@
 //! (CON-1.2, CON-1.9, CON-1.12, CON-1.13, CON-1.19, CON-1.21), which accepts the values of
 //! Accipiter at the places the schema marks (CON-1.27).
 
+use super::accepted::ReadDocument;
 use super::accipiter_value::{AccipiterValue, Cursor, MarkedPlaces};
 use super::contract_name::{ContractName, ContractVersion};
 use super::finding::{AcceptedValue, DocumentPosition, Finding, LimitBreach, LimitName};
@@ -9,7 +10,6 @@ use super::findings::Rejection;
 use super::limits::DocumentLimits;
 use super::parse::{ParseFailure, Raw, RawKind, RawNumber, parse};
 use super::pointer::JsonPointer;
-use super::shape::Shape;
 use super::tree::Node;
 use crate::error::ErrorCode;
 
@@ -17,70 +17,6 @@ use crate::error::ErrorCode;
 const CONTRACT: &str = "contract";
 /// The name of the property that names the version of the contract.
 const CONTRACT_VERSION: &str = "contract_version";
-
-/// A document strict reading accepted: its contract, its version and its tree, whose root is
-/// an object.
-#[derive(Clone, Debug)]
-pub struct ReadDocument {
-    /// The contract, the one the reading expected.
-    contract: ContractName,
-    /// The version, one of the supported ones.
-    version: ContractVersion,
-    /// The tree, a [`Node::Object`].
-    tree: Node,
-    /// The positions of the values of the tree.
-    shape: Shape,
-}
-
-impl ReadDocument {
-    /// The contract of the document.
-    /// ```
-    /// use ceyx_contracts::document::*;
-    /// let limits = DocumentLimits { bytes: MaxDocumentBytes::new(99).unwrap(), depth: MaxDepth::new(2).unwrap() };
-    /// let document = read_document(br#"{"contract":"ceyx.folder","contract_version":"1.0.0"}"#, ContractName::Folder, &[ContractVersion::parse("1.0.0").unwrap()], limits, &|_| true).unwrap();
-    /// assert_eq!(document.contract(), ContractName::Folder);
-    /// ```
-    #[must_use]
-    pub const fn contract(&self) -> ContractName {
-        self.contract
-    }
-
-    /// The version of the contract.
-    /// ```
-    /// use ceyx_contracts::document::*;
-    /// let limits = DocumentLimits { bytes: MaxDocumentBytes::new(99).unwrap(), depth: MaxDepth::new(2).unwrap() };
-    /// let document = read_document(br#"{"contract":"ceyx.folder","contract_version":"1.0.0"}"#, ContractName::Folder, &[ContractVersion::parse("1.0.0").unwrap()], limits, &|_| true).unwrap();
-    /// assert_eq!(document.version().as_str(), "1.0.0");
-    /// ```
-    #[must_use]
-    pub const fn version(&self) -> &ContractVersion {
-        &self.version
-    }
-
-    /// The tree of the document: always a [`Node::Object`].
-    /// ```
-    /// use ceyx_contracts::document::*;
-    /// let limits = DocumentLimits { bytes: MaxDocumentBytes::new(99).unwrap(), depth: MaxDepth::new(2).unwrap() };
-    /// let document = read_document(br#"{"contract":"ceyx.folder","contract_version":"1.0.0"}"#, ContractName::Folder, &[ContractVersion::parse("1.0.0").unwrap()], limits, &|_| true).unwrap();
-    /// assert!(matches!(document.tree(), Node::Object(_)));
-    /// ```
-    #[must_use]
-    pub const fn tree(&self) -> &Node {
-        &self.tree
-    }
-
-    /// The position of `place` in the document, to order findings (CON-1.19).
-    /// ```
-    /// use ceyx_contracts::document::*;
-    /// let limits = DocumentLimits { bytes: MaxDocumentBytes::new(99).unwrap(), depth: MaxDepth::new(2).unwrap() };
-    /// let document = read_document(br#"{"contract":"ceyx.folder","contract_version":"1.0.0"}"#, ContractName::Folder, &[ContractVersion::parse("1.0.0").unwrap()], limits, &|_| true).unwrap();
-    /// assert!(document.position_of(&JsonPointer::root()) < document.position_of(&JsonPointer::root().property("contract")));
-    /// ```
-    #[must_use]
-    pub fn position_of(&self, place: &JsonPointer) -> DocumentPosition {
-        self.shape.position_of(place)
-    }
-}
 
 /// Findings of a document that is refused: at least one.
 pub(super) struct Refusal {
@@ -92,7 +28,7 @@ pub(super) struct Refusal {
 
 impl Refusal {
     /// The refusal of the one finding `finding`.
-    fn one(finding: Finding) -> Self {
+    pub(super) fn one(finding: Finding) -> Self {
         Self {
             first: Box::new(finding),
             more: Vec::new(),
@@ -178,18 +114,24 @@ pub(super) fn read_marked(
         return Err(stop(ErrorCode::CON_VALUE_INVALID));
     };
     let root = JsonPointer::root();
-    let shape = Shape::of(&raw);
-    let envelope = check_envelope(properties, &shape, expected, supported_versions);
+    let envelope = check_envelope(
+        &|name| match property_of(properties, name).map(|value| &value.kind) {
+            Some(RawKind::Text(text)) => Some(text.as_str()),
+            _ => None,
+        },
+        &|name| {
+            property_of(properties, name).map_or(DocumentPosition::after(raw.last), |value| {
+                DocumentPosition::at(value.rank)
+            })
+        },
+        expected,
+        supported_versions,
+    );
     match (
         convert_within(raw, &root, is_nfc, &Cursor::of(marked)),
         envelope,
     ) {
-        (Ok(tree), Ok(version)) => Ok(ReadDocument {
-            contract: expected,
-            version,
-            tree,
-            shape,
-        }),
+        (Ok(tree), Ok(version)) => Ok(ReadDocument::new(expected, version, tree)),
         (Ok(_), Err(refusal)) => Err(refusal.into_rejection()),
         (Err(values), Ok(_)) => Err(values.into_rejection()),
         (Err(values), Err(envelope)) => {
@@ -348,25 +290,24 @@ fn gather<T>(results: impl Iterator<Item = Result<T, Refusal>>) -> Result<Vec<T>
     refusal.map_or(Ok(values), Err)
 }
 
-/// The version of the document, or the findings of its envelope (CON-1.2, CON-1.21).
-fn check_envelope(
-    properties: &[(String, Raw)],
-    shape: &Shape,
+/// The value of the property `name` of `properties`.
+fn property_of<'raw>(properties: &'raw [(String, Raw)], name: &str) -> Option<&'raw Raw> {
+    properties
+        .iter()
+        .find_map(|(property, value)| (property == name).then_some(value))
+}
+
+/// The version of the document, or the findings of its envelope (CON-1.2, CON-1.21): `text_of`
+/// gives the text of a property of the root, and `position_of` the position of one.
+pub(super) fn check_envelope<'document>(
+    text_of: &dyn Fn(&str) -> Option<&'document str>,
+    position_of: &dyn Fn(&str) -> DocumentPosition,
     expected: ContractName,
     supported_versions: &[ContractVersion],
 ) -> Result<ContractVersion, Refusal> {
-    let text_of = |name: &str| {
-        properties
-            .iter()
-            .find_map(|(property, value)| match &value.kind {
-                RawKind::Text(text) if property == name => Some(text.as_str()),
-                _ => None,
-            })
-    };
     let at = |name: &str, code, accepted| {
         let place = JsonPointer::root().property(name);
-        let position = shape.position_of(&place);
-        Refusal::one(Finding::new(code, place, position, accepted))
+        Refusal::one(Finding::new(code, place, position_of(name), accepted))
     };
     let contract = if text_of(CONTRACT) == Some(expected.as_str()) {
         Ok(())
