@@ -15,6 +15,9 @@
  * (CON-1.11). At the places a schema marks, the values of Accipiter are kept with their form
  * (CON-1.27).
  *
+ * It reads the frames of a panel call (CON-32): `CallReader` takes the bytes of a response, cut
+ * anywhere, and gives the answers of its asks.
+ *
  * Two checks come from the caller, because their modules are above Contracts: whether a text is
  * in NFC (Text, module 5) and SHA-256. This module holds no NFC table and no hash.
  */
@@ -59,5 +62,8 @@ export type {
   TextNode,
   ValueNode,
 } from "./document/tree";
+export type { FailedTail, StreamHead, StreamTail, VerifiedTail } from "./frames/answer";
+export { type CallEvent, type CallFault, CallReader } from "./frames/call";
+export type { FrameFault } from "./frames/frame";
 export type { Reading } from "./schema/check";
 export { type ContractReading, readAndWrite, readContract, writeContract } from "./schema/contract";

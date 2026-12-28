@@ -1,0 +1,124 @@
+//! What each frame says of its answer (CON-10.2, CON-10.7, CON-13.10).
+
+use super::super::{AskPosition, CallFrames, ResultTail};
+use super::{call_with_open, error, failed, head, partial, text_of, verified, whole};
+use crate::document::{
+    ContractName, ContractVersion, DocumentLimits, MaxDepth, MaxDocumentBytes, Node,
+    canonical_bytes, read_document, read_json_object,
+};
+use crate::generated::{
+    ErrorClass, PanelResultFallback, PanelResultFallbackReason, PanelResultFallbackType,
+    PanelResultState, PanelResultThen, PanelResultThenStatus, read_panel_result, write_error,
+};
+
+/// The names of the members of the object `text`, in their order.
+fn members(text: &str) -> Vec<String> {
+    let limits = DocumentLimits {
+        bytes: MaxDocumentBytes::new(1024 * 1024).unwrap(),
+        depth: MaxDepth::new(32).unwrap(),
+    };
+    let Node::Object(members) = read_json_object(text.as_bytes(), limits).unwrap() else {
+        panic!("an object");
+    };
+    members.into_iter().map(|(name, _)| name).collect()
+}
+
+#[test]
+fn con_10_7_a_result_is_a_whole_document_of_its_contract() {
+    let document = whole("a");
+    let frame = CallFrames::new(1).result(AskPosition(0), &document);
+    let limits = DocumentLimits {
+        bytes: MaxDocumentBytes::new(1024 * 1024).unwrap(),
+        depth: MaxDepth::new(32).unwrap(),
+    };
+    let versions = [ContractVersion::parse("1.0.0").unwrap()];
+    let read = read_document(
+        frame.unwrap()[0].payload(),
+        ContractName::PanelResult,
+        &versions,
+        limits,
+        &|_| true,
+    );
+    assert_eq!(read_panel_result(&read.unwrap()).unwrap(), document);
+}
+
+#[test]
+fn con_10_16_a_head_has_its_seven_members_and_no_other() {
+    let frames = CallFrames::new(1).head(AskPosition(0), &head("a1"));
+    let names = [
+        "ask",
+        "columns",
+        "contract",
+        "contract_version",
+        "panel",
+        "part",
+        "sequence",
+    ];
+    assert_eq!(members(text_of(&frames.unwrap())), names);
+}
+
+/// The names of the members a verified tail always has, and `more`, in order.
+fn with(more: &[&'static str]) -> Vec<&'static str> {
+    let required = [
+        "confidence",
+        "notices",
+        "receipts",
+        "state",
+        "timing",
+        "verdict",
+    ];
+    let mut names = [required.as_slice(), more].concat();
+    names.sort_unstable();
+    names
+}
+
+#[test]
+fn con_10_17_con_10_8_a_verified_tail_has_its_members_by_its_state() {
+    let tail_of = |tail| {
+        let tail = ResultTail::Verified(Box::new(tail));
+        let frames = call_with_open(1, 1).tail(AskPosition(0), &tail);
+        text_of(&frames.unwrap()).to_owned()
+    };
+    let mut nothing = verified();
+    nothing.state = PanelResultState::NoResults;
+    nothing.calculated = None;
+    nothing.data_as_of = None;
+    nothing.more = None;
+    assert_eq!(members(&tail_of(nothing)), with(&[]));
+    let mut other = partial();
+    other.fallback = Some(PanelResultFallback {
+        count: None,
+        limit: None,
+        reason: PanelResultFallbackReason::TooManyRowsToCalculate,
+        r#type: PanelResultFallbackType::Table,
+    });
+    other.then = Some(PanelResultThen {
+        confidence: None,
+        data_as_of: None,
+        notices: None,
+        pairs: None,
+        publication: None,
+        receipts: None,
+        rows: None,
+        status: PanelResultThenStatus::SamePublication,
+    });
+    let names = with(&["data_as_of", "fallback", "partial", "then"]);
+    assert_eq!(members(&tail_of(other)), names);
+    let ready = tail_of(verified());
+    assert_eq!(members(&ready), with(&["calculated", "data_as_of", "more"]));
+    assert!(ready.ends_with(r#""verdict":"verified"}"#), "{ready}");
+}
+
+#[test]
+fn con_13_10_con_10_17_a_failed_tail_has_its_error_whole_its_times_and_nothing_else() {
+    let frame = call_with_open(1, 1).tail(AskPosition(0), &failed());
+    let expected = error("CYX_RCT_INVALID", ErrorClass::ReceiptInvalid);
+    let expected = String::from_utf8(canonical_bytes(&write_error(&expected))).unwrap();
+    assert_eq!(
+        text_of(&frame.unwrap()),
+        format!(
+            "{{\"error\":{expected},\"timing\":{{\"ceyx_ms\":12,\"waited_ms\":240}},\
+             \"verdict\":\"failed\"}}"
+        )
+    );
+}

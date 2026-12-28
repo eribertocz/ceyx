@@ -20,6 +20,8 @@ mod schema;
 #[cfg(test)]
 mod tests;
 
+pub(crate) use convert::object as members;
+
 include!(concat!(env!("OUT_DIR"), "/contracts.rs"));
 
 /// The places the schema of `contract` marks as values of Accipiter (CON-1.27), or `None` when

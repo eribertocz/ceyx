@@ -9,7 +9,7 @@ use crate::document::{AccipiterValue, Identifier, Node, SafeInteger};
 pub(super) struct Unreadable;
 
 /// The properties of `node`, when it is an object.
-pub(super) fn object(node: &Node) -> Option<&[(String, Node)]> {
+pub(crate) fn object(node: &Node) -> Option<&[(String, Node)]> {
     match node {
         Node::Object(properties) => Some(properties),
         _ => None,

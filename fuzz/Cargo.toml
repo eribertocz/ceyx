@@ -61,6 +61,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "call_frames"
+path = "targets/call_frames.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "json_web_key_set_read"
 path = "targets/json_web_key_set_read.rs"
 test = false

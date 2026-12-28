@@ -1,6 +1,10 @@
 //! The paths of the schema check and of the conversions that no schema of `contracts/schemas/`
 //! and no test schema takes, on schemas written here (CON-1.26).
 
+mod forms;
+mod results;
+mod viewing;
+
 use super::check::{holds, read_tree};
 use super::convert;
 use super::schema::{Branch, Closed, Condition, Schema, ValueType};
