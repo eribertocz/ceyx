@@ -354,6 +354,8 @@ What cost time, and how to avoid it:
   `crates/ceyx/src/server/embedding.rs`; a color that decides what is accepted needs the tests that pin it. #859 was replaced too: the
   issue that raises the version needs every test that writes it, `main.rs` with its registry of keys, and the test of routes
   without a handler. Before approving, raise the version in a copy and list what breaks.
+- **"Rule IDs" names only the rules of the issue.** Every identifier there needs a test; what is left out is said under
+  "Must not do" (#860). The check read nothing for an issue approved by the list until #861.
 - **An issue that reads the plan needs it under "Read".** #859 had to ask for the drafts whose signatures it writes.
 
 ## How the maintainer works

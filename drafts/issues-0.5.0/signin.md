@@ -6,7 +6,7 @@ A sign-in that was refused says why in the log of the server, so that who instal
 
 ## Rule IDs
 
-SGN-12.1 to SGN-12.7, with the 8 test cases of the file. SGN-5.2 is not of this issue: it enters with "Viewing".
+SGN-12.1 to SGN-12.7, with the 8 test cases of the file.
 
 ## Read
 
@@ -46,6 +46,7 @@ None: no screen changes.
 
 ## Must not do
 
+- Build SGN-5.2: it enters with "Viewing".
 - Change the signature of `discover` that `ceyx check` calls, or the fields of `SignInEntry`: their files belong to other issues of this wave. The status of the provider comes from a function beside it.
 - Add a member to the log line, an error code, or a text a person reads on a screen.
 - Write any value of the provider but the codes of SGN-12.4.
