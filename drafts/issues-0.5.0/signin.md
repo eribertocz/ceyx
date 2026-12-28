@@ -26,6 +26,7 @@ SGN-12.1 to SGN-12.7, with the 8 test cases of the file. SGN-5.2 is not of this 
 - `crates/configuration/src/installation/delivery.rs`
 - `crates/configuration/src/tests/`
 - `conformance/security/test_sign_in_returns.py`, `conformance/security/provider.py`, `conformance/identity/`
+- `conformance/upgrade/store.py` (a comment only: the origin of its digest, as in `conformance/identity/providers.py`)
 - `crates/ceyx/src/server/issuer.rs`, `crates/ceyx/src/server/handlers.rs`
 - `docs/installation.md`
 - `scripts/ci/tests/test_sign_in_guide.py` (new: test case 8)
