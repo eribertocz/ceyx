@@ -83,7 +83,7 @@
 >
   <div class="hero ceyx-hero" data-part="hero">
     <div class="product">
-      <Mark />
+      <Mark surface="deep" size={halves ? 56 : 40} />
       <p class="ceyx-heading">{textIn(catalog, "frame.product_name")}</p>
     </div>
     {#if halves}

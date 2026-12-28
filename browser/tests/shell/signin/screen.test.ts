@@ -77,7 +77,8 @@ describe("whose it is (NAV-21.14, NAV-13.2)", () => {
     expect(form.querySelector("img")).toBeNull();
     expect(within(form).getByRole("heading", { level: 1 }).textContent).toBe("Ceyx");
     const mark = view.container.querySelector('[data-part="hero"] [data-part="mark"]');
-    expect(mark?.getAttribute("alt")).toBe("");
+    expect(mark?.getAttribute("aria-hidden")).toBe("true");
+    expect(mark?.getAttribute("data-surface")).toBe("deep");
   });
 
   test("nav_21_14_with_a_logo_and_a_name_the_logo_the_name_and_what_to_do", async () => {
@@ -100,7 +101,7 @@ describe("whose it is (NAV-21.14, NAV-13.2)", () => {
     for (const each of cases) {
       const view = await drawSignIn(each);
       const hero = view.container.querySelector<HTMLElement>('[data-part="hero"]');
-      expect(hero?.querySelector('[data-part="mark"]')?.getAttribute("alt")).toBe("");
+      expect(hero?.querySelector('[data-part="mark"]')?.getAttribute("aria-hidden")).toBe("true");
       expect(within(hero as HTMLElement).getByText("Ceyx")).toBeDefined();
       expect(view.container.querySelector('[data-part="signature"]')).toBeNull();
       cleanup();

@@ -7,20 +7,22 @@
 -->
 <script lang="ts">
   import { Tooltip, catalogInUse, textIn } from "../../base_components";
-  import type { BrandMark } from "./brand";
+  import type { BrandMark, MarkSurface } from "./brand";
   import Mark from "./Mark.svelte";
 
   /** The properties of the logo. */
   interface Properties {
     /** What stands for the company. */
     brand: BrandMark;
+    /** The surface it is on, which the mark of Ceyx follows (IDY-1.4). */
+    surface: MarkSurface;
     /** Whether the logo stands on a plate of `surface`. */
     isOnPlate?: boolean;
     /** Whether the bar is contracted. */
     isCollapsed?: boolean;
   }
 
-  const { brand, isOnPlate = false, isCollapsed = false }: Properties = $props();
+  const { brand, surface, isOnPlate = false, isCollapsed = false }: Properties = $props();
 
   const catalog = catalogInUse();
   const product = $derived(textIn(catalog, "frame.product_name"));
@@ -40,7 +42,7 @@
 <span class="logo" data-collapsed={isCollapsed ? "" : undefined}>
   {#if isCollapsed && !fits}
     <Tooltip text={{ content: name }} joining="names" side="beside">
-      {#snippet trigger()}<Mark {name} />{/snippet}
+      {#snippet trigger()}<Mark {name} {surface} />{/snippet}
     </Tooltip>
     {#if brand.kind === "logo"}
       <img class="ceyx-hidden" src={brand.address} alt="" bind:naturalWidth bind:naturalHeight />
@@ -50,7 +52,7 @@
   {:else if brand.kind === "name"}
     <span class="name ceyx-heading">{brand.name}</span>
   {:else}
-    <Mark />
+    <Mark {surface} />
     <span class="name ceyx-heading">{product}</span>
   {/if}
 </span>
@@ -62,6 +64,12 @@
     gap: var(--space-12);
     min-inline-size: 0;
     min-block-size: var(--row-comfortable);
+  }
+
+  /* The mark stands on the center line of the icons under it. */
+  .logo[data-collapsed] {
+    justify-content: center;
+    inline-size: calc(var(--space-32) + var(--space-4));
   }
 
   .box {

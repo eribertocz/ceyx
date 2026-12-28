@@ -129,6 +129,28 @@ fn adm_8_1_cin_4_6_the_built_folder_is_listed_entry_first_then_each_asset_by_nam
 }
 
 #[test]
+fn idy_1_6_the_test_case_10_the_manifest_and_the_icons_are_embedded_with_their_types() {
+    let folder = built_folder(
+        "embedding-installed",
+        &with_forms(&[
+            "assets/ceyx-A.webmanifest",
+            "assets/icon-A.png",
+            "index.html",
+        ]),
+    );
+    let files = listed(&folder).unwrap();
+    let types: Vec<&str> = files.iter().map(|file| file.media_type).collect();
+    assert_eq!(
+        types,
+        [
+            "text/html; charset=utf-8",
+            "application/manifest+json",
+            "image/png"
+        ]
+    );
+}
+
+#[test]
 fn cin_4_6_a_folder_that_is_not_a_built_application_fails_the_build() {
     let cases: [(&str, Vec<String>); 6] = [
         ("embedding-no-entry", with_forms(&["assets/index-A.js"])),
