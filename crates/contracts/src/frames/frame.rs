@@ -93,7 +93,7 @@ impl Frame {
     /// ```
     /// use ceyx_contracts::frames::{CallFrames, FrameKind};
     ///
-    /// assert_eq!(CallFrames::new(1).beat().unwrap().kind(), FrameKind::Beat);
+    /// assert_eq!(CallFrames::new(1).unwrap().beat().unwrap().kind(), FrameKind::Beat);
     /// ```
     #[must_use]
     pub const fn kind(&self) -> FrameKind {
@@ -106,7 +106,7 @@ impl Frame {
     /// ```
     /// use ceyx_contracts::frames::CallFrames;
     ///
-    /// assert_eq!(CallFrames::new(1).beat().unwrap().header(), [5, 0, 0, 0, 0, 0, 0, 0, 0]);
+    /// assert_eq!(CallFrames::new(1).unwrap().beat().unwrap().header(), [5, 0, 0, 0, 0, 0, 0, 0, 0]);
     /// ```
     #[must_use]
     pub const fn header(&self) -> [u8; FRAME_HEADER_BYTES] {
@@ -130,7 +130,7 @@ impl Frame {
     /// ```
     /// use ceyx_contracts::frames::CallFrames;
     ///
-    /// assert!(CallFrames::new(1).beat().unwrap().payload().is_empty());
+    /// assert!(CallFrames::new(1).unwrap().beat().unwrap().payload().is_empty());
     /// ```
     #[must_use]
     pub fn payload(&self) -> &[u8] {
@@ -142,7 +142,7 @@ impl Frame {
     /// ```
     /// use ceyx_contracts::frames::CallFrames;
     ///
-    /// assert!(CallFrames::new(1).beat().unwrap().into_payload().is_empty());
+    /// assert!(CallFrames::new(1).unwrap().beat().unwrap().into_payload().is_empty());
     /// ```
     #[must_use]
     pub fn into_payload(self) -> Vec<u8> {

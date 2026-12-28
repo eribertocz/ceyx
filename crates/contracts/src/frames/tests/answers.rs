@@ -1,14 +1,14 @@
 //! What each frame says of its answer (CON-10.2, CON-10.7, CON-13.10).
 
-use super::super::{AskPosition, CallFrames, ResultTail};
-use super::{call_with_open, error, failed, head, partial, text_of, verified, whole};
+use super::super::{AskPosition, CallFrames, FrameRefusal, ResultTail, StreamPart, StreamState};
+use super::{call_with_open, error, failed, failed_query, head, partial, text_of, verified, whole};
 use crate::document::{
     ContractName, ContractVersion, DocumentLimits, MaxDepth, MaxDocumentBytes, Node,
     canonical_bytes, read_document, read_json_object,
 };
 use crate::generated::{
     ErrorClass, PanelResultFallback, PanelResultFallbackReason, PanelResultFallbackType,
-    PanelResultState, PanelResultThen, PanelResultThenStatus, read_panel_result, write_error,
+    PanelResultPart, PanelResultThen, PanelResultThenStatus, read_panel_result, write_error,
 };
 
 /// The names of the members of the object `text`, in their order.
@@ -26,7 +26,9 @@ fn members(text: &str) -> Vec<String> {
 #[test]
 fn con_10_7_a_result_is_a_whole_document_of_its_contract() {
     let document = whole("a");
-    let frame = CallFrames::new(1).result(AskPosition(0), &document);
+    let frame = CallFrames::new(1)
+        .unwrap()
+        .result(AskPosition(0), &document);
     let limits = DocumentLimits {
         bytes: MaxDocumentBytes::new(1024 * 1024).unwrap(),
         depth: MaxDepth::new(32).unwrap(),
@@ -44,7 +46,9 @@ fn con_10_7_a_result_is_a_whole_document_of_its_contract() {
 
 #[test]
 fn con_10_16_a_head_has_its_seven_members_and_no_other() {
-    let frames = CallFrames::new(1).head(AskPosition(0), &head("a1"));
+    let frames = CallFrames::new(1)
+        .unwrap()
+        .head(AskPosition(0), &head("a1"));
     let names = [
         "ask",
         "columns",
@@ -80,7 +84,7 @@ fn con_10_17_con_10_8_a_verified_tail_has_its_members_by_its_state() {
         text_of(&frames.unwrap()).to_owned()
     };
     let mut nothing = verified();
-    nothing.state = PanelResultState::NoResults;
+    nothing.state = StreamState::NoResults;
     nothing.calculated = None;
     nothing.data_as_of = None;
     nothing.more = None;
@@ -121,4 +125,61 @@ fn con_13_10_con_10_17_a_failed_tail_has_its_error_whole_its_times_and_nothing_e
              \"verdict\":\"failed\"}}"
         )
     );
+}
+
+#[test]
+fn con_10_16_every_part_but_the_members_of_a_filter_may_travel_as_a_stream() {
+    for (part, name) in [
+        (StreamPart::Values, "values"),
+        (StreamPart::Totals, "totals"),
+        (StreamPart::Headers, "headers"),
+        (StreamPart::Block, "block"),
+        (StreamPart::Level, "level"),
+        (StreamPart::Count, "count"),
+        (StreamPart::DetailWindow, "detail_window"),
+    ] {
+        assert_eq!(PanelResultPart::from(part).as_str(), name);
+    }
+}
+
+#[test]
+fn con_10_17_a_tail_without_a_receipt_or_partial_without_a_failed_query_is_refused() {
+    let tail_of = |receipts: usize, state| {
+        let mut tail = verified();
+        tail.receipts = vec![tail.receipts[0].clone(); receipts];
+        tail.state = state;
+        let tail = ResultTail::Verified(Box::new(tail));
+        let mut call = call_with_open(1, 1);
+        let written = call.tail(AskPosition(0), &tail).map(|_| ());
+        assert!(written.is_ok() || call.tail(AskPosition(0), &failed()).is_ok());
+        written
+    };
+    let failing = |count| StreamState::Partial(vec![failed_query(); count]);
+    for (receipts, state) in [
+        (1, StreamState::Ready),
+        (11, StreamState::NoResults),
+        (1, failing(1)),
+        (1, failing(11)),
+    ] {
+        assert_eq!(tail_of(receipts, state), Ok(()));
+    }
+    for (receipts, state) in [
+        (0, StreamState::Ready),
+        (12, StreamState::NoResults),
+        (1, failing(0)),
+        (1, failing(12)),
+    ] {
+        assert_eq!(tail_of(receipts, state), Err(FrameRefusal::NotAnAnswer));
+    }
+}
+
+#[test]
+fn con_10_3_a_tail_shows_no_value_when_printed() {
+    let mut tail = verified();
+    if let Some(calculated) = &mut tail.calculated {
+        calculated[0].label = "MARKED".to_owned();
+    }
+    let printed = format!("{:?}", ResultTail::Verified(Box::new(tail)));
+    let expected = "Verified(VerifiedTail { state: Ready, receipts: 1, .. })";
+    assert_eq!(printed, expected);
 }

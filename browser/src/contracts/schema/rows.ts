@@ -1,6 +1,6 @@
 /**
- * The check of a `ceyx.panel_result` that its schema cannot say: each row has one cell for each
- * column (CON-10.15, CON-1.27).
+ * The checks of a `ceyx.panel_result` that its schema cannot say: each row has one cell for each
+ * column, and each calculated column one value for each row (CON-10.15, CON-1.27).
  */
 
 import type { PanelResultDocument } from "../../../generated/contracts/panel_result";
@@ -17,20 +17,40 @@ export function hasRowsOf(rows: Rows, columns: number): boolean {
   return rows === undefined || rows.every((row) => row.length === columns);
 }
 
-/** The findings at each row of `result` that does not have one cell for each column, if any. */
+/**
+ * The findings at each row of `result` that does not have one cell for each column, and at the
+ * values of each calculated column that does not have one for each row, if any.
+ */
 export function rowFindings(
   result: PanelResultDocument,
   positionOf: PositionOf,
 ): Findings | undefined {
   const columns = result.columns?.length ?? 0;
-  if (hasRowsOf(result.rows, columns) && hasRowsOf(result.then?.rows, columns)) {
-    return undefined;
-  }
   const root = JsonPointer.root();
-  return findingsFrom([
+  const findings = [
     ...findingsOf(result.rows, columns, root.property("rows"), positionOf),
     ...findingsOf(result.then?.rows, columns, root.property("then").property("rows"), positionOf),
-  ]);
+    ...calculatedFindings(result, root.property("calculated"), positionOf),
+  ];
+  return findings.length === 0 ? undefined : findingsFrom(findings);
+}
+
+/** The findings at the values of each calculated column, in the list at `place`. */
+function calculatedFindings(
+  { calculated, rows }: PanelResultDocument,
+  place: JsonPointer,
+  positionOf: PositionOf,
+): Finding[] {
+  return (calculated ?? []).flatMap(({ values }, index) =>
+    rows === undefined || values.length === rows.length
+      ? []
+      : [invalidAt(place.index(index).property("values"), positionOf)],
+  );
+}
+
+/** The finding that the value at `place` is not accepted. */
+function invalidAt(place: JsonPointer, positionOf: PositionOf): Finding {
+  return { code: "CYX_CON_VALUE_INVALID", place, position: positionOf(place), accepted: [] };
 }
 
 /** The findings at each of `rows`, the list at `place`, that does not have `columns` cells. */
@@ -40,10 +60,7 @@ function findingsOf(
   place: JsonPointer,
   positionOf: PositionOf,
 ): Finding[] {
-  return (rows ?? []).flatMap((row, index) => {
-    const at = place.index(index);
-    return row.length === columns
-      ? []
-      : [{ code: "CYX_CON_VALUE_INVALID", place: at, position: positionOf(at), accepted: [] }];
-  });
+  return (rows ?? []).flatMap((row, index) =>
+    row.length === columns ? [] : [invalidAt(place.index(index), positionOf)],
+  );
 }

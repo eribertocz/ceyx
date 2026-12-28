@@ -21,7 +21,7 @@ export type ContractReading = Reading<TypedContract>;
  * Reads `document`, which strict reading without a schema accepted, with the schema of its
  * contract: the typed value of the contract with its name, or every finding of the schema, sorted
  * and capped with those of [`readDocument`] (CON-1.19); then, for a `ceyx.panel_result`, that each
- * row has one cell for each column (CON-10.15). `undefined` when the contract has no schema.
+ * row has one cell for each column and each calculated column one value for each row (CON-10.15). `undefined` when the contract has no schema.
  */
 export function readContract(document: ReadDocument): ContractReading | undefined {
   const reading = readGenerated(document);

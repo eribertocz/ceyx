@@ -16,7 +16,9 @@ use crate::generated::{
     PanelResultState, PanelResultTiming, Uuid,
 };
 
-use super::{AskPosition, CallFrames, Frame, ResultHead, ResultTail, VerifiedTail};
+use super::{
+    AskPosition, CallFrames, Frame, ResultHead, ResultTail, StreamPart, StreamState, VerifiedTail,
+};
 
 /// The integer `value`.
 fn integer(value: i64) -> SafeInteger {
@@ -127,7 +129,7 @@ fn head(ask: &str) -> ResultHead {
     ResultHead {
         ask: ask.to_owned(),
         panel: Identifier::parse("sales").unwrap(),
-        part: PanelResultPart::Block,
+        part: StreamPart::Block,
         sequence: integer(4),
         columns: vec![column("region", 0, false), column("sales", 1, true)],
     }
@@ -136,7 +138,7 @@ fn head(ask: &str) -> ResultHead {
 /// The end of a stream whose receipt was verified.
 fn verified() -> VerifiedTail {
     VerifiedTail {
-        state: PanelResultState::Ready,
+        state: StreamState::Ready,
         receipts: vec![receipt()],
         data_as_of: Instant::parse("2026-11-28T05:40:00Z"),
         confidence: PanelResultConfidence::VerifiableWithWarnings,
@@ -151,7 +153,6 @@ fn verified() -> VerifiedTail {
                 value: None,
             }],
         }]),
-        partial: None,
         fallback: None,
         more: Some(PanelResultMore {
             after: None,
@@ -163,16 +164,20 @@ fn verified() -> VerifiedTail {
     }
 }
 
+/// A query that took too long.
+fn failed_query() -> PanelResultFailedQuery {
+    PanelResultFailedQuery {
+        error: Box::new(error("CYX_ADM_CALL_TIMEOUT", ErrorClass::Timeout)),
+        role: PanelResultFailedQueryRole::Comparison,
+    }
+}
+
 /// The end of a stream of which another query failed.
 fn partial() -> VerifiedTail {
     VerifiedTail {
-        state: PanelResultState::Partial,
+        state: StreamState::Partial(vec![failed_query()]),
         calculated: None,
         more: None,
-        partial: Some(vec![PanelResultFailedQuery {
-            error: Box::new(error("CYX_ADM_CALL_TIMEOUT", ErrorClass::Timeout)),
-            role: PanelResultFailedQueryRole::Comparison,
-        }]),
         ..verified()
     }
 }
@@ -193,7 +198,7 @@ fn text_of(frames: &[Frame]) -> &str {
 
 /// A call of `asks` asks whose first `open` have an open stream.
 fn call_with_open(asks: u32, open: u32) -> CallFrames {
-    let mut call = CallFrames::new(asks);
+    let mut call = CallFrames::new(asks).unwrap();
     for position in 0..open {
         call.head(AskPosition(position), &head("a")).unwrap();
     }

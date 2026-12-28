@@ -119,7 +119,11 @@ export function readHead(
   return { ask, columns, panel, part, sequence };
 }
 
-/** The `tail` of `payload`, of a stream of `columns` columns, or `undefined` when it is not one. */
+/**
+ * The `tail` of `payload`, of a stream of `columns` columns, or `undefined` when it is not one. That
+ * each calculated column has one value for each row (CON-10.15) is not known here: whoever decodes
+ * the rows checks it.
+ */
 export function readTail(
   payload: Uint8Array,
   columns: number,

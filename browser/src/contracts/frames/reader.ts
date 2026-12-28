@@ -35,11 +35,6 @@ export class FrameReader {
   /** Why it reads no more. */
   #fault: FrameFault | undefined;
 
-  /** Whether the bytes read so far end where a frame does. */
-  get isWhole(): boolean {
-    return this.#fault === undefined && this.#arriving === undefined && this.#filled === 0;
-  }
-
   /**
    * Reads `bytes`, the next ones of the call, and gives `take` each frame they complete, as soon as
    * it is whole. The fault, when they are no frames: nothing is read after it.

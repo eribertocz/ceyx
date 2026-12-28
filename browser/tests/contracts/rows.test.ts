@@ -46,3 +46,17 @@ test("con_10_12_con_10_15_each_row_of_then_has_one_cell_for_each_column", () => 
     ["CYX_CON_VALUE_INVALID", "/then/rows/1"],
   ]);
 });
+
+test("con_10_15_each_calculated_column_has_one_value_for_each_row", () => {
+  const column = { name: "rank", kind: "rank", of: ["region"], label: "Rank" };
+  const calculated = (count: number) => ({
+    calculated: [{ ...column, values: Array.from({ length: count }, () => ({ value: "1" })) }],
+  });
+  const rows = [["North"], ["South"]];
+  expect(findingsOf({ rows, ...calculated(2) })).toEqual([]);
+  for (const count of [0, 1, 3]) {
+    expect(findingsOf({ rows, ...calculated(count) })).toEqual([
+      ["CYX_CON_VALUE_INVALID", "/calculated/0/values"],
+    ]);
+  }
+});

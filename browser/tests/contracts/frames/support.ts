@@ -31,8 +31,8 @@ export async function serverFrames(): Promise<Uint8Array<ArrayBuffer>[]> {
   });
 }
 
-/** The number of asks of that call. */
-export const SERVER_ASKS = 5;
+/** The number of asks of that call; the last one is cancelled. */
+export const SERVER_ASKS = 6;
 
 /** The bytes of a kind in a header. */
 export const KIND = { result: 1, head: 2, rows: 3, tail: 4, beat: 5, end: 6 } as const;

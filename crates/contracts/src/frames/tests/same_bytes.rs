@@ -1,11 +1,11 @@
 //! The bytes the server writes are the bytes the browser reads (CON-32.2 to CON-32.4): both are
-//! compared with one file, which holds a call where the frames of 4 streams alternate.
+//! compared with one file, which holds a call where the frames of 4 streams alternate
+//! and one more is cancelled.
 
 use std::fmt::Write as _;
 
-use super::super::{AskPosition, CallFrames, Frame, ResultTail};
+use super::super::{AskPosition, CallFrames, Frame, ResultTail, StreamState};
 use super::{failed, head, partial, verified, whole};
-use crate::generated::PanelResultState;
 
 /// The call, one frame in each line: its header in hexadecimal, then its payload, as it is when it
 /// is JSON and in hexadecimal when it is rows.
@@ -13,10 +13,10 @@ const CALL: &str = include_str!("../../../../../browser/tests/contracts/frames/c
 
 /// The frames of the call.
 fn frames() -> Vec<Frame> {
-    let mut call = CallFrames::new(5);
+    let mut call = CallFrames::new(6).unwrap();
     let ask = AskPosition;
     let mut nothing = verified();
-    nothing.state = PanelResultState::NoResults;
+    nothing.state = StreamState::NoResults;
     nothing.calculated = None;
     let tail = |tail| ResultTail::Verified(Box::new(tail));
     let mut frames = call.head(ask(1), &head("a2")).unwrap();
@@ -30,7 +30,10 @@ fn frames() -> Vec<Frame> {
     frames.extend(call.rows(ask(3), vec![3, 4]).unwrap());
     frames.extend(call.rows(ask(1), vec![5]).unwrap());
     frames.extend(call.tail(ask(4), &tail(nothing)).unwrap());
+    frames.extend(call.head(ask(5), &head("a6")).unwrap());
+    frames.extend(call.rows(ask(5), vec![9]).unwrap());
     frames.extend(call.tail(ask(1), &tail(verified())).unwrap());
+    call.cancel(ask(5)).unwrap();
     frames.extend(call.rows(ask(0), vec![6, 7, 8]).unwrap());
     frames.extend(call.tail(ask(3), &failed()).unwrap());
     frames.extend(call.tail(ask(0), &tail(partial())).unwrap());

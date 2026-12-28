@@ -10,8 +10,8 @@ use crate::generated::{PanelResultDocument, write_panel_result};
 
 #[test]
 fn con_32_2_each_kind_has_its_byte_its_ask_and_the_length_of_its_payload() {
-    let mut call = CallFrames::new(0x0102_0304);
-    let ask = AskPosition(0x0102_0303);
+    let mut call = CallFrames::new(120).unwrap();
+    let ask = AskPosition(119);
     let first = AskPosition(0);
     let head = call.head(ask, &head("a")).unwrap().remove(0);
     let rows = call.rows(ask, vec![7, 8, 9]).unwrap().remove(0);
@@ -19,9 +19,9 @@ fn con_32_2_each_kind_has_its_byte_its_ask_and_the_length_of_its_payload() {
     let result = call.result(first, &whole("b")).unwrap().remove(0);
     for (frame, kind, position) in [
         (&result, 1, [0, 0, 0, 0]),
-        (&head, 2, [1, 2, 3, 3]),
-        (&rows, 3, [1, 2, 3, 3]),
-        (&tail, 4, [1, 2, 3, 3]),
+        (&head, 2, [0, 0, 0, 119]),
+        (&rows, 3, [0, 0, 0, 119]),
+        (&tail, 4, [0, 0, 0, 119]),
     ] {
         let header = frame.header();
         let length = u32::try_from(frame.payload().len()).unwrap();
@@ -36,7 +36,7 @@ fn con_32_2_each_kind_has_its_byte_its_ask_and_the_length_of_its_payload() {
 
 #[test]
 fn con_32_2_end_is_the_last_frame_and_says_how_many_asks_were_answered() {
-    let mut call = CallFrames::new(1);
+    let mut call = CallFrames::new(1).unwrap();
     assert_eq!(call.end(), Err(FrameRefusal::OutOfOrder));
     call.result(AskPosition(0), &whole("a")).unwrap();
     let end = call.end().unwrap();
@@ -79,7 +79,9 @@ fn con_10_18_a_json_of_1_mib_or_more_goes_in_frames_of_1_mib_and_a_shorter_last_
         (MOST_JSON_BYTES, [vec![FULL; 16], vec![0]].concat()),
     ] {
         let document = of_length(length);
-        let frames = CallFrames::new(1).result(AskPosition(0), &document);
+        let frames = CallFrames::new(1)
+            .unwrap()
+            .result(AskPosition(0), &document);
         let frames = frames.unwrap();
         let lengths: Vec<usize> = frames.iter().map(|frame| frame.payload().len()).collect();
         assert_eq!(lengths, expected);
@@ -98,7 +100,7 @@ fn con_10_18_a_head_and_a_tail_go_in_several_frames_too() {
     let ask = AskPosition(0);
     let mut long = head("a");
     long.ask = "x".repeat(MOST_PAYLOAD_BYTES);
-    let mut call = CallFrames::new(1);
+    let mut call = CallFrames::new(1).unwrap();
     assert_eq!(call.head(ask, &long).unwrap().len(), 2);
     let mut tail = verified();
     tail.receipts[0].receipt = "x".repeat(MOST_PAYLOAD_BYTES);
@@ -111,7 +113,7 @@ fn con_10_18_a_head_and_a_tail_go_in_several_frames_too() {
 fn con_10_18_a_json_over_16_mib_is_refused_and_changes_nothing() {
     let ask = AskPosition(0);
     let long = || "x".repeat(MOST_JSON_BYTES);
-    let mut call = CallFrames::new(1);
+    let mut call = CallFrames::new(1).unwrap();
     let refused = FrameRefusal::TooLong;
     assert_eq!(
         call.result(ask, &of_length(MOST_JSON_BYTES + 1)),
@@ -130,7 +132,9 @@ fn con_10_18_a_json_over_16_mib_is_refused_and_changes_nothing() {
 
 #[test]
 fn con_10_3_a_frame_shows_nothing_of_its_payload_when_printed() {
-    let frame = CallFrames::new(1).result(AskPosition(0), &whole("a"));
+    let frame = CallFrames::new(1)
+        .unwrap()
+        .result(AskPosition(0), &whole("a"));
     let printed = format!("{:?}", frame.unwrap()[0]);
     assert!(printed.starts_with("Frame { kind: Result, ask: AskPosition(0), length: "));
     assert!(!printed.contains("12.50"), "{printed}");

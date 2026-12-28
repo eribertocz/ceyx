@@ -48,12 +48,15 @@ describe("the call the server writes", () => {
       "rows 3",
       "rows 1",
       "tail 4",
+      "head 5",
+      "rows 5",
       "tail 1",
       "rows 0",
       "tail 3",
       "tail 0",
       "end",
     ]);
+    expect(events.at(-1)).toEqual({ kind: "end", answered: 5, unanswered: [5] });
     const rowsOf = (ask: number): number[] =>
       events.flatMap((event) =>
         event.kind === "rows" && event.ask === ask ? [...event.bytes] : [],
@@ -132,11 +135,11 @@ describe("the order of the frames", () => {
     expect(eventsOf(1, [head, tail, end]).map(told)).toEqual(["head 0", "tail 0", "end"]);
   });
 
-  test("con_32_2_end_says_that_every_ask_was_answered", () => {
+  test("con_32_2_end_says_how_many_asks_were_answered", () => {
     const answer = frame("result", 0, waiting("a1"));
-    expect(faultOf(1, [end])).toBe("out_of_order");
-    expect(faultOf(1, [head, end])).toBe("out_of_order");
-    expect(faultOf(1, [answer, frame("end", 0, '{"answered":2}')])).toBe("out_of_order");
+    expect(faultOf(1, [end])).toBe("wrong_count");
+    expect(faultOf(1, [head, end])).toBe("wrong_count");
+    expect(faultOf(1, [answer, frame("end", 0, '{"answered":0}')])).toBe("wrong_count");
     for (const payload of [
       "",
       "{}",
@@ -151,8 +154,30 @@ describe("the order of the frames", () => {
       expect(faultOf(1, [answer, frame("end", 0, payload)]), payload).toBe("unreadable");
     }
     expect(eventsOf(0, [frame("end", 0, '{"answered":0}')])).toEqual([
-      { kind: "end", answered: 0 },
+      { kind: "end", answered: 0, unanswered: [] },
     ]);
+  });
+
+  test("con_32_2_con_32_4_test_case_41_an_ask_without_an_answer_is_told_by_a_good_end", () => {
+    const answers = [frame("result", 0, waiting("a1")), frame("result", 2, waiting("a3"))];
+    const good = eventsOf(3, [...answers, frame("end", 0, '{"answered":2}')]);
+    expect(good.at(-1)).toEqual({ kind: "end", answered: 2, unanswered: [1] });
+    const wrong = eventsOf(3, [...answers, frame("end", 0, '{"answered":3}')]);
+    expect(wrong.map(told)).toEqual(["result 0", "result 2", "broken"]);
+    expect(broken(wrong)).toEqual({ kind: "broken", fault: "wrong_count", unanswered: [1] });
+  });
+
+  test("con_32_3_con_32_4_a_fifth_open_stream_breaks_the_call", () => {
+    const heads = Array.from({ length: 5 }, (_, ask) => frame("head", ask, JSON.stringify(HEAD)));
+    expect(faultOf(5, heads.slice(0, 4))).toBe("cut");
+    expect(faultOf(5, heads)).toBe("out_of_order");
+    const fifth = frame("head", 4, JSON.stringify(HEAD));
+    expect(faultOf(5, [...heads.slice(0, 4), tail, fifth])).toBe("cut");
+  });
+
+  test("con_32_2_a_beat_is_of_the_ask_0", () => {
+    expect(faultOf(2, [frame("beat", 0)])).toBe("cut");
+    expect(faultOf(2, [frame("beat", 1)])).toBe("out_of_order");
   });
 
   test("con_32_4_nothing_is_read_after_the_end_nor_after_a_fault", () => {
@@ -229,7 +254,7 @@ describe("the payloads of the frames", () => {
   test("con_10_17_con_13_10_a_failed_tail_has_its_error_its_times_and_nothing_else", () => {
     const events = eventsOf(1, [head, frame("tail", 0, JSON.stringify(FAILED)), end]);
     expect(events[1]).toEqual({ kind: "tail", ask: 0, tail: FAILED });
-    expect(events[2]).toEqual({ kind: "end", answered: 1 });
+    expect(events[2]).toEqual({ kind: "end", answered: 1, unanswered: [] });
     const { receipts } = VERIFIED;
     expect(read("tail", { ...FAILED, receipts })).toBe("unreadable");
     expect(read("tail", { verdict: "failed", timing: FAILED.timing })).toBe("unreadable");

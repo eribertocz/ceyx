@@ -11,6 +11,7 @@ import {
   HEAD,
   KIND,
   SERVER_ASKS,
+  VERIFIED,
   eventsOf,
   frame,
   header,
@@ -70,9 +71,7 @@ describe("the bytes of a frame", () => {
     const reader = new FrameReader();
     const frames: Frame[] = [];
     const take = (one: Frame): number => frames.push(one);
-    expect(reader.isWhole).toBe(true);
     expect(reader.push(joined([frame("beat", 0), header(9, 0, 0)]), take)).toBe("unknown_kind");
-    expect(reader.isWhole).toBe(false);
     expect(reader.push(frame("beat", 0), take)).toBe("unknown_kind");
     expect(frames).toHaveLength(1);
   });
@@ -90,7 +89,6 @@ describe("the bytes of a frame", () => {
       handed.push(payload);
     });
     expect(handed.map((one) => [...one])).toEqual([[1, 2], [3]]);
-    expect(reader.isWhole).toBe(true);
     const [event] = eventsOf(1, [frame("head", 0, JSON.stringify(HEAD)), bytes]).slice(1);
     expect(event?.kind === "rows" && event.bytes.buffer.byteLength).toBe(2);
   });
@@ -104,7 +102,11 @@ describe("a JSON payload longer than a frame", () => {
   }
 
   /** The frames of `payload`, of `kind`, each of `size` bytes but the last. */
-  function pieces(kind: "result" | "head", payload: Uint8Array, size: number): Uint8Array[] {
+  function pieces(
+    kind: "result" | "head" | "tail",
+    payload: Uint8Array,
+    size: number,
+  ): Uint8Array[] {
     const frames: Uint8Array[] = [];
     for (let at = 0; at <= payload.length; at += size) {
       frames.push(frame(kind, 0, payload.subarray(at, at + size)));
@@ -137,11 +139,25 @@ describe("a JSON payload longer than a frame", () => {
       throw new Error("two frames");
     }
     expect(faultOf(eventsOf(1, [first]))).toBe("cut");
-    expect(faultOf(eventsOf(1, [first, frame("end", 0, '{"answered":1}')]))).toBe("out_of_order");
-    expect(faultOf(eventsOf(1, [first, frame("rows", 0)]))).toBe("out_of_order");
-    const other = frame("result", 1, waiting("a2"));
-    const events = eventsOf(2, [first, other, last]);
-    expect(events.map(told)).toEqual(["result 1", "result 0", "broken"]);
+    const events = eventsOf(1, [first, last, frame("end", 0, '{"answered":1}')]);
+    expect(events.map(told)).toEqual(["result 0", "end"]);
+  });
+
+  test("con_10_18_nothing_goes_between_the_frames_of_one_payload", () => {
+    const [first] = pieces("result", ofLength(MOST_PAYLOAD_BYTES), MOST_PAYLOAD_BYTES);
+    if (first === undefined) {
+      throw new Error("two frames");
+    }
+    for (const between of [
+      frame("beat", 0),
+      frame("result", 1, waiting("a2")),
+      frame("end", 0, '{"answered":0}'),
+      frame("rows", 0),
+      frame("tail", 0),
+    ]) {
+      const events = eventsOf(2, [first, between]);
+      expect(events).toEqual([{ kind: "broken", fault: "out_of_order", unanswered: [0, 1] }]);
+    }
   });
 
   test("con_10_18_a_head_in_two_frames_opens_its_stream", () => {
@@ -150,6 +166,16 @@ describe("a JSON payload longer than a frame", () => {
     const frames = pieces("head", long, MOST_PAYLOAD_BYTES);
     const rows = frame("rows", 0, Uint8Array.of(1));
     expect(eventsOf(1, [...frames, rows]).map(told)).toEqual(["head 0", "rows 0", "broken"]);
+  });
+
+  test("con_10_18_a_tail_in_two_frames_ends_its_stream", () => {
+    const text = JSON.stringify(VERIFIED);
+    const long = new TextEncoder().encode(text + " ".repeat(MOST_PAYLOAD_BYTES + 1 - text.length));
+    const tails = pieces("tail", long, MOST_PAYLOAD_BYTES);
+    expect(tails).toHaveLength(2);
+    const head = frame("head", 0, JSON.stringify(HEAD));
+    const events = eventsOf(1, [head, ...tails, frame("end", 0, '{"answered":1}')]);
+    expect(events.map(told)).toEqual(["head 0", "tail 0", "end"]);
   });
 });
 
@@ -165,25 +191,62 @@ function numbersFrom(seed: number): () => number {
   };
 }
 
-test("con_32_4_hostile_bytes_never_give_an_answer_the_server_did_not_write", async () => {
+test("con_32_4_a_call_cut_anywhere_says_only_what_the_server_wrote", async () => {
   const seed = Math.floor(Math.random() * 2 ** 32);
   const next = numbersFrom(seed);
   const bytes = joined(await serverFrames());
   const good = eventsOf(SERVER_ASKS, [bytes]).map((event) => JSON.stringify(event));
   for (let count = 0; count < CASES; count += 1) {
-    const length = Math.floor(next() * bytes.length);
-    const cut = Math.floor(next() * length);
-    const hostile = bytes.slice(0, length);
-    const events = eventsOf(SERVER_ASKS, [hostile.subarray(0, cut), hostile.subarray(cut)]);
+    const cut = bytes.subarray(0, Math.floor(next() * bytes.length));
+    const at = Math.floor(next() * cut.length);
+    const events = eventsOf(SERVER_ASKS, [cut.subarray(0, at), cut.subarray(at)]);
     const last = events.pop();
     expect(last?.kind, `seed ${seed}`).toBe("broken");
     expect(
       events.map((event) => JSON.stringify(event)),
       `seed ${seed}`,
     ).toEqual(good.slice(0, events.length));
-    const flipped = bytes.slice();
-    flipped[Math.floor(next() * bytes.length)] = Math.floor(next() * 256);
-    const over = eventsOf(SERVER_ASKS, [flipped]).at(-1)?.kind;
-    expect(over === "end" || over === "broken", `seed ${seed}`).toBe(true);
   }
+}, 60_000);
+
+/** What `event` answers, whatever the ask its header names; nothing for one that is no answer. */
+function answerOf(event: CallEvent): string[] {
+  switch (event.kind) {
+    case "result":
+      return [JSON.stringify(event.result)];
+    case "head":
+      return [JSON.stringify(event.head)];
+    case "tail":
+      return [JSON.stringify(event.tail)];
+    default:
+      return [];
+  }
+}
+
+test("con_32_4_a_damaged_header_gives_no_answer_the_server_did_not_write", async () => {
+  const seed = Math.floor(Math.random() * 2 ** 32);
+  const next = numbersFrom(seed);
+  const frames = await serverFrames();
+  const written = new Set(eventsOf(SERVER_ASKS, frames).flatMap(answerOf));
+  expect(written.size).toBeGreaterThan(8);
+  let broken = 0;
+  for (let count = 0; count < CASES; count += 1) {
+    const damaged = Math.floor(next() * frames.length);
+    const chunks = frames.map((one, index) => {
+      const copy = one.slice();
+      if (index === damaged) {
+        const at = Math.floor(next() * 9);
+        copy[at] = (copy[at] ?? 0) ^ (1 + Math.floor(next() * 255));
+      }
+      return copy;
+    });
+    const events = eventsOf(SERVER_ASKS, chunks);
+    const answers = events.flatMap(answerOf);
+    expect(
+      answers.filter((answer) => !written.has(answer)),
+      `seed ${seed}`,
+    ).toEqual([]);
+    broken += events.at(-1)?.kind === "broken" ? 1 : 0;
+  }
+  expect(broken, `seed ${seed}`).toBeGreaterThan(CASES / 2);
 }, 60_000);

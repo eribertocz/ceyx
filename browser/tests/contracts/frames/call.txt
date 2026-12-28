@@ -9,6 +9,8 @@
 030000000300000002 0304
 030000000100000001 05
 040000000400000129 {"confidence":"verifiable_with_warnings","data_as_of":"2026-11-28T05:40:00Z","more":{"remain":false,"total":1},"notices":["live_tables"],"receipts":[{"from_cache":false,"id":"r1","receipt":"a.b.c","role":"values"}],"state":"no_results","timing":{"ceyx_ms":12,"waited_ms":240},"verdict":"verified"}
+020000000500000176 {"ask":"a6","columns":[{"item":{"place":"values","position":0},"label":"region","name":"region","nullable":false,"type":"text"},{"item":{"place":"values","position":1},"label":"sales","name":"sales","nullable":true,"precision":18,"scale":2,"type":"decimal","unit":"USD"}],"contract":"ceyx.panel_result","contract_version":"1.0.0","panel":"sales","part":"block","sequence":4}
+030000000500000001 09
 040000000100000196 {"calculated":[{"kind":"rank","label":"Rank","name":"rank","of":["sales"],"values":[{"not_computed":"no_basis"}]}],"confidence":"verifiable_with_warnings","data_as_of":"2026-11-28T05:40:00Z","more":{"remain":false,"total":1},"notices":["live_tables"],"receipts":[{"from_cache":false,"id":"r1","receipt":"a.b.c","role":"values"}],"state":"ready","timing":{"ceyx_ms":12,"waited_ms":240},"verdict":"verified"}
 030000000000000003 060708
 040000000300000106 {"error":{"class":"receipt_invalid","code":"CYX_RCT_INVALID","contract":"ceyx.error","contract_version":"1.0.0","message":"Invented.","request_id":"01938f2a-5b6c-7d8e-9f01-23456789abcd","source":"ceyx"},"timing":{"ceyx_ms":12,"waited_ms":240},"verdict":"failed"}

@@ -2,6 +2,8 @@
 //! (CON-10.16, CON-10.17). Its fields have the forms of `ceyx.panel_result` (CON-10.15), and are
 //! written by its generated writer.
 
+use std::fmt;
+
 use crate::document::{Identifier, Node, SafeInteger, canonical_bytes};
 use crate::generated::{
     ErrorDocument, Instant, PanelResultCalculatedColumn, PanelResultColumn, PanelResultConfidence,
@@ -40,27 +42,75 @@ const TAIL_MEMBERS: [&str; 11] = [
     "timing",
 ];
 
+/// The most receipts, and the most failed queries, of an answer (CON-10.15).
+const MOST_QUERIES: usize = 11;
+
+/// The parts that may travel as a stream: every one but the members of a filter (CON-10.16).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StreamPart {
+    /// `values`.
+    Values,
+    /// `totals`.
+    Totals,
+    /// `headers`.
+    Headers,
+    /// `block`.
+    Block,
+    /// `level`.
+    Level,
+    /// `count`.
+    Count,
+    /// `detail_window`.
+    DetailWindow,
+}
+
+impl From<StreamPart> for PanelResultPart {
+    fn from(part: StreamPart) -> Self {
+        match part {
+            StreamPart::Values => Self::Values,
+            StreamPart::Totals => Self::Totals,
+            StreamPart::Headers => Self::Headers,
+            StreamPart::Block => Self::Block,
+            StreamPart::Level => Self::Level,
+            StreamPart::Count => Self::Count,
+            StreamPart::DetailWindow => Self::DetailWindow,
+        }
+    }
+}
+
+/// The states of an answer whose stream was verified (CON-10.17).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum StreamState {
+    /// `ready`: every query answered.
+    Ready,
+    /// `no_results`: the queries found nothing.
+    NoResults,
+    /// `partial`: these queries failed or are missing, from 1 to 11.
+    Partial(Vec<PanelResultFailedQuery>),
+}
+
 /// What is known of an answer before its rows.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ResultHead {
     /// The `ask` of the request.
     pub ask: String,
-    /// The panel. The members of a filter never travel as a stream.
+    /// The panel.
     pub panel: Identifier,
     /// The part asked.
-    pub part: PanelResultPart,
+    pub part: StreamPart,
     /// The `sequence` of the request (CON-9.4).
     pub sequence: SafeInteger,
     /// The columns of the rows.
     pub columns: Vec<PanelResultColumn>,
 }
 
-/// What is known of an answer once its receipts were verified.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// What is known of an answer once its receipts were verified. Its `Debug` shows no value
+/// (ENG-3.10).
+#[derive(Clone, PartialEq, Eq)]
 pub struct VerifiedTail {
-    /// `ready`, `no_results` or `partial`.
-    pub state: PanelResultState,
-    /// The receipts.
+    /// The state.
+    pub state: StreamState,
+    /// The receipts, from 1 to 11.
     pub receipts: Vec<PanelResultReceipt>,
     /// The oldest moment of the data; `None` when a receipt has none.
     pub data_as_of: Option<Instant>,
@@ -70,8 +120,6 @@ pub struct VerifiedTail {
     pub notices: Vec<PanelResultNoticesItem>,
     /// What Ceyx calculated.
     pub calculated: Option<Vec<PanelResultCalculatedColumn>>,
-    /// The queries that failed, with the state `partial`.
-    pub partial: Option<Vec<PanelResultFailedQuery>>,
     /// The other form the panel must be shown in, if any.
     pub fallback: Option<PanelResultFallback>,
     /// Whether more remain.
@@ -80,6 +128,16 @@ pub struct VerifiedTail {
     pub then: Option<PanelResultThen>,
     /// The times.
     pub timing: PanelResultTiming,
+}
+
+impl fmt::Debug for VerifiedTail {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("VerifiedTail")
+            .field("state", &self.state)
+            .field("receipts", &self.receipts.len())
+            .finish_non_exhaustive()
+    }
 }
 
 /// The end of an answer that travels as a stream, with its verdict (RCT-2.3).
@@ -97,12 +155,27 @@ pub enum ResultTail {
     },
 }
 
+/// Whether `tail` has as many receipts and failed queries as an answer has.
+pub(super) fn is_answer(tail: &ResultTail) -> bool {
+    let fits = |count: usize| (1..=MOST_QUERIES).contains(&count);
+    match tail {
+        ResultTail::Verified(verified) => {
+            let failed = match &verified.state {
+                StreamState::Partial(failed) => fits(failed.len()),
+                StreamState::Ready | StreamState::NoResults => true,
+            };
+            failed && fits(verified.receipts.len())
+        }
+        ResultTail::Failed { .. } => true,
+    }
+}
+
 /// The payload of `head`.
 pub(super) fn head_payload(head: &ResultHead) -> Vec<u8> {
     let document = PanelResultDocument {
         ask: head.ask.clone(),
         panel: Some(head.panel.clone()),
-        part: head.part,
+        part: head.part.into(),
         columns: Some(head.columns.clone()),
         ..only_required(head.sequence)
     };
@@ -118,20 +191,25 @@ pub(super) fn tail_payload(tail: &ResultTail) -> Vec<u8> {
 }
 
 /// The payload of `end`, after `answered` answers.
-pub(super) fn end_payload(answered: u32) -> Vec<u8> {
+pub(super) fn end_payload(answered: usize) -> Vec<u8> {
     format!("{{\"answered\":{answered}}}").into_bytes()
 }
 
 /// A `tail` that says `verified`.
 fn verified_node(tail: &VerifiedTail) -> Node {
+    let (state, partial) = match &tail.state {
+        StreamState::Ready => (PanelResultState::Ready, None),
+        StreamState::NoResults => (PanelResultState::NoResults, None),
+        StreamState::Partial(failed) => (PanelResultState::Partial, Some(failed.clone())),
+    };
     let document = PanelResultDocument {
-        state: tail.state,
+        state,
         receipts: Some(tail.receipts.clone()),
         data_as_of: tail.data_as_of.clone(),
         confidence: Some(tail.confidence),
         notices: Some(tail.notices.clone()),
         calculated: tail.calculated.clone(),
-        partial: tail.partial.clone(),
+        partial,
         fallback: tail.fallback.clone(),
         more: tail.more.clone(),
         then: tail.then.clone(),

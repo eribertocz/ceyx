@@ -18,8 +18,11 @@ import type { Frame, FrameFault } from "./frame";
 import { Pieces } from "./pieces";
 import { FrameReader } from "./reader";
 
-/** Why a call broke: its bytes, the response cut, a frame out of its order or one not readable. */
-export type CallFault = FrameFault | "cut" | "out_of_order" | "unreadable";
+/**
+ * Why a call broke: its bytes, the response cut, a frame out of its order, one not readable, or an
+ * `end` that gives another number than the asks answered.
+ */
+export type CallFault = FrameFault | "cut" | "out_of_order" | "unreadable" | "wrong_count";
 
 /** What a call says, in the order it says it. */
 export type CallEvent =
@@ -28,7 +31,12 @@ export type CallEvent =
   | { readonly kind: "rows"; readonly ask: number; readonly bytes: Uint8Array<ArrayBuffer> }
   | { readonly kind: "tail"; readonly ask: number; readonly tail: StreamTail }
   | { readonly kind: "beat" }
-  | { readonly kind: "end"; readonly answered: number }
+  | {
+      readonly kind: "end";
+      readonly answered: number;
+      /** The asks without an answer, in increasing order: the ones cancelled, or to ask again. */
+      readonly unanswered: readonly number[];
+    }
   | {
       readonly kind: "broken";
       readonly fault: CallFault;
@@ -36,11 +44,11 @@ export type CallEvent =
       readonly unanswered: readonly number[];
     };
 
-/** How far an ask is: a JSON payload of it is arriving, its stream is open, or it is answered. */
-type Progress =
-  | { readonly kind: "arriving"; readonly pieces: Pieces; readonly columns: number }
-  | { readonly kind: "open"; readonly columns: number }
-  | { readonly kind: "answered" };
+/** How far an ask is: its stream open, with the number of its columns, or answered. */
+type Progress = { readonly kind: "open"; readonly columns: number } | { readonly kind: "answered" };
+
+/** The most asks whose stream is open at once (CON-32.3). */
+const MOST_OPEN_STREAMS = 4;
 
 /** The reader of one call. */
 export class CallReader {
@@ -53,6 +61,8 @@ export class CallReader {
   readonly #take: (event: CallEvent) => void;
   /** The asks that have a frame. */
   readonly #progress = new Map<number, Progress>();
+  /** The JSON payload whose frames are arriving, the only one held. */
+  #arriving: { readonly ask: number; readonly pieces: Pieces } | undefined;
   /** Whether the call ended, or broke: nothing is read after it. */
   #isOver = false;
 
@@ -85,28 +95,39 @@ export class CallReader {
 
   /** Reads one frame. */
   #read(frame: Frame): void {
-    if (frame.kind === "beat") {
+    if (!this.#isInOrder(frame)) {
+      this.#break("out_of_order");
+    } else if (frame.kind === "beat") {
       this.#take({ kind: "beat" });
     } else if (frame.kind === "end") {
       this.#end(frame);
-    } else if (this.#follows(frame)) {
-      this.#answer(frame);
     } else {
-      this.#break("out_of_order");
+      this.#answer(frame);
     }
   }
 
-  /** Whether `frame` follows the frames its ask has. */
-  #follows(frame: Frame): boolean {
-    const progress = this.#progress.get(frame.ask);
-    if (frame.ask >= this.#asks) {
-      return false;
+  /**
+   * Whether `frame` may come now: nothing goes between the frames of one JSON payload
+   * (CON-10.18), and at most 4 asks have an open stream (CON-32.3).
+   */
+  #isInOrder({ ask, kind }: Frame): boolean {
+    if (this.#arriving !== undefined) {
+      return ask === this.#arriving.ask && kind === this.#arriving.pieces.kind;
     }
-    if (progress?.kind === "arriving") {
-      return frame.kind === progress.pieces.kind;
+    if (kind === "beat" || kind === "end") {
+      return kind === "end" || ask === 0;
     }
-    const opens = frame.kind === "result" || frame.kind === "head";
-    return opens ? progress === undefined : progress?.kind === "open";
+    const progress = this.#progress.get(ask);
+    if (kind === "rows" || kind === "tail") {
+      return progress?.kind === "open";
+    }
+    const isFree = kind === "result" || this.#openStreams() < MOST_OPEN_STREAMS;
+    return ask < this.#asks && progress === undefined && isFree;
+  }
+
+  /** How many asks have an open stream. */
+  #openStreams(): number {
+    return [...this.#progress.values()].filter(({ kind }) => kind === "open").length;
   }
 
   /** Reads `frame`, which its ask awaits. */
@@ -116,16 +137,13 @@ export class CallReader {
       this.#take({ kind, ask, bytes: frame.payload });
       return;
     }
-    const progress = this.#progress.get(ask);
-    const columns = progress === undefined || progress.kind === "answered" ? 0 : progress.columns;
-    const pieces = progress?.kind === "arriving" ? progress.pieces : new Pieces(kind);
+    const pieces = this.#arriving?.pieces ?? new Pieces(kind);
     const payload = pieces.add(frame);
-    if (payload === "more") {
-      this.#progress.set(ask, { kind: "arriving", pieces, columns });
-    } else if (payload === "too_long") {
+    this.#arriving = payload === "more" ? { ask, pieces } : undefined;
+    if (payload === "too_long") {
       this.#break("wrong_length");
-    } else {
-      this.#say(ask, this.#eventOf({ ask, kind, payload }, columns));
+    } else if (payload !== "more") {
+      this.#say(ask, this.#eventOf({ ask, kind, payload }));
     }
   }
 
@@ -144,10 +162,10 @@ export class CallReader {
   }
 
   /**
-   * What `frame`, whose payload is whole, says of an ask whose stream has `columns` columns;
-   * `undefined` when its payload does not have the form of the contract.
+   * What `frame`, whose payload is whole, says of its ask; `undefined` when its payload does not have
+   * the form of the contract.
    */
-  #eventOf({ ask, kind, payload }: Frame, columns: number): CallEvent | undefined {
+  #eventOf({ ask, kind, payload }: Frame): CallEvent | undefined {
     if (kind === "result") {
       const result = readWhole(payload, this.#isNfc);
       return result === undefined ? undefined : { kind, ask, result };
@@ -156,20 +174,23 @@ export class CallReader {
       const head = readHead(payload, this.#isNfc);
       return head === undefined ? undefined : { kind, ask, head };
     }
+    const progress = this.#progress.get(ask);
+    const columns = progress?.kind === "open" ? progress.columns : 0;
     const tail = readTail(payload, columns, this.#isNfc);
     return tail === undefined ? undefined : { kind: "tail", ask, tail };
   }
 
-  /** Reads the last frame: every ask has its answer, and it says how many. */
+  /** Reads the last frame: it says how many asks were answered. */
   #end(frame: Frame): void {
     const answered = readAnswered(frame.payload);
+    const unanswered = this.#unanswered();
     if (answered === undefined) {
       this.#break("unreadable");
-    } else if (answered !== this.#asks || this.#unanswered().length > 0) {
-      this.#break("out_of_order");
+    } else if (answered !== this.#asks - unanswered.length) {
+      this.#break("wrong_count");
     } else {
       this.#isOver = true;
-      this.#take({ kind: "end", answered });
+      this.#take({ kind: "end", answered, unanswered });
     }
   }
 
