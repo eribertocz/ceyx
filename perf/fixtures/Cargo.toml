@@ -1,0 +1,21 @@
+[package]
+name = "ceyx-perf-fixtures"
+description = "The fixtures of PRF-2, made from fixed parameters and a fixed seed. Never shipped."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "fixtures"
+path = "src/main.rs"
+test = false
+
+[dependencies]
+arrow.workspace = true
+aws-lc-rs.workspace = true
+serde_json.workspace = true

@@ -1,0 +1,62 @@
+{
+  "contract": "accipiter.capabilities",
+  "contract_version": "1.1.0",
+  "accipiter_version": "0.9.0",
+  "contracts": {
+    "accipiter.request": "1.0.0"
+  },
+  "menura_version": "1.7.0",
+  "doors": [
+    "api"
+  ],
+  "functions": [
+    "cancelRequest",
+    "capabilities",
+    "catalogChanges",
+    "closeSession",
+    "combinable",
+    "compareReceipts",
+    "describeSession",
+    "fieldValues",
+    "freshness",
+    "getCatalog",
+    "getCatalogElement",
+    "getOpenApi",
+    "getReceipt",
+    "getRequest",
+    "healthz",
+    "myQueries",
+    "openSession",
+    "query",
+    "readyz",
+    "receiptKeys",
+    "renewSession",
+    "resourceMetadata",
+    "searchCatalog",
+    "searchValues",
+    "sessionNews",
+    "sessionSummary",
+    "verifyReceipt"
+  ],
+  "lane": "screen",
+  "limits": {
+    "timeout_seconds": 30,
+    "max_rows": 1000000,
+    "max_result_bytes": 1073741824,
+    "requests_per_minute": 120,
+    "concurrent_requests": 8,
+    "daily_quota_seconds": 600
+  },
+  "usage": {
+    "requests_last_minute": 5,
+    "concurrent_requests": 1,
+    "quota_seconds_used": 42
+  },
+  "result_formats": [
+    "arrow",
+    "json"
+  ],
+  "business_time_zone": "America/La_Paz",
+  "client_time_zone_allowed": false,
+  "max_session_seconds": 86400
+}
