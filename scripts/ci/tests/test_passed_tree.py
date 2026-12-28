@@ -1,11 +1,13 @@
 """Tests of `passed_tree.py` (CIN-3.17): a push to `main` runs no check again only when a run of `ci`
-of a pull request of this repository passed on its very tree. The commits are those of an invented
+of a pull request of this repository passed on its very tree, with every check: one of the kind `text`
+or `browser` (CIN-3.9) counts only over a parent that passed. The commits are those of an invented
 repository; the answers of GitHub are invented too.
 """
 import contextlib
 import io
 import os
 import pathlib
+import re
 import subprocess
 import tempfile
 import unittest
@@ -20,9 +22,22 @@ REPOSITORY = "example/example"
 ADDRESS = "https://github.example/runs/7"
 
 
-def run(head, **changed):
-    """Return the answer of GitHub for a run of `ci` that passed on `head`."""
-    return {"head_sha": head, "event": "pull_request", "status": "completed",
+TEXT, BROWSER, FULL = "text", "browser", "full"
+
+
+def jobs_of_kind(kind):
+    """Return the jobs of a run that passed, as GitHub names them: a matrix that did not run keeps
+    the bare name."""
+    ran = {"changes": True, "test": kind != TEXT,
+           "platforms (windows-2025)" if kind == FULL else "platforms": kind == FULL}
+    return [{"name": name, "conclusion": "success" if done else "skipped"}
+            for name, done in ran.items()]
+
+
+def run(head, kind=FULL, **changed):
+    """Return the answer of GitHub for a run of `ci` that passed on `head`; `jobs` is what it
+    answers for the jobs of that run."""
+    return {"id": f"{kind}-{head}", "jobs": jobs_of_kind(kind), "head_sha": head, "event": "pull_request", "status": "completed",
             "conclusion": "success", "head_repository": {"full_name": REPOSITORY},
             "html_url": ADDRESS, **changed}
 
@@ -52,6 +67,15 @@ class PassedTreeTest(unittest.TestCase):
         self.git("commit", "--quiet", "--message", name)
         return self.git("rev-parse", "HEAD")
 
+    def merge_next(self, name):
+        """Merge a new pull request that has the last commit of `main`; return its head and the
+        commit of the merge."""
+        self.git("switch", "--quiet", "--create", f"spec/{name}", "main")
+        head = self.commit(name, f"{name}\n")
+        self.git("switch", "--quiet", "main")
+        self.git("merge", "--quiet", "--no-ff", "--message", f"merge {name}", f"spec/{name}")
+        return head, self.git("rev-parse", "HEAD")
+
     def merge(self, *options):
         """Merge the branch into `main`, as the code host does; return the commit."""
         self.git("switch", "--quiet", "main")
@@ -67,7 +91,12 @@ class PassedTreeTest(unittest.TestCase):
             asked.append(path)
             if isinstance(answer, Exception):
                 raise answer
-            return {"workflow_runs": answer}
+            jobs = re.search(r"/actions/runs/([^/]+)/jobs\?", path)
+            if jobs:
+                return {"jobs": next(run["jobs"] for run in answer if run["id"] == jobs[1])}
+            event, head = re.search(r"\?event=(\w+)&head_sha=(\w+)&", path).groups()
+            return {"workflow_runs": [run for run in answer if run["head_sha"] == head
+                                      and run["event"] == event]}
 
         client = unittest.mock.Mock(rest=rest)
         files = {name: self.root / ".git" / name for name in ("GITHUB_OUTPUT", "GITHUB_STEP_SUMMARY")}
@@ -88,8 +117,8 @@ class PassedTreeTest(unittest.TestCase):
         output, summary, asked = self.outcome(self.merge(), [run(self.head)])
         self.assertEqual(output, "passed=true\n")
         self.assertIn(ADDRESS, summary)
-        self.assertEqual(asked, [f"repos/{REPOSITORY}/actions/workflows/ci.yml/runs"
-                                 f"?event=pull_request&head_sha={self.head}&per_page=100"])
+        self.assertEqual(asked[0], f"repos/{REPOSITORY}/actions/workflows/ci.yml/runs"
+                                   f"?event=pull_request&head_sha={self.head}&per_page=100")
 
     def test_cin_3_17_a_tree_that_differs_in_one_byte_runs_every_check(self):
         self.merge("--no-commit")
@@ -130,6 +159,51 @@ class PassedTreeTest(unittest.TestCase):
             with self.subTest(changed=changed):
                 self.assert_every_check_runs(pushed, [run(self.head, **changed)])
         self.assert_every_check_runs(pushed, [])
+
+    def test_cin_3_17_code_whose_push_was_dropped_is_checked_by_the_next_push(self):
+        """A, of code, merges after `main` moved, and its push waits; B, of text or of the browser,
+        merges and takes its place. The run of B did not check the code of A."""
+        self.git("switch", "--quiet", "main")
+        self.commit("other", "three\n")
+        merged = self.merge()
+        for kind in (TEXT, BROWSER):
+            with self.subTest(kind=kind):
+                head, pushed = self.merge_next(kind)
+                dropped = run(merged, event="push", conclusion="cancelled")
+                self.assert_every_check_runs(pushed, [run(self.head), run(head, kind), dropped])
+                self.git("reset", "--quiet", "--hard", merged)
+
+    def test_cin_3_17_a_run_of_text_counts_over_a_push_that_ran_every_check(self):
+        self.git("switch", "--quiet", "main")
+        self.commit("other", "three\n")
+        merged = self.merge()
+        for kind in (TEXT, BROWSER):
+            with self.subTest(kind=kind):
+                head, pushed = self.merge_next(kind)
+                answer = [run(head, kind), run(merged, event="push")]
+                self.assertEqual(self.outcome(pushed, answer)[0], "passed=true\n")
+                self.git("reset", "--quiet", "--hard", merged)
+
+    def test_cin_3_17_a_push_that_ran_only_changes_counts_as_nothing_by_itself(self):
+        self.git("switch", "--quiet", "main")
+        self.commit("other", "three\n")
+        merged = self.merge()
+        head, pushed = self.merge_next("one")
+        self.assert_every_check_runs(pushed, [run(head, TEXT), run(merged, TEXT, event="push")])
+
+    def test_cin_3_17_texts_one_over_another_count_down_to_a_run_that_checked_everything(self):
+        self.merge()
+        answer = [run(self.head)]
+        for index in range(passed_tree.STEPS_BACK):
+            head, pushed = self.merge_next(f"text-{index}")
+            answer.append(run(head, TEXT))
+            if index == 1:
+                self.assertEqual(self.outcome(pushed, answer)[0], "passed=true\n")
+                self.assert_every_check_runs(pushed, answer[1:])
+                self.assert_every_check_runs(pushed, [answer[0], answer[2]])
+        self.assertEqual(self.outcome(pushed, answer)[0], "passed=true\n")
+        head, pushed = self.merge_next("one-too-many")
+        self.assert_every_check_runs(pushed, [*answer, run(head, TEXT)])
 
     def test_cin_3_17_a_commit_that_is_no_merge_runs_every_check(self):
         self.git("switch", "--quiet", "main")

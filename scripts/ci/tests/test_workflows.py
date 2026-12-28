@@ -388,8 +388,10 @@ def boolean_fixture(count):
 
 
 WRANGLER_INSTALL = "npm --prefix scripts/ci/wrangler ci --ignore-scripts --no-audit --no-fund"
-# ENG-7.5: the caches of the tools of Cargo are keyed by the file with their versions and SHA-256.
-TOOL_KEY = "${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py') }}"
+# ENG-7.5: the caches of the tools of Cargo are keyed by their versions and SHA-256 and by the code
+# that compares them.
+TOOL_KEY = ("${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py', "
+            "'scripts/ci/checked_download.py') }}")
 TOOLCHAIN = "python3 scripts/ci/rust_toolchain.py"
 REMOVE_PREVIEWS = ("      - if: ${{ !cancelled() }}\n"
                    "        name: Delete the deployments of the pull requests that are closed\n")

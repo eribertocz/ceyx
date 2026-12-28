@@ -171,7 +171,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/just
-          key: ${{ runner.os }}-just-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py') }}
+          key: ${{ runner.os }}-just-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py', 'scripts/ci/checked_download.py') }}
       - name: Install just
         if: steps.cache-just.outputs.cache-hit != 'true'
         run: python3 scripts/ci/cargo_tool.py just
@@ -334,7 +334,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/just
-          key: ${{ runner.os }}-just-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py') }}
+          key: ${{ runner.os }}-just-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py', 'scripts/ci/checked_download.py') }}
       - name: Install just
         if: steps.cache-just.outputs.cache-hit != 'true'
         run: python3 scripts/ci/cargo_tool.py just
@@ -459,7 +459,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/just
-          key: ${{ runner.os }}-just-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py') }}
+          key: ${{ runner.os }}-just-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py', 'scripts/ci/checked_download.py') }}
       - name: Install just
         if: steps.cache-just.outputs.cache-hit != 'true'
         run: python3 scripts/ci/cargo_tool.py just
@@ -587,7 +587,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/just
-          key: ${{ runner.os }}-just-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py') }}
+          key: ${{ runner.os }}-just-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py', 'scripts/ci/checked_download.py') }}
       - name: Install just
         if: steps.cache-just.outputs.cache-hit != 'true'
         run: python3 scripts/ci/cargo_tool.py just
@@ -665,7 +665,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/just
-          key: ${{ runner.os }}-just-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py') }}
+          key: ${{ runner.os }}-just-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py', 'scripts/ci/checked_download.py') }}
       - name: Install just
         if: steps.cache-just.outputs.cache-hit != 'true'
         run: python3 scripts/ci/cargo_tool.py just
