@@ -5,8 +5,7 @@ import { readFileSync } from "node:fs";
 
 import { expect, test, type Page } from "@playwright/test";
 
-import { tokenValue } from "../../../design_layer/token-value";
-import { TOKENS_DOCUMENT } from "../../../../src/design_layer";
+import { expectedTokens } from "../../../design_layer/tokens/specification";
 import { serveApplication, type Served } from "../built";
 
 /** The files the maintainer gave (IDY-1.2). */
@@ -109,12 +108,10 @@ test("idy_2_1_idy_2_2_idy_2_3_the_colors_of_the_page_are_those_of_the_tokens", a
       style.getPropertyValue("--color-chart-ceyx-1").trim(),
     ];
   });
-  const values = TOKENS_DOCUMENT[theme as keyof typeof TOKENS_DOCUMENT] as {
-    color: Record<string, unknown> & { chart: { ceyx: Record<string, unknown> } };
-  };
-  const hex = tokenValue(values.color["action"])?.hex;
+  const named = expectedTokens();
+  const hex = named.get(`${theme}.color.action`)?.value;
   expect(action).toBe((await isForced(page)) ? "LinkText" : hex);
-  expect(first).toBe(tokenValue(values.color.chart.ceyx["1"])?.hex);
+  expect(first).toBe(named.get(`${theme}.color.chart.ceyx.1`)?.value);
 });
 
 test("idy_3_1_the_test_case_7_each_reflection_is_as_high_as_its_bar_in_five_images", async ({
