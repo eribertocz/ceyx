@@ -121,6 +121,13 @@ impl Registry {
         Self { leaving, ..self }
     }
 
+    /// Takes `keys`, already valid and sorted by path, in place of its own, and `rule` after its
+    /// rules: how the registry of a version is made from the one before.
+    pub(crate) fn enter(&mut self, keys: Vec<KeySpec>, rule: CrossRule) {
+        self.keys = keys;
+        self.cross_rules.push(rule);
+    }
+
     /// The keys, ordered by path.
     ///
     /// ```
