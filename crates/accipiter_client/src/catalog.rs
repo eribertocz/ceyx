@@ -20,6 +20,8 @@ pub struct CatalogItem {
     pub reference: String,
     /// Its stable identifier, when the model gives one.
     pub id: Option<String>,
+    /// Its label in the language asked, when the model gives one (DSG-9.4, CON-10.7).
+    pub label: Option<String>,
     /// The unit the model gives it, if any (CON-10.7).
     pub unit: Option<String>,
     /// The whole item as Accipiter gave it, with the members Ceyx does not know.

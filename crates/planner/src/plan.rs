@@ -40,13 +40,16 @@ pub struct QueryRole {
     pub role: PanelResultReceiptRole,
 }
 
-/// A column of the answer: the item of the panel it answers, and its unit (CON-10.7).
+/// A column of the answer: the item of the panel it answers, its label and its unit (CON-10.7). They
+/// are known before the first row.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PlannedColumn {
     /// The name of the column in the result.
     pub name: String,
     /// The item it answers.
     pub item: PanelResultItem,
+    /// The label of the item in the catalog, or its `reference` when the catalog gives none.
+    pub label: String,
     /// The unit of the catalog, if any.
     pub unit: Option<String>,
 }

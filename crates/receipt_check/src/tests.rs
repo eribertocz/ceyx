@@ -11,7 +11,6 @@ fn con_10_7_a_verified_receipt_gives_what_the_answer_takes_from_it() {
     let verified = VerifiedReceipt {
         receipt: CompactReceipt("a.b.c".to_owned()),
         request_id: RequestIdentifier("r1".to_owned()),
-        labels: vec![Some("Sales".to_owned()), None],
         data_as_of: Instant::parse("2026-12-01T00:00:00Z"),
         confidence: PanelResultConfidence::Verifiable,
         notices: vec![PanelResultNoticesItem::DataStale],
@@ -19,7 +18,6 @@ fn con_10_7_a_verified_receipt_gives_what_the_answer_takes_from_it() {
     };
     assert_eq!(verified.receipt().0, "a.b.c");
     assert_eq!(verified.request_id().0, "r1");
-    assert_eq!(verified.labels(), [Some("Sales".to_owned()), None]);
     assert_eq!(
         verified.data_as_of().map(Instant::as_str),
         Some("2026-12-01T00:00:00Z")

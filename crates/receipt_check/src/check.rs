@@ -4,6 +4,7 @@ use std::future::Future;
 use std::pin::Pin;
 
 use ceyx_accipiter_client::{JsonResult, RequestIdentifier, SessionIdentifier};
+use ceyx_arrow::ResultColumn;
 
 use crate::ports::ReceiptByIdentifier;
 use crate::refusal::ReceiptRefusal;
@@ -48,6 +49,10 @@ pub trait StreamCheck: Send {
     ///
     /// [`ReceiptRefusal::Invalid`] when they are not those of a result.
     fn push<'a>(&'a mut self, bytes: &'a [u8]) -> CheckFuture<'a, ()>;
+
+    /// The columns of the stream, once the bytes that hold them were pushed: what the `head` of the
+    /// answer needs before the first rows are handed over (CON-10.16).
+    fn columns(&self) -> Option<&[ResultColumn]>;
 
     /// Ends the stream, reads its receipt by `receipts` and gives the verdict (RCT-2.7).
     ///

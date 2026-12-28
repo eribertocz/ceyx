@@ -11,8 +11,6 @@ pub struct VerifiedReceipt {
     pub(crate) receipt: CompactReceipt,
     /// The identifier of the answer it is of.
     pub(crate) request_id: RequestIdentifier,
-    /// The label of each column, in the order of the result.
-    pub(crate) labels: Vec<Option<String>>,
     /// The moment of its data, none for live data.
     pub(crate) data_as_of: Option<Instant>,
     /// Its confidence.
@@ -34,12 +32,6 @@ impl VerifiedReceipt {
     #[must_use]
     pub const fn request_id(&self) -> &RequestIdentifier {
         &self.request_id
-    }
-
-    /// The label of each column, in the order of the result.
-    #[must_use]
-    pub fn labels(&self) -> &[Option<String>] {
-        &self.labels
     }
 
     /// The moment of its data, `None` for live data.
