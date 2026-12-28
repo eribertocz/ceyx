@@ -64,7 +64,35 @@ describe("a press in the trace", () => {
       longestTask: 90,
       collected: 0,
       within: "",
+      until:
+        "click at 0 handled from 0 to 0, shown at 30; click at 0 handled from 0 to 0, " +
+        "shown at 80; task at -1 for 90; task at 1 for 62; nothing to do for 0",
     });
+  });
+
+  test("prf_8_5_what_was_done_until_the_answer_is_told_with_its_waits", () => {
+    const click = timing(100_000, 125, 7);
+    const times = { timeStamp: 5_000, processingStart: 5_020, processingEnd: 5_031.4 };
+    const handled = { ...click, args: { data: { ...click.args?.data, ...times } } };
+    const script = {
+      ...task(120_000, 11_000),
+      name: "FunctionCall",
+      args: { data: { functionName: "open" } },
+    };
+    const press = pressOf([
+      task(90_000, 5_000),
+      handled,
+      task(119_000, 14_000),
+      script,
+      task(180_000, 40_000),
+      task(300_000, 9_000),
+      task(150_000, 9_000, 9),
+    ]);
+    expect(press?.until).toBe(
+      "click at 0 handled from 20 to 31, shown at 125; " +
+        "task at 19 for 14 (FunctionCall open at 20 for 11); task at 80 for 40; " +
+        "nothing to do for 71",
+    );
   });
 
   test("prf_3_26_a_task_that_ended_before_the_press_is_not_its_own", () => {

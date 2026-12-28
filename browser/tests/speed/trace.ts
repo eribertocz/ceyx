@@ -30,6 +30,9 @@ export interface TraceEvent {
       readonly duration?: number;
       readonly interactionId?: number;
       readonly commitFinishTime?: number;
+      readonly timeStamp?: number;
+      readonly processingStart?: number;
+      readonly processingEnd?: number;
     };
   };
 }
@@ -61,6 +64,8 @@ export interface Press {
   readonly collected: number;
   /** What the longest task did, for the report: its longest parts, from when each ran. */
   readonly within: string;
+  /** What was done until the answer, for the report: its events, then its tasks and their parts. */
+  readonly until: string;
 }
 
 /** The events of the trace `bytes`. */
@@ -79,12 +84,20 @@ function isBeside(event: TraceEvent, other: TraceEvent): boolean {
 /** The most parts of a task that are told. */
 const TOLD_PARTS = 12;
 
+/** The most parts of each task that are told, among all those before an answer. */
+const TOLD_PARTS_EACH = 4;
+
 /**
- * What the longest of `tasks` did, by the events of its thread, `main`: the longest parts of it in
- * the order they ran, each with its start from the press at `start` and how long it took. A part in
- * the script is told by its function, and an event of the page by its type.
+ * What the task `longest` did, by the events of its thread, `main`: the longest parts of it, at most
+ * `most`, in the order they ran, each with its start from the press at `start` and how long it took.
+ * A part in the script is told by its function, and an event of the page by its type.
  */
-function partsOf(main: readonly TraceEvent[], start: number, longest: TraceEvent): string {
+function partsOf(
+  main: readonly TraceEvent[],
+  start: number,
+  longest: TraceEvent,
+  most = TOLD_PARTS,
+): string {
   const end = longest.ts + (longest.dur ?? 0);
   const told = ({ name, args, ts, dur = 0 }: TraceEvent): string => {
     const what = args?.data?.functionName ?? args?.data?.type ?? "";
@@ -95,10 +108,50 @@ function partsOf(main: readonly TraceEvent[], start: number, longest: TraceEvent
     .filter((event) => event !== longest && !event.name.includes("RunTask"))
     .filter(({ ts, dur = 0 }) => dur >= 1_000 && ts >= longest.ts && ts + dur <= end)
     .sort((one, other) => (other.dur ?? 0) - (one.dur ?? 0))
-    .slice(0, TOLD_PARTS)
+    .slice(0, most)
     .sort((one, other) => one.ts - other.ts)
     .map(told)
     .join(", ");
+}
+
+/**
+ * What was done from the press at `start` until its answer: each of its events, `timings`, with when
+ * its handlers ran and when what they drew was shown, then each task of the thread, `main`, with its
+ * parts, and how long the thread had nothing to do. An answer may be late with no long task: by many
+ * short ones, or by a wait between them.
+ */
+function untilAnswer(
+  main: readonly TraceEvent[],
+  start: number,
+  timings: readonly TraceEvent[],
+): string {
+  const shownAt = ({ ts, args }: TraceEvent): number => ts + (args?.data?.duration ?? 0) * 1_000;
+  const end = Math.max(...timings.map(shownAt));
+  const at = (instant: number): string => ((instant - start) / 1_000).toFixed(0);
+  const events = timings.map((event) => {
+    const { type = "", timeStamp = 0, processingStart, processingEnd } = event.args?.data ?? {};
+    // These instants have another origin than the trace: the time of the event is in both.
+    const within = (instant = timeStamp): string =>
+      at(event.ts + (instant - timeStamp) * 1_000);
+    const handled = `handled from ${within(processingStart)} to ${within(processingEnd)}`;
+    return `${type} at ${at(event.ts)} ${handled}, shown at ${at(shownAt(event))}`;
+  });
+  const tasks = main
+    .filter(({ name, ts, dur = 0 }) => name === "RunTask" && ts + dur > start && ts < end)
+    .sort((one, other) => one.ts - other.ts);
+  const busy = tasks.reduce(
+    (sum, { ts, dur = 0 }) => sum + Math.min(ts + dur, end) - Math.max(ts, start),
+    0,
+  );
+  const told = tasks
+    .filter(({ dur = 0 }) => dur >= 1_000)
+    .map((task) => {
+      const parts = partsOf(main, start, task, TOLD_PARTS_EACH);
+      const took = ((task.dur ?? 0) / 1_000).toFixed(0);
+      return `task at ${at(task.ts)} for ${took}${parts === "" ? "" : ` (${parts})`}`;
+    });
+  const idle = `nothing to do for ${((end - start - busy) / 1_000).toFixed(0)}`;
+  return [...events, ...told, idle].join("; ");
 }
 
 /**
@@ -131,6 +184,7 @@ export function pressOf(events: readonly TraceEvent[]): Press | undefined {
     longestTask: (longest?.dur ?? 0) / 1_000,
     collected: collections.reduce((sum, time) => sum + time, 0),
     within: longest === undefined ? "" : partsOf(main, start, longest),
+    until: untilAnswer(main, start, timings),
   };
 }
 
