@@ -296,10 +296,10 @@ same documents (CON-1.10); nothing here adds a field to a contract.
   order (`head`, `rows`…, `tail`). At most 4 asks have an open `rows` sequence at once per
   opening (PRF-3.15); the others wait whole in the queue.
 - **CON-32.4.** A response that ends without `end`, an `end` that gives another number than the asks
-  answered, a `rows` sequence without its `tail` or a fifth one open, a frame out of order, an unknown
-  kind or a wrong length make every answer not yet completed invalid: the browser draws none of them
-  and asks again under PRF-5.2, as for an ask it did not cancel and a good `end` leaves without an
-  answer. An answer already completed stays valid.
+  answered, a `rows` sequence without its `tail` or a fifth one open (those of asks it cancelled do
+  not count), a frame out of order, an unknown kind or a wrong length make every answer not yet
+  completed invalid: the browser draws none of them and asks again under PRF-5.2, as for an ask it
+  did not cancel and a good `end` leaves without an answer. An answer already completed stays valid.
 - **CON-32.5.** The browser hands rows to drawing only after the `tail` says `verified`
   (CON-10.2), and holds a stream whole only within PRF-3.12.
 - **CON-32.6.** The server ends a call at the time of PRF-4.11: each ask still pending gets
@@ -482,7 +482,7 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 | 38 | A logout token replayed to the same server within 10 minutes | 200 and nothing done; after 10 minutes it is read again | CON-45.8 |
 | 39 | `GET /entries?order=size`; `?limit=0`; `?trash=yes`; `?folder=a&folder=b`; `?colour=red`; a well-formed `folder` of someone else | `CYX_HTTP_PARAMETER_INVALID` at `/order`, `/limit`, `/trash`, `/folder`, `/colour`; `CYX_LIB_NOT_FOUND` | CON-31.5 |
 | 40 | A cursor of the order `name` made in Spanish, used in English; a cursor checked after the first key of `keys.sessions` moved to second place; a page that ends on a name of 200 characters of 4 bytes | `CYX_HTTP_CURSOR_INVALID`; accepted; 200, and its `after` gives the next page | CON-31.1, CON-31.2 |
-| 41 | Three asks, one cancelled before its answer; then an `end` that says 3 with two answered | `end` says 2 and the call ends well; the second is a call that broke, and its two answers stay | CON-32.2, CON-32.4 |
+| 41 | Three asks, one cancelled before its answer; then an `end` that says 3 with two answered; four open streams, one cancelled, and a fifth opened | `end` says 2 and the call ends well; the second is a call that broke, and its two answers stay; the third goes on | CON-32.2, CON-32.4 |
 
 ## Verification
 
