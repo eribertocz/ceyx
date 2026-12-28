@@ -30,6 +30,7 @@ SGN-12.1 to SGN-12.7, with the 8 test cases of the file.
 - `crates/ceyx/src/server/issuer.rs`, `crates/ceyx/src/server/handlers.rs`
 - `docs/installation.md`
 - `scripts/ci/tests/test_sign_in_guide.py` (new: test case 8)
+- `scripts/ci/check_origins.py`, `scripts/ci/tests/test_check_origins.py` (only to take out `STILL_WITHOUT`, criterion 5)
 
 If another file must change, stop and say why in this issue.
 
@@ -43,6 +44,7 @@ None: no screen changes.
 2. A test sends, in every place where the provider can write, a text with a token, a line break and markup, and finds nothing of it in any log line, on `stdout` and to an OTLP destination.
 3. The answer, its status and its time do not tell the person which refusal it was: `no_role` and `no_groups` give the same bytes but for the request identifier.
 4. The table of the guide says for each name what it means and how to correct it, in one line each.
+5. `conformance/identity/providers.py` and `conformance/upgrade/store.py` say the origin of each digest in a comment above it, and `STILL_WITHOUT` is gone from `scripts/ci/check_origins.py` with its test: no file is left out of that check.
 
 ## Must not do
 
@@ -53,7 +55,7 @@ None: no screen changes.
 
 ## Depends on
 
-The release of 0.4.0.
+#861 on `main` (`scripts/ci/check_origins.py`).
 
 ## Wave
 
