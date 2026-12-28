@@ -6,11 +6,14 @@ Every screen shows only what is used most, and the rest is one press away: the w
 
 ## Rule IDs
 
+- NAV-22.5 (the card of Accipiter in Health, which "Viewing" answers).
 - UXQ-7.2, UXQ-7.4, UXQ-7.5, UXQ-7.6.
 
 ## Read
 
 - `spec/02-principles.md`
+- `spec/interface/navigation-figures.md`: NAV-22.5 and its table
+- `spec/contracts/administration-routes.md`: CON-67.5
 - `spec/interface/excellence.md`: UXQ-1, UXQ-7
 - `spec/interface/navigation.md`
 - `spec/interface/navigation-administration.md`

@@ -1,6 +1,6 @@
 The way of a figure through the server: the dashboard opens, its panels ask, each receipt is verified and the answers arrive in frames as soon as each is ready.
 
-**To add before this issue is approved:** the paired branch `spec/health-accipiter`: the member `accipiter` of `ceyx.health`, in the table of CON-67.5 and in its schema together.
+Paired branch `spec/health-accipiter` (CIN-3.11): the member `accipiter` of `ceyx.health`, in the table of CON-67.5, its schema, its example and its test kit.
 
 ## Version and specification file
 

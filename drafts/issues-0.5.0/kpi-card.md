@@ -1,13 +1,12 @@
 The first component that shows a figure: the KPI card, complete, with every state and hard case drawn on its sheet.
 
-**To add before this issue is approved:** the table of texts of this area, in English and Spanish, in the specification: a key outside a table fails `catalog.test.ts`.
-
 ## Version and specification file
 
 0.5.0, the area "KPI card and its sheet" (plan of 0.5.0 in `spec/status.md`). `spec/interface/kpi-card.md`, `spec/interface/excellence.md`.
 
 ## Rule IDs
 
+- NAV-22.1 (its table).
 - KPI-1.2, KPI-1.3, KPI-1.6 to KPI-1.14, KPI-1.18, KPI-1.21 to KPI-1.24, KPI-1.26, KPI-2.1.
 - UXQ-3.1 to UXQ-3.6.
 - DSG-4.4, DSG-4.5, DSG-4.6.
@@ -15,6 +14,7 @@ The first component that shows a figure: the KPI card, complete, with every stat
 ## Read
 
 - `spec/02-principles.md`
+- `spec/interface/navigation-figures.md`: NAV-22 and "The texts of the KPI card"
 - `spec/interface/kpi-card.md`
 - `spec/interface/excellence.md`: UXQ-3, UXQ-5, UXQ-6
 - `spec/interface/design-system.md`: DSG-3, DSG-4, DSG-6, DSG-7
