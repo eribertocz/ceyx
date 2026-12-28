@@ -51,14 +51,6 @@ def files(version):
     return platforms.archive_name(version, platforms.LINUX), platforms.checksums_name(version)
 
 
-def matches_sums(path, sums):
-    """Return whether the text `sums` names the file at `path` with its SHA-256."""
-    name = pathlib.Path(path).name
-    expected = [line.split()[0] for line in sums.splitlines()
-                if len(line.split()) == 2 and line.split()[1].lstrip("*") == name]
-    return len(expected) == 1 and expected[0] == checksums.sha256_of(path)
-
-
 def program(version, folder):
     """Return the bytes of the program of a release, from its files in `folder`.
 
@@ -66,7 +58,7 @@ def program(version, folder):
     """
     name, sums = files(version)
     path = pathlib.Path(folder) / name
-    if not matches_sums(path, (pathlib.Path(folder) / sums).read_text(encoding="utf-8")):
+    if not checksums.matches_sums(path, (pathlib.Path(folder) / sums).read_text(encoding="utf-8")):
         raise ValueError(f"REL-1.9: {name} does not match {sums}")
     if not name.endswith(".tar.gz"):
         return path.read_bytes()

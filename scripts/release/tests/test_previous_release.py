@@ -10,7 +10,7 @@ import tarfile
 import tempfile
 import unittest
 
-from scripts.release import previous_release
+from scripts.release import checksums, previous_release
 
 
 class PreviousTagTest(unittest.TestCase):
@@ -42,15 +42,15 @@ class ChecksumTest(unittest.TestCase):
 
     def test_cin_4_7_an_executable_its_sums_name_with_its_digest_is_accepted(self):
         sums = f"{'0' * 64}  SHA256SUMS.other\n{self.digest}  {self.path.name}\n"
-        self.assertTrue(previous_release.matches_sums(self.path, sums))
+        self.assertTrue(checksums.matches_sums(self.path, sums))
 
     def test_cin_4_7_a_different_digest_is_refused(self):
         sums = f"{'0' * 64}  {self.path.name}\n"
-        self.assertFalse(previous_release.matches_sums(self.path, sums))
+        self.assertFalse(checksums.matches_sums(self.path, sums))
 
     def test_cin_4_7_an_executable_its_sums_do_not_name_is_refused(self):
         sums = f"{self.digest}  ceyx-0.1.0-x86_64-apple-darwin\n"
-        self.assertFalse(previous_release.matches_sums(self.path, sums))
+        self.assertFalse(checksums.matches_sums(self.path, sums))
 
 
 class ProgramTest(unittest.TestCase):
