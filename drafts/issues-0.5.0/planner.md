@@ -28,6 +28,7 @@ From what the panels of a screen ask to the fewest queries of Menura, and the va
 - `crates/planner/`
 - `crates/context_calculations/`
 - `crates/dates/`
+- `Cargo.toml`, `Cargo.lock` (the library `jiff`, and nothing else)
 - `conformance/planner/`
 - `perf/benches/planner/`
 - `fuzz/`

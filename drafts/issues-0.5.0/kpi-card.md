@@ -7,6 +7,7 @@ The first component that shows a figure: the KPI card, complete, with every stat
 ## Rule IDs
 
 - NAV-22.1 (its table).
+- The texts of KPI-1.4, KPI-1.5 and KPI-1.20, drawn here; their calculation is of "Planner". Test case 16 of the card is of "Dashboard screen".
 - KPI-1.2, KPI-1.3, KPI-1.6 to KPI-1.14, KPI-1.18, KPI-1.21 to KPI-1.24, KPI-1.26, KPI-2.1.
 - UXQ-3.1 to UXQ-3.6.
 - DSG-4.4, DSG-4.5, DSG-4.6.
@@ -14,10 +15,17 @@ The first component that shows a figure: the KPI card, complete, with every stat
 ## Read
 
 - `spec/02-principles.md`
-- `spec/interface/navigation-figures.md`: NAV-22 and "The texts of the KPI card"
+- `spec/interface/navigation-figures.md`: NAV-22, "The texts of the KPI card" and "The texts of the states of a panel"
 - `spec/interface/kpi-card.md`
 - `spec/interface/excellence.md`: UXQ-3, UXQ-5, UXQ-6
-- `spec/interface/design-system.md`: DSG-3, DSG-4, DSG-6, DSG-7
+- `spec/interface/design-system.md`: DSG-2 to DSG-7
+- `spec/interface/layout.md`: LAY-1.12
+- `spec/interface/chart-quality.md`
+- `spec/behavior/charts.md`: CHT-4, CHT-6.2
+- `spec/contracts/panel.md`: CON-3
+- `spec/contracts/results.md`: CON-10
+- `spec/engineering/performance.md`: PRF-1
+- `spec/engineering/testing-and-ci.md`: CIN-3.6, TST-2
 - `spec/interface/dashboard.md`: DSH-6
 - `spec/interface/components.md`: DSG-10
 - `spec/engineering/technology.md`: 9.4
@@ -26,12 +34,17 @@ The first component that shows a figure: the KPI card, complete, with every stat
 ## Files
 
 - `browser/package.json`, `browser/package-lock.json`
+- `browser/.oxlintrc.json`
+- `browser/src/icons/`, `browser/tests/icons/`
+- `browser/src/base_components/movement/`
+- `browser/preview/`
+- `browser/tests/end-to-end/server.ts`
 - `browser/src/engines/`
 - `browser/src/chart_format/`
 - `browser/src/design_layer/format/`
 - `browser/src/design_layer/index.ts`
 - `browser/src/texts/catalog.ts`
-- `browser/src/texts/catalog/` (`kpi.ts` with its texts, and the empty files `dashboard.ts`, `receipt.ts`, `publishing.ts` and `trees.ts` that later issues fill, in both languages)
+- `browser/src/texts/catalog/` (`kpi.ts` and `panel.ts` with their texts, and the empty files `dashboard.ts`, `receipt.ts`, `publishing.ts` and `trees.ts` that later issues fill, in both languages)
 - `browser/gallery/`
 - `browser/tests/engines/`
 - `browser/tests/chart_format/`
@@ -48,7 +61,7 @@ If another file must change, stop and say why in this issue.
 
 ## Reference images
 
-The sketch the maintainer approved on 2026-12-25 as the least it must be: https://claude.ai/artifact/2moKt3Sy3wAudbqHXD1vTg. The finish goes beyond it (UXQ-6.4). The colors and the logo are those of chapter 30, not those of the sketch. Libraries: the modules of D3 of 9.4, and nothing else.
+The sketch the maintainer approved on 2026-12-25 as the least it must be: https://claude.ai/artifact/2moKt3Sy3wAudbqHXD1vTg. The finish goes beyond it (UXQ-6.4). The colors and the logo are those of chapter 30, not those of the sketch. Libraries: the modules of D3 of 9.4, with their types at build time, and nothing else.
 
 ## Acceptance criteria
 
@@ -56,9 +69,9 @@ The sketch the maintainer approved on 2026-12-25 as the least it must be: https:
 2. The sheet draws the card in every size class, state, appearance and hard case of UXQ-3.2, each one an image reviewed by eye by the author before the pull request.
 3. The card is a function of its data: the same input gives the same bytes of SVG, and no `Date`, time zone or language of the machine changes it.
 4. No label, figure or line of the trend touches another at any size from the smallest of LAY-1.12 up; a test measures the boxes.
-5. The card with its trend is drawn within the bound of UXQ-3.3, and its movement holds no task over 50 ms.
+5. The card with its trend is drawn within the bound of UXQ-3.3, measured on the sheet, and its movement holds no task over 50 ms.
 6. The sentence of KPI-1.14 is read by a screen reader once, in both languages, with the unit and the direction of the change in words.
-7. A figure that came without a verified receipt cannot be given to the card: its type does not allow it.
+7. A figure that came without a verified receipt cannot be given to the card: its type does not allow it. The type is of `chart_format/`, which Receipt may use, and a test of `check_boundaries.py` lets only `receipt/` make one.
 8. After the build, the real screens in Chromium, computer and phone, light and dark, in Spanish, on a page the maintainer opens (FLU-6.7). The merge waits for their own yes, which the approval of the sketch does not give.
 9. The budgets of size and the list of tables of texts become one file for each area (`scripts/ci/size_budgets/`, `browser/tests/texts/tables/`), so that later issues of one wave share none. No budget changes.
 

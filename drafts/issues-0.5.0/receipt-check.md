@@ -6,16 +6,19 @@ No figure leaves the server before its receipt is verified: the signature, the f
 
 ## Rule IDs
 
-- RCT-1.2, RCT-2.1 to RCT-2.7.
+- RCT-1.2, RCT-2.1 to RCT-2.4, RCT-2.6, RCT-2.7, and the refusal of RCT-2.5 (its activity record, its line and the panel in error are of "Viewing").
 - PRF-3.1, PRF-3.2, PRF-3.3.
 
 ## Read
 
 - `spec/02-principles.md`
 - `spec/behavior/receipt.md`: RCT-1, RCT-2
-- `spec/engineering/performance.md`: PRF-1, PRF-3
+- `spec/engineering/performance.md`: PRF-1, PRF-2, PRF-3, PRF-4.8, PRF-7
+- `spec/behavior/sign-in.md`: SGN-2.2
+- `spec/engineering/testing-and-ci.md`: CIN-1, CIN-2, CIN-3
+- `spec/engineering/technology.md`: 9.3
 - `spec/contracts/results.md`: CON-10
-- The published contracts, examples and test kit of receipts of Accipiter 0.8.0
+- The published contracts, examples and test kit of receipts of Accipiter 0.8.0 and 0.9.0
 - `spec/engineering/standards.md`
 
 ## Files
@@ -23,6 +26,7 @@ No figure leaves the server before its receipt is verified: the signature, the f
 - `crates/receipt_check/`
 - `crates/crypto/`
 - `crates/arrow/`
+- `Cargo.toml`, `Cargo.lock` (the library `arrow`, and nothing else)
 - `fuzz/`
 - `perf/`
 - `.github/workflows/ci.yml`, `.github/workflows/full-matrix.yml` (the jobs `speed-budgets` and `speed-absolute`)
@@ -38,9 +42,9 @@ None: no screen changes.
 ## Acceptance criteria
 
 1. Every rule ID above has a test whose name contains its identifier, or a conformance case that names it; every row of their "Test cases" tables that speaks of this area is a test.
-2. The receipts and results Accipiter publishes as examples are accepted as they are; each of them with one bit changed in the signature, in a value, in the order of the rows, in the number of rows or in the mark of the end is refused with `CYX_RCT_INVALID`.
-3. A key that Accipiter turned is read again once, and a flood of unknown key names causes no more reads than RCT-2.2 allows.
-4. The fingerprint of 1 000 000 rows passes the budget of PRF-1.6, and the memory of the process does not grow with the size of the result.
+2. The receipts and results Accipiter publishes as examples are accepted as they are; each of them with one bit changed in the signature, in a value, in the number of rows or in the mark of the end is refused with `CYX_RCT_INVALID`. The same rows in another order are accepted (RCT-2.6).
+3. The keys and the receipt of an `arrow` result enter by the two ports of "Shapes": only the Accipiter client calls Accipiter. A key that Accipiter turned is read again once, and a flood of unknown key names causes no more reads than RCT-2.2 allows.
+4. The fingerprint of 1 000 000 rows passes the budget of PRF-1.6 on the reference server; on another machine its time is shown and gates nothing (PRF-7), and the memory of the process does not grow with the size of the result.
 5. A fuzz target reads receipts and Arrow streams; none makes the program stop, nor pass.
 6. `speed-budgets` runs in the pull request with its first budgets, under 10 minutes, and `speed-absolute` at night (CIN-1).
 
@@ -53,7 +57,7 @@ None: no screen changes.
 
 ## Depends on
 
-"Shapes" and "Laboratory of speed".
+"Shapes", "Laboratory of speed" and "CI" (`deny.toml` accepts what `arrow` brings).
 
 ## Wave
 

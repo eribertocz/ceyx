@@ -65,7 +65,7 @@ What each screen does is in the rule each text names.
 | `kpi.read.trend` | Trend over {period, select, day {{count, plural, one {# day} other {# days}}} week {{count, plural, one {# week} other {# weeks}}} month {{count, plural, one {# month} other {# months}}} quarter {{count, plural, one {# quarter} other {# quarters}}} other {{count, plural, one {# year} other {# years}}}}: from {first} to {last}; lowest {lowest}, highest {highest}. | Tendencia de {period, select, day {{count, plural, one {# día} many {# días} other {# días}}} week {{count, plural, one {# semana} many {# semanas} other {# semanas}}} month {{count, plural, one {# mes} many {# meses} other {# meses}}} quarter {{count, plural, one {# trimestre} many {# trimestres} other {# trimestres}}} other {{count, plural, one {# año} many {# años} other {# años}}}}: de {first} a {last}; mínimo {lowest}, máximo {highest}. | KPI-1.14 |
 | `kpi.read.data_as_of` | Data as of {instant}. | Datos al {instant}. | KPI-1.14 |
 
-## The texts of a dashboard
+## The texts of the states of a panel
 
 | Key | English | Spanish | Rule |
 |---|---|---|---|
@@ -92,6 +92,11 @@ What each screen does is in the rule each text names.
 | `panel.not_current.model_changed` | The model changed. These figures stay until you update. | El modelo cambió. Estas cifras quedan hasta que actualice. | DSH-7.4 |
 | `panel.not_current.past_only` | There is newer data. These figures stay until you update. | Hay datos más recientes. Estas cifras quedan hasta que actualice. | DSH-7.4 |
 | `panel.update` | Update | Actualizar | DSH-7.4 |
+
+## The texts of a dashboard
+
+| Key | English | Spanish | Rule |
+|---|---|---|---|
 | `panel.menu` | Menu of "{title}" | Menú de «{title}» | DSH-5.2 |
 | `panel.full_screen` | Full screen | Pantalla completa | DSH-5.5 |
 | `panel.full_screen.of` | Full screen of "{title}" | Pantalla completa de «{title}» | DSH-5.5 |

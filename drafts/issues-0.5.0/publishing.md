@@ -30,7 +30,8 @@ A draft is checked and published, every version stays, and any of them can come 
 - `crates/edits/`
 - `crates/library/`
 - `crates/archive/`
-- `crates/activity_log/`
+- `crates/activity_log/src/record/act.rs`, `crates/activity_log/src/record/document.rs`, `crates/activity_log/src/record/tests/acts.rs`
+- `crates/activity_log/src/read/`
 - `crates/storage/src/act/`
 - `crates/storage/src/draft/`
 - `crates/storage/src/work/`

@@ -16,7 +16,7 @@ The version is proved from end to end with the real neighbor: a dashboard comes 
 - `spec/engineering/performance.md`: PRF-1, PRF-7
 - `spec/engineering/records.md`
 - `spec/product/scenarios.md`
-- The installation guide and the release files of Accipiter 0.8.0
+- The installation guide and the release files of Accipiter 0.8.0 and 0.9.0
 - `spec/engineering/standards.md`
 
 ## Files
