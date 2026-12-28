@@ -45,16 +45,16 @@ jobs:
         with:
           python-version: "3.13"
       - name: Rust toolchain of rust-toolchain.toml
-        run: rustup toolchain install
-      - name: Cache cargo-deny 0.22.3
+        run: python3 scripts/ci/rust_toolchain.py
+      - name: Cache cargo-deny
         id: cache-cargo-deny
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/cargo-deny
-          key: ${{ runner.os }}-cargo-deny-0.22.3
-      - name: Install cargo-deny 0.22.3
+          key: ${{ runner.os }}-cargo-deny-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py') }}
+      - name: Install cargo-deny
         if: steps.cache-cargo-deny.outputs.cache-hit != 'true'
-        run: cargo install --locked cargo-deny --version 0.22.3
+        run: python3 scripts/ci/cargo_tool.py cargo-deny
       - run: python3 scripts/ci/advisories.py
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

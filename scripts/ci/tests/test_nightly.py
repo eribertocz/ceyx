@@ -145,6 +145,28 @@ class NightlyTest(unittest.TestCase):
             with open(summary, encoding="utf-8") as file:
                 self.assertIn("passed in full in the run run-8", file.read())
 
+    def test_cin_3_9_cin_3_16_macos_does_not_run_at_night_on_a_commit_whose_push_passed_it(self):
+        push = {"id": 5, "event": "push", "run_attempt": 2, "html_url": "run-5"}
+        both = [job("platforms (macos-15-intel)", conclusion="success"),
+                job("platforms (macos-15)", conclusion="success"),
+                job("platforms (windows-2025)", conclusion="failure")]
+        cases = (("both passed", [push], both, "true"),
+                 ("one failed", [push], [both[0], dict(both[1], conclusion="failure")], "false"),
+                 ("no check ran again (CIN-3.17)", [push],
+                  [job("platforms", conclusion="skipped")], "false"),
+                 ("one alone", [push], both[:1], "false"),
+                 ("no run", [], [], "false"))
+        for name, runs, jobs, passed in cases:
+            fake = FakeGitHub({"/attempts/2/jobs": {"jobs": jobs},
+                               "/workflows/ci.yml/runs?event=push&branch=main&head_sha=abc&":
+                               {"workflow_runs": runs}})
+            with self.subTest(case=name), tempfile.TemporaryDirectory() as folder:
+                output = os.path.join(folder, "output")
+                with mock.patch.dict(os.environ, {"GITHUB_SHA": "abc", "GITHUB_OUTPUT": output}):
+                    nightly.report_macos(client(fake), ACTIONS)
+                with open(output, encoding="utf-8") as file:
+                    self.assertEqual(file.read(), f"macos_passed={passed}\n")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -13,20 +13,24 @@
 # only and always in full.
 #
 # Actions are pinned by commit hash, with the least permissions (CIN-1.3); no secret but the
-# automatic token is used (CIN-3.4); nothing is retried (CIN-3.3). The Rust toolchain comes from
-# `rust-toolchain.toml`; `just`, `cargo-deny`, `cargo-llvm-cov` and `cargo-fuzz` are pinned and
-# cached by version. Every job restores its build caches, the Cargo registry and target
-# directory and the npm cache, each keyed by its lock files, the toolchain and the platform
-# (CIN-3.14); the browsers of the end-to-end checks come with their pinned container. Every
-# check has a time limit of 40 minutes (CIN-3.15). A failure of this workflow on `main` opens
-# the `red-main` issue (`red-main.yml`, CIN-3.7).
+# automatic token is used (CIN-3.4); nothing is retried (CIN-3.3). The Rust toolchain of
+# `rust-toolchain.toml` and the tools `just`, `cargo-deny`, `cargo-llvm-cov` and `cargo-fuzz` are
+# installed by two scripts, which first compare what they download with its SHA-256 (ENG-7.5); a tool
+# is cached under the hash of the file that names its version and its SHA-256. Every job restores its
+# build caches, the Cargo registry and target directory and the npm cache, each keyed by its lock
+# files, the toolchain and the platform (CIN-3.14); the browsers of the end-to-end checks come with
+# their pinned container. Every check has a time limit of 40 minutes (CIN-3.15). A failure of this
+# workflow on `main` opens the `red-main` issue (`red-main.yml`, CIN-3.7).
 #
 # The first job, `changes`, reads the paths a pull request changes (CIN-3.9): when they are all
 # text paths only the guards, `rule-coverage`, `error-registry` and `spec-structure` run, as steps
 # of `changes` on its one runner: the job of a check that passed there reports as skipped, and
 # that of any other runs under its own name. When the rest are only of the browser
-# every check runs but `platforms`; a check that does not run reports as skipped. `changes` also gives the targets `platforms` skips: both macOS targets
-# on a pull request, none in any other run. On `main` every check runs. The job `timing` writes
+# every check runs but `platforms`; a check that does not run reports as skipped. `changes` also
+# gives the targets `platforms` skips: both macOS targets on a pull request, none in any other run.
+# On `main` every check runs, but on a push whose tree is that of a pull request whose `ci` passed:
+# there `changes` names that run and no other job runs (CIN-3.17). An edit of the description of a
+# pull request starts `description.yml`, not this workflow. The job `timing` writes
 # the wait and the run time of each check to the summary of the run (CIN-3.10). The last jobs,
 # `full-matrix end-to-end` and `full-matrix conformance`, run the whole matrix on a pull request
 # of a kind other than `text`, only once the checks of the run have passed, but the five slowest,
@@ -35,7 +39,7 @@ name: ci
 
 on:
   pull_request:
-    types: [opened, edited, synchronize, reopened]
+    types: [opened, synchronize, reopened]
   push:
     branches: [main]
 
@@ -72,6 +76,7 @@ jobs:
     outputs:
       kind: ${{ steps.kind.outputs.kind }}
       platforms_exclude: ${{ steps.kind.outputs.platforms_exclude }}
+      passed: ${{ steps.passed.outputs.passed }}
       scope: ${{ steps.scope.outcome }}
       co-author: ${{ steps.co-author.outcome }}
       issue-label: ${{ steps.issue-label.outcome }}
@@ -88,11 +93,18 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
+      # CIN-3.17: a push to `main` whose tree passed in a pull request runs no other job.
+      - name: The run that passed on the tree of this push
+        id: passed
+        if: ${{ github.event_name == 'push' }}
+        run: python3 scripts/ci/passed_tree.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - id: kind
         run: python3 scripts/ci/changed_paths.py
       - name: Rust toolchain of rust-toolchain.toml
         if: ${{ !cancelled() && steps.kind.outputs.kind == 'text' }}
-        run: rustup toolchain install
+        run: python3 scripts/ci/rust_toolchain.py
       - name: Cache the Cargo registry and the build
         if: ${{ !cancelled() && steps.kind.outputs.kind == 'text' }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -103,16 +115,16 @@ jobs:
             ~/.cargo/git/db
             target
           key: ${{ runner.os }}-${{ runner.arch }}-cargo-error-registry-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
-      - name: Cache just 1.59.0
+      - name: Cache just
         id: cache-just
         if: ${{ !cancelled() && steps.kind.outputs.kind == 'text' }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/just
-          key: ${{ runner.os }}-just-1.59.0
-      - name: Install just 1.59.0
+          key: ${{ runner.os }}-just-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py') }}
+      - name: Install just
         if: ${{ !cancelled() && steps.kind.outputs.kind == 'text' && steps.cache-just.outputs.cache-hit != 'true' }}
-        run: cargo install --locked just --version 1.59.0
+        run: python3 scripts/ci/cargo_tool.py just
       - name: scope
         id: scope
         if: ${{ !cancelled() && steps.kind.outputs.kind == 'text' }}
@@ -160,7 +172,7 @@ jobs:
   format:
     name: format
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' && needs.changes.outputs.passed != 'true' }}
     # ENG-3.3
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -169,26 +181,26 @@ jobs:
         with:
           persist-credentials: false
       - name: Rust toolchain of rust-toolchain.toml
-        run: rustup toolchain install
+        run: python3 scripts/ci/rust_toolchain.py
       - name: Cache the npm packages
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.npm
           key: ${{ runner.os }}-${{ runner.arch }}-npm-${{ hashFiles('browser/package-lock.json') }}
-      - name: Cache just 1.59.0
+      - name: Cache just
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/just
-          key: ${{ runner.os }}-just-1.59.0
-      - name: Install just 1.59.0
+          key: ${{ runner.os }}-just-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py') }}
+      - name: Install just
         if: steps.cache-just.outputs.cache-hit != 'true'
-        run: cargo install --locked just --version 1.59.0
+        run: python3 scripts/ci/cargo_tool.py just
       - run: just format
   lint:
     name: lint
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' && needs.changes.outputs.passed != 'true' }}
     # ENG-3.3, ENG-3.5, ENG-3.8, ENG-3.11, ENG-5.8; TST-1.3
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -200,7 +212,7 @@ jobs:
         with:
           python-version: "3.13"
       - name: Rust toolchain of rust-toolchain.toml
-        run: rustup toolchain install
+        run: python3 scripts/ci/rust_toolchain.py
       - name: Cache the Cargo registry and the build
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -215,20 +227,20 @@ jobs:
         with:
           path: ~/.npm
           key: ${{ runner.os }}-${{ runner.arch }}-npm-${{ hashFiles('browser/package-lock.json') }}
-      - name: Cache just 1.59.0
+      - name: Cache just
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/just
-          key: ${{ runner.os }}-just-1.59.0
-      - name: Install just 1.59.0
+          key: ${{ runner.os }}-just-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py') }}
+      - name: Install just
         if: steps.cache-just.outputs.cache-hit != 'true'
-        run: cargo install --locked just --version 1.59.0
+        run: python3 scripts/ci/cargo_tool.py just
       - run: just lint
   unsafe:
     name: unsafe
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' && needs.changes.outputs.passed != 'true' }}
     # ENG-3.1
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -240,21 +252,21 @@ jobs:
         with:
           python-version: "3.13"
       - name: Rust toolchain of rust-toolchain.toml
-        run: rustup toolchain install
-      - name: Cache just 1.59.0
+        run: python3 scripts/ci/rust_toolchain.py
+      - name: Cache just
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/just
-          key: ${{ runner.os }}-just-1.59.0
-      - name: Install just 1.59.0
+          key: ${{ runner.os }}-just-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py') }}
+      - name: Install just
         if: steps.cache-just.outputs.cache-hit != 'true'
-        run: cargo install --locked just --version 1.59.0
+        run: python3 scripts/ci/cargo_tool.py just
       - run: just unsafe
   size:
     name: size
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' && needs.changes.outputs.passed != 'true' }}
     # ENG-3.5
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -266,21 +278,21 @@ jobs:
         with:
           python-version: "3.13"
       - name: Rust toolchain of rust-toolchain.toml
-        run: rustup toolchain install
-      - name: Cache just 1.59.0
+        run: python3 scripts/ci/rust_toolchain.py
+      - name: Cache just
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/just
-          key: ${{ runner.os }}-just-1.59.0
-      - name: Install just 1.59.0
+          key: ${{ runner.os }}-just-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py') }}
+      - name: Install just
         if: steps.cache-just.outputs.cache-hit != 'true'
-        run: cargo install --locked just --version 1.59.0
+        run: python3 scripts/ci/cargo_tool.py just
       - run: just size
   test:
     name: test
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' && needs.changes.outputs.passed != 'true' }}
     # CIN-1.4
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -289,7 +301,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Rust toolchain of rust-toolchain.toml
-        run: rustup toolchain install
+        run: python3 scripts/ci/rust_toolchain.py
       - name: Cache the Cargo registry and the build
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -304,20 +316,20 @@ jobs:
         with:
           path: ~/.npm
           key: ${{ runner.os }}-${{ runner.arch }}-npm-${{ hashFiles('browser/package-lock.json') }}
-      - name: Cache just 1.59.0
+      - name: Cache just
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/just
-          key: ${{ runner.os }}-just-1.59.0
-      - name: Install just 1.59.0
+          key: ${{ runner.os }}-just-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py') }}
+      - name: Install just
         if: steps.cache-just.outputs.cache-hit != 'true'
-        run: cargo install --locked just --version 1.59.0
+        run: python3 scripts/ci/cargo_tool.py just
       - run: just test
   dependencies:
     name: dependencies
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' && needs.changes.outputs.passed != 'true' }}
     # ENG-7.1, ENG-7.3; CIN-1.4: `cargo deny` and `npm audit`, on every pull request
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -326,7 +338,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Rust toolchain of rust-toolchain.toml
-        run: rustup toolchain install
+        run: python3 scripts/ci/rust_toolchain.py
       - name: Cache the Cargo registry
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -335,29 +347,29 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
           key: ${{ runner.os }}-${{ runner.arch }}-cargo-dependencies-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
-      - name: Cache just 1.59.0
+      - name: Cache just
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/just
-          key: ${{ runner.os }}-just-1.59.0
-      - name: Install just 1.59.0
+          key: ${{ runner.os }}-just-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py') }}
+      - name: Install just
         if: steps.cache-just.outputs.cache-hit != 'true'
-        run: cargo install --locked just --version 1.59.0
-      - name: Cache cargo-deny 0.22.3
+        run: python3 scripts/ci/cargo_tool.py just
+      - name: Cache cargo-deny
         id: cache-cargo-deny
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/cargo-deny
-          key: ${{ runner.os }}-cargo-deny-0.22.3
-      - name: Install cargo-deny 0.22.3
+          key: ${{ runner.os }}-cargo-deny-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py') }}
+      - name: Install cargo-deny
         if: steps.cache-cargo-deny.outputs.cache-hit != 'true'
-        run: cargo install --locked cargo-deny --version 0.22.3
+        run: python3 scripts/ci/cargo_tool.py cargo-deny
       - run: just dependencies
   coverage:
     name: coverage
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' && needs.changes.outputs.passed != 'true' }}
     # TST-1.9: each crate and each browser module at or over its floor; no floor lower than on
     # `main`, read from the whole history.
     runs-on: ubuntu-24.04
@@ -371,7 +383,7 @@ jobs:
         with:
           python-version: "3.13"
       - name: Rust toolchain of rust-toolchain.toml, with the LLVM tools
-        run: rustup toolchain install && rustup component add llvm-tools-preview
+        run: python3 scripts/ci/rust_toolchain.py && rustup component add llvm-tools-preview
       - name: Cache the Cargo registry and the build
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -386,29 +398,29 @@ jobs:
         with:
           path: ~/.npm
           key: ${{ runner.os }}-${{ runner.arch }}-npm-${{ hashFiles('browser/package-lock.json') }}
-      - name: Cache just 1.59.0
+      - name: Cache just
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/just
-          key: ${{ runner.os }}-just-1.59.0
-      - name: Install just 1.59.0
+          key: ${{ runner.os }}-just-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py') }}
+      - name: Install just
         if: steps.cache-just.outputs.cache-hit != 'true'
-        run: cargo install --locked just --version 1.59.0
-      - name: Cache cargo-llvm-cov 0.6.21
+        run: python3 scripts/ci/cargo_tool.py just
+      - name: Cache cargo-llvm-cov
         id: cache-cargo-llvm-cov
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/cargo-llvm-cov
-          key: ${{ runner.os }}-cargo-llvm-cov-0.6.21
-      - name: Install cargo-llvm-cov 0.6.21
+          key: ${{ runner.os }}-cargo-llvm-cov-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py') }}
+      - name: Install cargo-llvm-cov
         if: steps.cache-cargo-llvm-cov.outputs.cache-hit != 'true'
-        run: cargo install --locked cargo-llvm-cov --version 0.6.21
+        run: python3 scripts/ci/cargo_tool.py cargo-llvm-cov
       - run: just coverage
   dependency-graph:
     name: dependency-graph
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' && needs.changes.outputs.passed != 'true' }}
     # ENG-2.1
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -420,7 +432,7 @@ jobs:
         with:
           python-version: "3.13"
       - name: Rust toolchain of rust-toolchain.toml
-        run: rustup toolchain install
+        run: python3 scripts/ci/rust_toolchain.py
       - name: Cache the Cargo registry
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -429,20 +441,20 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
           key: ${{ runner.os }}-${{ runner.arch }}-cargo-dependency-graph-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
-      - name: Cache just 1.59.0
+      - name: Cache just
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/just
-          key: ${{ runner.os }}-just-1.59.0
-      - name: Install just 1.59.0
+          key: ${{ runner.os }}-just-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py') }}
+      - name: Install just
         if: steps.cache-just.outputs.cache-hit != 'true'
-        run: cargo install --locked just --version 1.59.0
+        run: python3 scripts/ci/cargo_tool.py just
       - run: just dependency-graph
   doors:
     name: doors
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' && needs.changes.outputs.passed != 'true' }}
     # ENG-1.2
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -454,21 +466,21 @@ jobs:
         with:
           python-version: "3.13"
       - name: Rust toolchain of rust-toolchain.toml
-        run: rustup toolchain install
-      - name: Cache just 1.59.0
+        run: python3 scripts/ci/rust_toolchain.py
+      - name: Cache just
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/just
-          key: ${{ runner.os }}-just-1.59.0
-      - name: Install just 1.59.0
+          key: ${{ runner.os }}-just-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py') }}
+      - name: Install just
         if: steps.cache-just.outputs.cache-hit != 'true'
-        run: cargo install --locked just --version 1.59.0
+        run: python3 scripts/ci/cargo_tool.py just
       - run: just doors
   boundaries:
     name: boundaries
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' && needs.changes.outputs.passed != 'true' }}
     # ENG-4.2, ENG-3.12; DSG-1.3, DSG-1.4, DSG-2.4, ENG-3.15
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -480,21 +492,21 @@ jobs:
         with:
           python-version: "3.13"
       - name: Rust toolchain of rust-toolchain.toml
-        run: rustup toolchain install
-      - name: Cache just 1.59.0
+        run: python3 scripts/ci/rust_toolchain.py
+      - name: Cache just
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/just
-          key: ${{ runner.os }}-just-1.59.0
-      - name: Install just 1.59.0
+          key: ${{ runner.os }}-just-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py') }}
+      - name: Install just
         if: steps.cache-just.outputs.cache-hit != 'true'
-        run: cargo install --locked just --version 1.59.0
+        run: python3 scripts/ci/cargo_tool.py just
       - run: just boundaries
   rule-coverage:
     name: rule-coverage
     needs: changes
-    if: ${{ always() && needs.changes.outputs.rule-coverage != 'success' }}
+    if: ${{ always() && needs.changes.outputs.passed != 'true' && needs.changes.outputs.rule-coverage != 'success' }}
     # TST-1.1, CFS-1.3
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -506,21 +518,21 @@ jobs:
         with:
           python-version: "3.13"
       - name: Rust toolchain of rust-toolchain.toml
-        run: rustup toolchain install
-      - name: Cache just 1.59.0
+        run: python3 scripts/ci/rust_toolchain.py
+      - name: Cache just
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/just
-          key: ${{ runner.os }}-just-1.59.0
-      - name: Install just 1.59.0
+          key: ${{ runner.os }}-just-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py') }}
+      - name: Install just
         if: steps.cache-just.outputs.cache-hit != 'true'
-        run: cargo install --locked just --version 1.59.0
+        run: python3 scripts/ci/cargo_tool.py just
       - run: just rule-coverage
   error-registry:
     name: error-registry
     needs: changes
-    if: ${{ always() && needs.changes.outputs.error-registry != 'success' }}
+    if: ${{ always() && needs.changes.outputs.passed != 'true' && needs.changes.outputs.error-registry != 'success' }}
     # ERR-1.2
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -529,7 +541,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Rust toolchain of rust-toolchain.toml
-        run: rustup toolchain install
+        run: python3 scripts/ci/rust_toolchain.py
       - name: Cache the Cargo registry and the build
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -539,20 +551,20 @@ jobs:
             ~/.cargo/git/db
             target
           key: ${{ runner.os }}-${{ runner.arch }}-cargo-error-registry-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
-      - name: Cache just 1.59.0
+      - name: Cache just
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/just
-          key: ${{ runner.os }}-just-1.59.0
-      - name: Install just 1.59.0
+          key: ${{ runner.os }}-just-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py') }}
+      - name: Install just
         if: steps.cache-just.outputs.cache-hit != 'true'
-        run: cargo install --locked just --version 1.59.0
+        run: python3 scripts/ci/cargo_tool.py just
       - run: just error-registry
   texts:
     name: texts
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' && needs.changes.outputs.passed != 'true' }}
     # ENG-3.17, ENG-3.14
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -564,21 +576,21 @@ jobs:
         with:
           python-version: "3.13"
       - name: Rust toolchain of rust-toolchain.toml
-        run: rustup toolchain install
-      - name: Cache just 1.59.0
+        run: python3 scripts/ci/rust_toolchain.py
+      - name: Cache just
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/just
-          key: ${{ runner.os }}-just-1.59.0
-      - name: Install just 1.59.0
+          key: ${{ runner.os }}-just-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py') }}
+      - name: Install just
         if: steps.cache-just.outputs.cache-hit != 'true'
-        run: cargo install --locked just --version 1.59.0
+        run: python3 scripts/ci/cargo_tool.py just
       - run: just texts
   types:
     name: types
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' && needs.changes.outputs.passed != 'true' }}
     # ENG-3.11
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -587,26 +599,26 @@ jobs:
         with:
           persist-credentials: false
       - name: Rust toolchain of rust-toolchain.toml
-        run: rustup toolchain install
+        run: python3 scripts/ci/rust_toolchain.py
       - name: Cache the npm packages
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.npm
           key: ${{ runner.os }}-${{ runner.arch }}-npm-${{ hashFiles('browser/package-lock.json') }}
-      - name: Cache just 1.59.0
+      - name: Cache just
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/just
-          key: ${{ runner.os }}-just-1.59.0
-      - name: Install just 1.59.0
+          key: ${{ runner.os }}-just-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py') }}
+      - name: Install just
         if: steps.cache-just.outputs.cache-hit != 'true'
-        run: cargo install --locked just --version 1.59.0
+        run: python3 scripts/ci/cargo_tool.py just
       - run: just types
   spec-structure:
     name: spec-structure
     needs: changes
-    if: ${{ always() && needs.changes.outputs.spec-structure != 'success' }}
+    if: ${{ always() && needs.changes.outputs.passed != 'true' && needs.changes.outputs.spec-structure != 'success' }}
     # CIN-1.5
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -618,21 +630,21 @@ jobs:
         with:
           python-version: "3.13"
       - name: Rust toolchain of rust-toolchain.toml
-        run: rustup toolchain install
-      - name: Cache just 1.59.0
+        run: python3 scripts/ci/rust_toolchain.py
+      - name: Cache just
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/just
-          key: ${{ runner.os }}-just-1.59.0
-      - name: Install just 1.59.0
+          key: ${{ runner.os }}-just-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py') }}
+      - name: Install just
         if: steps.cache-just.outputs.cache-hit != 'true'
-        run: cargo install --locked just --version 1.59.0
+        run: python3 scripts/ci/cargo_tool.py just
       - run: just spec-structure
   ci-scripts:
     name: ci-scripts
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' && needs.changes.outputs.passed != 'true' }}
     # TST-1.7; the planted panic the fuzz check finds needs cargo-fuzz (TST-2.5 kind 15).
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -644,7 +656,7 @@ jobs:
         with:
           python-version: "3.13"
       - name: Rust toolchain of rust-toolchain.toml
-        run: rustup toolchain install
+        run: python3 scripts/ci/rust_toolchain.py
       - name: Cache the Cargo registry
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -653,24 +665,24 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
           key: ${{ runner.os }}-${{ runner.arch }}-cargo-ci-scripts-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', 'fuzz/Cargo.lock') }}
-      - name: Cache just 1.59.0
+      - name: Cache just
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/just
-          key: ${{ runner.os }}-just-1.59.0
-      - name: Install just 1.59.0
+          key: ${{ runner.os }}-just-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py') }}
+      - name: Install just
         if: steps.cache-just.outputs.cache-hit != 'true'
-        run: cargo install --locked just --version 1.59.0
-      - name: Cache cargo-fuzz 0.13.2
+        run: python3 scripts/ci/cargo_tool.py just
+      - name: Cache cargo-fuzz
         id: cache-cargo-fuzz
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/cargo-fuzz
-          key: ${{ runner.os }}-cargo-fuzz-0.13.2
-      - name: Install cargo-fuzz 0.13.2
+          key: ${{ runner.os }}-cargo-fuzz-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py') }}
+      - name: Install cargo-fuzz
         if: steps.cache-cargo-fuzz.outputs.cache-hit != 'true'
-        run: cargo install --locked cargo-fuzz --version 0.13.2
+        run: python3 scripts/ci/cargo_tool.py cargo-fuzz
       - run: just ci-scripts
       # Also after a failure of the step before it, so that one run names every failure. The release
       # workflow runs them too; here none is seen for the first time at a release.
@@ -684,7 +696,7 @@ jobs:
   size-budget:
     name: size-budget
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' && needs.changes.outputs.passed != 'true' }}
     # ENG-7.4, PRF-3.16
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -693,26 +705,26 @@ jobs:
         with:
           persist-credentials: false
       - name: Rust toolchain of rust-toolchain.toml
-        run: rustup toolchain install
+        run: python3 scripts/ci/rust_toolchain.py
       - name: Cache the npm packages
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.npm
           key: ${{ runner.os }}-${{ runner.arch }}-npm-${{ hashFiles('browser/package-lock.json') }}
-      - name: Cache just 1.59.0
+      - name: Cache just
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/just
-          key: ${{ runner.os }}-just-1.59.0
-      - name: Install just 1.59.0
+          key: ${{ runner.os }}-just-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py') }}
+      - name: Install just
         if: steps.cache-just.outputs.cache-hit != 'true'
-        run: cargo install --locked just --version 1.59.0
+        run: python3 scripts/ci/cargo_tool.py just
       - run: just size-budget
   fuzz:
     name: fuzz
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' && needs.changes.outputs.passed != 'true' }}
     # TST-2.5 kind 15, CIN-1.4: each fuzz target whose function the pull request changes, against
     # its base branch read from the whole history, 5 minutes each; nothing on `main`.
     runs-on: ubuntu-24.04
@@ -726,7 +738,7 @@ jobs:
         with:
           python-version: "3.13"
       - name: Rust toolchain of rust-toolchain.toml
-        run: rustup toolchain install
+        run: python3 scripts/ci/rust_toolchain.py
       - name: Cache the Cargo registry and the build
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -736,29 +748,29 @@ jobs:
             ~/.cargo/git/db
             fuzz/target
           key: ${{ runner.os }}-${{ runner.arch }}-cargo-fuzz-${{ hashFiles('rust-toolchain.toml', 'fuzz/Cargo.lock') }}
-      - name: Cache just 1.59.0
+      - name: Cache just
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/just
-          key: ${{ runner.os }}-just-1.59.0
-      - name: Install just 1.59.0
+          key: ${{ runner.os }}-just-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py') }}
+      - name: Install just
         if: steps.cache-just.outputs.cache-hit != 'true'
-        run: cargo install --locked just --version 1.59.0
-      - name: Cache cargo-fuzz 0.13.2
+        run: python3 scripts/ci/cargo_tool.py just
+      - name: Cache cargo-fuzz
         id: cache-cargo-fuzz
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/cargo-fuzz
-          key: ${{ runner.os }}-cargo-fuzz-0.13.2
-      - name: Install cargo-fuzz 0.13.2
+          key: ${{ runner.os }}-cargo-fuzz-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py') }}
+      - name: Install cargo-fuzz
         if: steps.cache-cargo-fuzz.outputs.cache-hit != 'true'
-        run: cargo install --locked cargo-fuzz --version 0.13.2
+        run: python3 scripts/ci/cargo_tool.py cargo-fuzz
       - run: just fuzz "${GITHUB_BASE_REF}"
   platforms:
     name: platforms
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' && needs.changes.outputs.kind != 'browser' }}
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' && needs.changes.outputs.kind != 'browser' && needs.changes.outputs.passed != 'true' }}
     # ENG-4.1: the server on the other three platforms; on a pull request on Windows only, the
     # two macOS targets on `main` (CIN-3.9).
     runs-on: ${{ matrix.os }}
@@ -776,8 +788,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
       - name: Rust toolchain of rust-toolchain.toml
-        run: rustup toolchain install
+        run: python scripts/ci/rust_toolchain.py
       - name: Cache the Cargo registry and the build
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -793,7 +808,7 @@ jobs:
   contracts:
     name: contracts
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' && needs.changes.outputs.passed != 'true' }}
     # CON-1.1, CON-1.9, CON-1.11, CON-1.15, CON-1.16: the tests of the check, then the check on
     # contracts/: schemas, examples, test kit and the field tables compared with the schemas; then
     # the comparison with the last release, read from its tag with git, which is why this job
@@ -826,7 +841,7 @@ jobs:
   conformance:
     name: conformance
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' && needs.changes.outputs.passed != 'true' }}
     # CFS-1, CIN-1.2: the tests of the runner, the validation of every case and the fixed smoke
     # list conformance/smoke.txt. The selection of the cases of the rules an issue names comes
     # with the check rule-coverage. From 0.2.0 the check also runs against the real identity
@@ -842,7 +857,7 @@ jobs:
         with:
           python-version: "3.13"
       - name: Rust toolchain of rust-toolchain.toml
-        run: rustup toolchain install
+        run: python3 scripts/ci/rust_toolchain.py
       - name: Cache the Cargo registry and the build
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -877,7 +892,7 @@ jobs:
   security:
     name: security
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' && needs.changes.outputs.passed != 'true' }}
     # TST-2.5 kind 3, on Linux x86-64 (CIN-1.1): the attack cases of `conformance/security/`
     # against the real server `ceyx serve`, built from the commit, signing in at a stand-in
     # OpenID Connect provider that the cases script. From 0.2.0 it holds sign-in test case 18
@@ -896,7 +911,7 @@ jobs:
         with:
           python-version: "3.13"
       - name: Rust toolchain of rust-toolchain.toml
-        run: rustup toolchain install
+        run: python3 scripts/ci/rust_toolchain.py
       - name: Cache the Cargo registry and the build
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -915,12 +930,14 @@ jobs:
   image:
     name: image
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' && needs.changes.outputs.passed != 'true' }}
     # TST-2.5 kind 9, TST-2.1: in Chromium and in English, in the four appearances (CIN-1.2), inside the container
     # of Playwright 1.66.0 pinned by its digest, as an unprivileged user; the container has no
     # `just`, so the job runs the commands of the recipe of the same name itself.
     runs-on: ubuntu-24.04
     timeout-minutes: 40
+    # Origin (ENG-7.5): no signed list; the registry of Microsoft, by the tag below; 2026-12-28;
+    # `docker buildx imagetools inspect mcr.microsoft.com/playwright:v1.66.0-noble`.
     container:
       image: mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
       options: --user 1001
@@ -949,7 +966,7 @@ jobs:
   interaction:
     name: interaction
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' && needs.changes.outputs.passed != 'true' }}
     # TST-2.5 kind 10: in Chromium and in English, in the four appearances (CIN-1.2), inside the container
     # of Playwright 1.66.0 pinned by its digest, as an unprivileged user; the container has no
     # `just`, so the job runs the commands of the recipe of the same name itself.
@@ -972,7 +989,7 @@ jobs:
   accessibility:
     name: accessibility
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' && needs.changes.outputs.passed != 'true' }}
     # TST-2.5 kind 11: in Chromium and in English, in the four appearances (CIN-1.2), inside the container
     # of Playwright 1.66.0 pinned by its digest, as an unprivileged user; the container has no
     # `just`, so the job runs the commands of the recipe of the same name itself.
@@ -995,7 +1012,7 @@ jobs:
   speed-budgets:
     name: speed-budgets
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}
+    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' && needs.changes.outputs.passed != 'true' }}
     # PRF-7.2, PRF-8.1, PRF-8.3: what does not depend on the load of the machine, against the
     # records; the records are measured again whole, times included, at night (`storage-load.yml`).
     runs-on: ubuntu-24.04
@@ -1008,7 +1025,7 @@ jobs:
         with:
           python-version: "3.13"
       - name: Rust toolchain of rust-toolchain.toml
-        run: rustup toolchain install
+        run: python3 scripts/ci/rust_toolchain.py
       - name: Cache the Cargo registry and the build
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -1018,15 +1035,15 @@ jobs:
             ~/.cargo/git/db
             target
           key: ${{ runner.os }}-${{ runner.arch }}-cargo-speed-budgets-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
-      - name: Cache just 1.59.0
+      - name: Cache just
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/just
-          key: ${{ runner.os }}-just-1.59.0
-      - name: Install just 1.59.0
+          key: ${{ runner.os }}-just-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py') }}
+      - name: Install just
         if: steps.cache-just.outputs.cache-hit != 'true'
-        run: cargo install --locked just --version 1.59.0
+        run: python3 scripts/ci/cargo_tool.py just
       - run: just records counts
   preview:
     name: preview
@@ -1178,7 +1195,7 @@ jobs:
     # CIN-3.10: the wait in the queue and the run time of each check, in the summary of the run;
     # `full-matrix` is outside the budget (CIN-3.12) and comes after it.
     needs: [changes, format, lint, unsafe, size, test, dependencies, coverage, dependency-graph, doors, boundaries, rule-coverage, error-registry, texts, types, spec-structure, ci-scripts, size-budget, fuzz, platforms, contracts, conformance, security, image, interaction, accessibility, speed-budgets, preview, scope, co-author, issue-label, language, rule-coverage-issue]
-    if: ${{ always() && needs.changes.outputs.kind != 'text' }}
+    if: ${{ always() && needs.changes.outputs.kind != 'text' && needs.changes.outputs.passed != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

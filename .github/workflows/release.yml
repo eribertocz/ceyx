@@ -159,6 +159,8 @@ jobs:
             flags: -C target-feature=+crt-static
     env:
       PLATFORM: ${{ matrix.platform }}
+      # Origin (ENG-7.5): no signed list; the registry of Docker, by the tag below; 2026-12-28;
+      # `docker buildx imagetools inspect docker.io/library/rust:1.97.0-bullseye`.
       BUILD_IMAGE: "docker.io/library/rust:1.97.0-bullseye\
         @sha256:7373627c1378e62a7e4963df5b6ceb90422c5b87afd59e17943029d19ea31e9a"
       MACOSX_DEPLOYMENT_TARGET: "14.0"
@@ -181,7 +183,7 @@ jobs:
         with:
           python-version: "3.13"
       - name: Rust toolchain of rust-toolchain.toml
-        run: rustup toolchain install
+        run: python scripts/ci/rust_toolchain.py
       - name: Build the program
         if: runner.os != 'Linux'
         env:

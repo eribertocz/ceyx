@@ -101,6 +101,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
+      # Origin (ENG-7.5): no signed list; the registry of Docker, by the tag below; 2026-12-28;
+      # `docker buildx imagetools inspect chrislusf/seaweedfs:4.57`.
       SEAWEEDFS_IMAGE: chrislusf/seaweedfs:4.57@sha256:ac75168c58bd25cb9a01ae7e41647373c53a20894ed5696f3aa2d17f12a29e6f
       CEYX_LOAD_ENDPOINT: http://127.0.0.1:8333
       CEYX_LOAD_BUCKET: ceyx-load
@@ -154,7 +156,7 @@ jobs:
           echo "s3.bucket.create -name ${CEYX_LOAD_BUCKET}" | docker exec -i seaweedfs weed shell > /dev/null
           echo "s3.bucket.list" | docker exec -i seaweedfs weed shell | grep -q "${CEYX_LOAD_BUCKET}"
       - name: Rust toolchain of rust-toolchain.toml
-        run: rustup toolchain install
+        run: python3 scripts/ci/rust_toolchain.py
       - name: Cache the Cargo registry and the build
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -164,15 +166,15 @@ jobs:
             ~/.cargo/git/db
             target
           key: ${{ runner.os }}-${{ runner.arch }}-cargo-storage-load-${{ needs.previous.outputs.week }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
-      - name: Cache just 1.59.0
+      - name: Cache just
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/just
-          key: ${{ runner.os }}-just-1.59.0
-      - name: Install just 1.59.0
+          key: ${{ runner.os }}-just-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py') }}
+      - name: Install just
         if: steps.cache-just.outputs.cache-hit != 'true'
-        run: cargo install --locked just --version 1.59.0
+        run: python3 scripts/ci/cargo_tool.py just
       - run: just storage-load
       - name: Stop SeaweedFS
         if: always()
@@ -239,7 +241,7 @@ jobs:
           echo "s3.bucket.create -name ${CEYX_LOAD_BUCKET}" | docker exec -i seaweedfs weed shell > /dev/null
           echo "s3.bucket.list" | docker exec -i seaweedfs weed shell | grep -q "${CEYX_LOAD_BUCKET}"
       - name: Rust toolchain of rust-toolchain.toml
-        run: rustup toolchain install
+        run: python3 scripts/ci/rust_toolchain.py
       - name: Cache the Cargo registry and the build
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -259,7 +261,8 @@ jobs:
     name: library-load
     needs: previous
     if: ${{ needs.previous.outputs.passed != 'true' }}
-    # STO-12.19, TST-3.3
+    # STO-12.19, TST-3.3. STO-12.7 is timed beside the reference, the commit the records name, built
+    # here with the measurement of this commit; one that does not build fails the job as not measured.
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
@@ -316,7 +319,7 @@ jobs:
           echo "s3.bucket.create -name ${CEYX_LOAD_BUCKET}" | docker exec -i seaweedfs weed shell > /dev/null
           echo "s3.bucket.list" | docker exec -i seaweedfs weed shell | grep -q "${CEYX_LOAD_BUCKET}"
       - name: Rust toolchain of rust-toolchain.toml
-        run: rustup toolchain install
+        run: python3 scripts/ci/rust_toolchain.py
       - name: Cache the Cargo registry and the build
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -326,15 +329,46 @@ jobs:
             ~/.cargo/git/db
             target
           key: ${{ runner.os }}-${{ runner.arch }}-cargo-library-load-${{ needs.previous.outputs.week }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
-      - name: Cache just 1.59.0
+      - name: Cache just
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/just
-          key: ${{ runner.os }}-just-1.59.0
-      - name: Install just 1.59.0
+          key: ${{ runner.os }}-just-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py') }}
+      - name: Install just
         if: steps.cache-just.outputs.cache-hit != 'true'
-        run: cargo install --locked just --version 1.59.0
+        run: python3 scripts/ci/cargo_tool.py just
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: The commit of the reference
+        id: reference
+        run: |
+          set -euo pipefail
+          commit="$(python3 scripts/ci/check_records.py reference)"
+          echo "The reference is ${commit}."
+          echo "commit=${commit}" >> "${GITHUB_OUTPUT}"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ steps.reference.outputs.commit }}
+          path: reference
+      - name: Build the reference with this measurement
+        # The program of the records, asked by the measurement of this commit; with the build of the
+        # new program, so that the dependencies of both are built once.
+        run: |
+          set -euo pipefail
+          measurement=crates/maintenance/examples/library_load
+          rm -rf "reference/${measurement}"
+          cp -R "${measurement}" "reference/${measurement}"
+          export CARGO_TARGET_DIR="${GITHUB_WORKSPACE}/target"
+          if ! cargo build --locked --release --manifest-path reference/Cargo.toml \
+            -p ceyx-maintenance --example library_load; then
+            echo "STO-12.7: the start was not measured: the reference does not build."
+            exit 1
+          fi
+          cp target/release/examples/library_load "${RUNNER_TEMP}/reference"
+          echo "CEYX_LOAD_REFERENCE=${RUNNER_TEMP}/reference" >> "${GITHUB_ENV}"
       - run: just library-load
       - name: Stop SeaweedFS
         if: always()
@@ -405,7 +439,7 @@ jobs:
           echo "s3.bucket.create -name ${CEYX_LOAD_BUCKET}" | docker exec -i seaweedfs weed shell > /dev/null
           echo "s3.bucket.list" | docker exec -i seaweedfs weed shell | grep -q "${CEYX_LOAD_BUCKET}"
       - name: Rust toolchain of rust-toolchain.toml
-        run: rustup toolchain install
+        run: python3 scripts/ci/rust_toolchain.py
       - name: Cache the Cargo registry and the build
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -420,15 +454,15 @@ jobs:
         with:
           path: ~/.npm
           key: ${{ runner.os }}-${{ runner.arch }}-npm-records-${{ needs.previous.outputs.week }}-${{ hashFiles('browser/package-lock.json') }}
-      - name: Cache just 1.59.0
+      - name: Cache just
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/just
-          key: ${{ runner.os }}-just-1.59.0
-      - name: Install just 1.59.0
+          key: ${{ runner.os }}-just-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py') }}
+      - name: Install just
         if: steps.cache-just.outputs.cache-hit != 'true'
-        run: cargo install --locked just --version 1.59.0
+        run: python3 scripts/ci/cargo_tool.py just
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
@@ -538,7 +572,7 @@ jobs:
           echo "s3.bucket.create -name ${CEYX_LOAD_BUCKET}" | docker exec -i seaweedfs weed shell > /dev/null
           echo "s3.bucket.list" | docker exec -i seaweedfs weed shell | grep -q "${CEYX_LOAD_BUCKET}"
       - name: Rust toolchain of rust-toolchain.toml
-        run: rustup toolchain install
+        run: python3 scripts/ci/rust_toolchain.py
       - name: Cache the Cargo registry and the build
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -548,15 +582,15 @@ jobs:
             ~/.cargo/git/db
             target
           key: ${{ runner.os }}-${{ runner.arch }}-cargo-chaos-${{ needs.previous.outputs.week }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
-      - name: Cache just 1.59.0
+      - name: Cache just
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/just
-          key: ${{ runner.os }}-just-1.59.0
-      - name: Install just 1.59.0
+          key: ${{ runner.os }}-just-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py') }}
+      - name: Install just
         if: steps.cache-just.outputs.cache-hit != 'true'
-        run: cargo install --locked just --version 1.59.0
+        run: python3 scripts/ci/cargo_tool.py just
       - run: just chaos
       # PRF-9.4: the smallest order of a defect a night found, acts given up in a slow store.
       - run: just chaos --only slow --minutes 10
@@ -573,6 +607,8 @@ jobs:
     # unprivileged user. It needs no store.
     runs-on: ubuntu-24.04
     timeout-minutes: 120
+    # Origin (ENG-7.5): no signed list; the registry of Microsoft, by the tag below; 2026-12-28;
+    # `docker buildx imagetools inspect mcr.microsoft.com/playwright:v1.66.0-noble`.
     container:
       image: mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
       options: --user 1001
@@ -609,7 +645,7 @@ jobs:
         with:
           python-version: "3.13"
       - name: Rust toolchain of rust-toolchain.toml
-        run: rustup toolchain install
+        run: python3 scripts/ci/rust_toolchain.py
       - name: Cache the Cargo registry and the builds
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -624,15 +660,15 @@ jobs:
         with:
           path: ~/.npm
           key: ${{ runner.os }}-${{ runner.arch }}-npm-upgrade-${{ needs.previous.outputs.week }}-${{ hashFiles('browser/package-lock.json') }}
-      - name: Cache just 1.59.0
+      - name: Cache just
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/just
-          key: ${{ runner.os }}-just-1.59.0
-      - name: Install just 1.59.0
+          key: ${{ runner.os }}-just-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py') }}
+      - name: Install just
         if: steps.cache-just.outputs.cache-hit != 'true'
-        run: cargo install --locked just --version 1.59.0
+        run: python3 scripts/ci/cargo_tool.py just
       - name: Install the packages of the schemas
         run: |
           python -m venv .venv

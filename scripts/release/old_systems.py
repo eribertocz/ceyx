@@ -37,10 +37,16 @@ OLDEST_MACOS = (14, 0)
 OLDEST_WINDOWS = (10, 0)
 WINDOWS_RUNTIME = re.compile(r"^(vcruntime|msvcp|msvcr|concrt)", re.IGNORECASE)
 OLD_LINUX = (
+    # Origin (ENG-7.5): no signed list; the registry of Docker, by the tag below; 2026-12-28;
+    # `docker buildx imagetools inspect docker.io/library/ubuntu:22.04`.
     "docker.io/library/ubuntu:22.04"
     "@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f",
+    # Origin (ENG-7.5): no signed list; the registry of Docker, by the tag below; 2026-12-28;
+    # `docker buildx imagetools inspect docker.io/library/debian:12-slim`.
     "docker.io/library/debian:12-slim"
     "@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c",
+    # Origin (ENG-7.5): no signed list; the registry of Red Hat, by this digest, since the tag names a
+    # later image now; 2026-12-28; `docker buildx imagetools inspect` of the name below.
     "registry.access.redhat.com/ubi9/ubi-minimal:latest"
     "@sha256:ef035740c07083958046691de352cf88de710866187d28116e9616afb55e8215",
 )

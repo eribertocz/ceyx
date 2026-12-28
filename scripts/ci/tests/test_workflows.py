@@ -10,7 +10,7 @@ permission and every secret. The limit of booleans is proven by running clippy, 
 `clippy.toml`, the toolchain and the lints of the workspace, on an invented crate, so these
 tests need the Rust toolchain, which the job `ci-scripts` installs. The fuzz checks are proven
 by running `fuzz/run.py` on an invented target with a planted panic, so these tests also need
-`cargo-fuzz` 0.13.2, which the job `ci-scripts` installs too. The checks of the browser application are proven by
+`cargo-fuzz`, which the job `ci-scripts` installs too. The checks of the browser application are proven by
 running them on an invented one, with the packages of its lock file.
 """
 import importlib.util
@@ -88,7 +88,8 @@ GUARDS = {
     "language": "python3 scripts/ci/check_language.py",
     "rule-coverage-issue": "python3 scripts/ci/check_rule_coverage.py --pull-request",
 }
-MATRIX_RUNNERS = {("ci.yml", "platforms"), ("release.yml", "build")}
+MATRIX_RUNNERS = {("ci.yml", "platforms"), ("full-matrix.yml", "platforms"),
+                  ("release.yml", "build")}
 LINTED_WORKFLOWS = tuple(sorted(path.name for path in WORKFLOWS.glob("*.yml")))
 # CIN-3.17: the checks of CIN-1.4 that were each in a workflow of their own, now jobs of `ci`.
 FORMER_WORKFLOWS = ("conformance.yml", "contracts.yml", "end-to-end.yml", "guards.yml",
@@ -111,6 +112,15 @@ JOB_CONCURRENCY_WORKFLOWS = {"red-main.yml": ["red-main"],
                              "outage.yml": ["outage"]}
 # CIN-3.19: the two workflows outside the group of CIN-3.17, each in a group of its own.
 PREVIEW_CONCURRENCY = CONCURRENCY.replace("${{ github.repository }}", "preview-publish")
+# CIN-3.17: an edit of the description never waits for a run nor takes the place of one.
+DESCRIPTION = "description.yml"
+DESCRIPTION_HEAD = ("\non:\n  pull_request:\n    types: [edited]\n\n"
+                    "permissions:\n  contents: read\n\n"
+                    "concurrency:\n  group: description-${{ github.event.pull_request.number }}\n"
+                    "  cancel-in-progress: false\n\njobs:\n")
+DESCRIPTION_CONCURRENCY = CONCURRENCY.replace(
+    "${{ github.repository }}", "description-${{ github.event.pull_request.number }}")
+DESCRIPTION_CHECKS = ["scope", "issue-label", "language", "rule-coverage-issue"]
 REQUEUE = "requeue.yml"
 REQUEUE_HEAD = ("\non:\n  workflow_run:\n    workflows: [ci, release]\n    types: [completed]\n\n"
                 "permissions:\n  actions: write\n\n"
@@ -131,7 +141,7 @@ FULL_MATRIX_LEGS = {"full-matrix-end-to-end-part":
                     "full-matrix-conformance": "full-matrix conformance"}
 FULL_MATRIX_JOBS = ["full-matrix-end-to-end-part", "full-matrix-end-to-end",
                     "full-matrix-conformance"]
-CI_TRIGGERS = ("\non:\n  pull_request:\n    types: [opened, edited, synchronize, reopened]\n"
+CI_TRIGGERS = ("\non:\n  pull_request:\n    types: [opened, synchronize, reopened]\n"
                "  push:\n    branches: [main]\n\npermissions:\n")
 OTHER_CHECKS = ["contracts", "conformance", "security", "image", "interaction", "accessibility",
                 "speed-budgets"]
@@ -142,10 +152,15 @@ PREVIEW_IF = ("    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' 
 FULL_MATRIX_IF = ("    if: ${{ !cancelled() && github.event_name == 'pull_request' && "
                   "needs.changes.outputs.kind != 'text' && !contains(needs.*.result, 'failure') && "
                   "!contains(needs.*.result, 'cancelled') }}\n")
-NIGHTLY_WORKFLOWS = {"full-matrix.yml": ["end-to-end-part", "end-to-end", "conformance"],
+NIGHTLY_WORKFLOWS = {"full-matrix.yml": ["end-to-end-part", "end-to-end", "conformance",
+                                         "platforms"],
                      "garbage.yml": ["garbage"],
                      "storage-load.yml": ["storage-load", "session-load", "library-load", "records",
                                           "chaos", "browser-speed", "upgrade"]}
+# CIN-3.9, CIN-3.16: macOS at night only, unless a push of the commit already passed it.
+MACOS_AT_NIGHT = ("    needs: previous\n    if: ${{ github.event_name == 'schedule' && "
+                  "needs.previous.outputs.passed != 'true' && "
+                  "needs.previous.outputs.macos_passed != 'true' }}\n")
 AFTER_PREVIOUS = "    needs: previous\n    if: ${{ needs.previous.outputs.passed != 'true' }}\n"
 WATCH_IF = ("    needs: previous\n    if: ${{ github.event_name == 'schedule' && "
             "needs.previous.outputs.passed != 'true' }}\n")
@@ -186,13 +201,16 @@ CI_FULL_MATRIX_GATE = (
 # is known to have passed, since a skipped job counts as passed.
 IN_TEXT = "steps.kind.outputs.kind == 'text'"
 JOB_IF = ("    needs: changes\n"
-          "    if: ${{{{ always() && {event}needs.changes.outputs.{check} != 'success' }}}}\n")
+          "    if: ${{{{ always() && {event} && needs.changes.outputs.{check} != 'success' }}}}\n")
+# CIN-3.17: no other job runs on a push whose tree passed in a pull request.
+NOT_PASSED = "needs.changes.outputs.passed != 'true'"
 ALWAYS_RUN = {"scope", "co-author", "issue-label", "language", "rule-coverage-issue",
               "spec-structure", "rule-coverage", "error-registry"}
 CHANGES = "python3 scripts/ci/changed_paths.py"
-UNLESS_TEXT = "    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' }}\n"
+UNLESS_TEXT = ("    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' && "
+               f"{NOT_PASSED} }}}}\n")
 ONLY_FULL = ("    if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' && "
-             "needs.changes.outputs.kind != 'browser' }}\n")
+             f"needs.changes.outputs.kind != 'browser' && {NOT_PASSED} }}}}\n")
 RUN_SUMMARY = "python3 scripts/ci/ci_time.py --summary"
 NIGHTLY = "python3 scripts/ci/ci_time.py --nightly"
 TIMING_PERMISSIONS = "    permissions:\n      contents: read\n      actions: read\n"
@@ -274,12 +292,22 @@ def job_key(body, key):
     return re.search(rf"(^|\n)    {key}:", body) is not None
 
 
-def recipes():
+RECIPE = re.compile(r"^([a-z][a-z0-9-]*)(?: [a-z]+)*:((?: [a-z][a-z0-9-]*)*)$")
+# The one recipe another may need first, and those that may.
+LABORATORY = "laboratory"
+AFTER_LABORATORY = {"test", "coverage", "format", "lint"}
+
+
+def justfile():
+    return (ROOT / "justfile").read_text(encoding="utf-8")
+
+
+def recipes(text=None):
     """Return each recipe of the justfile, by name, with its command lines."""
     found = {}
     current = None
-    for line in (ROOT / "justfile").read_text(encoding="utf-8").split("\n"):
-        header = re.match(r"^([a-z][a-z0-9-]*)( [a-z]+)*:$", line)
+    for line in (justfile() if text is None else text).split("\n"):
+        header = RECIPE.match(line)
         if header:
             current = header.group(1)
             found[current] = []
@@ -288,6 +316,18 @@ def recipes():
         elif line.strip() and not line.startswith(" "):
             current = None
     return found
+
+
+def refused_prerequisites(text):
+    """Return each prerequisite of a recipe of the justfile `text` that it may not have, as
+    `recipe: prerequisite`. A recipe line of any other form with one is refused too."""
+    refused = []
+    for line in text.split("\n"):
+        header = re.match(r"^([a-z][a-z0-9-]*)\b[^:=]*(?:=[^:]*)?:(?!=)(.*)$", line)
+        for needed in header.group(2).split() if header else ():
+            if needed != LABORATORY or header.group(1) not in AFTER_LABORATORY:
+                refused.append(f"{header.group(1)}: {needed}")
+    return refused
 
 
 def lint_of_crate(test_case, source):
@@ -347,6 +387,10 @@ def boolean_fixture(count):
                           for index, name in enumerate(names)))
 
 
+WRANGLER_INSTALL = "npm --prefix scripts/ci/wrangler ci --ignore-scripts --no-audit --no-fund"
+# ENG-7.5: the caches of the tools of Cargo are keyed by the file with their versions and SHA-256.
+TOOL_KEY = "${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py') }}"
+TOOLCHAIN = "python3 scripts/ci/rust_toolchain.py"
 REMOVE_PREVIEWS = ("      - if: ${{ !cancelled() }}\n"
                    "        name: Delete the deployments of the pull requests that are closed\n")
 # Two pages of deployments: 7 and 12 are closed, 71 is open, and one branch is no pull request.
@@ -613,6 +657,22 @@ class WorkflowsTest(unittest.TestCase):
         positions = [check_lines.index(f'run "{check}"') for check in CHECKS]
         self.assertEqual(positions, sorted(positions))
 
+    def test_cin_1_4_a_recipe_needs_no_other_but_the_laboratory_in_four_of_them(self):
+        self.assertEqual(refused_prerequisites(justfile()), [])
+        allowed = "".join(f"{name}: laboratory\n    run {name}\n\n"
+                          for name in sorted(AFTER_LABORATORY))
+        self.assertEqual(refused_prerequisites(allowed), [])
+        self.assertEqual(recipes(allowed), {name: [f"run {name}"] for name in AFTER_LABORATORY})
+        for line, refused in (("size: laboratory", ["size: laboratory"]),
+                              ("test: other", ["test: other"]),
+                              ("test: laboratory other", ["test: other"]),
+                              ("test: other laboratory", ["test: other"]),
+                              ('records run="every": laboratory', ["records: laboratory"]),
+                              ("chaos *arguments: laboratory", ["chaos: laboratory"]),
+                              ("fuzz base: laboratory", ["fuzz: laboratory"])):
+            with self.subTest(line=line):
+                self.assertEqual(refused_prerequisites(f"{line}\n    run it\n"), refused)
+
     def test_eng_3_3_format_runs_prettier_with_its_svelte_plugin_over_the_browser_code(self):
         browser = ROOT / "browser"
         scripts = json.loads((browser / "package.json").read_text(encoding="utf-8"))["scripts"]
@@ -750,7 +810,8 @@ class WorkflowsTest(unittest.TestCase):
     def test_cin_3_17_cin_3_8_every_workflow_is_in_one_group_and_nothing_is_cancelled(self):
         """Test case 32: with a run in progress a second run waits and a third replaces it; the
         run in progress is never cancelled, and every workflow is in the same group but
-        `storage-load`, `preview-publish` (CIN-3.19) and `requeue`, which have their own."""
+        `storage-load`, `description`, `preview-publish` (CIN-3.19) and `requeue`, which have
+        their own."""
         for path in sorted(WORKFLOWS.glob("*.yml")):
             if path.name == REQUEUE:
                 continue
@@ -768,6 +829,7 @@ class WorkflowsTest(unittest.TestCase):
                     self.assertEqual(text.count("concurrency:"), 1)
                     expected = {"ci.yml": CI_CONCURRENCY,
                                 "preview-publish.yml": PREVIEW_CONCURRENCY,
+                                DESCRIPTION: DESCRIPTION_CONCURRENCY,
                                 "storage-load.yml": STORAGE_LOAD_CONCURRENCY}.get(
                                     path.name, CONCURRENCY)
                     self.assertIn(expected + "\njobs:\n", text)
@@ -802,19 +864,113 @@ class WorkflowsTest(unittest.TestCase):
         self.assertIn(CI_TRIGGERS, workflow("ci.yml"))
         others = []
         for path in sorted(WORKFLOWS.glob("*.yml")):
-            triggers = path.read_text(encoding="utf-8").split("\non:\n", 1)[1].split(
-                "\npermissions:", 1)[0]
+            triggers = "\n" + path.read_text(encoding="utf-8").split("\non:\n", 1)[1].split(
+                "\n\npermissions:", 1)[0]
             if path.name != "ci.yml" and re.search(r"\n  (pull_request|push):", triggers):
                 others.append(path.name)
                 with self.subTest(workflow=path.name):
-                    self.assertRegex(triggers, r"\n    (paths|tags):")
-        self.assertEqual(others, ["release.yml", "storage-load.yml"])
+                    self.assertRegex(triggers, r"\n    (paths:|tags:|types: \[edited\]$)")
+        self.assertEqual(others, [DESCRIPTION, "release.yml", "storage-load.yml"])
         names = [re.search(r"    name: (.+)\n", body).group(1)
                  for body in jobs(workflow("ci.yml")).values()]
         self.assertEqual(len(names), len(set(names)))
         for check in list(CHECKS) + OTHER_CHECKS + list(GUARDS) + ["fuzz", "platforms"]:
             with self.subTest(check=check):
                 self.assertIn(check, names)
+
+    def test_cin_3_17_an_edit_runs_only_the_checks_that_read_the_description(self):
+        """In a workflow and a group of its own: it neither waits for a run nor takes its place."""
+        text = workflow(DESCRIPTION)
+        self.assertIn(DESCRIPTION_HEAD, text)
+        self.assertNotIn("edited", CI_TRIGGERS)
+        found, whole = jobs(text), jobs(workflow("ci.yml"))
+        self.assertEqual(list(found), DESCRIPTION_CHECKS)
+        for check, body in found.items():
+            with self.subTest(check=check):
+                ci = re.sub(r"    (needs|if): .*\n", "", whole[check])
+                self.assertEqual(body.rstrip("\n"), ci.rstrip("\n"))
+
+    def test_cin_3_17_the_checks_that_read_the_description_are_those_an_edit_runs(self):
+        reading = {check for check, command in GUARDS.items()
+                   if re.search(r"\bpull\.(body|title)\b",
+                                (ROOT / command.split()[1]).read_text(encoding="utf-8"))}
+        self.assertEqual(reading, set(DESCRIPTION_CHECKS))
+
+    def test_cin_3_17_a_push_whose_tree_passed_runs_no_job_but_changes(self):
+        found = jobs(workflow("ci.yml"))
+        changes = found["changes"]
+        self.assertIn("      passed: ${{ steps.passed.outputs.passed }}\n", changes)
+        self.assertIn("        id: passed\n        if: ${{ github.event_name == 'push' }}\n"
+                      "        run: python3 scripts/ci/passed_tree.py\n        env:\n"
+                      "          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n", changes)
+        for job, body in found.items():
+            if job == "changes":
+                continue
+            [condition] = re.findall(r"(?:^|\n)    if: \$\{\{ (.+) \}\}\n", body)
+            for event, passed, runs in (("push", "true", False), ("push", "false", True),
+                                        ("push", "", True), ("pull_request", "", True)):
+                if event == "push" and "github.event_name == 'pull_request'" in condition:
+                    runs = False
+                written = condition
+                for name, value in (("!cancelled()", "True"), ("always()", "True"),
+                                    ("github.event_name", repr(event)),
+                                    ("needs.changes.outputs.passed", repr(passed)),
+                                    ("needs.changes.outputs.kind", "'full'"),
+                                    ("!contains(needs.*.result, 'failure')", "True"),
+                                    ("!contains(needs.*.result, 'cancelled')", "True"),
+                                    (f"needs.changes.outputs.{job}", "''"), ("&&", "and")):
+                    written = written.replace(name, value)
+                with self.subTest(job=job, event=event, passed=passed):
+                    self.assertNotIn("needs.", written)
+                    self.assertEqual(eval(written, {"__builtins__": {}}), runs)
+
+    def test_cin_3_17_only_a_push_to_main_uses_the_tree_that_passed(self):
+        for name in LINTED_WORKFLOWS:
+            with self.subTest(workflow=name):
+                self.assertEqual("passed_tree" in workflow(name), name == "ci.yml")
+
+    def test_eng_7_5_every_job_installs_its_programs_by_the_scripts_that_compare_them(self):
+        for name in LINTED_WORKFLOWS:
+            text = workflow(name)
+            for refused in ("rustup toolchain install", "cargo install", "npx --yes", "npm install",
+                            "pip install -r"):
+                with self.subTest(workflow=name, refused=refused):
+                    self.assertNotIn(refused, text)
+            for tool in re.findall(r"cargo_tool\.py (\S+)", text):
+                cache = (f"          path: ~/.cargo/bin/{tool}\n"
+                         f"          key: ${{{{ runner.os }}}}-{tool}-{TOOL_KEY}\n")
+                with self.subTest(workflow=name, tool=tool):
+                    self.assertEqual(text.count(cache),
+                                     len(re.findall(rf"cargo_tool\.py {tool}\n", text)))
+            for job, body in jobs(text).items():
+                if re.search(r"\b(cargo (build|test|run)|just [a-z]|cargo_tool\.py)", "\n".join(
+                        run_blocks(body))):
+                    with self.subTest(workflow=name, job=job):
+                        self.assertRegex("\n".join(run_blocks(body)),
+                                         r"python3? scripts/ci/rust_toolchain\.py")
+
+    def test_eng_7_5_a_version_of_a_tool_is_written_once(self):
+        programs = tomllib.loads((SCRIPTS / "programs.toml").read_text(encoding="utf-8"))["cargo"]
+        for name in LINTED_WORKFLOWS:
+            for tool, pinned in programs.items():
+                with self.subTest(workflow=name, tool=tool):
+                    self.assertNotIn(pinned["version"], workflow(name))
+
+    def test_sto_12_7_library_load_times_the_start_beside_the_reference(self):
+        body = jobs(workflow("storage-load.yml"))["library-load"]
+        blocks = run_blocks(body)
+        self.assertEqual(blocks[-2], "just library-load")
+        build = blocks[-3]
+        for part in ('rm -rf "reference/${measurement}"',
+                     'cp -R "${measurement}" "reference/${measurement}"',
+                     "--manifest-path reference/Cargo.toml", "exit 1",
+                     'echo "CEYX_LOAD_REFERENCE=${RUNNER_TEMP}/reference" >> "${GITHUB_ENV}"'):
+            with self.subTest(part=part):
+                self.assertIn(part, build)
+        self.assertIn("check_records.py reference", blocks[-4])
+        self.assertIn("          ref: ${{ steps.reference.outputs.commit }}\n"
+                      "          path: reference\n", body)
+        self.assertNotIn("continue-on-error", body)
 
     def test_cin_3_9_the_first_job_reads_the_changed_paths(self):
         found = jobs(workflow("ci.yml"))
@@ -832,7 +988,7 @@ class WorkflowsTest(unittest.TestCase):
                 continue
             with self.subTest(job=job):
                 if job in ALWAYS_RUN:
-                    event = "github.event_name == 'pull_request' && " if job in GUARDS else ""
+                    event = "github.event_name == 'pull_request'" if job in GUARDS else NOT_PASSED
                     self.assertIn(JOB_IF.format(event=event, check=job), body)
                     continue
                 self.assertIn("    needs: changes\n", body)
@@ -879,6 +1035,7 @@ class WorkflowsTest(unittest.TestCase):
                 with self.subTest(check=check, case=case):
                     written = condition.replace("always()", "True").replace("&&", "and")
                     written = written.replace("github.event_name", "'pull_request'")
+                    written = written.replace("needs.changes.outputs.passed", "''")
                     written = written.replace(f"needs.changes.outputs.{check}", repr(output))
                     self.assertNotIn("needs.", written)
                     self.assertEqual(eval(written, {"__builtins__": {}}), runs)
@@ -892,7 +1049,7 @@ class WorkflowsTest(unittest.TestCase):
         self.assertEqual(list(found)[-4:], ["timing", *FULL_MATRIX_JOBS])
         timing = found["timing"]
         others = ", ".join(job for job in found if job not in ("timing", *FULL_MATRIX_JOBS))
-        self.assertIn(f"    needs: [{others}]\n    if: ${{{{ always() && needs.changes.outputs.kind != 'text' }}}}\n", timing)
+        self.assertIn(f"    needs: [{others}]\n    if: ${{{{ always() && needs.changes.outputs.kind != 'text' && {NOT_PASSED} }}}}\n", timing)
         self.assertIn(TIMING_PERMISSIONS, timing)
         self.assertIn(RUN_SUMMARY, run_blocks(timing))
         self.assertIn("          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n", timing)
@@ -985,7 +1142,7 @@ class WorkflowsTest(unittest.TestCase):
         self.assertIn("\npermissions:\n  contents: read\n", text)
         found = jobs(text)
         self.assertEqual(list(found), ["previous", "runners", "end-to-end-part", "end-to-end",
-                                       "conformance"])
+                                       "conformance", "platforms"])
         self.assertIn(IN_CONTAINER, found["end-to-end-part"])
         self.assertEqual(recipes()["full-matrix"], END_TO_END["full-matrix"])
         self.assertEqual(run_blocks(found["end-to-end-part"]), FULL_MATRIX_PART_COMMANDS)
@@ -1189,7 +1346,7 @@ class WorkflowsTest(unittest.TestCase):
             self.assertNotIn("restore-keys", text)
             for job, body in jobs(text).items():
                 for key in re.findall(r"\n          key: (.+)\n", body):
-                    if "hashFiles" in key:
+                    if "hashFiles" in key and "programs.toml" not in key:
                         with self.subTest(workflow=name, job=job, key=key):
                             self.assertIn("-${{ needs.previous.outputs.week }}-", key)
             self.assertIn("      week: ${{ steps.previous.outputs.week }}\n",
@@ -1226,7 +1383,9 @@ class WorkflowsTest(unittest.TestCase):
                 self.assertEqual(list(found)[2:], checks)
                 for check in checks:
                     gate = (name, check) == ("full-matrix.yml", "end-to-end")
-                    self.assertIn(FULL_MATRIX_GATE if gate else AFTER_PREVIOUS, found[check])
+                    macos = (name, check) == ("full-matrix.yml", "platforms")
+                    self.assertIn(FULL_MATRIX_GATE if gate else MACOS_AT_NIGHT if macos
+                                  else AFTER_PREVIOUS, found[check])
         run = {"id": 9, "event": "schedule", "head_sha": "abc",
                "created_at": "2026-12-20T02:41:00Z"}
         night_before = {"id": 8, "head_sha": "abc", "conclusion": "success",
@@ -1274,7 +1433,7 @@ class WorkflowsTest(unittest.TestCase):
         self.assertIn("    if: ${{ github.ref == 'refs/heads/main' }}\n", body)
         self.assertIn("    permissions:\n      contents: read\n      issues: write\n", body)
         self.assertIn("python3 scripts/ci/advisories.py", run_blocks(body))
-        self.assertIn("cargo install --locked cargo-deny --version 0.22.3", run_blocks(body))
+        self.assertIn("python3 scripts/ci/cargo_tool.py cargo-deny", run_blocks(body))
         self.assertIn("          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n", body)
 
     def test_cin_3_4_cin_3_6_the_pull_request_builds_the_preview_without_any_secret(self):
@@ -1289,20 +1448,33 @@ class WorkflowsTest(unittest.TestCase):
         text = workflow("preview-publish.yml")
         self.assertIn("\non:\n  workflow_run:\n    workflows: [ci]\n    types: [completed]\n"
                       "\npermissions: {}\n", text)
-        for absent in ("pull_request_target", "actions/checkout", "npm ", "pull_request.head", "head_ref", "cache"):
+        for absent in ("pull_request_target", "npx", "pull_request.head", "head_ref", "cache",
+                       "\n          ref:"):
             self.assertNotIn(absent, text)
+        self.assertEqual(text.count("actions/checkout@"), 1)
         found = jobs(text)
         self.assertEqual(list(found), ["publish"])
         self.assertIn("    permissions:\n      actions: read\n      pull-requests: write\n",
                       found["publish"])
         publish = "\n".join(run_blocks(found["publish"]))
         steps = ['map(select(.name == "preview"', NO_PREVIEW_SECRET,
-                 "npx --yes wrangler@4.173.1 pages deploy preview --project-name ceyx-preview",
-                 '--branch "pr-${NUMBER}"', "issues/comments/${comment}"]
+                 WRANGLER_INSTALL, "scripts/ci/wrangler/node_modules/.bin/wrangler pages deploy preview",
+                 '--project-name ceyx-preview --branch "pr-${NUMBER}"', "issues/comments/${comment}"]
         positions = [publish.find(step) for step in steps]
         self.assertNotIn(-1, positions)
         self.assertEqual(positions, sorted(positions))
         self.assertIn(REMOVE_PREVIEWS, found["publish"])
+
+    def test_eng_7_5_cin_3_6_wrangler_comes_from_main_by_its_lock_file_in_a_step_without_secrets(self):
+        steps = re.split(r"\n(?=      - )", jobs(workflow("preview-publish.yml"))["publish"])
+        [install] = [step for step in steps if WRANGLER_INSTALL in step]
+        self.assertNotIn("secrets.", install)
+        self.assertNotIn("env:", install)
+        [checkout] = [step for step in steps if "actions/checkout@" in step]
+        self.assertIn("          sparse-checkout: scripts/ci/wrangler\n", checkout + "\n")
+        self.assertLess(steps.index(checkout), steps.index(install))
+        [deploy] = [step for step in steps if "pages deploy" in step]
+        self.assertLess(steps.index(install), steps.index(deploy))
 
     def test_cin_3_6_the_end_of_ci_removes_the_previews_of_closed_pull_requests_only(self):
         outcome = remove_previews(self, {"CLOUDFLARE_API_TOKEN": "t", "CLOUDFLARE_ACCOUNT_ID": "a"})
@@ -1332,8 +1504,9 @@ class WorkflowsTest(unittest.TestCase):
 
 
 FUZZ = ROOT / "fuzz"
-FUZZ_INSTALL = "cargo install --locked cargo-fuzz --version 0.13.2"
-FUZZ_CACHE = "          path: ~/.cargo/bin/cargo-fuzz\n          key: ${{ runner.os }}-cargo-fuzz-0.13.2\n"
+FUZZ_INSTALL = "python3 scripts/ci/cargo_tool.py cargo-fuzz"
+FUZZ_CACHE = ("          path: ~/.cargo/bin/cargo-fuzz\n"
+              f"          key: ${{{{ runner.os }}}}-cargo-fuzz-{TOOL_KEY}\n")
 PLANTED_PANIC = """//! An invented parser with a planted panic.
 #![no_main]
 
