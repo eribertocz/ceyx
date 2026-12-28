@@ -346,7 +346,8 @@ what a product with an interface adds: image tests, real browsers, accessibility
   run at a time, and while it runs only the newest waiting run is kept. A run that GitHub drops
   from the wait in this way reports as cancelled, never as failed. The workflow `requeue`
   re-runs the dropped runs (CIN-3.19). A push to `main` whose tree is that of a pull request
-  whose `ci` passed runs no check again: it reports as passed and names that run. The gates of
+  whose `ci` passed runs no check again: it reports as passed and names that run. A run that skipped checks by the
+  kind of its paths (CIN-3.9) counts only when the commit before on `main` passed too. The gates of
   CIN-4.2 never use this. The release workflow (CIN-4) waits in the same group.
   Three exceptions: a run for a branch `spec/` has the group `specification`, so a run of a
   minute never waits behind one of half an hour; `storage-load` has the group `storage-load`, so
