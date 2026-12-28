@@ -370,13 +370,12 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 - Design Tokens Format Module 2025.10: first stable version, final report of the W3C Design
   Tokens Community Group dated 2025-10-28. It is a community group report, not a W3C standard
   (checked 2026-12-09 at designtokens.org and w3.org).
-- `accipiter.catalog` (Accipiter's specification, `contracts/catalog.md`, read 2026-12-09). A
+- `accipiter.catalog` (Accipiter's specification, `contracts/catalog.md`, read 2026-12-28). A
   field carries `reference`, `id`, `label`, `description`, `type`, `is_time`, `grains`,
-  `ai_context` and `business`; a metric carries `reference`, `id`, `description`, `type`,
+  `ai_context` and `business`; a metric carries `reference`, `id`, `label`, `description`, `type`,
   `kind`, `reachable_datasets` and `business`; `business` holds `unit`, `synonyms`, `owner`
-  and `certification`. Missing for Ceyx: the label of a metric and any display format or number
-  of decimals (RDM-5.15, RDM-5.16). Until they exist the name of a metric is its `reference`,
-  and decimals come from the type of the result. The sample of members comes from "values of a
+  and `certification`. Missing for Ceyx: any display format or number of decimals (RDM-5.16).
+  Until they exist decimals come from the type of the result. The sample of members comes from "values of a
   field" (Accipiter DIS-5).
 - RFC 8785 serializes a number by the ECMAScript algorithm for doubles and orders property
   names by UTF-16 code units. CON-1.9 keeps both inside the range where every implementation

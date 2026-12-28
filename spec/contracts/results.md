@@ -41,7 +41,7 @@ The answer to a panel request and the request for an export. This file continues
 | `contract`, `contract_version` | string | Yes | `ceyx.panel_result` |
 | `ask`, `panel` (or `filter`), `part`, `sequence` | as asked | Yes | What it answers |
 | `state` | enum | Yes | CON-10.8 |
-| `columns` | array | With rows | Each: `name`; `item` (the item of the panel it answers: place and position); `type`, `nullable` and the parameters of the type (`bits`, `signed`, `precision`, `scale`, `with_time_zone`, `element`), unchanged from the column of Accipiter's result (Accipiter `contracts/result.md`); `label` (as the receipt gives it); `unit` (from the catalog, absent when the model gives none). The model gives no format: decimals shown come from `scale` and DSG-4.5 |
+| `columns` | array | With rows | Each: `name`; `item` (the item of the panel it answers: place and position); `type`, `nullable` and the parameters of the type (`bits`, `signed`, `precision`, `scale`, `with_time_zone`, `element`), unchanged from the column of Accipiter's result (Accipiter `contracts/result.md`); `label` (that of the item in the catalog of the person, in the language of their interface, DSG-9.4; the `reference` of the item when the catalog gives none); `unit` (from the catalog, absent when the model gives none). The model gives no format: decimals shown come from `scale` and DSG-4.5 |
 | `rows` | array of arrays, or Arrow | With rows | The values exactly as Accipiter writes them (decimals as strings, CON-1.27); never rounded, converted or reordered by the server |
 | `calculated` | array | No | CON-10.11 |
 | `receipts` | array | Yes, except `waiting_for_filter`, `not_current`, `error` | One per query that fed the answer: `role` (`values`, `totals`, `comparison`, `reference`, `series_limit`, `axis_periods`, `headers`, `count`, `members`, `has_data`, `then`), `receipt` (the signed receipt as Accipiter gave it) and `id` (the `Accipiter-Request-Id` of the response that delivered the result) |
@@ -139,8 +139,9 @@ The answer to a panel request and the request for an export. This file continues
   `CYX_CON_VALUE_INVALID` at the field present.
 
 - **CON-10.16.** **The `head` of an Arrow answer** (CON-32.2) has `contract`, `contract_version`, `ask`,
-  `panel` or `filter`, `part`, `sequence` and `columns`, all required, and no other member. `members`
-  (at most 1 000 values) never travels as Arrow.
+  `panel` or `filter`, `part`, `sequence` and `columns`, all required, and no other member. Its
+  columns come from the start of the stream and from the catalog, so the `head` leaves before the
+  first row and waits for no receipt. `members` (at most 1 000 values) never travels as Arrow.
 - **CON-10.17.** **Its `tail`** has `verdict`, and by it:
 
 | `verdict` | Required | Optional | Never |
@@ -151,7 +152,8 @@ The answer to a panel request and the request for an export. This file continues
 - **CON-10.18.** **A JSON payload longer than a frame.** The payload of a `result`, a `head` or a `tail` of 1 MiB
   or more goes in several frames of that kind and `ask`, in order: each is of exactly 1 MiB but the
   last, which is shorter, and empty when nothing is left. The whole is at most 16 MiB; one byte more
-  is a wrong length (CON-32.4). An answer is complete with its last frame.
+  is a wrong length (CON-32.4). An answer is complete with its last frame. No other frame, of any ask or
+  kind, goes between those of one payload, so the browser holds one such payload at a time.
 
 ## CON-11 `ceyx.export_request`
 
@@ -267,5 +269,6 @@ The codes of exports are those of EXP (`CYX_EXP_NOT_ALLOWED`, `CYX_EXP_TOO_LARGE
   (JOB-3.1), fails with `ACC_JOB_PERMISSIONS_CHANGED` when permissions changed (JOB-3.2) and
   its result expires 24 hours after it ends (JOB-3.4). It needs `accipiter:background`
   (JOB-4.1). Ceyx never uses Accipiter's own export (EXP-6.3).
-- `accipiter.catalog` gives a metric no label and no item a format or decimals; the label of
-  a column is the one the receipt carries.
+- `accipiter.catalog` gives a field and a metric their `label`, in 0.8.0 and in 0.9.0 (read
+  2026-12-28), and no item a format or decimals. The receipt carries a label too, but only after the
+  rows of a stream: it is the receipt's own text, and no column is named from it.

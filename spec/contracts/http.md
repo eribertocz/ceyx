@@ -290,14 +290,16 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 | 3 | `rows` | The next bytes of the Arrow IPC stream of that ask, exactly as Accipiter sent them |
 | 4 | `tail` | JSON: the members of CON-10.17 |
 | 5 | `beat` | Empty; `ask` is 0. Sent when no frame left for 15 seconds |
-| 6 | `end` | JSON: `{"answered":10}`, how many asks were answered (integer 0 to 120), and no other member. The last frame of every call |
+| 6 | `end` | JSON: `{"answered":10}`, how many asks were answered (integer 0 to 120), and no other member. An ask that was cancelled (CON-9.5) and got no whole answer is not counted. The last frame of every call |
 
 - **CON-32.3.** Frames of different asks may alternate; the frames of one ask keep their
   order (`head`, `rows`…, `tail`). At most 4 asks have an open `rows` sequence at once per
   opening (PRF-3.15); the others wait whole in the queue.
-- **CON-32.4.** A response that ends without `end`, a `rows` sequence without its `tail`, an
-  unknown kind or a wrong length make every answer not yet completed invalid: the browser
-  draws none of them and asks again under PRF-5.2. An answer already completed stays valid.
+- **CON-32.4.** A response that ends without `end`, an `end` that gives another number than the asks
+  answered, a `rows` sequence without its `tail` or a fifth one open, a frame out of order, an unknown
+  kind or a wrong length make every answer not yet completed invalid: the browser draws none of them
+  and asks again under PRF-5.2, as for an ask it did not cancel and a good `end` leaves without an
+  answer. An answer already completed stays valid.
 - **CON-32.5.** The browser hands rows to drawing only after the `tail` says `verified`
   (CON-10.2), and holds a stream whole only within PRF-3.12.
 - **CON-32.6.** The server ends a call at the time of PRF-4.11: each ask still pending gets
@@ -480,6 +482,7 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 | 38 | A logout token replayed to the same server within 10 minutes | 200 and nothing done; after 10 minutes it is read again | CON-45.8 |
 | 39 | `GET /entries?order=size`; `?limit=0`; `?trash=yes`; `?folder=a&folder=b`; `?colour=red`; a well-formed `folder` of someone else | `CYX_HTTP_PARAMETER_INVALID` at `/order`, `/limit`, `/trash`, `/folder`, `/colour`; `CYX_LIB_NOT_FOUND` | CON-31.5 |
 | 40 | A cursor of the order `name` made in Spanish, used in English; a cursor checked after the first key of `keys.sessions` moved to second place; a page that ends on a name of 200 characters of 4 bytes | `CYX_HTTP_CURSOR_INVALID`; accepted; 200, and its `after` gives the next page | CON-31.1, CON-31.2 |
+| 41 | Three asks, one cancelled before its answer; then an `end` that says 3 with two answered | `end` says 2 and the call ends well; the second is a call that broke, and its two answers stay | CON-32.2, CON-32.4 |
 
 ## Verification
 
@@ -488,9 +491,6 @@ same documents (CON-1.10); nothing here adds a field to a contract.
   of a field" returns at most 1 000 values with no cursor (DIS-5.3); "what can be combined"
   returns reachable datasets and visible fields (DIS-3.2); news of the model compares the
   previous active model with the current one (DIS-8.2); freshness is per dataset (DIS-6.1).
-- `accipiter.catalog` lists for a metric `reference`, `id`, `description`, `type`, `kind`,
-  `reachable_datasets` and `business` (`unit`, `synonyms`, `owner`, `certification`): no
-  label, no format, no decimals.
 
 ## To verify
 
