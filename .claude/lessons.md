@@ -349,6 +349,10 @@ What cost time, and how to avoid it:
 - **Try a new library before the issue that brings it.** A crate of two lines in a worktree and `cargo deny check`
   take a minute and show licences and advisories that the technology table does not.
 - **One issue of a wave touches `Cargo.lock`.** Each library enters with the only issue of its wave that adds one.
+- **"Files" is read against what each rule makes, not only what it changes.** #862 was replaced by #868: a text a rule
+  asks for needs `browser/src/texts/catalog/`; a file of a new kind served by the application needs
+  `crates/ceyx/src/server/embedding.rs`; a color that decides what is accepted needs the tests that pin it.
+- **An issue that reads the plan needs it under "Read".** #859 had to ask for the drafts whose signatures it writes.
 
 ## How the maintainer works
 
