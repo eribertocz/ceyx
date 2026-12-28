@@ -59,7 +59,7 @@ impl BrandRefusal {
     /// use ceyx_configuration::brand::{BrandColor, check_brand_color};
     ///
     /// let green = check_brand_color(BrandColor::new(0x0b, 0x7a, 0x3b)).unwrap_err();
-    /// assert_eq!(green.nearest(), Some(BrandColor::new(0x00, 0x76, 0x7f)));
+    /// assert_eq!(green.nearest(), Some(BrandColor::new(0x00, 0x76, 0x82)));
     /// let gray = check_brand_color(BrandColor::new(0x80, 0x80, 0x80)).unwrap_err();
     /// assert_eq!(gray.nearest(), None);
     /// ```
