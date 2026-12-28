@@ -138,6 +138,21 @@ The answer to a panel request and the request for an export. This file continues
   others but `timing`. Any other combination is `CYX_CON_FIELD_MISSING` at the missing field or
   `CYX_CON_VALUE_INVALID` at the field present.
 
+- **CON-10.16.** **The `head` of an Arrow answer** (CON-32.2) has `contract`, `contract_version`, `ask`,
+  `panel` or `filter`, `part`, `sequence` and `columns`, all required, and no other member. `members`
+  (at most 1 000 values) never travels as Arrow.
+- **CON-10.17.** **Its `tail`** has `verdict`, and by it:
+
+| `verdict` | Required | Optional | Never |
+|---|---|---|---|
+| `verified` | `state` (`ready`, `no_results` or `partial`), `receipts`, `confidence`, `notices`, `timing` | `data_as_of`, `calculated`, `fallback`, `more`, `then`; `partial` exactly with the state `partial` | `error` |
+| `failed`: a receipt that does not verify, or any failure after the `head` | `error` (a whole `ceyx.error`), `timing` | None | Every other: no receipt travels beside a refused result |
+
+- **CON-10.18.** **A JSON payload longer than a frame.** The payload of a `result`, a `head` or a `tail` of 1 MiB
+  or more goes in several frames of that kind and `ask`, in order: each is of exactly 1 MiB but the
+  last, which is shorter, and empty when nothing is left. The whole is at most 16 MiB; one byte more
+  is a wrong length (CON-32.4). An answer is complete with its last frame.
+
 ## CON-11 `ceyx.export_request`
 
 - **CON-11.1.** An export is "what I see, as a file": a panel or a tab, with a view state,
