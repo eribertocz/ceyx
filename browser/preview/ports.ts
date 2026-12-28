@@ -82,7 +82,8 @@ function isRefused(url: string, { method = "GET" }: RequestInit): boolean {
 /**
  * The ports of the preview, as `asked`, the query of its address, says: `signed-out` for a person
  * who signed out, `issuers` for several identity providers, `read-only` for a server that is,
- * `nameless` for an installation without a name, `slow` for one that takes a while to open Ceyx, and `others` for another person who works in the folder that opens (NAV-21.17).
+ * `nameless` for an installation without a name, `slow` for one that takes a while to open Ceyx, and
+ * `others` for another person who works in the folder that opens (NAV-21.17).
  */
 export function previewPorts(asked: URLSearchParams): Ports {
   const isSignedOut = asked.has("signed-out");

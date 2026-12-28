@@ -2,9 +2,10 @@
  * The brand scale of the installation (CON-43.1, DSG-2.2) in place of the indigo (IDY-2.4). The
  * scale has nine steps, light to dark (DSG-2.5), and the indigo eleven: each role that the indigo
  * gives in a theme (`action`, `focus`, `selection`, the two colors of `chip-filter` and those of
- * the bar and of the hero, DSG-12.1) takes the step of the brand written here. The nine
- * stand for 100 to 900; the indigo 50 is the step 1, and 950 the step 9. `text-on-action` and the high-contrast surface of `chip-filter` stay. The
- * brand never changes the logo of Ceyx (IDY-1.3), nor anything else.
+ * the bar and of the hero, DSG-12.1) takes the step of the brand written here. The nine stand for
+ * 100 to 900; the indigo 50 is the step 1, and 950 the step 9. `text-on-action` and the
+ * high-contrast surface of `chip-filter` stay. The brand never changes the logo of Ceyx (IDY-1.3),
+ * nor anything else.
  */
 
 import { THEMES, customPropertyName, type Theme } from "../tokens";
