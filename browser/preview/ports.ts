@@ -22,6 +22,12 @@ const SEVERAL_ISSUERS = "issuers";
 /** The preview of a server that is read-only: it says so, and refuses each act (REL-6.3). */
 const READ_ONLY = "read-only";
 
+/** The preview of a slow server, where the logo that says "wait" is seen (IDY-3). */
+export const SLOW = "slow";
+
+/** The time a slow server takes to open Ceyx, and to leave it, in milliseconds. */
+export const SLOW_TIME = 5000;
+
 /** How many identity providers the preview of several has. */
 const ISSUERS = 3;
 
@@ -72,8 +78,8 @@ function isRefused(url: string, { method = "GET" }: RequestInit): boolean {
 
 /**
  * The ports of the preview, as `asked`, the query of its address, says: `signed-out` for a person
- * who signed out, `issuers` for several identity providers, `read-only` for a server that is, and
- * `others` for another person who works in the folder that opens (NAV-21.17).
+ * who signed out, `issuers` for several identity providers, `read-only` for a server that is,
+ * `slow` for one that takes a while to open Ceyx, and `others` for another person who works in the folder that opens (NAV-21.17).
  */
 export function previewPorts(asked: URLSearchParams): Ports {
   const isSignedOut = asked.has("signed-out");
@@ -107,7 +113,7 @@ export function previewPorts(asked: URLSearchParams): Ports {
         return signedOut();
       }
       heard?.(url);
-      await wait(ANSWER_TIME);
+      await wait(asked.has(SLOW) && url === "/installation" ? SLOW_TIME : ANSWER_TIME);
       if (isReadOnly && isRefused(url, init)) {
         return errorAnswer("CYX_STO_READ_ONLY", "unavailable", UNAVAILABLE, READ_ONLY_WAIT);
       }

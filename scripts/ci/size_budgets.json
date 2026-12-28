@@ -5,7 +5,11 @@
       "chunk": "Entry: frame, home, a dashboard drawn with the own engine",
       "source": "index.html",
       "budget_bytes": 200000,
-      "bytes": 185263
+      "bytes": 185263,
+      "raised": {
+        "to": 195234,
+        "why": "The logo of Ceyx (IDY-1.2): its nine drawings and the icon of a phone, 5671 bytes, of which the browser fetches only those it shows; and the logo that says \"wait\" (IDY-3), 1303 bytes. The rest came before it, within the 2 %."
+      }
     },
     {
       "rule": "UXQ-6.3",

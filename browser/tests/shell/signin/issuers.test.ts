@@ -6,6 +6,7 @@ import { cleanup, fireEvent, waitFor, within } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
+import { browserPorts } from "../../../src/server_client";
 import { startShell } from "../../../src/shell";
 import { ADMINISTRATOR, applicationPorts, invented } from "../screens/application";
 import { errorAnswer } from "../../administration/library";
@@ -50,6 +51,8 @@ async function open(given: Given = {}): Promise<string[]> {
   const environment = {
     ports: {
       ...ports,
+      // The answers come at once, so no wait ends before them (IDY-3.3).
+      wait: browserPorts().wait,
       fetch: (url: string, init: RequestInit) =>
         !isSignedIn && url === "/api/v1/me"
           ? Promise.resolve(errorAnswer("CYX_SIGN_REQUIRED", "not_signed_in", 401))

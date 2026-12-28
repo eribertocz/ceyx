@@ -4,6 +4,8 @@
  */
 /** The English texts of the delivery of 0.4.0. */
 export const ENGLISH_DELIVERY = {
+  "start.wait": "Opening Ceyx",
+  "signin.leaving": "Going to the sign-in page",
   "signin.choose": "Choose your company",
   "signin.with": "Sign in with {name}",
   "frame.read_only": "Ceyx is read-only now: nothing can be saved",
