@@ -1,6 +1,6 @@
 <!--
-  The cover of a card (DSG-12.7): for a dashboard, one drawing of a dashboard in blocks of
-  `selection`, without a figure or a name and the same for every one, so that it never passes for
+  The cover of a card (DSG-12.7): for a dashboard, one drawing of a dashboard in blocks,
+  without a figure or a name and the same for every one, so that it never passes for
   the layout of that one; for a folder, its icon. It is decoration.
 -->
 <script lang="ts">
@@ -21,15 +21,15 @@
 <span class="cover" data-kind={icon === undefined ? "dashboard" : "folder"} aria-hidden="true">
   {#if icon === undefined}
     <span class="sheet">
-      <span class="block"></span>
-      <span class="block"></span>
-      <span class="block"></span>
+      <span class="block ceyx-drawn"></span>
+      <span class="block ceyx-drawn"></span>
+      <span class="block ceyx-drawn"></span>
       <span class="bars">
         {#each BARS as bar, index (index)}
-          <span class="block" style:block-size={`${String(bar * 10)}%`}></span>
+          <span class="block ceyx-drawn" style:block-size={`${String(bar * 10)}%`}></span>
         {/each}
       </span>
-      <span class="block tall"></span>
+      <span class="block tall ceyx-drawn"></span>
     </span>
   {:else}
     <span class="folder"><Icon name={icon} size={24} /></span>
@@ -73,7 +73,6 @@
 
   .block {
     border-radius: var(--radius-mark);
-    background-color: var(--color-selection);
   }
 
   .bars {
@@ -114,10 +113,6 @@
     .cover,
     .cover[data-kind="dashboard"] {
       border-block-end: var(--stroke-1) solid CanvasText;
-      background-color: Canvas;
-    }
-
-    .block {
       background-color: Canvas;
     }
   }

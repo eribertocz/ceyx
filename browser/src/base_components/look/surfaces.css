@@ -17,6 +17,40 @@
   --edge: var(--color-border-control);
 }
 
+/*
+ * What is chosen has an edge of the color of the actions, besides `selection` behind it, so that it is
+ * seen at first sight on a panel too; high contrast and forced colors have a border of their own.
+ */
+:is([data-theme="light"], [data-theme="dark"])
+  :is(
+    .ceyx-place[aria-current]:not([data-place="bar"], [data-place="tab"]),
+    .ceyx-list .item[aria-current="true"],
+    .ceyx-tree .item[aria-selected="true"],
+    .ceyx-segments .chosen,
+    .ceyx-control[aria-selected="true"]
+  ) {
+  box-shadow: inset 0 0 0 var(--stroke-1)
+    color-mix(in srgb, var(--color-action) 45%, var(--color-surface));
+}
+
+/* Its edge stands at the end of its surface, inside the border high contrast draws. */
+.ceyx-place[aria-current]:not([data-place="tab"]) {
+  background-clip: padding-box;
+}
+
+/* A block of a small drawing of a dashboard: between the color of the actions and its sheet. */
+.ceyx-drawn {
+  background-color: var(--color-action);
+  opacity: 0.24;
+}
+
+@media (forced-colors: active) {
+  .ceyx-drawn {
+    opacity: 1;
+    background-color: Canvas;
+  }
+}
+
 /* The page is the window, edge to edge, and its scroll bars are those of its theme. */
 :root[data-theme$="light"] {
   color-scheme: light;

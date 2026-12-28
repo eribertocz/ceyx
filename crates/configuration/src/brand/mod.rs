@@ -2,7 +2,7 @@
 //! (ADM-2.5, ADM-10.4, DSG-2.2, DSG-2.5).
 //!
 //! The brand color is one sRGB value written `#rrggbb` ([`BrandColor`]). Its scale
-//! ([`brand_scale`]) takes the place of the blue scale; [`check_brand_color`] runs the tests of
+//! ([`brand_scale`]) takes the place of the indigo; [`check_brand_color`] runs the tests of
 //! DSG-2.5 in their order and refuses a color that fails one, naming the first that failed
 //! and the nearest color that passes. The measures are taken in binary floating point: they
 //! are not data (ENG-4.4), and every result is rounded to bytes or compared to a threshold.

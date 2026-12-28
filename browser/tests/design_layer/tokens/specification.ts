@@ -19,56 +19,56 @@ export interface Named {
   readonly rule: string;
 }
 
-/** The roles of DSG-2.3 with their value in light, dark, high-contrast light, high-contrast dark. */
+/** The roles of DSG-2.3 (IDY-2.2) with their value in light, dark, high-contrast light, high-contrast dark. */
 const ROLES: Readonly<Record<string, readonly [string, string, string, string]>> = {
-  "surface-sunken": ["#f6f7f9", "#0e1116", "#ffffff", "#0e1116"],
-  surface: ["#ffffff", "#16191d", "#ffffff", "#0e1116"],
-  "surface-raised-1": ["#ffffff", "#252b33", "#ffffff", "#0e1116"],
-  "surface-raised-2": ["#ffffff", "#2d343c", "#ffffff", "#0e1116"],
-  "surface-dimmed": ["#f6f7f9", "#0e1116", "#ffffff", "#0e1116"],
-  text: ["#0e1116", "#f6f7f9", "#0e1116", "#ffffff"],
-  "text-muted": ["#5b6470", "#9aa3af", "#3d454f", "#c9ced6"],
-  "text-dimmed": ["#5b6470", "#9aa3af", "#3d454f", "#c9ced6"],
-  "text-on-action": ["#ffffff", "#0e1116", "#ffffff", "#0e1116"],
-  border: ["#e3e6ea", "#3d454f", "#5b6470", "#9aa3af"],
-  "border-control": ["#6f7985", "#9aa3af", "#3d454f", "#c9ced6"],
-  axis: ["#6f7985", "#9aa3af", "#3d454f", "#c9ced6"],
-  "no-data": ["#6f7985", "#9aa3af", "#3d454f", "#c9ced6"],
-  action: ["#1463c9", "#6ea8ee", "#0e4a99", "#a3c8f5"],
-  focus: ["#1463c9", "#6ea8ee", "#0e4a99", "#a3c8f5"],
-  selection: ["#e8f1fc", "#0a2d5c", "#e8f1fc", "#0a2d5c"],
+  "surface-sunken": ["#f9fafd", "#0c0e16", "#ffffff", "#000000"],
+  surface: ["#ffffff", "#191b26", "#ffffff", "#000000"],
+  "surface-raised-1": ["#ffffff", "#232632", "#ffffff", "#000000"],
+  "surface-raised-2": ["#ffffff", "#232632", "#ffffff", "#000000"],
+  "surface-dimmed": ["#f9fafd", "#0c0e16", "#ffffff", "#000000"],
+  text: ["#191b26", "#f2f3f8", "#0c0e16", "#ffffff"],
+  "text-muted": ["#595d6c", "#a1a4b2", "#343746", "#c7cad5"],
+  "text-dimmed": ["#595d6c", "#a1a4b2", "#343746", "#c7cad5"],
+  "text-on-action": ["#ffffff", "#121540", "#ffffff", "#000000"],
+  border: ["#e0e2ea", "#343746", "#191b26", "#e0e2ea"],
+  "border-control": ["#7c7f8f", "#7c7f8f", "#191b26", "#e0e2ea"],
+  axis: ["#7c7f8f", "#7c7f8f", "#191b26", "#e0e2ea"],
+  "no-data": ["#7c7f8f", "#7c7f8f", "#191b26", "#e0e2ea"],
+  action: ["#5057dc", "#93a3ff", "#2d308d", "#b1befe"],
+  focus: ["#5057dc", "#93a3ff", "#2d308d", "#b1befe"],
+  selection: ["#f4f6fe", "#121540", "#e5eaff", "#121540"],
   highlight: ["#f47230", "#e76624", "#c85101", "#f47230"],
   "highlight-outline": ["#ef6d2a", "#e76624", "#c85101", "#f47230"],
-  positive: ["#0b7a3b", "#3ecf7a", "#01672f", "#3ecf7a"],
-  negative: ["#c62828", "#ff7b72", "#b20715", "#ff7b72"],
-  warning: ["#7a4d00", "#fcb453", "#7a4d00", "#fcb453"],
-  "positive-surface": ["#e4f8e8", "#1d3424", "#ffffff", "#0e1116"],
-  "negative-surface": ["#ffedeb", "#402623", "#ffffff", "#0e1116"],
-  "warning-surface": ["#fff4dc", "#3a2a16", "#ffffff", "#0e1116"],
-  "mark-dimmed": ["#6f7985", "#6f7985", "#5b6470", "#9aa3af"],
-  "mark-neutral": ["#6f7985", "#6f7985", "#5b6470", "#9aa3af"],
-  "zero-line": ["#3d454f", "#c9ced6", "#0e1116", "#ffffff"],
-  "grid-line": ["#e3e6ea", "#252b33", "#9aa3af", "#5b6470"],
-  skeleton: ["#eceef2", "#252b33", "#c9ced6", "#3d454f"],
-  scrim: ["#0e1116 alpha 0.6", "#0e1116 alpha 0.6", "#0e1116 alpha 0.6", "#0e1116 alpha 0.6"],
-  "chip-filter-surface": ["#e8f1fc", "#0a2d5c", "#ffffff", "#0e1116"],
-  "chip-filter-text": ["#0b3a78", "#cfe2fa", "#0e4a99", "#a3c8f5"],
-  "chip-selection-surface": ["#3d454f", "#c9ced6", "#0e1116", "#ffffff"],
-  "chip-selection-text": ["#ffffff", "#0e1116", "#ffffff", "#0e1116"],
-  "chip-drill-surface": ["#eceef2", "#252b33", "#ffffff", "#0e1116"],
-  "chip-drill-text": ["#0e1116", "#f6f7f9", "#0e1116", "#ffffff"],
+  positive: ["#0b7a3b", "#3ecf7a", "#0b5a2a", "#86efac"],
+  negative: ["#c62828", "#ff7b72", "#8e1616", "#fca5a5"],
+  warning: ["#8a5300", "#fcb453", "#6b4000", "#fde68a"],
+  "positive-surface": ["#e5faea", "#16321f", "#ffffff", "#000000"],
+  "negative-surface": ["#ffefee", "#41211e", "#ffffff", "#000000"],
+  "warning-surface": ["#fff2de", "#39280a", "#ffffff", "#000000"],
+  "mark-dimmed": ["#7c7f8f", "#7c7f8f", "#595d6c", "#a1a4b2"],
+  "mark-neutral": ["#7c7f8f", "#7c7f8f", "#595d6c", "#a1a4b2"],
+  "zero-line": ["#343746", "#c7cad5", "#0c0e16", "#ffffff"],
+  "grid-line": ["#e0e2ea", "#232632", "#a1a4b2", "#595d6c"],
+  skeleton: ["#f2f3f8", "#232632", "#c7cad5", "#343746"],
+  scrim: ["#0c0e16 alpha 0.6", "#0c0e16 alpha 0.6", "#0c0e16 alpha 0.6", "#000000 alpha 0.6"],
+  "chip-filter-surface": ["#e5eaff", "#121540", "#ffffff", "#000000"],
+  "chip-filter-text": ["#2d308d", "#ced7ff", "#2d308d", "#b1befe"],
+  "chip-selection-surface": ["#343746", "#c7cad5", "#0c0e16", "#ffffff"],
+  "chip-selection-text": ["#ffffff", "#0c0e16", "#ffffff", "#000000"],
+  "chip-drill-surface": ["#f2f3f8", "#232632", "#ffffff", "#000000"],
+  "chip-drill-text": ["#191b26", "#f2f3f8", "#0c0e16", "#ffffff"],
 };
 
-/** The roles of DSG-12.1, in the same four themes, "brand" being the blue scale. */
+/** The roles of the bar and of the hero, in the same four themes (IDY-2.2, DSG-12.1). */
 const DEPTH_ROLES: Readonly<Record<string, readonly [string, string, string, string]>> = {
-  "bar-surface": ["#0a2d5c", "#16191d", "#ffffff", "#0e1116"],
-  "bar-text": ["#cfe2fa", "#c9ced6", "#0e1116", "#ffffff"],
-  "bar-selected-surface": ["#0e4a99", "#0e4a99", "#e8f1fc", "#0a2d5c"],
-  "bar-selected-text": ["#ffffff", "#ffffff", "#0e1116", "#ffffff"],
-  "hero-surface": ["#0a2d5c", "#0a2d5c", "#ffffff", "#0e1116"],
-  "hero-text": ["#ffffff", "#ffffff", "#0e1116", "#ffffff"],
-  "bar-glow": ["#0b3a78", "#0a2d5c", "#ffffff", "#0e1116"],
-  "hero-glow": ["#1463c9", "#0e4a99", "#ffffff", "#0e1116"],
+  "bar-surface": ["#202366", "#191b26", "#ffffff", "#000000"],
+  "bar-text": ["#ced7ff", "#c7cad5", "#0c0e16", "#ffffff"],
+  "bar-selected-surface": ["#3b3db5", "#3b3db5", "#e5eaff", "#121540"],
+  "bar-selected-text": ["#ffffff", "#ffffff", "#0c0e16", "#ffffff"],
+  "hero-surface": ["#202366", "#202366", "#ffffff", "#000000"],
+  "hero-text": ["#ffffff", "#ffffff", "#0c0e16", "#ffffff"],
+  "bar-glow": ["#2d308d", "#202366", "#ffffff", "#000000"],
+  "hero-glow": ["#5057dc", "#3b3db5", "#ffffff", "#000000"],
 };
 
 /** What a shadow is in high contrast: nothing drawn (DSG-12.2). */
@@ -99,10 +99,10 @@ const SHADOWS: Readonly<Record<string, readonly [string, string, string, string]
   ],
 };
 
-/** The categorical palette `ceyx` of DSG-3.1, its eight slots in order, per theme. */
+/** The categorical palette `ceyx` of DSG-3.1 (IDY-2.3), its eight slots in order, per theme. */
 export const CATEGORICAL: Readonly<Record<Theme, readonly string[]>> = {
-  light: "#437de0 #a087f7 #aa69b5 #d93a88 #d0a157 #5c9c4f #55a9a5 #0dc0f0".split(" "),
-  dark: "#4a83e7 #ad8efe #f9b0ff #e84177 #dba560 #b2e48b #63b09d #9fc3cc".split(" "),
+  light: "#5057dc #b88303 #029393 #ae1b80 #7a793b #976bc6 #185f92 #924a03".split(" "),
+  dark: "#6977f0 #d1a018 #0da5a9 #ab3f84 #74a869 #ab88da #1f709f #aa6838".split(" "),
   "high-contrast-light": "#3c4af4 #a661fc #8b39be #be2891 #d0a105 #139c02 #02b097 #0db1fd".split(
     " ",
   ),
@@ -113,10 +113,10 @@ export const CATEGORICAL: Readonly<Record<Theme, readonly string[]>> = {
 
 /**
  * The outline steps of `ceyx` (DSG-3.6), by slot, per theme: only the slots whose fill is under
- * the mark contrast have one, and the dark themes have none.
+ * the mark contrast have one, which only high-contrast light has.
  */
 export const OUTLINE_STEPS: Readonly<Record<Theme, Readonly<Record<string, string>>>> = {
-  light: { "2": "#9b82f2", "5": "#b98b41", "7": "#4da19d", "8": "#00a0cf" },
+  light: {},
   dark: {},
   "high-contrast-light": {
     "2": "#9750eb",
@@ -133,21 +133,25 @@ export const OUTLINE_STEPS: Readonly<Record<Theme, Readonly<Record<string, strin
  * (DSG-3.6).
  */
 export const PRIMITIVE_SCALES: Readonly<Record<string, readonly string[]>> = {
-  blue: "#e8f1fc #cfe2fa #a3c8f5 #6ea8ee #3b87e3 #1463c9 #0e4a99 #0b3a78 #0a2d5c".split(" "),
+  indigo: (
+    "#f4f6fe #e5eaff #ced7ff #b1befe #93a3ff #6e7cf5 #5057dc #3b3db5 #2d308d #202366" + " #121540"
+  ).split(" "),
   "cool gray": (
-    "#ffffff #f6f7f9 #eceef2 #e3e6ea #c9ced6 #9aa3af #6f7985 #5b6470 #3d454f #2d343c #252b33" +
-    " #16191d #0e1116"
+    "#ffffff #f9fafd #f2f3f8 #e0e2ea #c7cad5 #a1a4b2 #7c7f8f #595d6c #343746 #232632" +
+    " #191b26 #0c0e16 #000000"
   ).split(" "),
   orange: "#f47230 #ef6d2a #e76624 #c85101".split(" "),
-  green: "#e4f8e8 #3ecf7a #0b7a3b #01672f #1d3424".split(" "),
-  red: "#ffedeb #ff7b72 #c62828 #b20715 #402623".split(" "),
-  amber: "#fff4dc #fcb453 #7a4d00 #3a2a16".split(" "),
+  green: "#e5faea #0b7a3b #16321f #3ecf7a #0b5a2a #86efac".split(" "),
+  red: "#ffefee #c62828 #41211e #ff7b72 #8e1616 #fca5a5".split(" "),
+  amber: "#fff2de #8a5300 #39280a #fcb453 #6b4000 #fde68a".split(" "),
+  // The water of the map and the shadows, which the identity leaves as they are (IDY-2.4).
+  "water and shadows": "#e8f1fc #0a2d5c #0e1116".split(" "),
   // DSG-3.6 derives each outline step from its fill, so the steps are values of the design
   // system that no scale of DSG-2.6 lists; they are primitives beside the slots they outline.
   "ceyx outline": [...new Set(Object.values(OUTLINE_STEPS).flatMap(Object.values))],
 };
 
-/** The colors of the base map per theme, DSG-5.10: aliases, and blue step 1 or step 9. */
+/** The colors of the base map per theme, DSG-5.10: aliases, and the water, which has no role. */
 function mapOf(theme: Theme): Readonly<Record<string, string>> {
   const water = theme === "light" || theme === "high-contrast-light" ? "#e8f1fc" : "#0a2d5c";
   return {
