@@ -38,6 +38,7 @@ async fn sto_12_5_sto_12_6_sto_12_7_a_server_starts_then_lists_and_searches_from
         [
             "STO-12.7 without a snapshot",
             "STO-12.7 with a snapshot",
+            "STO-12.7 beside the reference",
             "STO-12.5 with reference items",
             "STO-12.6 with reference items",
         ]
