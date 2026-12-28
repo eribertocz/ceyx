@@ -23,6 +23,7 @@ ceyx-storage.workspace = true
 ceyx-index.workspace = true
 ceyx-activity-log.workspace = true
 ceyx-roles.workspace = true
+ceyx-accipiter-client.workspace = true
 serde.workspace = true
 tokio.workspace = true
 tracing.workspace = true

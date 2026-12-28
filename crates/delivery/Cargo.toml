@@ -1,0 +1,26 @@
+[package]
+name = "ceyx-delivery"
+description = "Delivery (8.5, number 20): removes what is not in the person's catalog from every document that leaves."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+ceyx-contracts.workspace = true
+ceyx-clock-and-randomness.workspace = true
+ceyx-configuration.workspace = true
+ceyx-telemetry.workspace = true
+ceyx-text.workspace = true
+ceyx-crypto.workspace = true
+ceyx-storage.workspace = true
+ceyx-accipiter-client.workspace = true
+ceyx-index.workspace = true
+ceyx-activity-log.workspace = true
+ceyx-roles.workspace = true
+ceyx-sign-in.workspace = true
+ceyx-limits.workspace = true

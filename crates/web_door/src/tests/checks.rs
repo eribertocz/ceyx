@@ -11,8 +11,8 @@ const REQUEST_ID: Uuid = Uuid::from_u128(0x0193_8f2a_5b6c_7d8e_9f01_2345_6789_ab
 /// The origin of the server of every test.
 const OWN_ORIGIN: &str = "https://ceyx.example";
 
-/// The path of a route of 0.5.0, later than this version.
-const LATER: &str = "/api/v1/entries/x/draft";
+/// The path of a route of 0.9.0, later than this version.
+const LATER: &str = "/api/v1/entries/x/views";
 
 /// The answer of the checks with the real table to `method target` with `headers`, which
 /// the test knows to be refused; it holds no value of the request (CON-29.5).
@@ -94,7 +94,7 @@ fn con_26_7_con_30_1_err_2_1_con_29_5_con_29_7_a_later_route() {
     assert_eq!(
         std::str::from_utf8(&answer.body).unwrap(),
         concat!(
-            r#"{"available_in":"0.5.0","class":"not_yet_available","code":"CYX_NOT_YET_AVAILABLE","#,
+            r#"{"available_in":"0.9.0","class":"not_yet_available","code":"CYX_NOT_YET_AVAILABLE","#,
             r#""contract":"ceyx.error","contract_version":"1.0.0","#,
             r#""message":"This function is not available in this version.","#,
             r#""request_id":"01938f2a-5b6c-7d8e-9f01-23456789abcd","source":"ceyx","status":501,"#,
@@ -161,15 +161,25 @@ fn con_26_7_the_program_door_comes_in_0_15_0() {
 }
 
 #[test]
-fn con_26_7_the_versions_and_the_draft_of_an_entry_come_in_0_5_0() {
-    for path in [
-        "/api/v1/entries/x/versions",
-        "/api/v1/entries/x/versions/x",
-        "/api/v1/entries/x/draft",
+fn con_26_7_the_routes_of_0_5_0_are_no_longer_of_a_later_version() {
+    let table = route_table().unwrap();
+    for (method, path) in [
+        ("GET", "/api/v1/entries/x/versions"),
+        ("GET", "/api/v1/entries/x/versions/x"),
+        ("GET", "/api/v1/entries/x/draft"),
+        ("POST", "/api/v1/opens"),
+        ("DELETE", "/api/v1/opens/x"),
+        ("POST", "/api/v1/opens/x/panels"),
+        ("DELETE", "/api/v1/opens/x/calls/x/asks/x"),
+        ("GET", "/api/v1/opens/x/receipt"),
     ] {
-        let answer = answer("GET", path, &[("Ceyx-Request", "act")]);
-        assert_eq!(member(&answer, "code"), "CYX_NOT_YET_AVAILABLE", "{path}");
-        assert_eq!(member(&answer, "available_in"), "0.5.0", "{path}");
+        let head = RequestHead {
+            method: method.to_owned(),
+            target: path.to_owned(),
+            headers: vec![("Ceyx-Request".to_owned(), b"act".to_vec())],
+        };
+        let checked = check(&table, &head, OWN_ORIGIN, REQUEST_ID);
+        assert!(checked.is_ok(), "{method} {path}");
     }
 }
 

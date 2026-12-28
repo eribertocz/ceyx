@@ -23,6 +23,7 @@ ceyx-archive.workspace = true
 ceyx-images.workspace = true
 ceyx-activity-log.workspace = true
 ceyx-roles.workspace = true
+ceyx-delivery.workspace = true
 tokio.workspace = true
 
 [dev-dependencies]

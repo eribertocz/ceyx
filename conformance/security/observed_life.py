@@ -360,7 +360,7 @@ class ObservedLife(unittest.TestCase):
         self.assert_nothing_secret()
         resources, scopes = self.receiver.senders()
         for resource in resources:
-            self.assertEqual(resource, {"service.name": "ceyx", "service.version": "0.4.0"})
+            self.assertEqual(resource, {"service.name": "ceyx", "service.version": "0.5.0"})
         self.assertEqual(scopes, {"ceyx"})
         for path, headers, _ in self.receiver.calls:
             self.assertIn(path, ("/v1/logs", "/v1/traces", "/v1/metrics"))

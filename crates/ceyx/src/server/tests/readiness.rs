@@ -83,8 +83,21 @@ fn request(route: ceyx_http_server::Route) -> InboundRequest {
     }
 }
 
+/// The routes of 0.5.0 that wait for their handler. The issue that brings one takes it away from
+/// here; none is left when 0.5.0 is released.
+const WAITING: [(&str, &str); 8] = [
+    ("GET", "/api/v1/entries/{entry}/versions"),
+    ("GET", "/api/v1/entries/{entry}/versions/{version}"),
+    ("GET", "/api/v1/entries/{entry}/draft"),
+    ("POST", "/api/v1/opens"),
+    ("DELETE", "/api/v1/opens/{open}"),
+    ("POST", "/api/v1/opens/{open}/panels"),
+    ("DELETE", "/api/v1/opens/{open}/calls/{call}/asks/{ask}"),
+    ("GET", "/api/v1/opens/{open}/receipt"),
+];
+
 #[test]
-fn adm_7_13_con_26_7_every_route_up_to_0_4_0_has_its_handler() {
+fn adm_7_13_con_26_7_every_route_of_this_version_has_its_handler_but_those_that_wait() {
     let clock = manual_clock();
     let (shared, configuration) = state("handlers", &clock);
     let secrets = read_secrets(&configuration, &secrets()).unwrap();
@@ -106,11 +119,13 @@ fn adm_7_13_con_26_7_every_route_up_to_0_4_0_has_its_handler() {
         .filter(|route| route.from <= CURRENT_VERSION)
         .cloned()
         .collect();
-    assert_eq!(served.len(), 32);
+    assert_eq!(served.len(), 32 + WAITING.len());
     for route in served {
         let label = route.label();
+        let waits = WAITING.contains(&(route.method.as_str(), route.pattern.as_str()));
         let reply = runtime.block_on(door.handle(request(route)));
-        assert_ne!(reply, Reply::failure(Failure::internal()), "{label}");
+        let has_none = reply == Reply::failure(Failure::internal());
+        assert_eq!(has_none, waits, "{label}");
     }
 }
 

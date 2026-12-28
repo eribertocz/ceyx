@@ -13,3 +13,4 @@ workspace = true
 [dependencies]
 ceyx-clock-and-randomness.workspace = true
 ceyx-contracts.workspace = true
+tokio.workspace = true
