@@ -64,12 +64,19 @@ export function isNfc(text: string): boolean {
   return text.normalize("NFC") === text;
 }
 
-/** What a call of `asks` asks says, its response given in `chunks` and then ended. */
-export function eventsOf(asks: number, chunks: readonly Uint8Array[]): CallEvent[] {
+/**
+ * What a call of `asks` asks says, its response given in `chunks` and then ended; an ask among the
+ * chunks, by its position, is cancelled there.
+ */
+export function eventsOf(asks: number, chunks: readonly (Uint8Array | number)[]): CallEvent[] {
   const events: CallEvent[] = [];
   const reader = new CallReader(asks, isNfc, (event) => events.push(event));
   for (const chunk of chunks) {
-    reader.push(chunk);
+    if (typeof chunk === "number") {
+      reader.cancel(chunk);
+    } else {
+      reader.push(chunk);
+    }
   }
   reader.close();
   return events;

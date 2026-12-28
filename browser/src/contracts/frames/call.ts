@@ -61,6 +61,8 @@ export class CallReader {
   readonly #take: (event: CallEvent) => void;
   /** The asks that have a frame. */
   readonly #progress = new Map<number, Progress>();
+  /** The asks the browser cancelled. */
+  readonly #cancelled = new Set<number>();
   /** The JSON payload whose frames are arriving, the only one held. */
   #arriving: { readonly ask: number; readonly pieces: Pieces } | undefined;
   /** Whether the call ended, or broke: nothing is read after it. */
@@ -88,6 +90,15 @@ export class CallReader {
     }
   }
 
+  /**
+   * Says that the ask `ask` was cancelled: whoever sends its cancellation calls this first. The
+   * server may give its place to another stream, so its own, open or opened later, no longer counts
+   * among the 4 (CON-32.4). Its frames that were on their way are still read.
+   */
+  cancel(ask: number): void {
+    this.#cancelled.add(ask);
+  }
+
   /** The response ended: the call broke when its `end` did not arrive. */
   close(): void {
     this.#break("cut");
@@ -108,7 +119,7 @@ export class CallReader {
 
   /**
    * Whether `frame` may come now: nothing goes between the frames of one JSON payload
-   * (CON-10.18), and at most 4 asks have an open stream (CON-32.3).
+   * (CON-10.18), and at most 4 asks that were not cancelled have an open stream (CON-32.3).
    */
   #isInOrder({ ask, kind }: Frame): boolean {
     if (this.#arriving !== undefined) {
@@ -121,13 +132,15 @@ export class CallReader {
     if (kind === "rows" || kind === "tail") {
       return progress?.kind === "open";
     }
-    const isFree = kind === "result" || this.#openStreams() < MOST_OPEN_STREAMS;
+    const isFree =
+      kind === "result" || this.#cancelled.has(ask) || this.#openStreams() < MOST_OPEN_STREAMS;
     return ask < this.#asks && progress === undefined && isFree;
   }
 
-  /** How many asks have an open stream. */
+  /** How many asks have an open stream, the cancelled ones not counted. */
   #openStreams(): number {
-    return [...this.#progress.values()].filter(({ kind }) => kind === "open").length;
+    const asks = [...this.#progress];
+    return asks.filter(([ask, { kind }]) => kind === "open" && !this.#cancelled.has(ask)).length;
   }
 
   /** Reads `frame`, which its ask awaits. */

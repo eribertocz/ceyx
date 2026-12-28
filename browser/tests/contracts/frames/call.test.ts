@@ -25,7 +25,7 @@ function broken(events: readonly CallEvent[]): CallEvent & { readonly kind: "bro
 }
 
 /** The fault that ends the call of `asks` asks whose frames are `frames`. */
-function faultOf(asks: number, frames: readonly Uint8Array[]): string {
+function faultOf(asks: number, frames: readonly (Uint8Array | number)[]): string {
   return broken(eventsOf(asks, frames)).fault;
 }
 
@@ -173,6 +173,32 @@ describe("the order of the frames", () => {
     expect(faultOf(5, heads)).toBe("out_of_order");
     const fifth = frame("head", 4, JSON.stringify(HEAD));
     expect(faultOf(5, [...heads.slice(0, 4), tail, fifth])).toBe("cut");
+  });
+
+  test("con_32_4_test_case_41_the_stream_of_a_cancelled_ask_does_not_count_among_the_four", () => {
+    const heads = Array.from({ length: 6 }, (_, ask) => frame("head", ask, JSON.stringify(HEAD)));
+    const four = heads.slice(0, 4);
+    const [fifth, sixth] = heads.slice(4);
+    if (fifth === undefined || sixth === undefined) {
+      throw new Error("six heads");
+    }
+    expect(faultOf(6, [...four, fifth])).toBe("out_of_order");
+    expect(faultOf(6, [...four, 0, fifth])).toBe("cut");
+    expect(faultOf(6, [...four, 0, fifth, sixth])).toBe("out_of_order");
+    const onItsWay = frame("rows", 0, Uint8Array.of(1));
+    expect(eventsOf(6, [...four, 0, onItsWay, fifth, tail]).map(told)).toEqual([
+      "head 0",
+      "head 1",
+      "head 2",
+      "head 3",
+      "rows 0",
+      "head 4",
+      "tail 0",
+      "broken",
+    ]);
+    const opened = eventsOf(6, [4, ...four, fifth, 0, sixth]);
+    expect(broken(opened).fault).toBe("cut");
+    expect(opened.map(told)).toContain("head 5");
   });
 
   test("con_32_2_a_beat_is_of_the_ask_0", () => {
