@@ -131,8 +131,7 @@ function untilAnswer(
   const events = timings.map((event) => {
     const { type = "", timeStamp = 0, processingStart, processingEnd } = event.args?.data ?? {};
     // These instants have another origin than the trace: the time of the event is in both.
-    const within = (instant = timeStamp): string =>
-      at(event.ts + (instant - timeStamp) * 1_000);
+    const within = (instant = timeStamp): string => at(event.ts + (instant - timeStamp) * 1_000);
     const handled = `handled from ${within(processingStart)} to ${within(processingEnd)}`;
     return `${type} at ${at(event.ts)} ${handled}, shown at ${at(shownAt(event))}`;
   });

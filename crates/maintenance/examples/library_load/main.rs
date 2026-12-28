@@ -115,15 +115,13 @@ fn main() -> ExitCode {
             Err(failed) => return proof_failed(&failed),
         };
         let run = Run::new(kept(SystemClock), kept(SystemRandomness), server.store);
-        match asked {
-            Some(asked) => start_once(&run, &asked).await,
-            None => {
-                let program = std::env::var_os(REFERENCE).map(PathBuf::from);
-                let run = run.beside(program.map(|program| Reference { program, prefix }));
-                print_line(&processor_line());
-                ExitCode::from(measure(&run, Sizes::MEASURED, &print_line).await)
-            }
+        if let Some(asked) = asked {
+            return start_once(&run, &asked).await;
         }
+        let program = std::env::var_os(REFERENCE).map(PathBuf::from);
+        let run = run.beside(program.map(|program| Reference { program, prefix }));
+        print_line(&processor_line());
+        ExitCode::from(measure(&run, Sizes::MEASURED, &print_line).await)
     })
 }
 

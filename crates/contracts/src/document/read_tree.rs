@@ -67,7 +67,10 @@ pub(super) fn read_marked_tree(
         supported_versions,
     );
     let misplaced = misplaced(&tree, &Cursor::of(marked)).map(|steps| {
-        let place = steps.iter().rev().fold(JsonPointer::root(), Place::add);
+        let place = steps
+            .iter()
+            .rev()
+            .fold(JsonPointer::root(), |place, step| step.after(&place));
         refusal_at(place, &position_of)
     });
     match (misplaced, envelope) {
@@ -96,11 +99,11 @@ enum Place<'tree> {
 }
 
 impl Place<'_> {
-    /// The pointer `to` with this step after it.
-    fn add(to: JsonPointer, step: &Self) -> JsonPointer {
-        match step {
-            Self::Property(name) => to.property(name),
-            Self::Index(index) => to.index(*index),
+    /// The pointer `place` with this step after it.
+    fn after(&self, place: &JsonPointer) -> JsonPointer {
+        match self {
+            Self::Property(name) => place.property(name),
+            Self::Index(index) => place.index(*index),
         }
     }
 }
