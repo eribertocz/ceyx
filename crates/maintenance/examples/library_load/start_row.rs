@@ -18,6 +18,8 @@ use ceyx_storage::tree::{ReadFuture, Several};
 
 use crate::follower::FollowingServer;
 use crate::library::{LibraryServer, NoneCondemned, kept};
+use crate::processor::processor_time;
+use crate::reference::StartTime;
 use crate::report::Row;
 use crate::run::Run;
 use crate::stores::ServerStore;
@@ -40,6 +42,8 @@ pub(crate) struct StartedServer {
     pub(crate) server: FollowingServer,
     /// Its store.
     pub(crate) store: &'static ServerStore,
+    /// How long its start took.
+    pub(crate) time: StartTime,
     /// The row.
     pub(crate) row: Row,
 }
@@ -56,10 +60,17 @@ pub(crate) async fn time_start(
     snapshot: Option<&ContentName>,
 ) -> Result<StartedServer, Failure> {
     let store = run.server_store(installation);
+    let processor_before = processor_time();
     let start = run.clock.monotonic();
     let (server, started) =
         FollowingServer::start(store, run.clock, run.randomness, snapshot).await?;
     let took = run.since(start);
+    let time = StartTime {
+        ready: took,
+        processor: processor_time()
+            .zip(processor_before)
+            .map(|(after, before)| after.saturating_sub(before)),
+    };
     let (name, bound) = if snapshot.is_some() {
         ("STO-12.7 with a snapshot", SNAPSHOT_BOUND)
     } else {
@@ -76,14 +87,15 @@ pub(crate) async fn time_start(
         failures.push("not ready until its index is loaded".to_owned());
     }
     let measured = format!(
-        "ready after {:.1} s, {} sequences in the index, {} storage requests",
-        took.as_secs_f64(),
+        "ready after {}, {} sequences in the index, {} storage requests",
+        time.told(),
         server.index.states()?.len(),
         store.requests(),
     );
     Ok(StartedServer {
         server,
         store,
+        time,
         row: Row::new(name, measured, failures),
     })
 }

@@ -4,6 +4,7 @@
 
 mod data;
 mod parts;
+mod reference;
 mod rows;
 
 use std::sync::Arc;

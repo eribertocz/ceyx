@@ -1,8 +1,9 @@
 //! The positions of the values of a document, to order findings (CON-1.19).
 
+use super::accipiter_value::AccipiterValue;
 use super::finding::DocumentPosition;
-use super::parse::{Raw, RawKind};
 use super::pointer::{JsonPointer, Step};
+use super::tree::Node;
 
 /// The ranks of the values of a document, in the form of its tree.
 #[derive(Clone, Debug)]
@@ -27,25 +28,64 @@ enum Inside {
 }
 
 impl Shape {
-    /// The shape of the raw tree `raw`.
-    pub(super) fn of(raw: &Raw) -> Self {
-        let inside = match &raw.kind {
-            RawKind::List(items) => Inside::List(items.iter().map(Self::of).collect()),
-            RawKind::Object(properties) => Inside::Object(
-                properties
-                    .iter()
-                    .map(|(name, value)| (name.clone(), Self::of(value)))
-                    .collect(),
-            ),
-            RawKind::Null | RawKind::Boolean(_) | RawKind::Number(_) | RawKind::Text(_) => {
-                Inside::Nothing
-            }
-        };
-        Self {
-            rank: raw.rank,
-            last: raw.last,
-            inside,
+    /// The shape of the tree `tree`, whose values are ranked in document order from 0, the root.
+    pub(super) fn of(tree: &Node) -> Self {
+        Self::of_node(tree, 0)
+    }
+
+    /// The shape of `node`, whose rank is `rank`.
+    fn of_node(node: &Node, rank: u64) -> Self {
+        match node {
+            Node::Boolean(_) | Node::Integer(_) | Node::Text(_) => Self::nothing(rank),
+            Node::List(items) => Self::list(rank, items, Self::of_node),
+            Node::Object(properties) => Self::object(rank, properties, Self::of_node),
+            Node::Value(value) => Self::of_value(value, rank),
         }
+    }
+
+    /// The shape of the value of Accipiter `value`, whose rank is `rank`.
+    fn of_value(value: &AccipiterValue, rank: u64) -> Self {
+        match value {
+            AccipiterValue::Null
+            | AccipiterValue::Boolean(_)
+            | AccipiterValue::Number(_)
+            | AccipiterValue::Text(_) => Self::nothing(rank),
+            AccipiterValue::List(items) => Self::list(rank, items, Self::of_value),
+            AccipiterValue::Object(properties) => Self::object(rank, properties, Self::of_value),
+        }
+    }
+
+    /// The shape of a scalar whose rank is `rank`.
+    const fn nothing(rank: u64) -> Self {
+        Self {
+            rank,
+            last: rank,
+            inside: Inside::Nothing,
+        }
+    }
+
+    /// The shape of the list of `items`, whose rank is `rank`; `of` gives that of an item.
+    fn list<T>(rank: u64, items: &[T], of: fn(&T, u64) -> Self) -> Self {
+        let mut last = rank;
+        let shapes = items.iter().map(|item| {
+            let shape = of(item, last.saturating_add(1));
+            last = shape.last;
+            shape
+        });
+        let inside = Inside::List(shapes.collect());
+        Self { rank, last, inside }
+    }
+
+    /// The shape of the object of `properties`, whose rank is `rank`; `of` gives that of a value.
+    fn object<T>(rank: u64, properties: &[(String, T)], of: fn(&T, u64) -> Self) -> Self {
+        let mut last = rank;
+        let shapes = properties.iter().map(|(name, value)| {
+            let shape = of(value, last.saturating_add(1));
+            last = shape.last;
+            (name.clone(), shape)
+        });
+        let inside = Inside::Object(shapes.collect());
+        Self { rank, last, inside }
     }
 
     /// The position of `place`: the rank of its value, or, when it is not in the document,

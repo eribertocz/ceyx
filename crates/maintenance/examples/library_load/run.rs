@@ -12,6 +12,7 @@ use tokio::task::JoinSet;
 
 use crate::library::kept;
 use crate::memory_store::MemoryStore;
+use crate::reference::Reference;
 use crate::stores::{PrefixStore, ServerStore};
 
 /// The most objects copied at once, over every installation of the run.
@@ -68,6 +69,8 @@ pub(crate) struct Run {
     pub(crate) randomness: &'static dyn Randomness,
     /// The object store, without a delay.
     pub(crate) store: Arc<dyn ObjectStore>,
+    /// The reference its start is timed beside, if there is one.
+    pub(crate) reference: Option<Reference>,
     /// The room for the copies.
     room: Arc<Semaphore>,
 }
@@ -95,8 +98,14 @@ impl Run {
             clock,
             randomness,
             store,
+            reference: None,
             room: Arc::new(Semaphore::new(COPIED_AT_ONCE)),
         }
+    }
+
+    /// This run, beside `reference`.
+    pub(crate) fn beside(self, reference: Option<Reference>) -> Self {
+        Self { reference, ..self }
     }
 
     /// The installation `name`, without a delay.
