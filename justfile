@@ -6,6 +6,10 @@ set shell := ["bash", "-uc"]
 # Keeps the scripts and their tests from writing caches into the repository.
 export PYTHONDONTWRITEBYTECODE := "1"
 
+# PRF-2.12: the test implementation of Accipiter, which the recipe `laboratory` builds and a test
+# of any crate starts by this path.
+export CEYX_LABORATORY := justfile_directory() / "target/perf/release/laboratory"
+
 # Runs every check; fails when one of them fails.
 check:
     #!/usr/bin/env bash
@@ -66,8 +70,14 @@ unsafe:
 size:
     python3 scripts/ci/check_size.py
 
+# PRF-2.6, PRF-2.12: the programs of `perf/`, a workspace of its own whose lock file is not the one
+# of the server: the fixtures, the test implementation of Accipiter and what measures it. The tests
+# and the lints of that workspace are run by `ci-scripts`.
+laboratory:
+    cargo build --locked --release --manifest-path perf/Cargo.toml --target-dir target/perf
+
 # CIN-1.4: the unit tests, server and browser. ENG-5.8: the examples of the documentation.
-test:
+test: laboratory
     cargo test --locked --all-targets
     cargo test --locked --doc
     npm --prefix browser ci --no-audit --no-fund
@@ -82,7 +92,7 @@ dependencies:
 # TST-1.9: the lines and regions of each crate (`cargo llvm-cov`, test files excluded) and the
 # lines and branches of each module of the browser application (Vitest with V8), each at or over
 # its floor in `coverage-floors.toml`; no floor lower than on `origin/main`.
-coverage:
+coverage: laboratory
     mkdir -p target/coverage
     cargo llvm-cov --workspace --locked --json --summary-only --ignore-filename-regex '(/tests/|/tests\.rs$)' --output-path target/coverage/server.json
     npm --prefix browser ci --no-audit --no-fund
@@ -220,6 +230,26 @@ records run="every":
         npm --prefix browser run speed -- growth | tee -a target/records.txt || true
         python3 scripts/ci/check_records.py show target/records.txt
     fi
+
+# PRF-7.2: what does not depend on the load of the machine: the counts of the records (PRF-8.3) and
+# the instructions of the work of Ceyx on the fixtures, each at most 10 % over its committed count
+# (`perf/counts/`). It needs `valgrind`. A count is never measured again to pass (PRF-7.6).
+speed-budgets: laboratory
+    mkdir -p target/speed
+    target/perf/release/fixtures definition dashboard_a > target/speed/dashboard_a.json
+    target/perf/release/fixtures definition dashboard_b > target/speed/dashboard_b.json
+    cargo build --locked --release -p ceyx --example speed
+    python3 scripts/ci/check_speed.py count target/release/examples/speed target/speed > target/speed/counts.txt
+    python3 scripts/ci/check_speed.py compare counts target/speed/counts.txt
+    "{{just_executable()}}" --justfile "{{justfile()}}" records counts
+
+# PRF-7.3: the absolute budgets, against the test implementation of Accipiter. On a machine that is
+# not the one of `perf/reference-machine.toml` every value is printed and none is judged (PRF-2.1).
+speed-absolute: laboratory
+    mkdir -p target/speed
+    python3 scripts/ci/check_speed.py machine
+    target/perf/release/measure > target/speed/absolute.txt
+    python3 scripts/ci/check_speed.py compare absolute target/speed/absolute.txt
 
 # PRF-9: a night of 60 minutes that breaks three servers over the store of the environment
 # (`CEYX_LOAD_ENDPOINT`, `CEYX_LOAD_BUCKET` and its keys), as the job `chaos` of the workflow
