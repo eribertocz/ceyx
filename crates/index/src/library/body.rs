@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use ceyx_contracts::document::{
     ContractName, ContractVersion, DocumentLimits, MaxDepth, MaxDocumentBytes, Node, ReadDocument,
-    canonical_bytes, read_document,
+    canonical_bytes, read_document, read_document_tree,
 };
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_contracts::generated::{StepBody, read_entry_state, write_entry_state};
@@ -19,9 +19,6 @@ pub(crate) const BODY_VERSION: &str = "1.0.0";
 
 /// The most bytes of a step, which holds the body (CON-37.6).
 const MOST_STEP_BYTES: u64 = 5_000_000;
-
-/// The greatest depth of a step, which holds the body (CON-37.6).
-const MOST_STEP_DEPTH: u32 = 32;
 
 /// The body of a state as the index keeps it (CON-54.3), whole, in little memory (STO-5.7). A
 /// clone shares it.
@@ -53,9 +50,13 @@ impl StoredBody {
         if body.contract != ContractName::EntryState.as_str() {
             return Ok(Self::other(body));
         }
-        let read = read_body(&body, ContractName::EntryState)?;
+        let (read, canonical) = read_body(body, ContractName::EntryState)?;
         let document = read_entry_state(&read).map_err(|_| corrupt())?;
-        Ok(Self::entry(Arc::new(PackedEntry::pack(&document)?)))
+        // Its canonical bytes are written once, here, and its identity is taken from them.
+        let identity = ceyx_crypto::sha256(&canonical);
+        Ok(Self::entry(Arc::new(PackedEntry::pack(
+            &document, identity,
+        )?)))
     }
 
     /// The state of an entry, packed.
@@ -135,22 +136,32 @@ fn node_bytes(node: &Node) -> usize {
     }
 }
 
-/// `body` read strictly as a `contract` of [`BODY_VERSION`], within the limits of the step
-/// that holds it.
+/// `body` read strictly as a `contract` of [`BODY_VERSION`], from the tree the step or the
+/// snapshot part that held it gave when it was read strictly, and its canonical bytes.
 ///
 /// # Errors
 ///
-/// `CYX_STO_CORRUPT` when the body is of another contract or does not read (CON-37.3).
-pub(crate) fn read_body(body: &StepBody, contract: ContractName) -> Result<ReadDocument, Failure> {
+/// `CYX_STO_CORRUPT` when the body is of another contract or version, has a value of Accipiter out
+/// of its place, or is larger than a step (CON-37.3, CON-37.6).
+pub(crate) fn read_body(
+    body: StepBody,
+    contract: ContractName,
+) -> Result<(ReadDocument, Vec<u8>), Failure> {
     if body.contract != contract.as_str() {
         return Err(corrupt());
     }
-    read_strict(
-        &canonical_bytes(&body.as_read),
-        contract,
-        MOST_STEP_BYTES,
-        MOST_STEP_DEPTH,
-    )
+    let versions = [body_version()?];
+    let read = read_document_tree(body.as_read, contract, &versions).map_err(|_| corrupt())?;
+    let canonical = canonical_bytes(read.tree());
+    if u64::try_from(canonical.len()).map_or(true, |bytes| bytes > MOST_STEP_BYTES) {
+        return Err(corrupt());
+    }
+    Ok((read, canonical))
+}
+
+/// [`BODY_VERSION`], read.
+fn body_version() -> Result<ContractVersion, Failure> {
+    ContractVersion::parse(BODY_VERSION).ok_or_else(Failure::internal)
 }
 
 /// `bytes` read strictly as a `contract` of [`BODY_VERSION`] of at most `bytes_at_most` bytes
@@ -165,7 +176,7 @@ pub(crate) fn read_strict(
     bytes_at_most: u64,
     depth: u32,
 ) -> Result<ReadDocument, Failure> {
-    let versions = [ContractVersion::parse(BODY_VERSION).ok_or_else(Failure::internal)?];
+    let versions = [body_version()?];
     let limits = DocumentLimits {
         bytes: MaxDocumentBytes::new(bytes_at_most).ok_or_else(Failure::internal)?,
         depth: MaxDepth::new(depth).ok_or_else(Failure::internal)?,

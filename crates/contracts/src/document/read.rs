@@ -36,7 +36,7 @@ impl Refusal {
     }
 
     /// This refusal with the findings of `other` after its own.
-    fn join(mut self, other: Self) -> Self {
+    pub(super) fn join(mut self, other: Self) -> Self {
         self.more.push(*other.first);
         self.more.extend(other.more);
         self

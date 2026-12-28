@@ -7,6 +7,7 @@ mod json_object;
 mod names;
 mod open_json_object;
 mod patterns;
+mod read_tree;
 mod reading;
 mod samples;
 mod schema_check;

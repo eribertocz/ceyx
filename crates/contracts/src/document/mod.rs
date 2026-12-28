@@ -40,6 +40,7 @@ mod parse;
 pub mod patterns;
 mod pointer;
 mod read;
+mod read_tree;
 mod shape;
 mod tree;
 
@@ -56,6 +57,7 @@ pub use limits::{DocumentLimits, MaxDepth, MaxDocumentBytes};
 pub use open_json_object::read_open_json_object;
 pub use pointer::JsonPointer;
 pub use read::read_document;
+pub use read_tree::read_document_tree;
 pub use tree::{Node, SafeInteger};
 
 /// The rejection of `first` and `more`, sorted and capped (CON-1.19): how the readers generated
