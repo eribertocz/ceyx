@@ -7,7 +7,7 @@ of **0.5.0 "First figure"**. The version is specified: review it, fix the gaps, 
 
 1. Read `AGENTS.md`, this page, `.claude/lessons.md` and `spec/status.md` ("Plan of 0.5.0").
 2. Read the neighbors (below), #614 and eribertocz/ornis#28.
-3. Follow the pull requests of wave 1: #875 (Shapes, #884) merges first, then #873 (Identity, #868); the one of #872
+3. Follow the pull requests of wave 1: #873 (Identity, #868) merges first, then #875 (Shapes, #884); the one of #872
    (Laboratory) in any order.
 4. Start each session of wave 2 when what it waits for is on `main` (`spec/status.md`).
 
@@ -38,8 +38,8 @@ of **0.5.0 "First figure"**. The version is specified: review it, fix the gaps, 
 For each wave: read its drafts against `main`, create the issues, delete the drafts, and approve them all in
 one pull request (`.github/approved-issues.txt`, and `.github/paired-branches.txt` for a paired one).
 
-**Paired branches, written, never with a pull request of their own** (CIN-3.11): `spec/identity-last`
-(#868, listed) and `spec/panel-frames` (#884, listed); `spec/health-accipiter` ("Viewing"); `spec/one-form` (#864). Before its wave each merges
+**Paired branches, written, never with a pull request of their own** (CIN-3.11): `spec/identity-wait`
+(#868, listed) and `spec/identity-last` (#884, listed: the frames of a panel on top of it); `spec/health-accipiter` ("Viewing"); `spec/one-form` (#864). Before its wave each merges
 `main` and runs `build_index.py`: a conflict in `spec/coverage/README.md` is only the generated file.
 
 ## Waiting for the maintainer

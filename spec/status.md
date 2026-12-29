@@ -12,7 +12,7 @@ and every figure on it has a verified receipt.
 Twenty issues, one for each area, medium or large (FLU-4.3). A screen starts after the maintainer's
 yes to its sketch (FLU-6.6), so the sketches come first and hold no other area.
 The text of each issue is in `drafts/issues-0.5.0/`, one file for each row, until the issue exists.
-Wave 1: Shapes #884 (it replaces #859 and #870, whose "Files" missed paths), Laboratory of speed #872 (it replaces #860), CI #861 (merged, #871), Identity #868 (paired branch `spec/identity-last`; it replaces #862, whose "Files" missed four paths).
+Wave 1: Shapes #884 (paired branch `spec/identity-last`; it replaces #859 and #870, whose "Files" missed paths), Laboratory of speed #872 (it replaces #860), CI #861 (merged, #871), Identity #868 (paired branch `spec/identity-wait`; it replaces #862, whose "Files" missed four paths).
 The two measures #858 are merged (#867) and `main` is green.
 Wave 2: Accipiter client #876, Receipt check #877, Delivery #878, Overload #879, KPI card #880, Sign-in
 that explains itself #881. #878, #879 and #881 start when #884 is on `main`; #876 and #877 wait for #872 too, and

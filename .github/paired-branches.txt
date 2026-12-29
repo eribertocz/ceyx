@@ -52,5 +52,5 @@
 830 spec/at-size
 843 spec/changes-offered
 861 spec/arrow-policy
-868 spec/identity-last
-884 spec/panel-frames
+868 spec/identity-wait
+884 spec/identity-last
