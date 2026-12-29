@@ -35,6 +35,9 @@ pub struct EntryHead {
     pub kind: EntryStateKind,
     /// Its folder.
     pub folder: Identifier,
+    /// Whether it was published: its texts for search are then of the published version, and else
+    /// of a draft (CON-48.4).
+    pub published: bool,
     /// Where it is in the trash bin, as its state holds it (CON-48.2, CON-66.1).
     pub trash: Option<Box<EntryStateTrash>>,
 }
@@ -120,6 +123,7 @@ impl HeldEntry {
                 id: document.id.clone(),
                 kind: document.kind,
                 folder: document.folder.clone(),
+                published: document.published.is_some(),
                 trash: document.trash.clone().map(Box::new),
             },
             last_step: state.number,

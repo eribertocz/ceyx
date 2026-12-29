@@ -1,8 +1,11 @@
 //! Search in the index (STO-5.12, CON-16.5, CON-16.15, CNV-4.1).
 
-use std::collections::BTreeSet;
+use ceyx_contracts::generated::{EntryStateSearch, EntryStateSearchCatalogItem};
 
-use super::super::{FoundEntry, LibraryIndex, SEARCH_PAGE, SearchQuery};
+use super::super::{
+    CatalogItems, EntryHead, FolderView, FoundEntry, LibraryIndex, SEARCH_PAGE, Search,
+    SearchQuery, TextPlace, Viewer,
+};
 use super::{
     Fresh, MemoryStore, Person, Ports, dashboard, done, entry, entry_body, hand, identifier, ids,
 };
@@ -22,11 +25,21 @@ async fn the_dashboard() -> LibraryIndex {
     index
 }
 
+/// The items `references`, without `id`.
+fn items(references: &[&str]) -> CatalogItems {
+    CatalogItems::new(references.iter().map(|reference| (*reference, None)))
+}
+
+/// The search of `query`, which names the items `named`.
+const fn asked<'a>(query: &'a SearchQuery, named: &'a CatalogItems) -> Search<'a> {
+    Search { query, named }
+}
+
 /// The ids of the entries `index` finds for `query`, for `person`, with no catalog item.
 fn found(index: &LibraryIndex, person: &Person, query: &str) -> Vec<String> {
     let query = SearchQuery::new(query).unwrap();
     let page = index
-        .search(&Fresh::default(), person, &query, &BTreeSet::new(), None)
+        .search(&Fresh::default(), person, asked(&query, &items(&[])), None)
         .unwrap();
     ids(&page.entries).into_iter().map(str::to_owned).collect()
 }
@@ -102,15 +115,12 @@ async fn sto_5_12_three_hundred_matches_give_pages_of_two_hundred() {
     }
     hand(&index, &store, &records).await;
     let query = SearchQuery::new("sales").unwrap();
-    let (fresh, person, catalog) = (Fresh::default(), Person::default(), BTreeSet::new());
+    let (fresh, person, none) = (Fresh::default(), Person::default(), items(&[]));
+    let search = asked(&query, &none);
 
-    let first = index
-        .search(&fresh, &person, &query, &catalog, None)
-        .unwrap();
+    let first = index.search(&fresh, &person, search, None).unwrap();
     let last = first.entries.last().map(|entry| entry.id.clone()).unwrap();
-    let second = index
-        .search(&fresh, &person, &query, &catalog, Some(&last))
-        .unwrap();
+    let second = index.search(&fresh, &person, search, Some(&last)).unwrap();
 
     assert_eq!((first.entries.len(), first.more), (SEARCH_PAGE, true));
     assert_eq!((second.entries.len(), second.more), (100, false));
@@ -129,16 +139,16 @@ async fn sto_5_12_a_match_counts_only_on_what_the_person_may_find() {
         hidden_folders: vec!["f_sales"],
         ..Person::default()
     };
-    let in_catalog = BTreeSet::from(["sales.region".to_owned()]);
+    let in_catalog = items(&["sales.region"]);
 
     let by_catalog = index
-        .search(&fresh, &Person::default(), &query, &in_catalog, None)
+        .search(&fresh, &Person::default(), asked(&query, &in_catalog), None)
         .unwrap();
     let without = index
-        .search(&fresh, &Person::default(), &query, &BTreeSet::new(), None)
+        .search(&fresh, &Person::default(), asked(&query, &items(&[])), None)
         .unwrap();
     let not_viewed = index
-        .search(&fresh, &hidden, &query, &in_catalog, None)
+        .search(&fresh, &hidden, asked(&query, &in_catalog), None)
         .unwrap();
 
     assert_eq!(ids(&by_catalog.entries), ["d_sales_overview"]);
@@ -227,16 +237,104 @@ async fn con_65_1_a_search_whole_finds_what_its_pages_find() {
         ("ov", None),
     ] {
         let query = SearchQuery::new(query).unwrap();
-        let catalog: BTreeSet<String> = catalog.into_iter().map(str::to_owned).collect();
-        let page = index
-            .search(&fresh, &person, &query, &catalog, None)
-            .unwrap();
+        let named = items(catalog.as_slice());
+        let search = asked(&query, &named);
+        let page = index.search(&fresh, &person, search, None).unwrap();
         let mut whole: Vec<FoundEntry> = Vec::new();
         index
-            .search_found(&fresh, &person, (&query, &catalog), &mut whole)
+            .search_found(&fresh, &person, search, &mut whole)
             .unwrap();
         let mut whole: Vec<&str> = whole.iter().map(|entry| entry.head().id.as_str()).collect();
         whole.sort_unstable();
         assert_eq!(whole, ids(&page.entries));
     }
+}
+
+/// The entry `id` which uses the items `used`.
+async fn using(
+    (index, store, ports): (&LibraryIndex, &MemoryStore, &Ports),
+    id: &str,
+    used: &[(&str, Option<&str>)],
+) {
+    let mut document = entry(id, id, "f_sales", &[]);
+    document.search = Some(EntryStateSearch {
+        catalog: Some(
+            used.iter()
+                .map(|(reference, id)| EntryStateSearchCatalogItem {
+                    id: id.map(str::to_owned),
+                    reference: (*reference).to_owned(),
+                })
+                .collect(),
+        ),
+        texts: None,
+    });
+    let sequence = format!("entries/{id}");
+    ports
+        .state(store, &sequence, None, entry_body(&document))
+        .await;
+    hand(index, store, &[done(&sequence, 1)]).await;
+}
+
+/// The ids found for `query` by someone whose catalog has the items `named` of that name.
+fn found_with(index: &LibraryIndex, query: &str, named: &CatalogItems) -> Vec<String> {
+    let query = SearchQuery::new(query).unwrap();
+    let search = asked(&query, named);
+    let page = index
+        .search(&Fresh::default(), &Person::default(), search, None)
+        .unwrap();
+    ids(&page.entries).into_iter().map(str::to_owned).collect()
+}
+
+#[tokio::test]
+async fn con_16_15_con_3_2_an_item_is_found_by_its_id_and_by_its_name_only_without_one() {
+    let (store, ports, index) = (MemoryStore::default(), Ports::new(), LibraryIndex::new());
+    let world = (&index, &store, &ports);
+    using(world, "d_bare", &[("PAY", None)]).await;
+    using(world, "d_first", &[("PAY", Some("m_1"))]).await;
+    using(world, "d_second", &[("PAY", Some("m_2"))]).await;
+    for (named, seen) in [
+        (("PAY", None), &["d_bare", "d_first", "d_second"][..]),
+        (("PAY", Some("m_1")), &["d_bare", "d_first"]),
+        (("WAGES", Some("m_2")), &["d_second"]),
+        (("WAGES", None), &[]),
+    ] {
+        let named = CatalogItems::new([named]);
+        for query in ["zzz", "zz"] {
+            assert_eq!(found_with(&index, query, &named), seen, "{named:?}");
+        }
+    }
+}
+
+/// A person who may view everything, and how many entries they were asked about.
+#[derive(Default)]
+struct Counting(std::cell::Cell<usize>);
+
+impl Viewer for Counting {
+    fn may_view(&self, _: &EntryHead, _: &FolderView) -> bool {
+        self.0.set(self.0.get() + 1);
+        true
+    }
+
+    fn counts_text(&self, _: &EntryHead, _: TextPlace) -> bool {
+        true
+    }
+}
+
+#[tokio::test]
+async fn con_16_15_a_search_reads_no_entry_for_an_item_the_person_does_not_have() {
+    let (store, ports, index) = (MemoryStore::default(), Ports::new(), LibraryIndex::new());
+    let world = (&index, &store, &ports);
+    for number in 0..20 {
+        using(world, &format!("d_{number}"), &[("PAY", Some("m_1"))]).await;
+    }
+    let query = SearchQuery::new("pay").unwrap();
+    let read = |named: &CatalogItems| {
+        let person = Counting::default();
+        let page = index
+            .search(&Fresh::default(), &person, asked(&query, named), None)
+            .unwrap();
+        (person.0.get(), page.entries.len())
+    };
+    assert_eq!(read(&items(&[])), (0, 0), "the time tells nothing of it");
+    assert_eq!(read(&CatalogItems::new([("PAY", Some("m_1"))])), (20, 20));
 }

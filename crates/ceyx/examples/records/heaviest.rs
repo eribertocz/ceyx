@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 
 use ceyx_contracts::error::Failure;
-use ceyx_index::library::{Freshness, LibraryIndex, SearchQuery};
+use ceyx_index::library::{CatalogItems, Freshness, LibraryIndex, Search, SearchQuery};
 use ceyx_library::entry::ListViewer;
 use ceyx_storage::sequence::SequenceName;
 
@@ -53,8 +53,13 @@ pub(crate) fn heaviest_word(
         let Some(query) = SearchQuery::new(&word) else {
             continue;
         };
+        let named = CatalogItems::default();
+        let search = Search {
+            query: &query,
+            named: &named,
+        };
         let mut found = Vec::new();
-        index.search_found(&UpToDate, &viewer, (&query, &BTreeSet::new()), &mut found)?;
+        index.search_found(&UpToDate, &viewer, search, &mut found)?;
         if found.len() > heaviest.1 {
             heaviest = (word, found.len());
         }

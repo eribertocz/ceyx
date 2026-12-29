@@ -11,9 +11,10 @@ use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::EntryStateDocument;
 use ceyx_storage::sequence::StepNumber;
 
+use super::catalog_items::CatalogItems;
 use super::entry::HeldEntry;
 use super::folders::map_bytes;
-use super::postings::Postings;
+use super::held_by::{HeldBy, UsedItems};
 use super::search::{SearchQuery, TrigramIndex};
 use super::sequences::IndexedState;
 
@@ -34,14 +35,16 @@ struct Links {
     folders: BTreeSet<String>,
     /// The library panels it uses.
     uses: BTreeSet<String>,
-    /// The references of the catalog items it uses.
-    catalog: BTreeSet<String>,
+    /// The catalog items it uses.
+    catalog: CatalogItems,
 }
 
 impl Links {
     /// What the entry of `document` is found by.
     fn of(document: EntryStateDocument) -> Self {
         let left = document.trash.map(|trash| trash.from);
+        let used = document.search.and_then(|search| search.catalog);
+        let used = used.unwrap_or_default();
         Self {
             folders: std::iter::once(document.folder)
                 .chain(left)
@@ -53,13 +56,10 @@ impl Links {
                 .flatten()
                 .map(|panel| panel.id.as_str().to_owned())
                 .collect(),
-            catalog: document
-                .search
-                .and_then(|search| search.catalog)
-                .into_iter()
-                .flatten()
-                .map(|item| item.reference)
-                .collect(),
+            catalog: CatalogItems::new(
+                used.iter()
+                    .map(|item| (item.reference.as_str(), item.id.as_deref())),
+            ),
         }
     }
 }
@@ -90,44 +90,13 @@ impl ReadEntry {
     }
 }
 
-/// The entries that hold each thing of a kind, by its text.
-#[derive(Debug, Default)]
-struct HeldBy(BTreeMap<String, Postings>);
-
-impl HeldBy {
-    /// Adds the entry `number` under each of `things`.
-    fn add(&mut self, number: u32, things: BTreeSet<String>) {
-        for thing in things {
-            self.0.entry(thing).or_default().add(number);
-        }
-    }
-
-    /// Removes the entry `number` from each of `things`.
-    fn remove(&mut self, number: u32, things: &BTreeSet<String>) {
-        for thing in things {
-            if let Some(entries) = self.0.get_mut(thing) {
-                entries.remove(number);
-                if entries.is_empty() {
-                    self.0.remove(thing);
-                }
-            }
-        }
-    }
-
-    /// The entries that hold `thing`.
-    fn of(&self, thing: &str) -> impl Iterator<Item = u32> + '_ {
-        self.0.get(thing).into_iter().flat_map(Postings::numbers)
-    }
-
-    /// The bytes it takes, counted for the memory of the index.
-    fn bytes(&self) -> usize {
-        map_bytes::<String, Postings>(self.0.len())
-            + self
-                .0
-                .iter()
-                .map(|(thing, entries)| thing.capacity() + entries.bytes())
-                .sum::<usize>()
-    }
+/// An entry a search may find.
+#[derive(Clone, Copy)]
+pub(super) struct Candidate<'a> {
+    /// The entry.
+    pub(super) entry: &'a Arc<HeldEntry>,
+    /// Whether it uses a catalog item the search names: then it is found, whatever its texts hold.
+    pub(super) uses_named: bool,
 }
 
 /// The entries of the index.
@@ -147,7 +116,7 @@ pub(super) struct Entries {
     /// The entries that use each library panel.
     uses: HeldBy,
     /// The entries that use each catalog item.
-    catalog: HeldBy,
+    catalog: UsedItems,
     /// The entries of each trigram.
     trigrams: TrigramIndex,
 }
@@ -177,9 +146,9 @@ impl Entries {
             self.trigrams.add(number, &trigrams);
             number
         };
-        self.folders.add(number, links.folders);
-        self.uses.add(number, links.uses);
-        self.catalog.add(number, links.catalog);
+        self.folders.add(number, &links.folders);
+        self.uses.add(number, &links.uses);
+        self.catalog.add(number, &links.catalog);
         let bytes = size_of_entry(&entry);
         *self.place(number)? = Some(Arc::new(entry));
         self.held_bytes += bytes;
@@ -270,39 +239,32 @@ impl Entries {
         self.sorted(self.uses.of(panel.as_str()))
     }
 
-    /// The entries that `query` may match, or that use an item of `catalog`, each once and in no
-    /// order; `None`, meaning every entry, when the query is shorter than a trigram.
+    /// The entries that `query` may match by their texts, and those that use an item of `named`,
+    /// each once, in no order; every entry, in increasing byte order of `id`, when the query is
+    /// shorter than a trigram.
     pub(super) fn candidates(
         &self,
         query: &SearchQuery,
-        catalog: &BTreeSet<String>,
-    ) -> Option<Vec<&Arc<HeldEntry>>> {
-        let mut numbers = self.trigrams.candidates(query)?;
-        numbers.extend(catalog.iter().flat_map(|item| self.catalog.of(item)));
+        named: &CatalogItems,
+    ) -> Vec<Candidate<'_>> {
+        let using = self.catalog.of(named);
+        let candidate = |number: u32| {
+            Some(Candidate {
+                entry: self.at(number)?,
+                uses_named: using.binary_search(&number).is_ok(),
+            })
+        };
+        let Some(mut numbers) = self.trigrams.candidates(query) else {
+            return self
+                .numbers
+                .values()
+                .filter_map(|number| candidate(*number))
+                .collect();
+        };
+        numbers.extend(&using);
         numbers.sort_unstable();
         numbers.dedup();
-        Some(
-            numbers
-                .into_iter()
-                .filter_map(|number| self.at(number))
-                .collect(),
-        )
-    }
-
-    /// Whether `entry` uses an item of `catalog`.
-    ///
-    /// # Errors
-    ///
-    /// [`Failure::internal`] when its state does not unpack, which it does.
-    pub(super) fn uses_one_of(
-        entry: &HeldEntry,
-        catalog: &BTreeSet<String>,
-    ) -> Result<bool, Failure> {
-        if catalog.is_empty() {
-            return Ok(false);
-        }
-        let used = Links::of(entry.document()?).catalog;
-        Ok(!used.is_disjoint(catalog))
+        numbers.into_iter().filter_map(candidate).collect()
     }
 
     /// How many entries it holds.

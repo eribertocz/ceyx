@@ -7,6 +7,7 @@ mod entry_acts;
 mod folder_acts;
 mod imports_counted;
 mod lists;
+mod model_names;
 mod panels;
 mod previews;
 mod refusals;
@@ -22,6 +23,7 @@ use ceyx_clock_and_randomness::{ManualClock, ScriptedRandomness, WallTime};
 use ceyx_configuration::{Configuration, Registry, read};
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::Uuid as ContractUuid;
+use ceyx_delivery::{CatalogFuture, CatalogOfPerson};
 use ceyx_http_server::{
     FoundRoute, Handler, InboundRequest, Reply, RequestBody, RequestHead, RouteFound,
 };
@@ -86,6 +88,17 @@ impl Freshness for Fresh {
     fn is_unsettled(&self, _: &SequenceName) -> bool {
         false
     }
+}
+
+/// Nobody has a catalog.
+struct NoCatalog;
+
+impl CatalogOfPerson for NoCatalog {
+    fn catalog<'a>(&'a self, _: &'a Person, _: InterfaceLanguage) -> CatalogFuture<'a> {
+        Box::pin(std::future::ready(Ok(None)))
+    }
+
+    fn changed(&self, _: &Person) {}
 }
 
 /// The person every request of a test is asked by, and what the acts done told the streams.
@@ -253,6 +266,7 @@ impl Server {
             cursors: self.cursors,
             metrics: kept(ceyx_telemetry::Metrics::disabled()),
             sessions: kept(AskedBy(person, self.acted)),
+            catalogs: kept(NoCatalog),
         }
     }
 
