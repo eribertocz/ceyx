@@ -1679,7 +1679,8 @@ class FuzzTest(unittest.TestCase):
             (["fuzz/Cargo.lock"], list(targets)),
             (["README.md", "crates/storage/src/store/s3_store_list.rs"], []),
             (["crates/contracts/src/document/read.rs"],
-             ["read_document", "json_web_key_set_read", "verify_compact_jws"]),
+             ["read_document", "json_web_key_set_read", "verify_compact_jws",
+              "check_receipt"]),
         ]
         for changed, expected in cases:
             with self.subTest(changed=changed):
