@@ -190,15 +190,21 @@ dependencies = [
 
 [[package]]
 name = "ceyx"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
+ "ceyx-accipiter-client",
  "ceyx-activity-log",
  "ceyx-archive",
+ "ceyx-arrow",
  "ceyx-clock-and-randomness",
  "ceyx-commands",
  "ceyx-configuration",
+ "ceyx-context-calculations",
  "ceyx-contracts",
  "ceyx-crypto",
+ "ceyx-dates",
+ "ceyx-delivery",
+ "ceyx-edits",
  "ceyx-events",
  "ceyx-http-client",
  "ceyx-http-server",
@@ -207,11 +213,14 @@ dependencies = [
  "ceyx-library",
  "ceyx-limits",
  "ceyx-maintenance",
+ "ceyx-planner",
+ "ceyx-receipt-check",
  "ceyx-roles",
  "ceyx-sign-in",
  "ceyx-storage",
  "ceyx-telemetry",
  "ceyx-text",
+ "ceyx-viewing",
  "ceyx-web-door",
  "serde",
  "tokio",
@@ -220,8 +229,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "ceyx-accipiter-client"
+version = "0.5.0"
+dependencies = [
+ "ceyx-arrow",
+ "ceyx-clock-and-randomness",
+ "ceyx-configuration",
+ "ceyx-contracts",
+ "ceyx-crypto",
+ "ceyx-http-client",
+ "ceyx-telemetry",
+ "ceyx-text",
+ "serde",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
 name = "ceyx-activity-log"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "ceyx-clock-and-randomness",
  "ceyx-configuration",
@@ -241,14 +268,21 @@ dependencies = [
 
 [[package]]
 name = "ceyx-archive"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "zip",
 ]
 
 [[package]]
+name = "ceyx-arrow"
+version = "0.5.0"
+dependencies = [
+ "ceyx-contracts",
+]
+
+[[package]]
 name = "ceyx-clock-and-randomness"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "ceyx-contracts",
  "serde",
@@ -259,24 +293,33 @@ dependencies = [
 
 [[package]]
 name = "ceyx-commands"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
+ "ceyx-accipiter-client",
  "ceyx-activity-log",
+ "ceyx-arrow",
  "ceyx-clock-and-randomness",
  "ceyx-configuration",
+ "ceyx-context-calculations",
  "ceyx-contracts",
  "ceyx-crypto",
+ "ceyx-dates",
+ "ceyx-delivery",
+ "ceyx-edits",
  "ceyx-http-client",
  "ceyx-http-server",
  "ceyx-images",
  "ceyx-index",
  "ceyx-library",
  "ceyx-maintenance",
+ "ceyx-planner",
+ "ceyx-receipt-check",
  "ceyx-roles",
  "ceyx-sign-in",
  "ceyx-storage",
  "ceyx-telemetry",
  "ceyx-text",
+ "ceyx-viewing",
  "serde",
  "tokio",
  "tracing",
@@ -285,7 +328,7 @@ dependencies = [
 
 [[package]]
 name = "ceyx-configuration"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "ceyx-clock-and-randomness",
  "ceyx-contracts",
@@ -297,8 +340,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "ceyx-context-calculations"
+version = "0.5.0"
+dependencies = [
+ "ceyx-arrow",
+ "ceyx-contracts",
+ "ceyx-dates",
+ "ceyx-planner",
+ "ceyx-text",
+]
+
+[[package]]
 name = "ceyx-contracts"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "proptest",
  "serde",
@@ -310,7 +364,7 @@ dependencies = [
 
 [[package]]
 name = "ceyx-crypto"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "aws-lc-rs",
  "ceyx-clock-and-randomness",
@@ -326,14 +380,71 @@ dependencies = [
 ]
 
 [[package]]
-name = "ceyx-events"
-version = "0.4.0"
+name = "ceyx-dates"
+version = "0.5.0"
 dependencies = [
+ "ceyx-clock-and-randomness",
+ "ceyx-contracts",
+]
+
+[[package]]
+name = "ceyx-delivery"
+version = "0.5.0"
+dependencies = [
+ "ceyx-accipiter-client",
  "ceyx-activity-log",
  "ceyx-clock-and-randomness",
  "ceyx-configuration",
  "ceyx-contracts",
  "ceyx-crypto",
+ "ceyx-index",
+ "ceyx-limits",
+ "ceyx-roles",
+ "ceyx-sign-in",
+ "ceyx-storage",
+ "ceyx-telemetry",
+ "ceyx-text",
+ "serde",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "ceyx-edits"
+version = "0.5.0"
+dependencies = [
+ "ceyx-activity-log",
+ "ceyx-archive",
+ "ceyx-clock-and-randomness",
+ "ceyx-configuration",
+ "ceyx-contracts",
+ "ceyx-crypto",
+ "ceyx-delivery",
+ "ceyx-events",
+ "ceyx-index",
+ "ceyx-library",
+ "ceyx-roles",
+ "ceyx-storage",
+ "ceyx-telemetry",
+ "ceyx-text",
+ "serde",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "ceyx-events"
+version = "0.5.0"
+dependencies = [
+ "ceyx-accipiter-client",
+ "ceyx-activity-log",
+ "ceyx-clock-and-randomness",
+ "ceyx-configuration",
+ "ceyx-contracts",
+ "ceyx-crypto",
+ "ceyx-delivery",
  "ceyx-http-client",
  "ceyx-http-server",
  "ceyx-index",
@@ -350,7 +461,7 @@ dependencies = [
 
 [[package]]
 name = "ceyx-http-client"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "ceyx-clock-and-randomness",
  "ceyx-configuration",
@@ -371,7 +482,7 @@ dependencies = [
 
 [[package]]
 name = "ceyx-http-server"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "axum",
  "ceyx-clock-and-randomness",
@@ -393,7 +504,7 @@ dependencies = [
 
 [[package]]
 name = "ceyx-images"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "brotli-decompressor",
  "ceyx-clock-and-randomness",
@@ -411,7 +522,7 @@ dependencies = [
 
 [[package]]
 name = "ceyx-index"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "ceyx-clock-and-randomness",
  "ceyx-configuration",
@@ -430,7 +541,7 @@ dependencies = [
 
 [[package]]
 name = "ceyx-library"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "ceyx-activity-log",
  "ceyx-archive",
@@ -438,6 +549,7 @@ dependencies = [
  "ceyx-configuration",
  "ceyx-contracts",
  "ceyx-crypto",
+ "ceyx-delivery",
  "ceyx-images",
  "ceyx-index",
  "ceyx-roles",
@@ -449,15 +561,16 @@ dependencies = [
 
 [[package]]
 name = "ceyx-limits"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "ceyx-clock-and-randomness",
  "ceyx-contracts",
+ "tokio",
 ]
 
 [[package]]
 name = "ceyx-maintenance"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "ceyx-activity-log",
  "ceyx-archive",
@@ -480,8 +593,45 @@ dependencies = [
 ]
 
 [[package]]
+name = "ceyx-planner"
+version = "0.5.0"
+dependencies = [
+ "ceyx-accipiter-client",
+ "ceyx-clock-and-randomness",
+ "ceyx-configuration",
+ "ceyx-contracts",
+ "ceyx-crypto",
+ "ceyx-dates",
+ "ceyx-delivery",
+ "ceyx-telemetry",
+ "ceyx-text",
+ "serde",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "ceyx-receipt-check"
+version = "0.5.0"
+dependencies = [
+ "ceyx-accipiter-client",
+ "ceyx-arrow",
+ "ceyx-clock-and-randomness",
+ "ceyx-configuration",
+ "ceyx-contracts",
+ "ceyx-crypto",
+ "ceyx-telemetry",
+ "ceyx-text",
+ "serde",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
 name = "ceyx-roles"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "ceyx-activity-log",
  "ceyx-clock-and-randomness",
@@ -502,8 +652,9 @@ dependencies = [
 
 [[package]]
 name = "ceyx-sign-in"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
+ "ceyx-accipiter-client",
  "ceyx-activity-log",
  "ceyx-clock-and-randomness",
  "ceyx-configuration",
@@ -524,7 +675,7 @@ dependencies = [
 
 [[package]]
 name = "ceyx-storage"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "ceyx-archive",
  "ceyx-clock-and-randomness",
@@ -543,7 +694,7 @@ dependencies = [
 
 [[package]]
 name = "ceyx-telemetry"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "ceyx-clock-and-randomness",
  "ceyx-configuration",
@@ -560,7 +711,7 @@ dependencies = [
 
 [[package]]
 name = "ceyx-text"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "ceyx-clock-and-randomness",
  "ceyx-configuration",
@@ -577,14 +728,52 @@ dependencies = [
 ]
 
 [[package]]
-name = "ceyx-web-door"
-version = "0.4.0"
+name = "ceyx-viewing"
+version = "0.5.0"
 dependencies = [
+ "ceyx-accipiter-client",
  "ceyx-activity-log",
+ "ceyx-arrow",
  "ceyx-clock-and-randomness",
  "ceyx-configuration",
+ "ceyx-context-calculations",
  "ceyx-contracts",
  "ceyx-crypto",
+ "ceyx-dates",
+ "ceyx-delivery",
+ "ceyx-events",
+ "ceyx-http-client",
+ "ceyx-index",
+ "ceyx-library",
+ "ceyx-limits",
+ "ceyx-planner",
+ "ceyx-receipt-check",
+ "ceyx-roles",
+ "ceyx-sign-in",
+ "ceyx-storage",
+ "ceyx-telemetry",
+ "ceyx-text",
+ "serde",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "ceyx-web-door"
+version = "0.5.0"
+dependencies = [
+ "ceyx-accipiter-client",
+ "ceyx-activity-log",
+ "ceyx-arrow",
+ "ceyx-clock-and-randomness",
+ "ceyx-configuration",
+ "ceyx-context-calculations",
+ "ceyx-contracts",
+ "ceyx-crypto",
+ "ceyx-dates",
+ "ceyx-delivery",
+ "ceyx-edits",
  "ceyx-events",
  "ceyx-http-client",
  "ceyx-http-server",
@@ -593,11 +782,14 @@ dependencies = [
  "ceyx-library",
  "ceyx-limits",
  "ceyx-maintenance",
+ "ceyx-planner",
+ "ceyx-receipt-check",
  "ceyx-roles",
  "ceyx-sign-in",
  "ceyx-storage",
  "ceyx-telemetry",
  "ceyx-text",
+ "ceyx-viewing",
  "serde",
  "tokio",
  "tracing",

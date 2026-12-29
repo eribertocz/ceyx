@@ -115,12 +115,11 @@ class Silence(LibraryCase):
 
         self.each(self.entries, check)
 
-    def test_con_26_7_the_versions_and_the_draft_of_an_entry_come_later(self):
+    def test_con_26_7_the_views_of_an_entry_come_later(self):
         def check(asker, hidden):
-            for part in ("versions", "draft"):
-                self.assert_silent(
-                    lambda entry: asker.get(f"/entries/{entry}/{part}"), hidden["id"], ABSENT_ENTRY, 501
-                )
+            self.assert_silent(
+                lambda entry: asker.get(f"/entries/{entry}/views"), hidden["id"], ABSENT_ENTRY, 501
+            )
 
         self.each(self.entries, check)
 

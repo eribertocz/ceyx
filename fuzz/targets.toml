@@ -14,6 +14,9 @@ paths = ["crates/configuration/src/secret.rs", "crates/configuration/src/secret/
 [targets.read_document]
 paths = ["crates/contracts/src/document/", "crates/text/src/normalization.rs"]
 
+[targets.call_frames]
+paths = ["crates/contracts/src/frames/"]
+
 [targets.json_web_key_set_read]
 paths = [
     "crates/crypto/src/json_web_key_set.rs",

@@ -18,7 +18,7 @@ const ENTRY: &str = "id = \"people\", issuer = \"https://id.example.com\", clien
 
 /// The minimal file of 0.4.0, which holds only keys of REL-2.3 and `storage.folder`, with
 /// `changes` as the minimal file of 0.2.0 takes them.
-fn file(changes: &[(&'static str, &str)]) -> String {
+pub(super) fn file(changes: &[(&'static str, &str)]) -> String {
     let issuers = format!("issuers = [{{ {ENTRY} }}]");
     let certificate = format!("tls_certificate = {}", absolute("run/ceyx/certificate.pem"));
     let key = format!("tls_key = {}", absolute("run/ceyx/key.pem"));

@@ -1,10 +1,11 @@
 //! The registries of keys of the versions: 0.1.0, the tables `observability` (CFG-2.9) and
 //! `storage` (CFG-5) and the rules over several keys of CFG-1.8; 0.2.0, which adds the keys of
 //! `server`, `content` and `people` and the rules of CFG-1.9; 0.3.0, which adds the keys of
-//! `library`; 0.4.0, which changes them as `delivery` says.
+//! `library`; 0.4.0, which changes them as `delivery` says; 0.5.0, which adds those of `figures`.
 
 mod content;
 mod delivery;
+mod figures;
 mod library;
 mod people;
 mod server;

@@ -72,7 +72,7 @@ fn main() -> ExitCode {
     };
     let status = ceyx_commands::run(
         std::env::args_os().skip(1),
-        &Registry::installation_0_4_0(),
+        &Registry::installation_0_5_0(),
         std::env::var_os,
         &SystemSecretSource,
         &ports,

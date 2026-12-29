@@ -14,7 +14,9 @@
 //! limits of the library, and [`Registry::installation_0_4_0`] that of 0.4.0 (REL-3): one
 //! listening address and port, the issuer entries ([`IssuerEntry`]), the roles by group, the
 //! trusted authorities ([`TrustedAuthorities`]) and the keys that leave, each refused with the
-//! key that replaces it. [`schema_text`] writes the schema of the configuration of a
+//! key that replaces it, and [`Registry::installation_0_5_0`] that of 0.5.0: the most work a server
+//! holds at once and when it refuses it (CFG-2.5 to CFG-2.8), the brake of the tokens Accipiter
+//! refuses (CFG-3.18) and the recent dashboards (CFG-7.15). [`schema_text`] writes the schema of the configuration of a
 //! registry (ADM-7.8).
 //!
 //! [`read_listening_address`] reads the two keys of `ceyx probe` alone (REL-4.2).

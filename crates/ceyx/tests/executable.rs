@@ -149,7 +149,7 @@ fn adm_7_11_adm_7_12_the_executable_backs_up_and_restores_a_local_folder() {
 fn rel_4_1_test_case_14_the_executable_says_its_version() {
     let output = ceyx(&["version".as_ref()]).unwrap();
     assert_eq!(output.status.code(), Some(0));
-    assert_eq!(output.stdout, b"ceyx 0.4.0\n");
+    assert_eq!(output.stdout, b"ceyx 0.5.0\n");
     assert!(output.stderr.is_empty());
 }
 
