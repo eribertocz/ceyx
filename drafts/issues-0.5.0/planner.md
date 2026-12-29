@@ -30,9 +30,8 @@ From what the panels of a screen ask to the fewest queries of Menura, and the va
 - `crates/dates/`
 - `Cargo.toml`, `Cargo.lock` (the library `jiff`, and nothing else)
 - `conformance/planner/`
-- `perf/benches/planner/`
 - `fuzz/`
-- `perf/counts/planner.toml`
+- `crates/ceyx/examples/speed/`, `scripts/ci/check_speed.py` (only the lines of `COUNTS`), `scripts/ci/tests/test_check_speed.py`, `perf/counts/instructions.json` (the counts of the planner and of the calculations, PRF-7.2)
 
 If another file must change, stop and say why in this issue.
 

@@ -7,9 +7,8 @@ of **0.5.0 "First figure"**. The version is specified: review it, fix the gaps, 
 
 1. Read `AGENTS.md`, this page, `.claude/lessons.md` and `spec/status.md` ("Plan of 0.5.0").
 2. Read the neighbors (below), #614 and eribertocz/ornis#28.
-3. Follow the pull requests of wave 1: #873 (Identity, #868) merges first, then #875 (Shapes, #884); the one of #872
-   (Laboratory) in any order.
-4. Start each session of wave 2 when what it waits for is on `main` (`spec/status.md`).
+3. Follow the last pull request of wave 1: #875 (Shapes, #884).
+4. When it is on `main`, start the six sessions of wave 2.
 
 ## Where everything is
 
@@ -29,7 +28,7 @@ of **0.5.0 "First figure"**. The version is specified: review it, fix the gaps, 
 
 | Wave | State |
 |---|---|
-| 1 | #858 and #861 merged. #868 (in the place of #862), #884 (of #859) and #872 (of #860): in review |
+| 1 | #858, #861, #868 and #872 merged. #884 (in the place of #859 and #870): in review |
 | 2 | #876 client, #877 receipt check, #878 delivery, #879 overload, #880 KPI card, #881 sign-in: approved |
 | 3 | Drafts `planner`, `viewing`, `publishing`, `trees` |
 | 4 | Drafts `dashboard`, `library-screens`; #864 "One form", created and not approved |
@@ -44,7 +43,7 @@ one pull request (`.github/approved-issues.txt`, and `.github/paired-branches.tx
 
 ## Waiting for the maintainer
 
-- The yes to the sketch of the thumbnails: https://claude.ai/artifact/RXAtgBsT81Hqu9b8K2ows2. Without it
+- The yes to the sketch of the thumbnails: https://claude.ai/artifact/Xw7cqBdgcNUAfUE8yEeBS9. Without it
   "Library screens" is not approved. Already approved, as a base to go beyond: the dashboard with
   figures, publishing and history, the folder trees; and the identity (chapter 30), used as it is.
 - The package `ceyx` made public on GitHub. Then tell `ornis` on #614 that 0.4.0 can be used.
