@@ -338,3 +338,19 @@ async fn con_2_25_exp_7_9_a_pattern_is_imported_as_a_pattern_and_only_where_one_
     assert!(deleted.trash.is_some());
     assert!(!deleted.may.is_empty());
 }
+
+#[tokio::test]
+async fn con_16_15_con_48_4_the_reference_of_a_link_is_not_an_item_of_the_model() {
+    let world = World::new().await;
+    let admin = Someone::administrator();
+    let text = "\"panels\": [{\"contract\": \"ceyx.panel\", \"contract_version\": \"1.0.0\", \
+                \"id\": \"p_text\", \"type\": \"text\", \"blocks\": [{\"type\": \"paragraph\", \"runs\": \
+                [{\"text\": \"More\", \"link\": {\"reference\": \"ceyx:dashboard:d_2\"}}]}]},";
+    let linking = PLAIN.replacen("\"panels\": [", text, 1);
+    let bytes = file(&[("dashboard.json", linking.as_bytes())]);
+    let created = import(&world, &admin, &bytes, None).await.unwrap();
+    let stored = read_entry(world.store, &created.id).await.unwrap().unwrap();
+    let used = stored.state.search.unwrap().catalog.unwrap();
+    assert!(!used.is_empty());
+    assert!(used.iter().all(|item| !item.reference.starts_with("ceyx:")));
+}
