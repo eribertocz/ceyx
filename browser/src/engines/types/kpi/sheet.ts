@@ -1,0 +1,263 @@
+/**
+ * The sheet of the type (UXQ-3.1, UXQ-3.2): the card in every size class, state and option, with
+ * each thing it may have to say and with data as hard as it gets. The gallery draws it.
+ */
+import type { PanelState } from "../../../chart_format";
+import type { Box } from "../../panel/size_class";
+import type { Sheet, SheetPanel, SheetSection } from "../../sheet";
+import type { KpiCard, KpiData } from "./card";
+import type { KpiOptions } from "./options";
+import { HIDE_ORDER } from "./options";
+import {
+  type Maker,
+  NOVEMBER,
+  changeOf,
+  compared,
+  money,
+  monthCards,
+  namesOf,
+  salesCard,
+  trendOf,
+  wholeCard,
+} from "./sheet_cards";
+import { hardCards } from "./sheet_hard";
+
+/** What the component of the type is given by a sheet. */
+export interface KpiSheetPanel {
+  readonly state: PanelState<KpiData>;
+  readonly title: string;
+  readonly options?: Partial<KpiOptions>;
+}
+
+/** A panel of each size class, and the least panel of the type (LAY-1.12). */
+export const BOXES = {
+  large: { width: 720, height: 360 },
+  medium: { width: 420, height: 440 },
+  small: { width: 280, height: 236 },
+  very_small: { width: 160, height: 128 },
+  least: { width: 112, height: 112 },
+} as const satisfies Record<string, Box>;
+
+/** The panel `name` of `cards` in `box`, ready unless `state` says another thing. */
+function panelOf(
+  name: string,
+  box: Box,
+  card: KpiCard,
+  rest: Partial<KpiSheetPanel> = {},
+): SheetPanel<KpiSheetPanel> {
+  const state = { kind: "ready", data: { cards: [card] } } as const;
+  return { name, box, properties: { state, title: card.title, ...rest } };
+}
+
+/** The panels of `state` in each size class. */
+function inEachSize(
+  maker: Maker,
+  state: PanelState<KpiData>,
+): readonly SheetPanel<KpiSheetPanel>[] {
+  const { sales } = namesOf(maker);
+  return (["large", "medium", "small", "very_small"] as const).map((size) => ({
+    name: size,
+    box: size === "medium" ? { width: 400, height: 280 } : BOXES[size],
+    properties: { state, title: sales },
+  }));
+}
+
+/** The whole card in each size class: what each has room for (KPI-1.12). */
+function sizes(maker: Maker): SheetSection<KpiSheetPanel> {
+  const card = wholeCard(maker);
+  const panels = Object.entries(BOXES).map(([name, box]) => panelOf(name, box, card));
+  const tall = panelOf("tall", { width: 420, height: 640 }, card);
+  return { name: "sizes", panels: [...panels, tall] };
+}
+
+/** The eight states of a panel, each in the four size classes (DSH-6.11). */
+function states(maker: Maker): readonly SheetSection<KpiSheetPanel>[] {
+  const data: KpiData = { cards: [salesCard(maker)] };
+  const isSpanish = maker.language === "es";
+  const town = { id: "town", name: isSpanish ? "Ciudad" : "Town", value: "Potosí" };
+  const failure = {
+    kind: "code",
+    code: "CYX_ADM_CALL_TIMEOUT",
+    requestId: "0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0a1b",
+  } as const;
+  const missing: KpiCard = { ...salesCard(maker), trend: { ok: false, failure } };
+  const all: Readonly<Record<string, PanelState<KpiData>>> = {
+    first_load: { kind: "first_load" },
+    updating: { kind: "updating", data, waitedSeconds: 12 },
+    ready: { kind: "ready", data },
+    no_results: { kind: "no_results", filters: [town] },
+    waiting_for_filter: { kind: "waiting_for_filter", filter: town },
+    partial: { kind: "partial", data: { cards: [missing] } },
+    not_current: { kind: "not_current", data, reason: "publication_gone" },
+    error: { kind: "error", failure },
+  };
+  return Object.entries(all).map(([name, state]) => ({
+    name: `state_${name}`,
+    panels: inEachSize(maker, state),
+  }));
+}
+
+/** Each option of the type, beside its default (CON-38.6, CON-38.9). */
+function options(maker: Maker): SheetSection<KpiSheetPanel> {
+  const card = salesCard(maker);
+  const box = BOXES.small;
+  const isOpen: KpiCard = {
+    ...card,
+    trend: {
+      ok: true,
+      part: trendOf(
+        maker,
+        "3988100 3895300 4102700 4046800 4210300 4439450 4100000".split(" "),
+        true,
+      ),
+    },
+  };
+  const styles = (["line", "area", "bars"] as const).flatMap((trendStyle) => [
+    panelOf(`trend_${trendStyle}`, box, card, { options: { trendStyle } }),
+    panelOf(`trend_${trendStyle}_in_progress`, box, isOpen, { options: { trendStyle } }),
+  ]);
+  const trendFirst = ["trend", ...HIDE_ORDER.filter((part) => part !== "trend")] as const;
+  return {
+    name: "options",
+    panels: [
+      ...styles,
+      panelOf("data_as_of", box, card, { options: { showsDataAsOf: true } }),
+      panelOf("hide_order", BOXES.medium, wholeCard(maker), { options: { hideOrder: trendFirst } }),
+    ],
+  };
+}
+
+/** What a comparison and a target may have to say (KPI-1.2 to KPI-1.5). */
+function comparisons(maker: Maker): SheetSection<KpiSheetPanel> {
+  const { figure } = maker;
+  const card = salesCard(maker);
+  const box = BOXES.small;
+  const december = { from: "2026-12-01", to: "2026-12-08" };
+  const early = { from: "2026-11-01", to: "2026-11-08" };
+  const share = (text: string) => ({ figure: figure(text), unit: "%" });
+  const withChange = (difference: string, percentage: string): KpiCard => ({
+    ...card,
+    comparisons: [
+      compared(
+        money(maker, percentage === "negative_base" ? "-50000.00" : "0.00"),
+        changeOf(maker, difference, percentage),
+      ),
+    ],
+  });
+  const target = (percentage: string, unit: string): KpiCard => ({
+    ...card,
+    target: {
+      ok: true,
+      part: {
+        value: { kind: "author", constant: { digits: 12_000_000n, scale: 0 }, unit },
+        percentage: figure(percentage),
+        inProgress: december,
+      },
+    },
+  });
+  const toDate = {
+    ...changeOf(maker, "90000.00", "8.00000000"),
+    toDate: { now: december, before: early },
+  };
+  return {
+    name: "comparisons",
+    panels: [
+      panelOf("in_progress", box, {
+        ...card,
+        range: december,
+        comparisons: [
+          compared(money(maker, "4812360.00"), { kind: "in_progress" }, { range: NOVEMBER }),
+        ],
+      }),
+      panelOf("to_date", box, {
+        ...card,
+        range: december,
+        comparisons: [compared(money(maker, "1125000.00"), toDate as KpiChange)],
+      }),
+      panelOf("no_basis", box, withChange("no_basis", "no_basis")),
+      panelOf("negative_base", box, withChange("4862360.00", "negative_base")),
+      panelOf("overflow", box, withChange("4812360.00", "overflow")),
+      panelOf("points", box, {
+        ...card,
+        value: { ok: true, part: share("12.5") },
+        comparisons: [compared(share("10.0"), changeOf(maker, "2.5", "25.0000000"))],
+        trend: { ok: true, part: trendOf(maker, "9.8 9.9 10.4 10.1 10.0 12.5".split(" ")) },
+      }),
+      panelOf("target_in_progress", BOXES.medium, target("40.10300000", "USD")),
+      panelOf("other_unit", box, target("40.10300000", "EUR")),
+    ],
+  };
+}
+
+/** The change of a comparison. */
+type KpiChange = Parameters<typeof compared>[1];
+
+/** Several cards in one panel (KPI-1.13): metrics, and one metric per member. */
+function grids(maker: Maker): SheetSection<KpiSheetPanel> {
+  const { title, towns } = namesOf(maker);
+  const months = monthCards(maker);
+  const [sales] = months;
+  const members = towns.map((name, place): KpiCard => ({
+    ...sales,
+    id: name,
+    title: name,
+    value: {
+      ok: true,
+      part: money(maker, ["1204870.00", "986410.00", "742300.00"][place] ?? null),
+    },
+    trend: {
+      ok: true,
+      part: trendOf(
+        maker,
+        (["980 1010 1100 1204.87", "1020 990 970 986.41", "610 655 700 742.3"][place] ?? "").split(
+          " ",
+        ),
+      ),
+    },
+  }));
+  const [first = sales, ...others] = members;
+  const grid = (
+    name: string,
+    box: Box,
+    data: KpiData,
+    given: Partial<KpiOptions> = {},
+  ): SheetPanel<KpiSheetPanel> => ({
+    name,
+    box,
+    properties: { state: { kind: "ready", data }, title, options: given },
+  });
+  return {
+    name: "grids",
+    panels: [
+      grid("metrics", { width: 1160, height: 240 }, { title, cards: months }),
+      grid("metrics_two_rows", { width: 640, height: 480 }, { cards: months }),
+      grid("members_shared_scale", { width: 860, height: 220 }, { cards: [first, ...others] }),
+      grid(
+        "members_own_scale",
+        { width: 860, height: 220 },
+        { cards: [first, ...others] },
+        { trendScale: "own" },
+      ),
+    ],
+  };
+}
+
+/** Data as hard as it gets (UXQ-3.2). */
+function hard(maker: Maker): SheetSection<KpiSheetPanel> {
+  return {
+    name: "hard_data",
+    panels: hardCards(maker).map(({ name, box, card, options: given }) =>
+      panelOf(name, box ?? BOXES.small, card, given === undefined ? {} : { options: given }),
+    ),
+  };
+}
+
+/** The sheet. */
+export const sheet: Sheet<KpiSheetPanel> = (maker) => [
+  sizes(maker),
+  ...states(maker),
+  options(maker),
+  comparisons(maker),
+  grids(maker),
+  hard(maker),
+];

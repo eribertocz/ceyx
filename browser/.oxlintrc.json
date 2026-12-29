@@ -130,6 +130,58 @@
           }
         ]
       }
+    },
+    {
+      "files": ["src/engines/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "*",
+                  "!./**",
+                  "!../**",
+                  "**/node_modules/**",
+                  "!d3-scale",
+                  "!d3-scale/**",
+                  "!d3-shape",
+                  "!d3-shape/**"
+                ],
+                "message": "A library is imported only behind its door (ENG-1.2, technology 9.2)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/engines/**/*.svelte"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "*",
+                  "!./**",
+                  "!../**",
+                  "**/node_modules/**",
+                  "!d3-scale",
+                  "!d3-scale/**",
+                  "!d3-shape",
+                  "!d3-shape/**",
+                  "!svelte",
+                  "!svelte/**"
+                ],
+                "message": "A library is imported only behind its door (ENG-1.2, technology 9.2)."
+              }
+            ]
+          }
+        ]
+      }
     }
   ]
 }

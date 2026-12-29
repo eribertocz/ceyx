@@ -39,9 +39,11 @@ web_door = { lines = 95.27, regions = 92.44 }
 administration = { lines = 100.0, branches = 100.0 }
 background_work = { lines = 90.0, branches = 75.0 }
 base_components = { lines = 92.4, branches = 78.7 }
+chart_format = { lines = 100.0, branches = 100.0 }
 contracts = { lines = 96.41, branches = 92.21 }
 dashboard = { lines = 90.0, branches = 75.0 }
 design_layer = { lines = 99.31, branches = 91.94 }
+engines = { lines = 98.1, branches = 87.92 }
 icons = { lines = 92.3, branches = 40.0 }
 "main.ts" = { lines = 100.0, branches = 100.0 }
 receipt = { lines = 90.0, branches = 75.0 }
