@@ -256,14 +256,28 @@ fn con_1_27_the_values_of_every_other_type() {
             r#""23:59:60.000000""#,
         ],
     );
+}
+
+#[test]
+fn con_1_27_the_values_of_an_interval_column() {
     check(
         r#""type":"interval""#,
-        &[r#"{"nanoseconds":"-15","days":-2,"months":0}"#],
+        &[
+            r#"{"nanoseconds":"-15","days":-2,"months":0}"#,
+            r#"{"months":0,"days":0,"nanoseconds":"9223372036854775807"}"#,
+            r#"{"months":0,"days":0,"nanoseconds":"-9223372036854775808"}"#,
+        ],
         &[
             r#"{"months":1,"days":0}"#,
             r#"{"months":1,"days":0.5,"nanoseconds":"0"}"#,
             r#"{"months":1,"days":0,"nanoseconds":0}"#,
             r#"{"months":1,"days":0,"nanoseconds":"-"}"#,
+            r#"{"months":1,"days":0,"nanoseconds":""}"#,
+            r#"{"months":1,"days":0,"nanoseconds":"-0"}"#,
+            r#"{"months":1,"days":0,"nanoseconds":"+1"}"#,
+            r#"{"months":1,"days":0,"nanoseconds":"01"}"#,
+            r#"{"months":1,"days":0,"nanoseconds":"9223372036854775808"}"#,
+            r#"{"months":1,"days":0,"nanoseconds":"-9223372036854775809"}"#,
             r#"{"months":1,"days":0,"nanoseconds":"0","years":0}"#,
             r#"{"months":1,"days":0,"hours":"0"}"#,
             r#"{"months":1,"days":0,"nanoseconds":null}"#,

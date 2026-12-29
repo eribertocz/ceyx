@@ -198,7 +198,7 @@ function isTimestamp(
 
 /**
  * Whether `properties` are exactly those of an interval: whole `months` and `days`, and
- * `nanoseconds`, a string of digits.
+ * `nanoseconds`, the string of a signed integer of 64 bits.
  */
 function isInterval(properties: readonly AccipiterProperty[]): boolean {
   return (
@@ -207,8 +207,17 @@ function isInterval(properties: readonly AccipiterProperty[]): boolean {
       if (value.kind === "number") {
         return (name === "months" || name === "days") && isWhole(value.value);
       }
-      const digits = value.kind === "text" ? unsigned(value.value) : "";
-      return name === "nanoseconds" && digits !== "" && hasOnly(digits, DIGITS);
+      return name === "nanoseconds" && value.kind === "text" && isSigned64(value.value);
     })
   );
+}
+
+/** Whether `text` is an integer of 64 bits with a sign, in its one form: no `+`, no leading zero and no `-0`. */
+function isSigned64(text: string): boolean {
+  const digits = unsigned(text);
+  if (digits === "" || !hasOnly(digits, DIGITS)) {
+    return false;
+  }
+  const number = BigInt(text);
+  return String(number) === text && BigInt.asIntN(64, number) === number;
 }

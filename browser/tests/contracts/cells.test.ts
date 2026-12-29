@@ -125,12 +125,22 @@ const TYPES: [string, object, string[], string[]][] = [
   [
     "interval",
     { type: "interval" },
-    ['{"nanoseconds":"-15","days":-2,"months":0}'],
+    [
+      '{"nanoseconds":"-15","days":-2,"months":0}',
+      '{"months":0,"days":0,"nanoseconds":"9223372036854775807"}',
+      '{"months":0,"days":0,"nanoseconds":"-9223372036854775808"}',
+    ],
     [
       '{"months":1,"days":0}',
       '{"months":1,"days":0.5,"nanoseconds":"0"}',
       '{"months":1,"days":0,"nanoseconds":0}',
       '{"months":1,"days":0,"nanoseconds":"-"}',
+      '{"months":1,"days":0,"nanoseconds":""}',
+      '{"months":1,"days":0,"nanoseconds":"-0"}',
+      '{"months":1,"days":0,"nanoseconds":"+1"}',
+      '{"months":1,"days":0,"nanoseconds":"01"}',
+      '{"months":1,"days":0,"nanoseconds":"9223372036854775808"}',
+      '{"months":1,"days":0,"nanoseconds":"-9223372036854775809"}',
       '{"months":1,"days":0,"nanoseconds":"0","years":0}',
       '{"months":1,"days":0,"hours":"0"}',
       '{"months":1,"days":0,"nanoseconds":null}',

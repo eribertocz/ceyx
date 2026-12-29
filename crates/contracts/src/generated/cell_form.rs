@@ -248,7 +248,7 @@ fn is_timestamp(text: &str, fraction: usize, with_time_zone: bool) -> bool {
 }
 
 /// Whether `fields` are exactly those of an interval: whole `months` and `days`, and
-/// `nanoseconds`, a string of digits.
+/// `nanoseconds`, the string of a signed integer of 64 bits.
 fn is_interval(fields: &[(String, AccipiterValue)]) -> bool {
     fields.len() == 3
         && fields.iter().all(|(name, value)| match value {
@@ -256,10 +256,9 @@ fn is_interval(fields: &[(String, AccipiterValue)]) -> bool {
                 matches!(name.as_str(), "months" | "days") && is_whole(*number)
             }
             AccipiterValue::Text(text) => {
-                let digits = text.strip_prefix('-').unwrap_or(text);
-                name == "nanoseconds"
-                    && !digits.is_empty()
-                    && digits.bytes().all(|byte| byte.is_ascii_digit())
+                // Its one form: no `+`, no leading zero and no `-0`.
+                let is_written_so = |number: i64| number.to_string() == *text;
+                name == "nanoseconds" && text.parse().is_ok_and(is_written_so)
             }
             _ => false,
         })
