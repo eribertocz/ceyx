@@ -304,8 +304,7 @@ function startSignedIn(
 
 /**
  * What the Shell starts with: `given`, whose calls hear the version of the server that answers, for
- * `reload` (ADM-11.2), and the outcome of each act, for `readOnly` (REL-6.4), and which begins to
- * wait when it leaves for the sign-in page (IDY-3.2).
+ * `reload` (ADM-11.2), and the outcome of each act, for `readOnly` (REL-6.4).
  */
 function heardEnvironment(
   given: ShellEnvironment,
