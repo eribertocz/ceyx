@@ -14,6 +14,7 @@ from conformance.security.sheet import BINDINGS, COMMANDS, STATE
 
 COMMAND_WITHIN_SECONDS = 60
 GROUP = "invented-installed"
+NO_ACCIPITER = "FAIL accipiter.ready CYX_ADM_NEIGHBOR_UNAVAILABLE /accipiter/address"
 
 
 class SheetServer(Server):
@@ -76,25 +77,31 @@ class FromTheSheet(SecurityCase):
         self.arguments = {"configuration": server.configuration}
         return self.stack.enter_context(server)
 
-    def run_command(self, name, **places):
+    def run_command(self, name, status=0, **places):
         """Runs the command `name` of the sheet, its places filled with the configuration of the
-        case and `places`; gives its lines, once it ended with 0."""
+        case and `places`; gives its lines, once it ended with `status`."""
         given = {"configuration": self.server.configuration, **places}
         words = [word.format(**given) for word in COMMANDS[name].split()]
         finished = subprocess.run([os.environ[BINARY_VARIABLE], *words], env=self.server.environment(),
                                   capture_output=True, text=True, check=False, timeout=COMMAND_WITHIN_SECONDS)
-        self.assertEqual((finished.returncode, finished.stderr), (0, ""), f"{name}: {finished.stdout}")
+        self.assertEqual((finished.returncode, finished.stderr), (status, ""), f"{name}: {finished.stdout}")
         return finished.stdout.splitlines()
+
+    def check_misses_only_accipiter(self):
+        """The check of the sheet fails only because the Accipiter of these tests does not exist
+        (ADM-2.3)."""
+        lines = self.run_command("check_configuration", status=1)
+        self.assertEqual([line for line in lines if line.startswith("FAIL")], [NO_ACCIPITER], lines)
 
     def test_rel_2_4_case_6_the_keys_the_sheet_binds_pass_the_check_and_the_server_is_ready(self):
         # The server of the case is ready, or the case would have failed before it.
-        self.assertEqual(self.run_command("check_configuration")[-1], "passed")
+        self.check_misses_only_accipiter()
         cookies = self.session_of(self.sign_in(groups=[GROUP]))
         capabilities = self.server.api("GET", "/api/v1/capabilities", cookies)
         self.assertEqual(json.loads(capabilities.body)["role"], BINDINGS["role_mapping"]["roles"][0])
 
     def test_rel_2_4_case_7_every_command_as_the_sheet_writes_it(self):
-        used = {"start"}
+        used = {"start", "check_configuration"}
 
         def run(name, **places):
             used.add(name)
@@ -103,7 +110,7 @@ class FromTheSheet(SecurityCase):
         self.assertEqual(COMMANDS["start"].format(configuration="x"), "serve --config x")
         [version] = run("version")
         self.assertRegex(version, r"^ceyx [0-9]+\.[0-9]+\.[0-9]+$")
-        self.assertEqual(run("check_configuration")[-1], "passed")
+        self.check_misses_only_accipiter()
         self.assertEqual(run("probe"), ["passed"])
         cookies = self.session_of(self.sign_in(groups=[GROUP]))
         folder = Path(self.case_folder) / "backup"
