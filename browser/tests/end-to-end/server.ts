@@ -19,6 +19,7 @@ export const testsFolder: string = fileURLToPath(new URL(".", import.meta.url));
 
 /** The documents the tests open, each built at its place in this folder. */
 export const DOCUMENTS = [
+  "gallery/index.html",
   "page/index.html",
   "shell/preferences/application.html",
   "shell/read_only/application.html",
