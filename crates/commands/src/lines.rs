@@ -54,6 +54,10 @@ pub(crate) enum Step {
     IdentityDiscovery,
     /// The files of the company brand (ADM-10.2, ADM-10.5).
     Brand,
+    /// The version of Accipiter inside those tested (ADM-4.1, CIN-5.1).
+    AccipiterVersion,
+    /// Accipiter reachable (ADM-2.3).
+    AccipiterReady,
     /// The files of the brand written as content and named in the resources sequence
     /// (ADM-7.13).
     BrandStore,
@@ -98,6 +102,8 @@ impl Step {
             Self::Schema => "schema",
             Self::IdentityDiscovery => "identity.discovery",
             Self::Brand => "brand",
+            Self::AccipiterVersion => "accipiter.version",
+            Self::AccipiterReady => "accipiter.ready",
             Self::BrandStore => "brand.store",
             Self::ServerRegister => "server.register",
             Self::ServerListen => "server.listen",
