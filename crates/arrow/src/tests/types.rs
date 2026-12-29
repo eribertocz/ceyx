@@ -284,6 +284,12 @@ fn con_10_15_a_type_accipiter_does_not_give_is_refused() {
 }
 
 #[test]
+fn con_10_15_a_result_without_columns_is_refused() {
+    let stream = stream_of(Vec::new(), Vec::new());
+    assert_eq!(read_in_pieces(&stream, 64), Err(StreamRefusal::ColumnType));
+}
+
+#[test]
 fn con_1_27_a_time_outside_a_day_is_no_value() {
     let time: ArrayRef = Arc::new(Time64MicrosecondArray::from(vec![86_400_000_000]));
     assert_eq!(read(time), Err(StreamRefusal::NotArrow));

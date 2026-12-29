@@ -664,7 +664,7 @@ jobs:
             ~/.cargo/registry/index
             ~/.cargo/registry/cache
             ~/.cargo/git/db
-          key: ${{ runner.os }}-${{ runner.arch }}-cargo-ci-scripts-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', 'fuzz/Cargo.lock') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-ci-scripts-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', 'fuzz/Cargo.lock', 'perf/Cargo.lock') }}
       - name: Cache just
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -1013,8 +1013,10 @@ jobs:
     name: speed-budgets
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' && needs.changes.outputs.passed != 'true' }}
-    # PRF-7.2, PRF-8.1, PRF-8.3: what does not depend on the load of the machine, against the
-    # records; the records are measured again whole, times included, at night (`storage-load.yml`).
+    # PRF-7.2, PRF-8.1, PRF-8.3: what does not depend on the load of the machine: the instructions
+    # of the work of Ceyx on the fixtures, against their committed counts, and the counts of the
+    # records. The times are measured at night: those with a budget by `speed-absolute`
+    # (`full-matrix.yml`), the records by `storage-load.yml`.
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -1034,7 +1036,7 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             target
-          key: ${{ runner.os }}-${{ runner.arch }}-cargo-speed-budgets-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-speed-budgets-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', 'perf/Cargo.lock') }}
       - name: Cache just
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -1044,7 +1046,12 @@ jobs:
       - name: Install just
         if: steps.cache-just.outputs.cache-hit != 'true'
         run: python3 scripts/ci/cargo_tool.py just
-      - run: just records counts
+      # `apt` verifies the signature of its repository (ENG-7.5).
+      - name: Install valgrind, which counts the instructions
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends valgrind
+      - run: just speed-budgets
   preview:
     name: preview
     needs: changes

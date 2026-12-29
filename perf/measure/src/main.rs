@@ -5,12 +5,17 @@
 //! `laboratory.answer` is the time of the laboratory itself: 20 000 queries of Dashboard B in a
 //! run, 50 at once, each from the first byte of the question to the last one of its answer, at
 //! the 95th percentile. The caller has one thread, so that it takes one processor from the
-//! laboratory and no more. A budget of Ceyx measures Ceyx only while this time is under 1 ms. The
-//! issue that builds what a row of PRF-1.2 measures adds its measurement here.
+//! laboratory and no more. A budget of Ceyx measures Ceyx only while this time is under 1 ms.
+//!
+//! `fingerprint.reference_map` is the time of the check of a result of 1 000 000 rows (PRF-1.6),
+//! from its first bytes to the verdict, with the workers a server has.
+//!
+//! The issue that builds what a row of PRF-1.2 measures adds its measurement here.
 //!
 //! It is given no way to try again: a slow run is printed as it was (PRF-7.6).
 
 mod exchange;
+mod fingerprint;
 mod statistics;
 
 use std::error::Error;
@@ -23,6 +28,7 @@ use tokio::sync::Barrier;
 use tokio::task::JoinSet;
 
 use crate::exchange::{Laboratory, Line, question};
+use crate::fingerprint::SignedResult;
 use crate::statistics::{median, percentile_95};
 
 /// The runs whose median is a value (PRF-1.1).
@@ -59,6 +65,14 @@ async fn run() -> Result<(), Box<dyn Error>> {
         runs.push(percentile_95(answers(laboratory.port, &questions).await?));
     }
     print_line("laboratory.answer", &runs[1..]);
+    drop(laboratory);
+    let map = Fixture::ReferenceMap.questions();
+    let result = SignedResult::of(map.first().ok_or("the map has no question")?)?;
+    let mut runs = Vec::new();
+    for _ in 0..RUNS {
+        runs.push(result.checked().await?);
+    }
+    print_line("fingerprint.reference_map", &runs);
     Ok(())
 }
 

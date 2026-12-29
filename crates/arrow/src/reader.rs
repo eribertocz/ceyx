@@ -41,6 +41,10 @@ impl ResultReader {
             .map_err(|_| StreamRefusal::NotArrow)?;
         if self.columns.is_none() {
             let schema = self.decoder.schema().ok_or(StreamRefusal::NotArrow)?;
+            // Without a column, a message of a few bytes could say that it has any number of rows.
+            if schema.fields().is_empty() {
+                return Err(StreamRefusal::ColumnType);
+            }
             let columns = schema.fields().iter().map(|field| column_of(field));
             self.columns = Some(columns.collect::<Result<_, _>>()?);
         }
