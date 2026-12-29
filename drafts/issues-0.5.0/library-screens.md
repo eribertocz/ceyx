@@ -7,7 +7,7 @@ Publishing, the history and the thumbnails on the screens of the library: from a
 ## Rule IDs
 
 - NAV-22.1 (its table), NAV-22.2 to NAV-22.4.
-- NAV-12.4, CON-19.5 (its recents, which "Viewing" records).
+- NAV-12.4, DSG-12.7, CON-19.5 (its recents, which "Viewing" records).
 
 ## Read
 
@@ -15,6 +15,7 @@ Publishing, the history and the thumbnails on the screens of the library: from a
 - `spec/interface/navigation-figures.md`: NAV-22 and "The texts of publishing and of the history"
 - `spec/interface/navigation.md`: NAV-12
 - `spec/interface/navigation-library.md`
+- `spec/interface/components.md`: DSG-12
 - `spec/interface/navigation-folders.md`
 - `spec/interface/editor-publishing.md`
 - `spec/interface/excellence.md`: UXQ-5, UXQ-6, UXQ-7
@@ -27,6 +28,7 @@ Publishing, the history and the thumbnails on the screens of the library: from a
 - `browser/src/shell/screens/FoldersScreen.svelte`
 - `browser/src/shell/screens/library/`
 - `browser/src/shell/home/`
+- `browser/src/base_components/Cover.svelte`, `browser/tests/base_components/`, `browser/tests/end-to-end/base_components/` (the cover)
 - `browser/src/administration/library/`
 - `browser/src/texts/catalog/english/publishing.ts`, `browser/src/texts/catalog/spanish/publishing.ts`
 - `browser/tests/administration/`
@@ -44,14 +46,14 @@ If another file must change, stop and say why in this issue.
 
 ## Reference images
 
-The windows to publish and of the history are in the sketch approved on 2026-12-25: https://claude.ai/artifact/2moKt3Sy3wAudbqHXD1vTg. **To add before this issue is approved:** the maintainer's yes to the sketch of the thumbnails (FLU-6.6): https://claude.ai/artifact/Xw7cqBdgcNUAfUE8yEeBS9 (the second version; the first was not enough). Libraries: none new.
+The windows to publish and of the history are in the sketch approved on 2026-12-25: https://claude.ai/artifact/2moKt3Sy3wAudbqHXD1vTg. The thumbnails are in the sketch approved on 2026-12-29, in its style "Página": https://claude.ai/artifact/Xw7cqBdgcNUAfUE8yEeBS9. Its panels of other types than the KPI card show where it goes; their drawings enter with their versions. Libraries: none new.
 
 ## Acceptance criteria
 
 1. Every rule ID above has a test whose name contains its identifier, or a conformance case that names it; every row of their "Test cases" tables that speaks of this area is a test.
 2. Publishing says, before it is done, who will see it; a check that fails names what is wrong and where, in plain words.
 3. The history says who and when, and restoring asks once.
-4. A thumbnail shows the shape of the dashboard and no figure, and a list of 500 is as fluid as without them.
+4. A thumbnail shows the shape of the dashboard and no figure, is as in the sketch or better, and a list of 500 is as fluid as without them (PRF-8.5).
 5. The recents are the person's own, the same on their other computer, and hold nothing they may no longer see.
 6. After the build, the real screens in Chromium, computer and phone, light and dark, in Spanish, on a page the maintainer opens (FLU-6.7). The merge waits for their own yes, which the approval of the sketch does not give.
 

@@ -19,7 +19,8 @@ that explains itself #881. All six start when #884 is on `main`.
 Every rule of the coverage is in one of them, and those of one wave share no file (FLU-4.4).
 On 2026-12-25 the maintainer approved, as the least each screen must reach, the sketch of the
 dashboard with figures (the KPI card, its states, the receipt, the windows to publish and of the
-history) and the one of the folder trees; both ask for a finish above the sketch (UXQ-6.4).
+history) and the one of the folder trees, and on 2026-12-29 that of the thumbnails; all ask for a finish
+above the sketch (UXQ-6.4).
 
 | Wave | Area | Rules, by chapter | Size | Depends on |
 |---|---|---|---|---|

@@ -394,10 +394,11 @@ way to show it (NAV-3.23), and who chooses the layout is NAV-3.26.
   broken references. It is ordered by name (CNV-4), the default, or by last publication, and is
   loaded in pages (CON-31).
 - **NAV-12.4.** A thumbnail is drawn in the browser from the definition as the person receives it
-  after Delivery (8.5): the placements of the first tab, each panel a block with the icon of its
-  type. It never holds a figure, a member or any other data, runs no query and is never stored
-  or sent anywhere (PRI-14). A card asks for its definition when it is within one viewport
-  height of the visible area.
+  after Delivery (8.5): the placements of the first tab on a computer, drawn as DSG-12.7 says. It
+  never holds a figure, a member, a title or any other data, runs no query and is never stored
+  or sent anywhere (PRI-14). A card, or a row of the list, asks for its definition when it is within
+  one viewport height of the visible area. The preview of a tab (NAV-3.12) is the same drawing with
+  the placements of that tab.
 - **NAV-12.5.** "To repair" lists the dashboards, patterns and library panels the person may edit
   whose published version or draft has broken references (`model_state`, CON-16.16, CON-16.17;
   SC-13): name, folder and the number of broken panels the person may see. Choosing one opens
@@ -453,7 +454,7 @@ stored state that is gone answers `CYX_VIEW_STORED_NOT_FOUND` (CON-8.6).
 | 30 | A button "apply a view" on a named view; a reader tries to rename that view | Applied; no such action | NAV-11.9 |
 | 31 | Public view | Views menu without personal views or "Save view" | NAV-11.10 |
 | 32 | Home of a new person | Search, three sections each with its empty line; no "To repair" | NAV-12.1 |
-| 33 | Cards of a folder of 40 dashboards | Thumbnails without figures or member names; no panel request sent; nothing stored | NAV-12.4 |
+| 33 | Cards of a folder of 40 dashboards | Thumbnails without figures, titles or member names; no panel request sent; nothing stored; two dashboards with the same placements differ only in the ground, and one keeps its ground on Home, in Folders and in another person's browser | NAV-12.4, DSG-12.7 |
 | 34 | A field is removed from the model; an author with two affected dashboards, one in a folder they may only view | "To repair" lists one, with its count | NAV-12.5 |
 | 35 | The Preferences screen, its headings and landmarks | One `h1`, no skipped level; `banner`, `navigation` and `main` | NAV-6.6 |
 | 36 | Escape with a menu open inside a dialog, then Escape again | The menu closes, then the dialog; focus returns to what opened each | NAV-10.2, DSG-5.8 |

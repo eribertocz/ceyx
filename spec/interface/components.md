@@ -177,9 +177,26 @@ section and an earlier one differ in how something is drawn, this one holds from
   forgetting a person or any act that takes something away is drawn on `negative` with the text
   `text-on-action`; the first focus of its dialog is on "Cancel". Every other Primary Button is on
   `action`.
-- **DSG-12.7.** **The cover of a card.** Until NAV-12.4 enters, a dashboard's card shows one drawing of a
-  dashboard, blocks of 24 % `action` over `surface` without a figure or a name, the same for every dashboard, so that
-  it never passes for the layout of that one; nothing more is read for it. A folder shows its icon.
+- **DSG-12.7.** **The cover of a card.** A dashboard's card opens with its thumbnail (NAV-12.4), 8 wide by 5
+  high: the page of the dashboard, small, on a ground of color.
+  - **The ground** is a gradient of one color of the chart palette of Ceyx, from a darker shade at the
+    bottom of the start side to a lighter one at the top of the end side; in the dark themes it is dimmed.
+    The color is one of 1, 2, 3, 4, 6 and 7 (DSG-3.1): the number that the last 8 hexadecimal digits of
+    the entry's `id` write, modulo 6, in that order. So a dashboard has the same color on every screen
+    and for every person, and nothing stores it.
+  - **The page** has the radius of a panel at its top and a soft shadow, holds its panels at their
+    placements on the 24 columns, and is cut by the bottom of the cover. A bar stands for its title.
+  - **Each panel** is a small drawing of its type, in the color of the ground: for a KPI card, a bar for
+    its label, a wider one for its figure and, where there is room, a trend. The drawing is always the
+    same one for a type, on every dashboard, so that it never passes for a figure. Each type of panel
+    brings its drawing in the version it enters; one without a drawing shows its icon.
+  - **With no panel,** the page shows three empty places with a dashed edge. **While the definition is
+    read,** the cover is a skeleton; when it cannot be read, the ground with the icon of its kind.
+  - **With the pointer over the card** the page rises 4 px; with reduced motion it does not move.
+  - **In the high-contrast themes and with forced colors** the ground is plain `surface-sunken`, and the
+    page and its panels have edges.
+  - The cover is decoration: a screen reader does not hear it. The list shows the same cover before the
+    name, as tall as its row allows. A folder shows its icon.
 
 ## Test cases
 

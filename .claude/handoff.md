@@ -43,9 +43,8 @@ one pull request (`.github/approved-issues.txt`, and `.github/paired-branches.tx
 
 ## Waiting for the maintainer
 
-- The yes to the sketch of the thumbnails: https://claude.ai/artifact/Xw7cqBdgcNUAfUE8yEeBS9. Without it
-  "Library screens" is not approved. Already approved, as a base to go beyond: the dashboard with
-  figures, publishing and history, the folder trees; and the identity (chapter 30), used as it is.
+- No sketch: every one of 0.5.0 has its yes, as a base to go beyond. The last was that of the thumbnails,
+  2026-12-29. Each real screen still needs its own yes (FLU-6.7).
 - The package `ceyx` made public on GitHub. Then tell `ornis` on #614 that 0.4.0 can be used.
 - The result of the two commands that verify the signature of 0.4.0 (`docs/installation.md`).
 - The check `changes` made a required check of `main`.
