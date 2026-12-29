@@ -87,7 +87,8 @@ None: no screen changes.
 5. An opening started on one server goes on in another, and an `open` of another person answers as one that does not exist, in the same time.
 6. The budget of PRF-1.5 passes in `speed-budgets`.
 7. The server is "not ready" until Accipiter answered once, and becomes ready by itself.
-8. `ceyx.health` says the state of Accipiter, its version and whether it is inside the matrix (ADM-3.12).
+8. A cancelled ask gets no frame more, is not counted in `end`, and gives back its place among the four open streams (CON-32.2, case 41 of HTTP).
+9. `ceyx.health` says the state of Accipiter, its version and whether it is inside the matrix (ADM-3.12).
 
 ## Must not do
 

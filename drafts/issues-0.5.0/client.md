@@ -9,6 +9,7 @@ The only module that talks to Accipiter: its calls, its limits of time, its retr
 - SGN-5.7 (the count of refusals; the wait at sign-in is of "Viewing").
 - PRF-4.1, PRF-4.3, PRF-4.4, PRF-4.5, PRF-4.8, PRF-5.1, PRF-5.4.
 - ERR-3.1, ERR-3.2 (it says that a query is defective; "Viewing" counts it), ERR-3.4 to ERR-3.7, ERR-6.1, CON-13.11.
+- CON-1.27, test cases 36 and 40 to 44: no reader checks yet the form of a cell against the type of its column (found in #870).
 - DSG-9.4 (the catalog asked in the language of the interface).
 - ADM-4.2 (what is tried again), ADM-6.2, and `accipiter` in the matrix of ADM-2.3 (`compatibility.json`, CIN-5.1).
 
@@ -22,7 +23,8 @@ The only module that talks to Accipiter: its calls, its limits of time, its retr
 - `spec/behavior/administration-commands.md`: ADM-7.6, ADM-7.13
 - `spec/behavior/configuration.md`: CFG-4
 - `spec/behavior/delivery.md`: REL-3.7
-- `spec/contracts/results.md`: CON-10.13
+- `spec/contracts/results.md`: CON-10.7, CON-10.13, CON-10.15
+- `spec/contracts/README.md`: CON-1.19, CON-1.27
 - `spec/interface/design-system.md`: DSG-9
 - `spec/contracts/service.md`: CON-13
 - `spec/engineering/testing-and-ci.md`: CIN-5.1
@@ -34,6 +36,7 @@ The only module that talks to Accipiter: its calls, its limits of time, its retr
 
 - `crates/accipiter_client/`
 - `crates/http_client/`
+- `crates/contracts/`, `browser/src/contracts/`, `browser/tests/contracts/` (only CON-1.27)
 - `crates/commands/src/check/`
 - `crates/commands/src/check.rs`
 - `crates/commands/src/lines.rs`
