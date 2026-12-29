@@ -90,9 +90,41 @@ class DependencyPolicyTest(unittest.TestCase):
     """`cargo deny` is not in the job that runs these tests: what is proven is that the policy it
     reads, and the commands of the check, refuse what ENG-7 refuses."""
 
+    # Technology 9.3: what `arrow` 60 brings, and nothing else.
+    IGNORED = {"RUSTSEC-2026-0543": "9.3: chrono only through arrow and parquet"}
+    LICENCES = {"aws-lc-rs": ["OpenSSL"], "aws-lc-sys": ["OpenSSL"], "tiny-keccak": ["CC0-1.0"]}
+
+    def assert_only_the_accepted(self, policy):
+        """Fail unless the policy ignores that advisory alone, with its reason, and lets each crate
+        have the licence written here and no other crate have one."""
+        ignored = policy["advisories"]["ignore"]
+        self.assertEqual(ignored, [{"id": identifier, "reason": reason}
+                                   for identifier, reason in self.IGNORED.items()])
+        exceptions = policy["licenses"]["exceptions"]
+        self.assertEqual(sorted(exceptions, key=lambda entry: entry["crate"]),
+                         [{"crate": crate, "allow": allow}
+                          for crate, allow in sorted(self.LICENCES.items())])
+
+    def test_tst_1_8_eng_7_1_one_more_exception_in_the_policy_fails(self):
+        text = (ROOT / "deny.toml").read_text(encoding="utf-8")
+        self.assert_only_the_accepted(tomllib.loads(text))
+        advisory = '    { id = "RUSTSEC-2026-0543", reason = "9.3: chrono only through arrow and parquet" },\n'
+        crate = '    { crate = "tiny-keccak", allow = ["CC0-1.0"] },\n'
+        for old, new in ((advisory, advisory.replace("0543", "0544")),
+                         (advisory, advisory + advisory.replace("0543", "0544")),
+                         (advisory, advisory.replace("9.3: chrono only", "chrono")),
+                         (advisory, '    "RUSTSEC-2026-0543",\n'), (advisory, ""),
+                         (crate, crate + crate.replace("tiny-keccak", "other")),
+                         (crate, crate.replace("tiny-keccak", "other")),
+                         (crate, crate.replace('"CC0-1.0"', '"CC0-1.0", "GPL-3.0"'))):
+            with self.subTest(new=new):
+                self.assertEqual(text.count(old), 1)
+                with self.assertRaises(AssertionError):
+                    self.assert_only_the_accepted(tomllib.loads(text.replace(old, new)))
+
     def test_tst_1_8_eng_7_1_the_policy_refuses_what_is_not_on_its_lists(self):
         policy = tomllib.loads((ROOT / "deny.toml").read_text(encoding="utf-8"))
-        self.assertEqual(policy["advisories"]["ignore"], [])
+        self.assert_only_the_accepted(policy)
         self.assertEqual(policy["advisories"]["yanked"], "deny")
         for kind in ("unmaintained", "unsound"):
             self.assertEqual(policy["advisories"][kind], "all")

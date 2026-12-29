@@ -3,21 +3,24 @@
 The plan of the version in course, that of the next one, and the state of each of its rows. The hand-over is
 `.claude/handoff.md` and the recipe `.claude/lessons.md` (FLU-14).
 
-## Plan of 0.5.0 (draft, not approved: no issue exists yet)
+## Plan of 0.5.0 (approved 2026-12-28: of wave 1 only Shapes is in review, wave 2 is approved)
 
-Needs Accipiter 0.8.0 or later (RDM-4.4), released. Theme: First figure (RDM-2). 246 rules
+Needs Accipiter 0.8.0 or later (RDM-4.4), released. Theme: First figure (RDM-2). 251 rules
 (`coverage/0.5.0.md`). At the end a person publishes an imported dashboard of KPI cards and opens it,
 and every figure on it has a verified receipt.
 
 Twenty issues, one for each area, medium or large (FLU-4.3). A screen starts after the maintainer's
 yes to its sketch (FLU-6.6), so the sketches come first and hold no other area.
 The text of each issue is in `drafts/issues-0.5.0/`, one file for each row, until the issue exists.
-Wave 1: Shapes #859, Laboratory of speed #860, CI #861, Identity #862 (paired branch
-`spec/identity-values`), the two measures #858, which also repairs `main` (#857) and is merged first.
+Wave 1: Shapes #884 (paired branch `spec/identity-last`; it replaces #859 and #870, whose "Files" missed paths), Laboratory of speed #872 (merged, #883; it replaced #860), CI #861 (merged, #871), Identity #868 (merged, #873; it replaced #862, whose "Files" missed four paths).
+The two measures #858 are merged (#867) and `main` is green.
+Wave 2: Accipiter client #876, Receipt check #877, Delivery #878, Overload #879, KPI card #880, Sign-in
+that explains itself #881. All six start when #884 is on `main`.
 Every rule of the coverage is in one of them, and those of one wave share no file (FLU-4.4).
 On 2026-12-25 the maintainer approved, as the least each screen must reach, the sketch of the
 dashboard with figures (the KPI card, its states, the receipt, the windows to publish and of the
-history) and the one of the folder trees; both ask for a finish above the sketch (UXQ-6.4).
+history) and the one of the folder trees, and on 2026-12-29 that of the thumbnails; all ask for a finish
+above the sketch (UXQ-6.4).
 
 | Wave | Area | Rules, by chapter | Size | Depends on |
 |---|---|---|---|---|
@@ -27,7 +30,7 @@ history) and the one of the folder trees; both ask for a finish above the sketch
 | 1 | Identity of Ceyx: the logo and its files, the indigo and the grays, the chart palette, the logo that says "wait", every reference image drawn again | IDY, DSG-2.3, DSG-2.6, DSG-3.1, NAV-13.4, NAV-1.8 | Large | Release of 0.4.0 |
 | 1 | The two measures 0.4.0 left above their bound: a start with 100 000 items that reads each body once, and the first press of the menu "More" | STO-12.7, PRF-8.5, TST-1.3 | Medium | Release of 0.4.0 |
 | 2 | Accipiter client: calls, limits of time, retries, errors that keep their name, tickets | SGN-5.7, PRF-4, PRF-5, ERR-3, ADM-4, ADM-6 | Large | Shapes, Laboratory of speed |
-| 2 | Receipt check: signature, fingerprint, the end of a stream | RCT-1, RCT-2, PRF-3 (server) | Large | Shapes, Laboratory of speed |
+| 2 | Receipt check: signature, fingerprint, the end of a stream | RCT-1, RCT-2, PRF-3 (server) | Large | Shapes, Laboratory of speed, CI |
 | 2 | Delivery and the catalog of a person | ROL, SGN-6, CON-12, CON-16.15, CON-16.16, DSG-9 | Medium | Shapes |
 | 2 | KPI card and its sheet | KPI, UXQ-3, DSG-4 | Large | Shapes, Identity |
 | 2 | Sign-in that explains itself: why it was refused, for the person and for who runs the server | SGN-12 (asked by `ornis`, #614) | Medium | Release of 0.4.0 |

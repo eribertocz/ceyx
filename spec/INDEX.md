@@ -24,6 +24,7 @@ Where every chapter and every rule lives.
 | 10.3 | KPI card | [`interface/kpi-card.md`](interface/kpi-card.md) |
 | 10.4 | Navigation (continued): the Administration screen and one's own activity | [`interface/navigation-administration.md`](interface/navigation-administration.md) |
 | 10.4 | Screens and navigation (continued): the finished screens of 0.4.0 | [`interface/navigation-depth.md`](interface/navigation-depth.md) |
+| 10.4 | Screens and navigation (continued): the texts of the first figure | [`interface/navigation-figures.md`](interface/navigation-figures.md) |
 | 10.4 | Screens and navigation (continued): Folders, the menu of an item, its dialogs and the Trash bin | [`interface/navigation-folders.md`](interface/navigation-folders.md) |
 | 10.4 | Screens and navigation (continued): the addresses, the bars and Home of 0.3.0 | [`interface/navigation-library.md`](interface/navigation-library.md) |
 | 10.4 | Navigation (continued): the Preferences screen | [`interface/navigation-preferences.md`](interface/navigation-preferences.md) |
@@ -133,7 +134,7 @@ Where every chapter and every rule lives.
 | CON-7 | `ceyx.change_summary` | [`contracts/edit.md`](contracts/edit.md) | CON-7.1, CON-7.2, CON-7.3, CON-7.4, CON-7.5, CON-7.6, CON-7.7, CON-7.8 |
 | CON-8 | `ceyx.view_state` | [`contracts/viewing.md`](contracts/viewing.md) | CON-8.1, CON-8.2, CON-8.3, CON-8.4, CON-8.5, CON-8.6, CON-8.7, CON-8.8, CON-8.9, CON-8.10, CON-8.11, CON-8.12, CON-8.13, CON-8.14, CON-8.15, CON-8.16, CON-8.17, CON-8.18 |
 | CON-9 | `ceyx.panel_request` and `ceyx.opening` | [`contracts/viewing.md`](contracts/viewing.md) | CON-9.1, CON-9.2, CON-9.3, CON-9.4, CON-9.5, CON-9.6, CON-9.7, CON-9.8, CON-9.9, CON-9.10, CON-9.11, CON-9.12, CON-9.13, CON-9.14, CON-9.15, CON-9.16 |
-| CON-10 | `ceyx.panel_result` | [`contracts/results.md`](contracts/results.md) | CON-10.1, CON-10.2, CON-10.3, CON-10.4, CON-10.5, CON-10.6, CON-10.7, CON-10.8, CON-10.9, CON-10.10, CON-10.11, CON-10.12, CON-10.13, CON-10.14, CON-10.15 |
+| CON-10 | `ceyx.panel_result` | [`contracts/results.md`](contracts/results.md) | CON-10.1, CON-10.2, CON-10.3, CON-10.4, CON-10.5, CON-10.6, CON-10.7, CON-10.8, CON-10.9, CON-10.10, CON-10.11, CON-10.12, CON-10.13, CON-10.14, CON-10.15, CON-10.16, CON-10.17, CON-10.18 |
 | CON-11 | `ceyx.export_request` | [`contracts/results.md`](contracts/results.md) | CON-11.1, CON-11.2, CON-11.3, CON-11.4, CON-11.5, CON-11.6, CON-11.7, CON-11.8, CON-11.9 |
 | CON-12 | `ceyx.capabilities` | [`contracts/service.md`](contracts/service.md) | CON-12.1, CON-12.2, CON-12.3, CON-12.4, CON-12.5, CON-12.6, CON-12.7, CON-12.8, CON-12.9, CON-12.10, CON-12.11, CON-12.12 |
 | CON-13 | `ceyx.error` | [`contracts/service.md`](contracts/service.md) | CON-13.1, CON-13.2, CON-13.3, CON-13.4, CON-13.5, CON-13.6, CON-13.7, CON-13.8, CON-13.9, CON-13.10, CON-13.11, CON-13.12 |
@@ -279,7 +280,7 @@ Where every chapter and every rule lives.
 | FLU-13 | Economy of implementation sessions | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-13.1 |
 | FLU-14 | Each version starts from a clean session, and is handed over | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-14.1, FLU-14.2, FLU-14.3, FLU-14.4, FLU-14.5, FLU-14.6, FLU-14.7 |
 | FLU-15 | Files delivered before 0.1.0 | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-15.1, FLU-15.2 |
-| IDY-1 | The logo | [`interface/identity.md`](interface/identity.md) | IDY-1.1, IDY-1.2, IDY-1.3, IDY-1.4, IDY-1.5 |
+| IDY-1 | The logo | [`interface/identity.md`](interface/identity.md) | IDY-1.1, IDY-1.2, IDY-1.3, IDY-1.4, IDY-1.5, IDY-1.6 |
 | IDY-2 | The colors | [`interface/identity.md`](interface/identity.md) | IDY-2.1, IDY-2.2, IDY-2.3, IDY-2.4 |
 | IDY-3 | The logo that says "wait" | [`interface/identity.md`](interface/identity.md) | IDY-3.1, IDY-3.2, IDY-3.3, IDY-3.4 |
 | KPI-1 | Rules | [`interface/kpi-card.md`](interface/kpi-card.md) | KPI-1.1, KPI-1.2, KPI-1.3, KPI-1.4, KPI-1.5, KPI-1.6, KPI-1.7, KPI-1.8, KPI-1.9, KPI-1.10, KPI-1.11, KPI-1.12, KPI-1.13, KPI-1.14, KPI-1.15, KPI-1.16, KPI-1.17, KPI-1.18, KPI-1.19, KPI-1.20, KPI-1.21, KPI-1.22, KPI-1.23, KPI-1.24, KPI-1.25, KPI-1.26 |
@@ -316,6 +317,7 @@ Where every chapter and every rule lives.
 | NAV-19 | The dialogs of an item | [`interface/navigation-folders.md`](interface/navigation-folders.md) | NAV-19.1, NAV-19.2, NAV-19.3, NAV-19.4, NAV-19.5, NAV-19.6, NAV-19.7, NAV-19.8, NAV-19.9, NAV-19.10 |
 | NAV-20 | The Trash bin | [`interface/navigation-folders.md`](interface/navigation-folders.md) | NAV-20.1, NAV-20.2, NAV-20.3, NAV-20.4 |
 | NAV-21 | The finished screens | [`interface/navigation-depth.md`](interface/navigation-depth.md) | NAV-21.1, NAV-21.2, NAV-21.3, NAV-21.4, NAV-21.5, NAV-21.6, NAV-21.7, NAV-21.8, NAV-21.9, NAV-21.10, NAV-21.11, NAV-21.12, NAV-21.13, NAV-21.14, NAV-21.15, NAV-21.16, NAV-21.17 |
+| NAV-22 | The words of 0.5.0 | [`interface/navigation-figures.md`](interface/navigation-figures.md) | NAV-22.1, NAV-22.2, NAV-22.3, NAV-22.4, NAV-22.5 |
 | PRF-1 | Speed budgets | [`engineering/performance.md`](engineering/performance.md) | PRF-1.1, PRF-1.2, PRF-1.3, PRF-1.4, PRF-1.5, PRF-1.6, PRF-1.7, PRF-1.8, PRF-1.9, PRF-1.10, PRF-1.11, PRF-1.12, PRF-1.13, PRF-1.14, PRF-1.15, PRF-1.16 |
 | PRF-2 | Reference machine and fixtures | [`engineering/performance.md`](engineering/performance.md) | PRF-2.1, PRF-2.2, PRF-2.3, PRF-2.4, PRF-2.5, PRF-2.6, PRF-2.7, PRF-2.8, PRF-2.9, PRF-2.10, PRF-2.11, PRF-2.12, PRF-2.13 |
 | PRF-3 | Bounds of memory and size | [`engineering/performance.md`](engineering/performance.md) | PRF-3.1, PRF-3.2, PRF-3.3, PRF-3.4, PRF-3.5, PRF-3.6, PRF-3.7, PRF-3.8, PRF-3.9, PRF-3.10, PRF-3.11, PRF-3.12, PRF-3.13, PRF-3.14, PRF-3.15, PRF-3.16, PRF-3.17, PRF-3.18, PRF-3.19, PRF-3.20, PRF-3.21, PRF-3.22, PRF-3.23, PRF-3.24, PRF-3.25, PRF-3.26, PRF-3.27, PRF-3.28, PRF-3.29, PRF-3.30 |

@@ -546,3 +546,12 @@ two more) and one paper of interviews on trust in data (VIS 2024, arXiv 2407.140
   a second way to do one thing; from 1.0.0 people do depend on it.
 - **Rules it corrected:** CON-1.3, CON-1.15, CON-1.17, RDM-1.1, RDM-8.8 and REL-5.5 at once; those of
   RDM-8.16 with #864, in 0.5.0, with their code.
+
+## D-45 The thumbnail of a dashboard is a drawing of its page, on a color of its own (2026-12-29, maintainer)
+- **Decision:** DSG-12.7 and NAV-12.4. The first sketch, gray blocks with icons, was refused as plain.
+- **What others do:** a picture of the real page, which shows the figures of who published to who may not see
+  them; a cover someone chooses, which needs a hand for each dashboard; a gray outline of the blocks,
+  safe and without charm.
+- **Reason:** a drawing made from the definition alone is always there, never leaks, and is told apart at a
+  glance by its layout and its color. The color comes from the `id`, so nothing new is stored.
+- **Left out:** a panel drawn large over the page (it hides the layout), and a cover chosen by hand.

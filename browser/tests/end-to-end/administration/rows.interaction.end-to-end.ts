@@ -24,24 +24,36 @@ function rowsInView(page: Page): Promise<number[]> {
   });
 }
 
-/** Scrolls the page to `top`, and waits until every row in view is drawn. */
+/**
+ * Scrolls the page to `top`, and waits until every row in view is drawn: from the header of the list,
+ * or its first row, to the lower edge of the window, or its last row, with none missing between. No
+ * frame more is waited for, as a frame of a high window takes long where there are no graphics.
+ */
 async function scrollPage(page: Page, top: number): Promise<void> {
   await page.evaluate(async (to) => {
     scrollTo(0, to);
+    const numberOf = (row: Element): number => Number(row.getAttribute("aria-rowindex"));
     const isWhole = (): boolean => {
       const rows = [...document.querySelectorAll("[role='row'][aria-rowindex]")];
+      const [first] = rows;
       const last = rows.at(-1);
-      const table = last?.closest("[role='table']");
+      if (first === undefined || last === undefined) {
+        return false;
+      }
+      const table = last.closest("[role='table']");
+      const head = table?.querySelector(":scope > [role='rowgroup']");
       return (
-        last !== undefined &&
+        (numberOf(first) === 1 ||
+          first.getBoundingClientRect().top <= (head?.getBoundingClientRect().bottom ?? 0)) &&
         (last.getBoundingClientRect().bottom >= innerHeight ||
-          last.getAttribute("aria-rowindex") === table?.getAttribute("aria-rowcount"))
+          String(numberOf(last)) === table?.getAttribute("aria-rowcount")) &&
+        rows.every((row, index) => numberOf(row) === numberOf(first) + index)
       );
     };
-    for (let frame = 0; frame < 10 || !isWhole(); frame += 1) {
+    do {
       await new Promise(requestAnimationFrame);
       await new Promise((resolve) => setTimeout(resolve));
-    }
+    } while (!isWhole());
   }, top);
 }
 
@@ -166,19 +178,27 @@ test("dsg_10_3_every_row_of_a_list_of_2000_is_seen_once_by_scrolling_to_its_end"
   test.setTimeout(LONGEST_SCROLL);
   await openScene(page, "admin-folders-long", 1440);
   await expect(page.getByRole("button", { name: "Folder 0001", exact: true })).toBeVisible();
-  // A high window, to come to the end in few steps.
-  await page.setViewportSize({ width: 1440, height: 3000 });
+  const isShort = async (): Promise<void> => {
+    expect(await page.locator("[role='row'][aria-rowindex]").count()).toBeLessThan(80);
+  };
   // Where the runner has no graphics, WebKit takes half a second to draw the shadow of a panel this
   // high at each step; which rows are seen does not depend on it.
   await adoptStyle(page, ".ceyx-panel { box-shadow: none !important; }");
   const height = await rowHeight(page);
+  // The most rows are in the page where the window is highest.
+  await page.setViewportSize({ width: 1440, height: 3000 });
+  await scrollPage(page, height * 1000);
+  await isShort();
+  // Without graphics a frame costs WebKit as much as the window is high, and a lower one also needs
+  // fewer frames to the end of the list, as the rows drawn ahead fill more of it.
+  await page.setViewportSize({ width: 1440, height: 1000 });
   const seen = new Set<number>();
   let top = 0;
   for (;;) {
     await scrollPage(page, top);
     const rows = await rowsInView(page);
     rows.forEach((row) => seen.add(row));
-    expect(await page.locator("[role='row'][aria-rowindex]").count()).toBeLessThan(80);
+    await isShort();
     const end = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
     if (top >= end) {
       break;

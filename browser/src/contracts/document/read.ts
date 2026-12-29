@@ -109,6 +109,20 @@ export function readMarked(
   if (raw.kind !== "object") {
     return stop("CYX_CON_VALUE_INVALID", JsonPointer.root(), undefined);
   }
+  return readRaw(raw, expected, supportedVersions, isNfc, marked);
+}
+
+/**
+ * Reads `raw`, a parsed object, as [`readMarked`] does once it is parsed: for the object a frame
+ * holds a part of (CON-32.2).
+ */
+export function readRaw(
+  raw: RawObject,
+  expected: ContractName,
+  supportedVersions: readonly ContractVersion[],
+  isNfc: (text: string) => boolean,
+  marked: MarkedPlaces | undefined,
+): ReadResult {
   const values = convertObject(raw, JsonPointer.root(), isNfc, MarksCursor.of(marked));
   const envelope = checkEnvelope(raw, expected, supportedVersions);
   if (envelope.ok && values.findings.length === 0) {

@@ -1,7 +1,7 @@
 // The longest task of a screen, read from the three presses of each control (PRF-8.5, PRF-3.26).
 import { describe, expect, test } from "vitest";
 
-import { longestTaskOf, overBound } from "./longest_task";
+import { answeredLate, longestTaskOf, overBound } from "./longest_task";
 import type { Press } from "./trace";
 
 /** The bound of the longest task, in milliseconds. */
@@ -15,6 +15,7 @@ function control(...tasks: number[]): Press[] {
     longestTask,
     collected: 0,
     within: "Layout at 2 for 9",
+    until: "click at 0",
   }));
 }
 
@@ -34,6 +35,13 @@ describe("the longest task of a screen", () => {
   test("prf_8_5_one_press_far_too_long_fails_its_screen_by_itself", () => {
     expect(longestTaskOf([control(101, 20, 20)])).toBe(101);
     expect(longestTaskOf([control(100, 20, 20)])).toBe(20);
+  });
+
+  test("prf_8_5_a_press_answered_late_tells_what_was_done_whatever_its_tasks", () => {
+    const [quick, slow] = control(20, 46);
+    const late = [quick, { ...slow, answered: 124.8 }] as Press[];
+    expect(answeredLate([late, control(20)], 100)).toEqual(["answered after 124.8 ms: click at 0"]);
+    expect(answeredLate([control(20, 101)], 100)).toEqual([]);
   });
 
   test("prf_8_5_a_screen_without_presses_has_no_task", () => {

@@ -140,7 +140,7 @@ pub(super) const fn map_bytes<K, V>(entries: usize) -> usize {
 ///
 /// `CYX_STO_CORRUPT` when the body is not a `ceyx.grants`.
 pub(super) fn grants_of(body: &StoredBody) -> Result<Vec<GrantsGrantsItem>, Failure> {
-    let read = read_body(&body.step_body()?, ContractName::Grants)?;
+    let (read, _) = read_body(body.step_body()?, ContractName::Grants)?;
     Ok(read_grants(&read).map_err(|_| corrupt())?.grants)
 }
 

@@ -1,0 +1,61 @@
+# The machines on which a speed budget is judged (PRF-2.1 to PRF-2.5, TST-3.5). This file belongs
+# to the maintainer (FLU-9.1): it changes only in a pull request the maintainer approves, which
+# also states the new value of every budget measured on the machine (PRF-2.13).
+#
+# `scripts/ci/check_speed.py` compares the machine it runs on with this file. A value measured on
+# any other machine is printed "not on the reference machine" and passes or fails nothing.
+
+# PRF-2.5: the hosted runner of GitHub, on which the budgets of the server are judged.
+[reference_server]
+is_available = true
+# The label of the runner, and what its image says in the variable `ImageOS`.
+runner = "ubuntu-24.04"
+image_os = "ubuntu24"
+cores = 4
+# GitHub gives any of these to a runner of that label; each was seen by the measurements of
+# `records/records.json`. A budget is absolute, so each of them must meet it: no time of one is
+# ever compared with a time of another (PRF-8.3). A runner with another processor is not the
+# reference machine until it is added here.
+processors = [
+    "AMD EPYC 7763 64-Core Processor",
+    "INTEL(R) XEON(R) PLATINUM 8573C",
+    "Intel(R) Xeon(R) 6975P-C",
+]
+# The memory the server under measurement may use, of the 16 GB of the runner.
+server_memory_gb = 8
+graphics_adapter = "none"
+
+[reference_server.images]
+# TST-3.3: the store, the one of the workflow `storage-load`, with the latency of STO-12.
+object_store = "chrislusf/seaweedfs:4.57@sha256:ac75168c58bd25cb9a01ae7e41647373c53a20894ed5696f3aa2d17f12a29e6f"
+
+# PRF-2.3: a browser that draws with a graphics adapter.
+[reference_computer]
+# No runner of today has a graphics adapter: they draw with the processor, which PRF-2.3 excludes.
+# So nothing is judged on this machine yet, and no budget of 0.5.0 needs it: the first one is
+# PRF-1.8, of 0.6.0. The change that makes it available names its runner and its processor here.
+is_available = false
+cores = 4
+memory_gb = 8
+graphics_adapter = "one integrated adapter; never drawing by software"
+window = [1920, 1080]
+network = { megabits_per_second = 50, round_trip_ms = 20 }
+
+[reference_computer.browser]
+# The build that the version of `@playwright/test` in `browser/package-lock.json` pins.
+name = "chromium"
+version = "160.0.8195.19"
+revision = "1259"
+playwright = "1.66.0"
+
+[reference_computer.images]
+# The container of the browser checks (TST-2.1), the one of the workflow `ci`.
+browser = "mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe"
+
+# PRF-2.4: the reference computer as a phone with "4G".
+[phone_profile]
+machine = "reference_computer"
+processor_slowdown = 4
+window = [390, 844]
+touch = true
+network = { megabits_per_second = 9, round_trip_ms = 170 }

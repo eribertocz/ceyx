@@ -15,6 +15,7 @@ use crate::items::ItemSize;
 use crate::library::{LibraryServer, NoneCondemned, kept};
 use crate::memory::{peak_from_here, peak_resident_mebibytes};
 use crate::memory_store::MemoryStore;
+use crate::reference::beside_the_reference;
 use crate::report::Row;
 use crate::run::Run;
 use crate::seeded::SeededRandomness;
@@ -23,6 +24,9 @@ use crate::texts::Words;
 
 /// The seed of the data (STO-12.21).
 const SEED: u64 = 20_261_222;
+
+/// The installation of the rows of the reference items.
+const LIBRARY: &str = "library";
 
 /// The data, written in memory.
 pub(crate) struct Written {
@@ -80,7 +84,7 @@ pub(crate) async fn measure_reference(
 
 /// As [`measure_reference`].
 async fn reference_rows(run: &Run, written: Written, times: usize) -> Result<Vec<Row>, Failure> {
-    let installation = run.installation("library");
+    let installation = run.installation(LIBRARY);
     run.copy(MemoryStore::of(written.store.take()?), &installation)
         .await?;
     let without = time_start(run, &installation, None).await?;
@@ -104,7 +108,8 @@ async fn reference_rows(run: &Run, written: Written, times: usize) -> Result<Vec
     let (item, store) = (ItemSize::Reference, with.store);
     let lists = list_and_search(run, &asked, item, &|| store.requests());
     let held = memory(&with.server.index, item, before, after);
-    Ok(vec![without.row, with.row, lists, held])
+    let beside = beside_the_reference(run, LIBRARY, &snapshot, with.time).await;
+    Ok(vec![without.row, with.row, beside, lists, held])
 }
 
 /// The rows of the largest indexed items, on `written`: the lists and searches, of `times` each,

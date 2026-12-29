@@ -1,0 +1,36 @@
+//! What this Accipiter allows a person (`accipiter.capabilities`, CON-1.22).
+
+use std::collections::BTreeSet;
+use std::num::NonZeroU32;
+use std::time::Duration;
+
+use ceyx_contracts::document::Node;
+
+/// The times of the lane the queries of a person run in (PRF-4.4).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LaneLimits {
+    /// The longest a query may run.
+    pub time_limit: Duration,
+    /// The longest a query may wait in the queue of Accipiter.
+    pub longest_wait: Duration,
+}
+
+/// The capabilities of Accipiter for one person: the version is the same for all, the functions and
+/// the limits are the person's (ADM-4.1).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PersonCapabilities {
+    /// The version of Accipiter, `MAJOR.MINOR.PATCH`.
+    pub version: String,
+    /// The names of the functions the person has.
+    pub functions: BTreeSet<String>,
+    /// The most requests of the person at once (`concurrent_requests`, PRF-6.15).
+    pub requests_at_once: NonZeroU32,
+    /// The most requests of the person in a sliding minute (`requests_per_minute`, PRF-6.15).
+    pub requests_per_minute: NonZeroU32,
+    /// The times of the interactive lane.
+    pub interactive: LaneLimits,
+    /// The longest life a session may be asked for (CON-9.15).
+    pub longest_session: Duration,
+    /// The whole document as Accipiter gave it, with the members Ceyx does not know.
+    pub as_read: Node,
+}

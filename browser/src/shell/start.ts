@@ -1,8 +1,8 @@
 /**
  * The start of the Shell: it reads the installation values (CON-43.1), puts the design layer on
  * the document with the installation's brand scale, and draws the root of the screens of 0.2.0
- * (NAV-1.1). Until `GET /installation` answers nothing is drawn (NAV-1.8); what is shown when it
- * cannot be read is the work of the notice screens. When the person is not signed in the root
+ * (NAV-1.1). Until `GET /installation` answers nothing is drawn (NAV-1.8) but, once 400 ms passed,
+ * the logo that says "wait" (IDY-3); what is shown when it cannot be read is the work of the notice screens. When the person is not signed in the root
  * draws the Sign-in screen in place of the frame, in the language of NAV-6.5 (NAV-13,
  * `signin/session.ts`). Signed in, it reads the person's record (`GET /me`) for their language,
  * theme and density (CON-19.8), and draws the frame in the person's language, else the
@@ -11,7 +11,7 @@
  * without loading the page, and each address shown is read for what it shows (NAV-1.3, NAV-16.1).
  */
 import { FolderNews } from "../administration/folders/news";
-import { designStylesheet, typefaceReady, type SystemAppearance } from "../design_layer";
+import { typefaceReady, type SystemAppearance } from "../design_layer";
 import { type HistoryPort, Router, browserHistory, memoryHistory } from "../router";
 import { browserPorts, type Ports, type StreamMessage, versionHeardPorts } from "../server_client";
 import {
@@ -29,11 +29,12 @@ import { mountRoot } from "./Mount.svelte";
 import { CallsOfRecord, personOf, type RootHolder } from "./person";
 import { appearanceOf, applyAppearance } from "./preferences/appearance";
 import { LiveCatalog, liveRootProperties } from "./preferences/live.svelte";
+import { PageLook, waitToOpen } from "./notices";
 import { heldOf, type SignedIn } from "./properties";
 import { ReadOnlyMode } from "./read_only";
 import { APPLICATION_VERSION, ReloadOffer } from "./reload";
 import { Session, eventOf, type SessionOptions } from "./session";
-import { signInValuesOf, type SignInValues } from "./signin";
+import { readySignIn, signInValuesOf, type SignInValues } from "./signin";
 
 /** What the Shell takes from the browser when it starts. */
 export interface ShellEnvironment {
@@ -127,6 +128,7 @@ function signInOf(
       languages: environment.languages ?? [],
       path: environment.path,
       leave: environment.leave,
+      wait: environment.ports.wait,
       takeFragment: environment.takeFragment ?? (() => ""),
     },
     installation,
@@ -301,6 +303,28 @@ function startSignedIn(
 }
 
 /**
+ * What the Shell starts with: `given`, whose calls hear the version of the server that answers, for
+ * `reload` (ADM-11.2), and the outcome of each act, for `readOnly` (REL-6.4).
+ */
+function heardEnvironment(
+  given: ShellEnvironment,
+  reload: ReloadOffer,
+  readOnly: ReadOnlyMode,
+): ShellEnvironment {
+  return {
+    ...given,
+    ports: {
+      ...versionHeardPorts(given.ports, (version) => {
+        reload.heard(version);
+      }),
+      acted: (outcome) => {
+        readOnly.acted(outcome);
+      },
+    },
+  };
+}
+
+/**
  * Starts the Shell in `target`, inside `page`, with `environment`, and returns what removes it.
  * "Sign out" goes to the address of its answer, or else to `/` (NAV-1.9). Every call hears the
  * version of the server that answers, for the reload offer (ADM-11.2), and the outcome of
@@ -317,43 +341,42 @@ export async function startShell(
     given.leave(location.pathname + location.search + location.hash);
   });
   const readOnly = new ReadOnlyMode();
-  const environment: ShellEnvironment = {
-    ...given,
-    ports: {
-      ...versionHeardPorts(given.ports, (version) => {
-        reload.heard(version);
-      }),
-      acted: (outcome) => {
-        readOnly.acted(outcome);
-      },
-    },
-  };
+  const look = new PageLook(page, given);
+  const environment = heardEnvironment(given, reload, readOnly);
   const typeface = Promise.race([typefaceReady(page), environment.ports.wait(TYPEFACE_WAIT)]);
   const calls = new ServerCalls(environment.ports);
-  const read = await calls.installation();
+  const asked = calls.installation();
+  const opening = waitToOpen({
+    target,
+    wait: given.ports.wait,
+    dressed: () => look.language(),
+  });
+  const read = await asked;
   if (read.kind !== "document") {
+    opening.end();
     return NOTHING_DRAWN;
   }
   const installation = read.value;
-  const sheet = new CSSStyleSheet();
-  sheet.replaceSync(designStylesheet(installation.scale));
-  page.adoptedStyleSheets = [...page.adoptedStyleSheets, sheet];
-  const initial = appearanceOf({}, environment.system, installation.language);
-  applyAppearance(page.documentElement, initial);
+  const initial = look.put(installation.language, installation.scale);
   const catalog = new LiveCatalog(initial.language);
   const root: RootHolder = {};
   const person = personOf(page, calls, environment.system, installation, catalog, root);
   const recorded = new CallsOfRecord(environment.ports, person.record);
   const signIn = await signInOf(recorded, environment, installation);
-  await typeface;
-  if (signIn !== undefined) {
-    return startSignIn(page, target, environment, calls, installation, signIn);
-  }
-  return startSignedIn(target, environment, calls, installation, {
-    person,
-    catalog,
-    root,
-    reload,
-    readOnly,
-  });
+  await Promise.all([typeface, signIn === undefined ? undefined : readySignIn()]);
+  const stop =
+    signIn === undefined
+      ? startSignedIn(target, environment, calls, installation, {
+          person,
+          catalog,
+          root,
+          reload,
+          readOnly,
+        })
+      : startSignIn(page, target, environment, calls, installation, signIn);
+  opening.end();
+  return () => {
+    opening.stop();
+    stop();
+  };
 }

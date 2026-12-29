@@ -57,7 +57,7 @@ fn verify(folder: &Path) -> Outcome {
 #[test]
 fn rel_4_1_test_case_14_version_prints_one_line_and_reads_nothing() {
     let outcome = run_alone(&["version"]);
-    assert_eq!(outcome.output, "ceyx 0.4.0\n");
+    assert_eq!(outcome.output, "ceyx 0.5.0\n");
     assert_eq!(outcome.status, ExitStatus::Passed);
     for refused in [
         &["version", "--config", "a"][..],

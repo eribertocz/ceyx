@@ -9,7 +9,7 @@ From what the panels of a screen ask to the fewest queries of Menura, and the va
 - CON-9.3, CON-9.7, CON-10.6, CON-10.10.
 - KPI-1.1, KPI-1.4, KPI-1.5, KPI-1.20, KPI-1.25.
 - PRF-3.4.
-- What the server does with CON-9.2, CON-9.4, CON-9.8, CON-9.9, CON-10.11, CON-10.12, CON-10.14 and CON-10.15; their form came with "Shapes".
+- What the server does with CON-9.2, CON-9.4, CON-9.8, CON-9.9, CON-10.7, CON-10.11, CON-10.12, CON-10.14 and CON-10.15; their form came with "Shapes".
 
 ## Read
 
@@ -28,10 +28,10 @@ From what the panels of a screen ask to the fewest queries of Menura, and the va
 - `crates/planner/`
 - `crates/context_calculations/`
 - `crates/dates/`
+- `Cargo.toml`, `Cargo.lock` (the library `jiff`, and nothing else)
 - `conformance/planner/`
-- `perf/benches/planner/`
 - `fuzz/`
-- `perf/counts/planner.toml`
+- `crates/ceyx/examples/speed/`, `scripts/ci/check_speed.py` (only the lines of `COUNTS`), `scripts/ci/tests/test_check_speed.py`, `perf/counts/instructions.json` (the counts of the planner and of the calculations, PRF-7.2)
 
 If another file must change, stop and say why in this issue.
 
@@ -48,6 +48,7 @@ None: no screen changes.
 5. The text of a filter with every character that means something to Menura is written so that it stays a value (CON-3.7); a fuzz test proves it.
 6. "Today", weeks, months and years are right on the last day of February, at the change of year and in a zone where a day has 23 or 25 hours.
 7. The calculations are tested against results worked out by hand and written in the test, with the largest number of digits and a base of zero.
+8. The label of each column is that of its item in the catalog of the person, and the `reference` when the catalog gives none (CON-10.7): never the one of the receipt.
 
 ## Must not do
 

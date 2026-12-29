@@ -8,6 +8,7 @@ import tempfile
 import unittest
 
 from scripts.release import delivery_check, platforms
+from scripts.release.tests import signatures
 
 VERSION = "0.4.0"
 UNSIGNED = [{"code": "ORN_DLV_SIGNATURE_MISSING", "file": f"{name}.sigstore.json"}
@@ -30,6 +31,11 @@ class VerdictTest(unittest.TestCase):
                 self.assertNotEqual(delivery_check.verdict(code, findings, VERSION, True), [])
 
 
+ARCHIVE = "ornis-9.8.7-linux-x86-64.tar.gz"
+LIST = "ornis-9.8.7-sha256sums.txt"
+ORNIS = signatures.signer("eribertocz/ornis", "9.8.7")
+
+
 class CheckerTest(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -41,45 +47,62 @@ class CheckerTest(unittest.TestCase):
             entry.size = 7
             archive.addfile(entry, io.BytesIO(b"checker"))
         self.content = raw.getvalue()
+        self.sha256 = hashlib.sha256(self.content).hexdigest()
+        self.listed = f"{self.sha256}  {ARCHIVE}\n"
+        self.signers = {ARCHIVE: ORNIS, LIST: ORNIS}
         self.commands = []
 
     def run_command(self, command):
-        """Stand for `gh`: the download writes the invented archive."""
+        """Stand for `gh`: the download writes the invented release of `ornis`."""
         self.commands.append(command)
-        if command[1] == "release":
-            (self.work / "ornis-9.8.7-linux-x86-64.tar.gz").write_bytes(self.content)
+        if command[1] == "attestation":
+            signatures.verify(command)
+            return
+        (self.work / ARCHIVE).write_bytes(self.content)
+        (self.work / LIST).write_text(self.listed, encoding="utf-8")
+        for name, signer in self.signers.items():
+            signatures.write_bundle(self.work / name, signer)
 
-    def verified(self, sha256, run_command=None):
+    def verified(self):
         """Verify and unpack the invented checker."""
-        return delivery_check.verified_checker(self.work, "9.8.7", sha256,
-                                               run_command or self.run_command)
+        return delivery_check.verified_checker(self.work, "9.8.7", self.sha256, self.run_command)
+
+    def assert_never_unpacked(self, reason):
+        with self.assertRaisesRegex(ValueError, reason):
+            self.verified()
+        self.assertFalse((self.work / "program").exists())
 
     def test_rel_1_8_the_checker_is_unpacked_after_its_digest_and_its_signature(self):
-        program = self.verified(hashlib.sha256(self.content).hexdigest())
-        self.assertEqual(program.read_bytes(), b"checker")
-        verify = self.commands[1]
-        self.assertEqual(verify[:3], ["gh", "attestation", "verify"])
-        self.assertEqual(verify[verify.index("--cert-identity") + 1],
-                         "https://github.com/eribertocz/ornis/.github/workflows/release.yml"
-                         "@refs/tags/v9.8.7")
-        self.assertIn("--bundle", verify)
-        self.assertIn("--deny-self-hosted-runners", verify)
+        self.assertEqual(self.verified().read_bytes(), b"checker")
+        download, *verified = self.commands
+        patterns = [download[index + 1] for index, word in enumerate(download) if word == "--pattern"]
+        self.assertEqual(patterns, [ARCHIVE, f"{ARCHIVE}.sigstore.json", LIST,
+                                    f"{LIST}.sigstore.json"])
+        self.assertEqual([pathlib.Path(command[3]).name for command in verified], [LIST, ARCHIVE])
+        for verify in verified:
+            self.assertEqual(verify[:3], ["gh", "attestation", "verify"])
+            self.assertEqual(verify[verify.index("--cert-identity") + 1],
+                             "https://github.com/eribertocz/ornis/.github/workflows/release.yml"
+                             "@refs/tags/v9.8.7")
+            self.assertIn("--deny-self-hosted-runners", verify)
 
     def test_rel_1_8_a_checker_with_another_digest_is_never_unpacked(self):
-        with self.assertRaises(delivery_check.CheckStopped):
-            self.verified("0" * 64)
-        self.assertEqual(len(self.commands), 1)
-        self.assertFalse((self.work / "program").exists())
+        self.content += b"x"
+        self.assert_never_unpacked("does not have the SHA-256")
 
-    def test_rel_1_8_a_checker_whose_signature_fails_is_never_unpacked(self):
-        def refused(command):
-            self.run_command(command)
-            if command[1] == "attestation":
-                raise delivery_check.CheckStopped("refused")
+    def test_eng_7_5_the_signature_of_another_workflow_stops_before_it_is_unpacked(self):
+        """standards.md test case 25a: the archive has the SHA-256 the repository pins."""
+        for name in (ARCHIVE, LIST):
+            with self.subTest(file=name):
+                self.signers = {ARCHIVE: ORNIS, LIST: ORNIS, name: signatures.signer(
+                    "eribertocz/ornis", "9.8.7", ".github/workflows/other.yml")}
+                self.assert_never_unpacked("another workflow")
 
-        with self.assertRaises(delivery_check.CheckStopped):
-            self.verified(hashlib.sha256(self.content).hexdigest(), refused)
-        self.assertFalse((self.work / "program").exists())
+    def test_eng_7_5_a_signed_list_that_does_not_give_the_pinned_digest_stops_the_check(self):
+        for listed in (f"{'0' * 64}  {ARCHIVE}\n", f"{self.sha256}  other.tar.gz\n", ""):
+            with self.subTest(listed=listed):
+                self.listed = listed
+                self.assert_never_unpacked(f"{LIST} does not give")
 
     def test_rel_1_8_a_pin_without_a_version_or_a_digest_stops_the_check(self):
         self.assertEqual(delivery_check.read_pin(f'version = "1.2.3"\nsha256 = "{"a" * 64}"\n'),

@@ -1,8 +1,99 @@
 /*
  * The small marks of the screens: the chip of a state (DSG-12.5), the square of the kind of an
  * item (DSG-12.4), the initials of a person (NAV-21.11) and the identifier for machines
- * (DSG-11.6).
+ * (DSG-11.6); and the mark of Ceyx (IDY-1).
  */
+
+/*
+ * The mark of Ceyx: each drawing is a file, as the maintainer gave it (IDY-1.2). The drawing follows
+ * the surface it is on (IDY-1.4), and only the one shown is fetched.
+ */
+.ceyx-mark {
+  --mark: url("../../icons/logo/ceyx-mark.svg");
+  --mark-dark: url("../../icons/logo/ceyx-mark-dark.svg");
+  --mark-ink: url("../../icons/logo/ceyx-mark-ink.svg");
+  display: block;
+  flex: none;
+  inline-size: var(--space-32);
+  block-size: var(--space-32);
+  background-image: var(--mark);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+
+.ceyx-mark[data-size="40"] {
+  inline-size: calc(var(--space-32) + var(--space-8));
+  block-size: calc(var(--space-32) + var(--space-8));
+}
+
+.ceyx-mark[data-size="56"] {
+  inline-size: calc(var(--space-48) + var(--space-8));
+  block-size: calc(var(--space-48) + var(--space-8));
+}
+
+.ceyx-mark[data-size="96"] {
+  inline-size: calc(var(--space-48) * 2);
+  block-size: calc(var(--space-48) * 2);
+}
+
+.ceyx-mark[data-file="small"] {
+  --mark: url("../../icons/logo/ceyx-mark-small.svg");
+  --mark-dark: url("../../icons/logo/ceyx-mark-small-dark.svg");
+  --mark-ink: url("../../icons/logo/ceyx-mark-ink-small.svg");
+}
+
+/* The logo that says "wait" (IDY-3): it moves by itself, and is still where movement is reduced. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"]) .ceyx-mark[data-file="moving"] {
+    --mark: url("../../icons/logo/ceyx-mark-moving.svg");
+    --mark-dark: url("../../icons/logo/ceyx-mark-moving-dark.svg");
+  }
+}
+
+.ceyx-mark[data-surface="deep"],
+[data-theme="dark"] .ceyx-mark {
+  background-image: var(--mark-dark);
+}
+
+/* One ink, in the color of the text around it. */
+[data-theme^="high-contrast"] .ceyx-mark {
+  background-color: currentColor;
+  background-image: none;
+  mask: var(--mark-ink) center / contain no-repeat;
+}
+
+@media (forced-colors: active) {
+  :root .ceyx-mark {
+    background-color: CanvasText;
+    background-image: none;
+    mask: var(--mark-ink) center / contain no-repeat;
+    forced-color-adjust: none;
+  }
+}
+
+@media print {
+  :root .ceyx-mark {
+    background-color: currentColor;
+    background-image: none;
+    mask: var(--mark-ink) center / contain no-repeat;
+    print-color-adjust: exact;
+  }
+}
+
+/*
+ * The place of the logo that says "wait": the middle of the window, over everything and out of the
+ * way of every press (IDY-3.3).
+ */
+.ceyx-waits {
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-2);
+  display: grid;
+  place-items: center;
+  color: var(--color-text);
+  pointer-events: none;
+}
 
 .ceyx-chip {
   display: inline-flex;

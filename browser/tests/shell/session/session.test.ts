@@ -395,7 +395,7 @@ describe("after sign-out (SGN-7.3)", () => {
 });
 
 describe("the start of the session part (SGN-4.7)", () => {
-  test("sgn_4_7_the_shell_opens_the_event_stream_draws_its_warning_and_closes_it_when_removed", async () => {
+  test("sgn_4_7_idy_3_2_the_test_case_8_the_shell_opens_the_stream_draws_its_warning_and_leaves_with_no_logo", async () => {
     const double = new Double();
     const leave = vi.fn<(address: string) => void>();
     const stop = await startShell(document, document.body, {
@@ -422,6 +422,8 @@ describe("the start of the session part (SGN-4.7)", () => {
     expect(leave).toHaveBeenCalledExactlyOnceWith(
       `/signin?place=${encodeURIComponent(location.pathname + location.search)}`,
     );
+    await double.pass(1_000);
+    expect(document.querySelector('[data-file="moving"]')).toBeNull();
     stop();
     await double.pass(60_000);
     expect(double.sent).toHaveLength(4);

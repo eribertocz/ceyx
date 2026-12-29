@@ -38,7 +38,7 @@ describe("the company in the contracted bar (NAV-21.1)", () => {
   }
 
   test("nav_21_1_a_logo_as_wide_as_tall_fits_and_is_shown", async () => {
-    render(Logo, { props: { brand: LOGO, isCollapsed: true } });
+    render(Logo, { props: { brand: LOGO, surface: "deep", isCollapsed: true } });
     expect(screen.getByRole("tooltip", { hidden: true }).textContent?.trim()).toBe("Andina");
     await loaded(measured(), 40, 40);
     expect(screen.getByRole("img", { name: "Andina" }).getAttribute("src")).toBe("/brand/one");
@@ -46,7 +46,7 @@ describe("the company in the contracted bar (NAV-21.1)", () => {
   });
 
   test("nav_21_1_a_wide_logo_does_not_fit_and_the_mark_of_ceyx_has_the_name", async () => {
-    render(Logo, { props: { brand: LOGO, isCollapsed: true } });
+    render(Logo, { props: { brand: LOGO, surface: "deep", isCollapsed: true } });
     await loaded(measured(), 200, 40);
     const mark = screen.getByRole("img", { name: "Andina" });
     expect(mark.getAttribute("src")).not.toBe("/brand/one");
@@ -54,7 +54,9 @@ describe("the company in the contracted bar (NAV-21.1)", () => {
   });
 
   test("nav_21_1_a_name_alone_is_the_mark_of_ceyx_with_that_name", () => {
-    render(Logo, { props: { brand: { kind: "name", name: "Andina" }, isCollapsed: true } });
+    render(Logo, {
+      props: { brand: { kind: "name", name: "Andina" }, surface: "deep", isCollapsed: true },
+    });
     expect(screen.getByRole("img", { name: "Andina" })).toBeTruthy();
     expect(measured()).toBeNull();
   });

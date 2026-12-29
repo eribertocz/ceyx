@@ -6,3 +6,8 @@ es common.error
 es language.es
 es language.en
 es admin.folders.level
+es kpi.points
+es kpi.short.million
+es kpi.read.value
+es panel.no_results.filter
+es publish.last

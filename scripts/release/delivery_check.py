@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """The check of a release against the delivery contract C6 by `ornis-delivery` (REL-1.8).
 
-The checker comes from the release of `ornis` that `ornis_delivery.toml` pins. Before it runs,
-its archive must have the pinned SHA-256 and a bundle made by the release workflow of `ornis`
-for its tag, on a runner of the code host (`gh attestation verify`). It then reads the folder of
-the release. On a tag its exit code must be 0, without a finding; with `--rehearsal`, for a pull
-request, where nothing is signed, it must find `ORN_DLV_SIGNATURE_MISSING` once for each file of
-C6 and nothing else.
+The checker comes from the release of `ornis` that `ornis_delivery.toml` pins. Before it is
+unpacked, its archive must have the pinned SHA-256; the list of checksums of that release must give
+that same SHA-256 for it; and the list and the archive must each have a bundle made by the release
+workflow of `ornis` for its tag, on a runner of the code host (`gh attestation verify`). It then
+reads the folder of the release. On a tag its exit code must be 0, without a finding; with
+`--rehearsal`, for a pull request, where nothing is signed, it must find
+`ORN_DLV_SIGNATURE_MISSING` once for each file of C6 and nothing else.
 
 Usage: python3 scripts/release/delivery_check.py --version <X.Y.Z> --folder <folder>
        --work <empty folder> [--rehearsal]
@@ -24,25 +25,16 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import checksums  # noqa: E402  (after the path of this folder)
 import platforms  # noqa: E402
+import signature  # noqa: E402
 
 PIN = pathlib.Path(__file__).resolve().parent / "ornis_delivery.toml"
 REPOSITORY = "eribertocz/ornis"
-SIGNER = f"https://github.com/{REPOSITORY}/.github/workflows/release.yml@refs/tags/v"
-ISSUER = "https://token.actions.githubusercontent.com"
 UNSIGNED = "ORN_DLV_SIGNATURE_MISSING"
 FINDINGS = 1
 
 
 class CheckStopped(ValueError):
     """The checker cannot be trusted, or did not finish; the message says why."""
-
-
-def run(command):
-    """Run a command that must succeed; its output is shown only when it fails."""
-    result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                            encoding="utf-8", check=False)
-    if result.returncode != 0:
-        raise CheckStopped(f"REL-1.8: {' '.join(command[:3])} failed\n{result.stdout}")
 
 
 def read_pin(text):
@@ -55,17 +47,20 @@ def read_pin(text):
     return pin["version"], pin["sha256"]
 
 
-def verified_checker(work, version, sha256, run_command=run):
+def verified_checker(work, version, sha256, run_command=signature.run):
     """Download, verify and unpack the checker in `work`; return the path of its program."""
     name = f"ornis-{version}-{platforms.LINUX.identifier}.tar.gz"
-    archive, bundle = work / name, work / platforms.bundle_name(name)
+    archive, listed = work / name, work / f"ornis-{version}-sha256sums.txt"
+    bundles = {path: work / platforms.bundle_name(path.name) for path in (listed, archive)}
     run_command(["gh", "release", "download", f"v{version}", "--repo", REPOSITORY,
-                 "--dir", str(work), "--pattern", name, "--pattern", bundle.name])
+                 "--dir", str(work), "--pattern", name, "--pattern", bundles[archive].name,
+                 "--pattern", listed.name, "--pattern", bundles[listed].name])
     if checksums.sha256_of(archive) != sha256:
         raise CheckStopped(f"REL-1.8: {name} does not have the SHA-256 ornis_delivery.toml pins")
-    run_command(["gh", "attestation", "verify", str(archive), "--bundle", str(bundle),
-                 "--repo", REPOSITORY, "--cert-identity", f"{SIGNER}{version}",
-                 "--cert-oidc-issuer", ISSUER, "--deny-self-hosted-runners"])
+    for path, bundle in bundles.items():
+        signature.verify(path, bundle, REPOSITORY, version, run_command)
+    if not checksums.matches_sums(archive, listed.read_text(encoding="utf-8")):
+        raise CheckStopped(f"ENG-7.5: {listed.name} does not give {name} the SHA-256 of the pin")
     program = work / "program"
     with tarfile.open(archive) as content:
         content.extractall(program, filter="data")
@@ -110,7 +105,7 @@ def main():
     try:
         program = verified_checker(work, *read_pin(PIN.read_text(encoding="utf-8")))
         code, findings = check(program, arguments.folder, work / "report.json")
-    except CheckStopped as error:
+    except (CheckStopped, signature.CommandFailed) as error:
         print(error)
         return 1
     problems = verdict(code, findings, arguments.version, arguments.rehearsal)

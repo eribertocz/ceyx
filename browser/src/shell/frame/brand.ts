@@ -46,6 +46,8 @@ export interface BarBrand {
   readonly brand: BrandMark;
   /** Whether the logo stands on a plate of `surface`. */
   readonly isOnPlate: boolean;
+  /** The surface of the bar, a deep one, which the mark of Ceyx follows (IDY-1.4). */
+  readonly surface: "deep";
 }
 
 /**
@@ -55,8 +57,26 @@ export interface BarBrand {
  */
 export function barBrandOf(values: BrandValues, theme: Theme): BarBrand {
   if (theme.startsWith("high-contrast")) {
-    return { brand: brandOf(values, theme), isOnPlate: false };
+    return { brand: brandOf(values, theme), isOnPlate: false, surface: "deep" };
   }
   const brand = brandOf(values, "dark");
-  return { brand, isOnPlate: brand.kind === "logo" && values.logo_dark === undefined };
+  const isOnPlate = brand.kind === "logo" && values.logo_dark === undefined;
+  return { brand, isOnPlate, surface: "deep" };
+}
+
+/** The surface the mark of Ceyx is on (IDY-1.4): a deep one, the bar at the side or the hero; or the page. */
+export type MarkSurface = "deep" | "page";
+
+/** The sizes of the mark of Ceyx, in CSS px: in a bar, on the band of Sign-in and in its hero. */
+export type MarkSize = 32 | 40 | 56;
+
+/** The drawing of the mark of Ceyx: the one on a grid of 16, or the whole one. */
+export type MarkDrawing = "small" | "whole";
+
+/** The least size, in CSS px, of the whole drawing of the mark (IDY-1.2). */
+const LEAST_WHOLE = 40;
+
+/** The drawing of the mark of Ceyx at `size` CSS px (IDY-1.2). */
+export function markDrawing(size: number): MarkDrawing {
+  return size < LEAST_WHOLE ? "small" : "whole";
 }
