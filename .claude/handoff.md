@@ -29,7 +29,7 @@ of **0.5.0 "First figure"**. The version is specified: review it, fix the gaps, 
 | Wave | State |
 |---|---|
 | 1 | Merged: #858, #861, #868, #872 and #884 |
-| 2 | #876 client, #877 receipt check, #878 delivery, #879 overload, #880 KPI card, #881 sign-in: being built |
+| 2 | #876 client, #877 receipt check, #878 delivery, #887 overload (in the place of #879), #880 KPI card, #881 sign-in: being built |
 | 3 | Drafts `planner`, `viewing`, `publishing`, `trees` |
 | 4 | Drafts `dashboard`, `library-screens`; #864 "One form", created and not approved |
 | 5 | Drafts `simple`, `whole-path` |
