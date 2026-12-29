@@ -11,7 +11,11 @@ version = 2
 yanked = "deny"
 unmaintained = "all"
 unsound = "all"
-ignore = []
+ignore = [
+    # 9.3: `chrono` is unmaintained; `arrow` 60 still requires it and no code of Ceyx uses it. The
+    # ignore goes when a release of `arrow` without `chrono` is adopted.
+    { id = "RUSTSEC-2026-0543", reason = "9.3: chrono only through arrow and parquet" },
+]
 
 [licenses]
 version = 2
@@ -29,6 +33,8 @@ exceptions = [
     # The one cryptographic library (ENG-7.2) and its system part.
     { crate = "aws-lc-rs", allow = ["OpenSSL"] },
     { crate = "aws-lc-sys", allow = ["OpenSSL"] },
+    # 9.3: it comes with `arrow` 60 (through `ahash` and `const-random`), at build time only.
+    { crate = "tiny-keccak", allow = ["CC0-1.0"] },
 ]
 
 [bans]

@@ -1,6 +1,6 @@
 # The scheduled check `garbage` (CIN-2.1): every fuzz target of `fuzz/targets.toml`, one after
-# another, 30 minutes in all (TST-2.5 kind 15), built by `cargo-fuzz` 0.13.2, pinned and cached by
-# version, on the toolchain of `rust-toolchain.toml`. It runs nightly against `main` and on
+# another, 30 minutes in all (TST-2.5 kind 15), built by `cargo-fuzz`, whose version and SHA-256 are
+# in `scripts/ci/programs.toml` (ENG-7.5), on the toolchain of `rust-toolchain.toml`. It runs nightly against `main` and on
 # demand. A crash prints its input, to be added to the corpus with a unit test that fails first.
 #
 # The first job, `previous`, ends a scheduled run whose commit passed in full the night before:
@@ -88,7 +88,7 @@ jobs:
         with:
           python-version: "3.13"
       - name: Rust toolchain of rust-toolchain.toml
-        run: rustup toolchain install
+        run: python3 scripts/ci/rust_toolchain.py
       - name: Cache the Cargo registry and the build
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -98,22 +98,22 @@ jobs:
             ~/.cargo/git/db
             fuzz/target
           key: ${{ runner.os }}-${{ runner.arch }}-cargo-garbage-${{ needs.previous.outputs.week }}-${{ hashFiles('rust-toolchain.toml', 'fuzz/Cargo.lock') }}
-      - name: Cache just 1.59.0
+      - name: Cache just
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/just
-          key: ${{ runner.os }}-just-1.59.0
-      - name: Install just 1.59.0
+          key: ${{ runner.os }}-just-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py', 'scripts/ci/checked_download.py') }}
+      - name: Install just
         if: steps.cache-just.outputs.cache-hit != 'true'
-        run: cargo install --locked just --version 1.59.0
-      - name: Cache cargo-fuzz 0.13.2
+        run: python3 scripts/ci/cargo_tool.py just
+      - name: Cache cargo-fuzz
         id: cache-cargo-fuzz
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/cargo-fuzz
-          key: ${{ runner.os }}-cargo-fuzz-0.13.2
-      - name: Install cargo-fuzz 0.13.2
+          key: ${{ runner.os }}-cargo-fuzz-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py', 'scripts/ci/checked_download.py') }}
+      - name: Install cargo-fuzz
         if: steps.cache-cargo-fuzz.outputs.cache-hit != 'true'
-        run: cargo install --locked cargo-fuzz --version 0.13.2
+        run: python3 scripts/ci/cargo_tool.py cargo-fuzz
       - run: just garbage
