@@ -4,7 +4,6 @@
 // values `name=<name>`, `logo=<path>` (light themes) and `logo_dark=<path>`, and the notice of a
 // failed sign-in as the fragment of CON-43.4 gives it: `code=<code>`, `request=<id>` and
 // `retry=<seconds>`, and `issuers=<count>` identity providers (REL-6.1). Each address the button goes to is written in the output `left`.
-import { browserPorts } from "../../../src/server_client";
 import { mount } from "svelte";
 
 import { themeOf } from "../../../src/design_layer";
@@ -87,7 +86,9 @@ export function mountSignIn(target: HTMLElement, parameters: URLSearchParams): v
       signIn: {
         language,
         notice: noticeOfFragment(fragmentOf(parameters)),
-        wait: browserPorts().wait,
+        // It never comes: the mark that moves while the screen leaves (IDY-3.2), a picture no test
+        // can hold still, is seen on the application as it is released.
+        wait: () => new Promise(() => undefined),
         onSignIn: (issuer?: Issuer) => {
           left.append(`${signInAddress("/", issuer)}\n`);
         },

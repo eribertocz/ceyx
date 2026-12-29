@@ -36,11 +36,18 @@ test("dsg_1_7_the_focus_ring_of_the_screen_is_an_outline_never_a_shadow", async 
   await page.keyboard.press("Tab");
   for (let step = 0; step < 12; step += 1) {
     await page.keyboard.press("Tab");
-    const ring = await page.evaluate(() => {
-      const focused = document.activeElement;
-      const style = focused === null ? null : getComputedStyle(focused);
-      return { outline: style?.outlineStyle ?? "", shadow: style?.boxShadow ?? "" };
+    // A place that is chosen has its edge with the focus and without it (DSG-6.3): the focus adds none.
+    const [focused, shadow] = await page.evaluate(() => {
+      const { activeElement } = document;
+      if (!(activeElement instanceof HTMLElement)) {
+        return ["nothing", ""];
+      }
+      const withFocus = getComputedStyle(activeElement).boxShadow;
+      activeElement.blur();
+      const without = getComputedStyle(activeElement).boxShadow;
+      activeElement.focus({ focusVisible: true });
+      return [withFocus, without];
     });
-    expect(ring.shadow).toBe("none");
+    expect(focused).toBe(shadow);
   }
 });
