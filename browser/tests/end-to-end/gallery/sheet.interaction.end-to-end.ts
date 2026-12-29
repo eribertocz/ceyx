@@ -120,6 +120,20 @@ test("kpi_1_22_the_exact_value_shows_by_the_pointer_and_by_the_focus", async ({ 
   await expect(detail).toBeVisible();
 });
 
+test("kpi_1_22_the_ring_of_the_focus_leaves_its_space_and_moves_nothing", async ({ page }) => {
+  const part = await openSection(page, "state_ready");
+  const rings = { "[data-part='value']": "4px", "[role='application']": "2px" };
+  for (const [name, space] of Object.entries(rings)) {
+    const taken = panelOf(part, "small").locator(name);
+    const before = await taken.boundingBox();
+    await page.keyboard.press("Tab");
+    await taken.focus();
+    await expect(taken).toHaveCSS("outline-offset", space);
+    await expect(taken).toHaveCSS("outline-style", "solid");
+    expect(await taken.boundingBox()).toEqual(before);
+  }
+});
+
 test("kpi_1_22_copy_value_is_in_the_menu_of_the_value", async ({ page, browserName, t }) => {
   if (browserName === "chromium") {
     await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);

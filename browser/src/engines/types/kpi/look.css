@@ -384,6 +384,11 @@
   touch-action: pan-y;
 }
 
+.kpi-trend-trend:focus-visible {
+  outline: var(--stroke-focus) solid var(--color-focus);
+  outline-offset: var(--stroke-focus-offset);
+}
+
 .kpi-trend-trend > svg {
   display: block;
   overflow: visible;

@@ -10,7 +10,14 @@ import type { KpiCard, KpiFigure, KpiSecondary, NamedFigure } from "./card";
 import { exactOf, shownComparison, type ShownComparison } from "./comparison";
 import { shownFigure, wordsOf, type ShownFigure } from "./figures";
 import type { KpiOptions } from "./options";
-import { boundsOn, iconNamed, rulesInUnit, shownStatus, type ShownStatus } from "./status";
+import {
+  boundsOn,
+  iconNamed,
+  rulesInUnit,
+  shownStatus,
+  targetBounds,
+  type ShownStatus,
+} from "./status";
 import { shownTarget, type ShownTarget } from "./target";
 import { shownTrend, type ShownTrend } from "./trend";
 
@@ -57,7 +64,7 @@ export interface ShownCard {
   /** Its comparisons. */
   readonly comparisons: readonly ShownComparison[];
   /** Its target. */
-  readonly target?: MissingPart | Extract<ShownTarget, { readonly kind: "drawn" }>;
+  readonly target?: MissingPart | Exclude<ShownTarget, { readonly kind: "other_unit" }>;
   /** Its trend. */
   readonly trend?: MissingPart | (ShownTrend & { readonly kind: "drawn" });
   /** Its secondary values. */
@@ -95,13 +102,16 @@ function valueOf({ value }: KpiCard, bounds: readonly Decimal[], writing: Writin
     : { kind: "figure", figure: shownFigure(exact, value.part, writing, { bounds }) };
 }
 
-/** The change of `card` its rules read: the first one that was calculated (KPI-1.21). */
+/**
+ * The change of `card` its rules read (KPI-1.21): that of the first comparison that has one, its
+ * percentage or, when it has none, its difference.
+ */
 function changeOf({ comparisons = [] }: KpiCard, unit: string | undefined): Decimal | undefined {
   for (const { answer, show } of comparisons) {
     if (answer.ok && answer.part.change.kind === "calculated") {
       const { percentage, difference } = answer.part.change;
       const isPercentage = unit !== "%" && show.includes("percent_difference");
-      const exact = exactOf(isPercentage ? percentage : difference);
+      const exact = (isPercentage ? exactOf(percentage) : undefined) ?? exactOf(difference);
       if (exact !== undefined) {
         return exact;
       }
@@ -193,15 +203,16 @@ function targetOf(
     return { target: { kind: "missing", failure: target.failure }, isOtherUnit: false };
   }
   const shown = shownTarget(target.part, form, rules, writing);
-  return shown?.kind === "drawn"
-    ? { target: shown, isOtherUnit: false }
-    : { isOtherUnit: shown !== undefined };
+  return shown.kind === "other_unit"
+    ? { isOtherUnit: true }
+    : { target: shown, isOtherUnit: false };
 }
 
-/** What the rules of `card` read, exact. */
-function subjectsOf(card: KpiCard, unit: string | undefined) {
+/** What the rules of `card` read, exact; nothing of a target that `isOtherUnit` (KPI-1.5). */
+function subjectsOf(card: KpiCard, unit: string | undefined, isOtherUnit: boolean) {
   const value = card.value.ok ? card.value.part.figure.exact : undefined;
-  const percentage = card.target?.ok === true ? exactOf(card.target.part.percentage) : undefined;
+  const target = card.target?.ok === true && !isOtherUnit ? card.target.part : undefined;
+  const percentage = exactOf(target?.percentage);
   const change = changeOf(card, unit);
   return {
     ...(value === undefined ? {} : { value }),
@@ -219,8 +230,13 @@ export function shownCard(
   const form = formOf(card);
   const { rules, hasOther } = rulesInUnit(card.rules ?? [], form.unit);
   const { target, isOtherUnit } = targetOf(card, form, rules, writing);
-  const status = shownStatus(rules, isOtherUnit ? {} : subjectsOf(card, form.unit), writing);
-  const beside = { value: form, now: card.range, bounds: boundsOn(rules, "change") };
+  const status = shownStatus(rules, subjectsOf(card, form.unit, isOtherUnit), writing);
+  const beside = {
+    value: form,
+    now: card.range,
+    bounds: boundsOn(rules, "change"),
+    targetBounds: targetBounds(rules),
+  };
   const icon = iconNamed(card.icon);
   const dataAsOf = showsDataAsOf ? momentOf(card, writing) : undefined;
   return {

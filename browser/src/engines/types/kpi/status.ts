@@ -62,6 +62,14 @@ export function boundsOn(rules: readonly FormatRule[], subject: RuleSubject): re
   return boundsOf(rules.filter(({ on }) => on === subject));
 }
 
+/** All of a target, in percent. */
+const WHOLE: Decimal = { digits: 100n, scale: 0 };
+
+/** What no rounding of a percentage of a target crosses: all of it, and the bounds of `rules` on it. */
+export function targetBounds(rules: readonly FormatRule[]): readonly Decimal[] {
+  return [WHOLE, ...boundsOn(rules, "percent_of_target")];
+}
+
 /** The status `rules` give what `subjects` holds; none when none holds. */
 export function shownStatus(
   rules: readonly FormatRule[],

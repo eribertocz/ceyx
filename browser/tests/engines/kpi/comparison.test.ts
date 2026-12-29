@@ -3,7 +3,7 @@
 import { describe, expect, test } from "vitest";
 
 import type { FormatRule } from "../../../src/chart_format";
-import type { KpiCard, KpiComparison } from "../../../src/engines/types/kpi/card";
+import type { Calculated, KpiCard, KpiComparison } from "../../../src/engines/types/kpi/card";
 import {
   NOVEMBER,
   changeOf,
@@ -12,7 +12,7 @@ import {
   salesCard,
   wholeCard,
 } from "../../../src/engines/types/kpi/sheet_cards";
-import { ENGLISH, IN_ENGLISH, SPANISH, decimal, figure, plain, shown } from "./support";
+import { ENGLISH, IN_ENGLISH, SPANISH, decimal, figure, plain, read, shown } from "./support";
 
 const DECEMBER = { from: "2026-12-01", to: "2026-12-08" };
 const EARLY_NOVEMBER = { from: "2026-11-01", to: "2026-11-08" };
@@ -38,6 +38,17 @@ function first(card: KpiCard, writing = ENGLISH) {
   };
 }
 
+/** `card` with `percentOf` as the percentage its first comparison is of what it is compared with. */
+function withPercentOf(card: KpiCard, percentOf: Calculated): KpiCard {
+  const [comparison] = card.comparisons ?? [];
+  if (comparison?.answer.ok !== true || comparison.answer.part.change.kind !== "calculated") {
+    throw new Error("the comparison was not calculated");
+  }
+  const change = { ...comparison.answer.part.change, percentOf };
+  const part = { ...comparison.answer.part, change };
+  return { ...card, comparisons: [{ ...comparison, answer: { ok: true, part } }] };
+}
+
 /** A card of the value `now` in `unit` compared with `then`, with the change `change`. */
 function against(
   now: string,
@@ -56,6 +67,13 @@ function against(
     range: NOVEMBER,
     comparisons: [compared(of(then), changeOf(IN_ENGLISH, ...change), rest)],
   };
+}
+
+/** A card with a target of the model whose value is `text` and whose percentage is `percentage`. */
+function ofTarget(text: string | null, percentage: Calculated): KpiCard {
+  const { comparisons: _, trend: __, ...card } = salesCard(IN_ENGLISH);
+  const value = { kind: "metric", figure: money(IN_ENGLISH, text) } as const;
+  return { ...card, target: { ok: true, part: { value, percentage } } };
 }
 
 describe("like with like (KPI-1.2)", () => {
@@ -136,6 +154,43 @@ describe("a base that gives no percentage (KPI-1.3)", () => {
   });
 });
 
+describe("what a target or a percentage of another could not say (KPI-1.3, KPI-1.7)", () => {
+  test.each([
+    ["no_basis", "no basis for comparison"],
+    ["negative_base", "No percentage: the earlier value is negative"],
+    ["overflow", "The change is too large to calculate"],
+  ] as const)("kpi_1_3_a_percentage_of_another_says_its_reason_%s", (reason, text) => {
+    const card = withPercentOf(
+      against("20", "0", ["20", "no_basis"], { show: ["percent_of"] }),
+      reason,
+    );
+    expect(first(card)).toMatchObject({ changes: [], doubt: text });
+    const { sentence, after } = read(card);
+    expect(`${sentence} ${after.join(" ")}`.toLowerCase()).toContain(text.toLowerCase());
+    // Beside a change that was calculated it is said too, once.
+    const [comparison] = card.comparisons ?? [];
+    const both = { ...card, comparisons: [{ ...comparison, show: ["difference", "percent_of"] }] };
+    expect(first(both as KpiCard)).toMatchObject({ changes: ["+20"], doubt: text });
+    expect(read(both as KpiCard).after).toEqual([text]);
+  });
+
+  test.each([
+    ["no_basis", "no basis for comparison"],
+    ["negative_base", "no basis for comparison"],
+    ["overflow", "The change is too large to calculate"],
+  ] as const)("kpi_1_3_a_target_without_a_percentage_says_why_%s", (reason, text) => {
+    const card = ofTarget("5", reason);
+    expect(shown(card).target).toMatchObject({ kind: "drawn", doubt: text });
+    expect(read(card).after).toEqual(["vs target: USD 5.", text]);
+  });
+
+  test("kpi_1_7_a_target_that_answered_no_value_is_said_and_has_no_bar", () => {
+    const card = ofTarget(null, "no_basis");
+    expect(shown(card).target).toEqual({ kind: "no_value" });
+    expect(read(card).after).toEqual(["vs target: no value."]);
+  });
+});
+
 describe("units (KPI-1.4, KPI-1.5)", () => {
   test("kpi_1_4_the_test_case_6_a_percentage_changes_by_percentage_points", () => {
     const card = against("12.5", "10.0", ["2.5", "25.0000000"], { unit: "%" });
@@ -157,6 +212,14 @@ describe("units (KPI-1.4, KPI-1.5)", () => {
     expect(shown(card)).toMatchObject({ hasOtherUnit: true });
     expect(shown(card).target).toBeUndefined();
     expect(shown(card).status).toBeUndefined();
+    const onOthers: readonly FormatRule[] = [
+      { on: "percent_of_target", status: "bad" },
+      { on: "value", from: decimal("1"), status: "good", unit: "USD" },
+    ];
+    expect(shown({ ...card, rules: onOthers }).status).toMatchObject({ status: "good" });
+    expect(shown({ ...card, rules: [{ on: "change", status: "warning" }] }).status).toMatchObject({
+      status: "warning",
+    });
     const { target: _, ...rest } = whole;
     const rules: readonly FormatRule[] = [
       { on: "value", from: decimal("1"), status: "good", unit: "EUR" },
@@ -217,15 +280,12 @@ describe("what a comparison is called and shows (KPI-1.10, KPI-1.24)", () => {
     expect(showing("percent_difference", "difference")).toEqual(["+50%", "+10", undefined]);
     expect(showing("value")).toEqual(["20"]);
     const card = against("30", "40", ["-10", "-25"], { show: ["percent_of"] });
-    const [comparison] = card.comparisons ?? [];
-    if (comparison?.answer.ok !== true || comparison.answer.part.change.kind !== "calculated") {
-      throw new Error("the comparison was not calculated");
-    }
-    const change = { ...comparison.answer.part.change, percentOf: figure("75.0000000") };
-    const part = { ...comparison.answer.part, change };
-    expect(
-      first({ ...card, comparisons: [{ ...comparison, answer: { ok: true, part } }] }),
-    ).toEqual({ label: "vs previous period 1–31 Oct", changes: [], tones: [], value: "75%" });
+    expect(first(withPercentOf(card, figure("75.0000000")))).toEqual({
+      label: "vs previous period 1–31 Oct",
+      changes: [],
+      tones: [],
+      value: "75%",
+    });
   });
 });
 
@@ -248,6 +308,38 @@ describe("rounding never crosses a threshold (KPI-1.21)", () => {
     };
     expect(shown(card).target).toMatchObject({ percentage: { text: "99.96%" } });
     expect(shown(card).status).toMatchObject({ status: "bad", text: "Below target" });
+  });
+
+  test("kpi_1_21_a_comparison_against_a_target_keeps_the_same_bounds", () => {
+    const card = against("99.96", "100", ["-0.04", "-0.04"], {
+      against: { kind: "target" },
+      show: ["percent_of"],
+    });
+    expect(first(withPercentOf(card, figure("99.96000000"))).value).toBe("99.96%");
+    const rules: readonly FormatRule[] = [
+      { on: "percent_of_target", from: decimal("95"), status: "good" },
+    ];
+    expect(first({ ...withPercentOf(card, figure("94.97000000")), rules }).value).toBe("94.97%");
+    // What it rounds is said exact, and against anything else 100 % is a figure like any other.
+    expect(shown(withPercentOf(card, figure("50.12345678"))).comparisons[0]).toMatchObject({
+      value: { whole: { text: "50.1%" }, exact: "50.12345678%" },
+    });
+    const other = against("99.96", "100", ["-0.04", "-0.04"], { show: ["percent_of"] });
+    expect(first(withPercentOf(other, figure("99.96000000"))).value).toBe("100%");
+  });
+
+  test("kpi_1_21_kpi_2_1_a_rule_on_the_change_reads_the_one_of_its_own_comparison", () => {
+    const negative = against("20", "-50", ["70", "negative_base"], {
+      show: ["percent_difference"],
+    });
+    const [next] = against("20", "19", ["1", "5.26"]).comparisons ?? [];
+    const rules: readonly FormatRule[] = [
+      { on: "change", from: decimal("50"), status: "good" },
+      { on: "change", status: "bad" },
+    ];
+    const comparisons = [...(negative.comparisons ?? []), ...(next === undefined ? [] : [next])];
+    expect(shown({ ...negative, rules }).status?.status).toBe("good");
+    expect(shown({ ...negative, comparisons, rules }).status?.status).toBe("good");
   });
 
   test("kpi_1_21_the_test_case_15_a_value_under_its_bound_is_not_shown_as_the_bound", () => {

@@ -23,7 +23,7 @@ export interface ReadCard {
 type AnsweredComparison = Extract<ShownComparison, { readonly kind: "answered" }>;
 
 /** The target of a card that is drawn. */
-type DrawnTarget = Exclude<NonNullable<ShownCard["target"]>, MissingPart>;
+type DrawnTarget = Extract<ShownCard["target"], { readonly kind: "drawn" }>;
 
 /** The trend of a card that is drawn. */
 type DrawnTrend = Exclude<NonNullable<ShownCard["trend"]>, MissingPart>;
@@ -56,12 +56,13 @@ function comparisonClause(
 
 /** What `comparison` shows and its clause does not say. */
 function afterComparison(comparison: AnsweredComparison, writing: Writing): readonly string[] {
-  const { label, value, doubt } = comparison;
+  const { label, value, doubt, changes } = comparison;
+  const isInClause = doubt?.kind === "no_basis" && changes.length === 0;
   return [
     ...(value === undefined
       ? []
       : [wordsOf(writing, "kpi.read.value", { title: label, value: value.whole.read })]),
-    ...(doubt === undefined || doubt.kind === "no_basis" ? [] : [doubt.text]),
+    ...(doubt === undefined || isInClause ? [] : [doubt.text]),
   ];
 }
 
@@ -74,13 +75,13 @@ function targetClause({ percentage, value }: DrawnTarget, writing: Writing): str
 
 /** What `target` shows and its clause does not say. */
 function afterTarget(target: DrawnTarget, writing: Writing): readonly string[] {
-  const { percentage, value, isOfAuthor, inProgress } = target;
+  const { percentage, doubt, value, isOfAuthor, inProgress } = target;
   const title = wordsOf(writing, "kpi.vs.target");
   return [
     ...(percentage === undefined
       ? [
           wordsOf(writing, "kpi.read.value", { title, value: value.whole.read }),
-          wordsOf(writing, "kpi.no_basis"),
+          ...(doubt === undefined ? [] : [doubt]),
         ]
       : []),
     ...(isOfAuthor ? [wordsOf(writing, "kpi.target.author")] : []),
@@ -162,6 +163,9 @@ export function readCard(
     after: [
       ...comparisons.flatMap((comparison) => afterComparison(comparison, writing)),
       ...(drawnTarget === undefined ? [] : afterTarget(drawnTarget, writing)),
+      ...(target?.kind === "no_value"
+        ? [wordsOf(writing, "kpi.read.no_value", { title: wordsOf(writing, "kpi.vs.target") })]
+        : []),
       ...otherUnit.map((key) => wordsOf(writing, key)),
       ...namedOf(card).map((named) => namedText(named, writing)),
       ...(note === undefined ? [] : [note]),

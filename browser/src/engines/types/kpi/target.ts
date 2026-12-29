@@ -16,18 +16,22 @@ import {
 import type { KpiFigure, KpiTarget } from "./card";
 import { exactOf } from "./comparison";
 import { shownFigure, shownPercentage, wordsOf, type ShownFigure } from "./figures";
-import { boundsOn } from "./status";
+import { targetBounds } from "./status";
 
 /** The target of a card as it is shown. */
 export type ShownTarget =
   /** Its unit is no longer that of the value: it is said, and not drawn. */
   | { readonly kind: "other_unit" }
+  /** The metric it is answered no value: it is said, without a bar (KPI-1.7). */
+  | { readonly kind: "no_value" }
   | {
       readonly kind: "drawn";
       /** The target. */
       readonly value: ShownFigure;
       /** How much of it the value is; none when it was not calculated. */
       readonly percentage?: WrittenNumber;
+      /** Why there is no percentage. */
+      readonly doubt?: string;
       /** The exact percentage, when the text rounds it. */
       readonly exact?: string;
       /** The part of the bar that is full, from 0 to 1. */
@@ -37,9 +41,6 @@ export type ShownTarget =
       /** The dates the value covers, when its period is in progress. */
       readonly inProgress?: string;
     };
-
-/** All of a target, in percent. */
-const WHOLE: Decimal = { digits: 100n, scale: 0 };
 
 /** The part of the bar that is full for `percentage`: drawing only, never shown as a figure. */
 function partOf(percentage: Decimal | undefined): number {
@@ -62,31 +63,38 @@ function figureOf(
   return exact === undefined ? undefined : { exact, form: value.figure };
 }
 
+/**
+ * Why `target` has no percentage. A negative one is no basis either: the words of a negative base are
+ * of an earlier value, which a target is not (KPI-1.3).
+ */
+function doubtOf({ percentage }: KpiTarget, writing: Writing): string {
+  return wordsOf(writing, percentage === "overflow" ? "kpi.overflow" : "kpi.no_basis");
+}
+
 /** The target `target` of a card whose value is written as `of`, as the card shows it. */
 export function shownTarget(
   target: KpiTarget,
   of: Omit<KpiFigure, "figure">,
   rules: readonly FormatRule[],
   writing: Writing,
-): ShownTarget | undefined {
+): ShownTarget {
   const { value, inProgress } = target;
   if (value.kind === "author" && value.unit !== of.unit) {
     return { kind: "other_unit" };
   }
   const figure = figureOf(target, of);
   if (figure === undefined) {
-    return undefined;
+    return { kind: "no_value" };
   }
   const exact = exactOf(target.percentage);
-  const bounds = [WHOLE, ...boundsOn(rules, "percent_of_target")];
-  const percentage = exact && shownPercentage(exact, writing, { bounds });
+  const percentage = exact && shownPercentage(exact, writing, { bounds: targetBounds(rules) });
   const whole =
     exact &&
     writeNumber(exact, writing, { unit: PERCENT, decimals: exact.scale, isTrimmed: true }).text;
   return {
     kind: "drawn",
     value: shownFigure(figure.exact, figure.form, writing),
-    ...(percentage === undefined ? {} : { percentage }),
+    ...(percentage === undefined ? { doubt: doubtOf(target, writing) } : { percentage }),
     ...(whole === undefined || whole === percentage?.text ? {} : { exact: whole }),
     part: partOf(exact),
     isOfAuthor: value.kind === "author",

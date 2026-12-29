@@ -238,15 +238,42 @@ function changesOf(
   return difference === undefined ? { changes: [], doubt: "no_basis" } : { changes: written };
 }
 
+/** The changes of `compared`, and why one its author shows was not calculated. */
+function saidOf(
+  compared: Compared,
+  show: KpiComparison["show"],
+  writer: ChangeWriter,
+): { readonly changes: readonly ShownChange[]; readonly doubt?: Doubt["kind"] } {
+  const said = changesOf(compared, show, writer);
+  const { change } = compared;
+  const isAsked = show.includes("percent_of") && change.kind === "calculated";
+  if (!isAsked || said.doubt !== undefined || exactOf(change.percentOf) !== undefined) {
+    return said;
+  }
+  return { ...said, doubt: typeof change.percentOf === "string" ? change.percentOf : "no_basis" };
+}
+
+/** The percentage `exact` the value is of what it is compared with, rounded on its side of `bounds`. */
+function shownPercentOf(exact: Decimal, bounds: readonly Decimal[], writing: Writing): ShownFigure {
+  const whole = shownPercentage(exact, writing, { bounds });
+  const written = writeNumber(exact, writing, {
+    unit: PERCENT,
+    decimals: exact.scale,
+    isTrimmed: true,
+  }).text;
+  return { whole, ...(written === whole.text ? {} : { exact: written }) };
+}
+
 /** The value beside the change: what the card is compared with, or its percentage of it. */
 function besideOf(
   { change, value }: Compared,
   show: KpiComparison["show"],
+  bounds: readonly Decimal[],
   writing: Writing,
 ): ShownFigure | undefined {
   const percentOf = change.kind === "calculated" ? exactOf(change.percentOf) : undefined;
   if (show.includes("percent_of") && percentOf !== undefined) {
-    return { whole: shownPercentage(percentOf, writing) };
+    return shownPercentOf(percentOf, bounds, writing);
   }
   const { exact } = value.figure;
   const isAsked = show.includes("value") || change.kind === "in_progress";
@@ -261,20 +288,23 @@ export interface BesideComparison {
   readonly now: DateRange | undefined;
   /** The bounds of its rules on the change. */
   readonly bounds: readonly Decimal[];
+  /** What the percentage of a target does not cross when it is rounded. */
+  readonly targetBounds: readonly Decimal[];
 }
 
 /** The comparison `comparison` as the card shows it. */
 export function shownComparison(
   { against, show, direction, answer }: KpiComparison,
-  { value, now, bounds }: BesideComparison,
+  { value, now, bounds, targetBounds }: BesideComparison,
   writing: Writing,
 ): ShownComparison {
   if (!answer.ok) {
     return { kind: "missing", failure: answer.failure };
   }
   const compared = answer.part;
-  const { changes, doubt } = changesOf(compared, show, { writing, value, direction, bounds });
-  const beside = besideOf(compared, show, writing);
+  const { changes, doubt } = saidOf(compared, show, { writing, value, direction, bounds });
+  const ofTarget = against.kind === "target" ? targetBounds : [];
+  const beside = besideOf(compared, show, ofTarget, writing);
   return {
     kind: "answered",
     ...labelOf(against, compared, now, writing),

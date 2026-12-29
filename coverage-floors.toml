@@ -43,7 +43,7 @@ chart_format = { lines = 100.0, branches = 100.0 }
 contracts = { lines = 96.41, branches = 92.21 }
 dashboard = { lines = 90.0, branches = 75.0 }
 design_layer = { lines = 99.31, branches = 91.94 }
-engines = { lines = 98.1, branches = 87.92 }
+engines = { lines = 98.32, branches = 89.21 }
 icons = { lines = 92.3, branches = 40.0 }
 "main.ts" = { lines = 100.0, branches = 100.0 }
 receipt = { lines = 90.0, branches = 75.0 }

@@ -183,6 +183,12 @@
     cursor: pointer;
   }
 
+  /* The box of the value is that of its text, with no space of its own: the ring leaves it. */
+  .value:focus-visible {
+    outline: var(--stroke-focus) solid var(--color-focus);
+    outline-offset: var(--space-4);
+  }
+
   .figure {
     font-size: var(--font-size-figure-font-size);
     font-weight: var(--font-size-figure-font-weight);
