@@ -1,0 +1,40 @@
+# The laboratory of speed (PRF-2): the fixtures and the test implementation of Accipiter. This
+# workspace is outside the one of the server, as `fuzz/`: it has its own lock file, no crate of
+# the server depends on it, it depends on none of them, and it is never shipped.
+[workspace]
+resolver = "3"
+members = ["fixtures", "laboratory", "measure"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97.0"
+license = "Apache-2.0"
+publish = false
+
+# Only libraries of the approved list of `deny.toml`. `arrow` is at the version of technology 9.3.
+[workspace.dependencies]
+ceyx-perf-fixtures = { path = "fixtures", version = "=0.1.0" }
+arrow = { version = "=60.2.0", default-features = false, features = ["ipc"] }
+aws-lc-rs = "1.19.0"
+hyper = { version = "1.13.1", features = ["http1", "http2", "server"] }
+hyper-util = { version = "0.1.22", features = ["server-auto", "tokio"] }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+tokio = { version = "1.54.1", features = ["full"] }
+tokio-rustls = { version = "0.26.6", default-features = false, features = ["aws_lc_rs", "tls12"] }
+uuid = "1.29.3"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+[workspace.lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+
+[profile.release]
+debug-assertions = false

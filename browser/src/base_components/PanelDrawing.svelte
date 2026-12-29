@@ -11,15 +11,16 @@
 <div class="drawing" aria-hidden="true" data-part="drawing">
   <div class="sheet first">
     <span class="block strong"></span>
-    <span class="block"></span>
-    <span class="block"></span>
-    <span class="block wide"></span>
-    <span class="block"></span>
+    <span class="block ceyx-drawn"></span>
+    <span class="block ceyx-drawn"></span>
+    <span class="block wide ceyx-drawn"></span>
+    <span class="block ceyx-drawn"></span>
   </div>
   <div class="sheet second">
     {#each BARS as bar, index (index)}
       <span
         class="block bar"
+        class:ceyx-drawn={index !== BARS.length - 1}
         class:strong={index === BARS.length - 1}
         style:block-size={`${String(bar * 10)}%`}
       ></span>
@@ -62,7 +63,6 @@
 
   .block {
     border-radius: var(--radius-mark);
-    background-color: var(--color-selection);
   }
 
   .wide {

@@ -5,7 +5,8 @@
   corner, the first stop of the keyboard (NAV-13.3, NAV-13.6), and the form in the middle. Under
   1 024 px the hero is a band on top with the mark and `frame.product_name`. The polite live region
   of the screen (NAV-6.9) announces the notice once. A choice of language draws the screen again in
-  that language at once, and is never stored (NAV-13.3).
+  that language at once, and is never stored (NAV-13.3). While the screen leaves for the sign-in page,
+  the mark of the hero moves in its place, and nothing is drawn over the screen (IDY-3.2).
 -->
 <script lang="ts">
   import { onMount, untrack } from "svelte";
@@ -23,6 +24,8 @@
   import type { InstallationDocument } from "../../server_client/calls/index";
   import { brandOf } from "../frame/brand";
   import Mark from "../frame/Mark.svelte";
+  import { beginWait, type Wait } from "../notices";
+  import type { Issuer } from "./address";
   import { SwitchableCatalog } from "./catalog.svelte";
   import { Countdown } from "./countdown.svelte";
   import { Announcer, LiveRegion } from "../announce";
@@ -49,6 +52,8 @@
   const brand = $derived(brandOf(properties.installation, properties.theme));
   let viewportWidth = $state(globalThis.innerWidth);
   let returns = $state(0);
+  let isLeaving = $state(false);
+  let leaving: Wait | undefined;
   /** The row of the choices that has the surface, which the light of the hero follows (REL-6.1). */
   let lit: LitRow | undefined = $state.raw();
   const width = $derived(widthOf(viewportWidth));
@@ -62,14 +67,38 @@
 
   /** The browser brought back the page it kept as it left: no button is busy any more. */
   function onPageShow(event: PageTransitionEvent): void {
-    returns += event.persisted ? 1 : 0;
+    if (event.persisted) {
+      returns += 1;
+      leaving?.stop();
+    }
+  }
+
+  /** The drawing the mark of the hero moves with, asked for before it is shown. */
+  const MOVING = new URL("../../icons/logo/ceyx-mark-moving-dark.svg", import.meta.url).href;
+
+  /** Goes to the sign-in page, and waits for it: the mark of the hero says so (IDY-3.3). */
+  function signIn(issuer?: Issuer): void {
+    new Image().src = MOVING;
+    const still = (): void => {
+      isLeaving = false;
+    };
+    leaving = beginWait(properties.values.wait, () => {
+      isLeaving = true;
+      announcer.say("signin.leaving");
+      return { leave: still, remove: still };
+    });
+    properties.values.onSignIn(issuer);
   }
 
   onMount(() => {
     if (notice !== undefined) {
       announcer.error("sign-in", titleOf(notice));
     }
-    return countdown.start();
+    const stopCount = countdown.start();
+    return () => {
+      stopCount();
+      leaving?.stop();
+    };
   });
 </script>
 
@@ -83,7 +112,7 @@
 >
   <div class="hero ceyx-hero" data-part="hero">
     <div class="product">
-      <Mark />
+      <Mark surface="deep" size={halves ? 56 : 40} isMoving={isLeaving} />
       <p class="ceyx-heading">{textIn(catalog, "frame.product_name")}</p>
     </div>
     {#if halves}
@@ -118,7 +147,7 @@
           onLit={(row) => {
             lit = row;
           }}
-          onSignIn={properties.values.onSignIn}
+          onSignIn={signIn}
         />
       {/key}
     </main>

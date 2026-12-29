@@ -4,7 +4,7 @@
 import { describe, expect, test } from "vitest";
 
 import { barPlaceOf, barWidthOf, otherBarWidth } from "../../../src/shell/frame/bars";
-import { barBrandOf, brandOf } from "../../../src/shell/frame/brand";
+import { barBrandOf, brandOf, markDrawing } from "../../../src/shell/frame/brand";
 import { connectionOf, navigationProtocol } from "../../../src/shell/frame/connection";
 import { HOME_ALONE } from "../../../src/shell/frame/items";
 import { personMenuOf, withShortcuts } from "../../../src/shell/frame/menu";
@@ -154,10 +154,15 @@ describe("the logo of the frame (ADM-10.3)", () => {
   test("nav_21_1_the_deep_bar_shows_the_dark_logo_or_the_light_one_on_a_plate", () => {
     const both = { name: "Acme", logo_light: light, logo_dark: dark };
     for (const theme of ["light", "dark"] as const) {
-      expect(barBrandOf(both, theme)).toEqual({ brand: brandOf(both, "dark"), isOnPlate: false });
+      expect(barBrandOf(both, theme)).toEqual({
+        brand: brandOf(both, "dark"),
+        isOnPlate: false,
+        surface: "deep",
+      });
       expect(barBrandOf({ logo_light: light }, theme)).toEqual({
         brand: { kind: "logo", address: light },
         isOnPlate: true,
+        surface: "deep",
       });
       expect(barBrandOf({ name: "Acme" }, theme).isOnPlate).toBe(false);
     }
@@ -168,6 +173,7 @@ describe("the logo of the frame (ADM-10.3)", () => {
     expect(barBrandOf(both, "high-contrast-light")).toEqual({
       brand: { kind: "logo", address: light },
       isOnPlate: false,
+      surface: "deep",
     });
     expect(barBrandOf(both, "high-contrast-dark").brand).toMatchObject({ address: dark });
   });
@@ -215,5 +221,23 @@ describe("an HTTP/1.1 connection (ADM-8.11, administration test case 40)", () =>
     expect(navigationProtocol([navigation])).toBe("http/1.1");
     expect(navigationProtocol([resource])).toBe("");
     expect(navigationProtocol([])).toBe("");
+  });
+});
+
+describe("the mark of Ceyx (IDY-1)", () => {
+  test("idy_1_2_the_test_case_1_the_small_drawing_under_40_px_and_the_whole_one_from_there", () => {
+    expect([16, 24, 39, 40, 64].map(markDrawing)).toEqual([
+      "small",
+      "small",
+      "small",
+      "whole",
+      "whole",
+    ]);
+  });
+
+  test("idy_1_5_the_logo_of_the_installation_and_its_name_go_before_that_of_ceyx", () => {
+    expect(brandOf({ name: "Acme", logo_light: "/brand/light" }, "light").kind).toBe("logo");
+    expect(brandOf({ name: "Acme" }, "light").kind).toBe("name");
+    expect(brandOf({}, "light").kind).toBe("product");
   });
 });

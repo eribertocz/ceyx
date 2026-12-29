@@ -59,16 +59,16 @@ for (const count of ["2", "8"]) {
       await openSignIn(page, { name: "Sales", issuers: count });
       await fitHeight(page, width);
       await page.getByRole("main").getByRole("button").nth(1).hover();
-      await expect(page).toHaveScreenshot(`sign-in-${count}-issuers-pointed-${width}.png`);
+      await expect.soft(page).toHaveScreenshot(`sign-in-${count}-issuers-pointed-${width}.png`);
       await page.mouse.move(0, 0);
       await page.getByRole("radio", { checked: true }).focus();
       await page.keyboard.press("Tab");
       await page.keyboard.press("Tab");
       await expect(page.getByRole("main").getByRole("button").nth(1)).toBeFocused();
-      await expect(page).toHaveScreenshot(`sign-in-${count}-issuers-focused-${width}.png`);
+      await expect.soft(page).toHaveScreenshot(`sign-in-${count}-issuers-focused-${width}.png`);
       await page.keyboard.press("Enter");
       await expect(page.locator('[data-icon="loader-circle"]')).toBeVisible();
-      await expect(page).toHaveScreenshot(`sign-in-${count}-issuers-waiting-${width}.png`);
+      await expect.soft(page).toHaveScreenshot(`sign-in-${count}-issuers-waiting-${width}.png`);
     });
   }
 }

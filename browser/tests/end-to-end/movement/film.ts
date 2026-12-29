@@ -221,9 +221,10 @@ export async function film(
   await act();
   await expect.poll(() => isHeld(page, moves), { message: name }).toBe(true);
   await allStarted(page);
+  // Every image of the film is drawn, also after one that differs, so that one run gives them all.
   for (const moment of MOMENTS) {
     await showMoment(page, moment);
-    await expect(page).toHaveScreenshot(`${name}-${String(moment).padStart(3, "0")}.png`, {
+    await expect.soft(page).toHaveScreenshot(`${name}-${String(moment).padStart(3, "0")}.png`, {
       animations: "allow",
     });
   }

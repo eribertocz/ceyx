@@ -23,7 +23,7 @@
 
 <Frame
   brand={{ kind: "product" }}
-  barBrand={{ brand: { kind: "product" }, isOnPlate: false }}
+  barBrand={{ brand: { kind: "product" }, isOnPlate: false, surface: "deep" }}
   contents={{
     left: HOME_ALONE,
     bottom: HOME_ALONE,

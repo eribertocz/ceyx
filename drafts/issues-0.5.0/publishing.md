@@ -39,8 +39,11 @@ A draft is checked and published, every version stays, and any of them can come 
 - `crates/ceyx/src/server/library_routes.rs`
 - `crates/ceyx/src/server/library_state.rs`
 - `crates/ceyx/src/server/library_state/`
+- `crates/ceyx/src/server/tests/readiness.rs` (only the routes that get their handler here)
 - `conformance/security/test_publishing.py`
+- `conformance/security/test_silence.py` (the versions and the draft of an entry that is hidden, once they have their handlers)
 - `conformance/security/test_delivery_of_definitions.py`
+- `Cargo.lock` (only the foundation libraries of the workspace that `edits` now names, technology 9.2)
 
 If another file must change, stop and say why in this issue.
 

@@ -8,3 +8,11 @@ export { asksToSignIn, noticeOfFragment, type SignInNotice } from "./notice";
 export { SWITCH_OPTIONS, titleOf } from "./screen";
 export type { SignInValues } from "./values";
 export { signInValuesOf, type SignInEnvironment } from "./session";
+
+/**
+ * Reads the chunk of the Sign-in screen, so that it is drawn in the same moment as its root; one
+ * that cannot be read is the work of the root.
+ */
+export async function readySignIn(): Promise<void> {
+  await import("./SignIn.svelte").catch(() => undefined);
+}

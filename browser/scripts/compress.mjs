@@ -3,7 +3,8 @@
  * Writes the Brotli and gzip forms of every file of the built application, at build time
  * (ADM-8.12, CIN-4.6): next to each file `name`, `name.br` and `name.gz`, which the executable
  * embeds with it. Files already ending in `.br` or `.gz` are left as they are. The same files
- * give the same bytes on every platform (ENG-4.1): gzip writes no time, and its byte of the
+ * give the same bytes on every platform (ENG-4.1). The web manifest is finished before
+ * (IDY-1.6). gzip writes no time, and its byte of the
  * operating system is always 255, "unknown" (RFC 1952, 2.3.1).
  *
  * Usage: node scripts/compress.mjs [folder]
@@ -23,6 +24,8 @@
  * @typedef {{ argv: string[] }} Process
  * @typedef {{ fileURLToPath(address: URL): string }} Addresses
  */
+
+import { finishManifest } from "./installed.mjs";
 
 /** The modules of Node.js, by specifiers the type checker does not resolve. */
 const SPECIFIERS = {
@@ -103,6 +106,7 @@ function gzip(bytes) {
 
 const folder =
   process.argv[2] ?? addresses.fileURLToPath(new URL("../../target/browser", import.meta.url));
+finishManifest(folder);
 for (const path of filesUnder(folder)) {
   const bytes = files.readFileSync(path);
   files.writeFileSync(`${path}.br`, brotli(bytes));

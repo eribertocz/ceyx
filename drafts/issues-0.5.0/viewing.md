@@ -71,6 +71,7 @@ Paired branch `spec/health-accipiter` (CIN-3.11): the member `accipiter` of `cey
 - `conformance/security/test_viewing.py`
 - `conformance/security/test_isolation.py`, `conformance/security/isolation.py` (the search by names of the model, CON-16.15)
 - `docs/installation.md` (Accipiter: its address, its version and the limits it must give, ADM-9.1)
+- `Cargo.lock` (only the foundation libraries of the workspace that `viewing` now names, technology 9.2)
 
 If another file must change, stop and say why in this issue.
 
@@ -87,7 +88,8 @@ None: no screen changes.
 5. An opening started on one server goes on in another, and an `open` of another person answers as one that does not exist, in the same time.
 6. The budget of PRF-1.5 passes in `speed-budgets`.
 7. The server is "not ready" until Accipiter answered once, and becomes ready by itself.
-8. `ceyx.health` says the state of Accipiter, its version and whether it is inside the matrix (ADM-3.12).
+8. A cancelled ask gets no frame more, is not counted in `end`, and gives back its place among the four open streams (CON-32.2, case 41 of HTTP).
+9. `ceyx.health` says the state of Accipiter, its version and whether it is inside the matrix (ADM-3.12).
 
 ## Must not do
 
