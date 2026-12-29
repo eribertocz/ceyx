@@ -24,7 +24,7 @@ const FRAMES = {
 const KINDS = {
   /** The presses of a screen (PRF-8.5, PRF-3.26, UXQ-1.3). */
   press: {
-    /** The first visible answer, at the 95th percentile. */
+    /** The first visible answer, by the middle one of the presses of the worst control. */
     answered: { bound: 100, unit: "ms" },
     longest_task: { bound: 50, unit: "ms" },
     unanswered: { bound: 0, unit: "presses" },

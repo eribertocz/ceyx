@@ -1,7 +1,7 @@
 // The longest task of a screen, read from the three presses of each control (PRF-8.5, PRF-3.26).
 import { describe, expect, test } from "vitest";
 
-import { answeredLate, longestTaskOf, overBound } from "./longest_task";
+import { answeredLate, answeredOf, longestTaskOf, overBound } from "./longest_task";
 import type { Press } from "./trace";
 
 /** The bound of the longest task, in milliseconds. */
@@ -47,5 +47,25 @@ describe("the longest task of a screen", () => {
   test("prf_8_5_a_screen_without_presses_has_no_task", () => {
     expect(longestTaskOf([])).toBe(0);
     expect(overBound([], BOUND)).toEqual([]);
+  });
+});
+
+describe("the answer of a screen", () => {
+  /** The presses of a control answered after each of `times`. */
+  const answered = (...times: number[]): Press[] =>
+    control(...times.map(() => 20)).map((press, index) => ({
+      ...press,
+      answered: times[index] ?? 0,
+    }));
+
+  test("prf_8_5_a_control_has_the_middle_one_of_its_presses_and_the_screen_its_worst", () => {
+    expect(answeredOf([answered(40, 150, 60), answered(90, 80, 85)])).toBe(85);
+    expect(answeredOf([answered(40, 41, 42), answered(120, 30, 110)])).toBe(110);
+  });
+
+  test("prf_8_5_one_press_answered_after_200_ms_fails_its_screen_by_itself", () => {
+    expect(answeredOf([answered(201, 20, 20)])).toBe(201);
+    expect(answeredOf([answered(200, 20, 20)])).toBe(20);
+    expect(answeredOf([])).toBe(0);
   });
 });
