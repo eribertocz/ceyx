@@ -7,7 +7,7 @@ of **0.5.0 "First figure"**. The version is specified: review it, fix the gaps, 
 
 1. Read `AGENTS.md`, this page, `.claude/lessons.md` and `spec/status.md` ("Plan of 0.5.0").
 2. Read the neighbors (below), #614 and eribertocz/ornis#28.
-3. Follow the pull requests of wave 1: #875 (Shapes, #870) merges first, then #873 (Identity, #868); the one of #872
+3. Follow the pull requests of wave 1: #875 (Shapes, #884) merges first, then #873 (Identity, #868); the one of #872
    (Laboratory) in any order.
 4. Start each session of wave 2 when what it waits for is on `main` (`spec/status.md`).
 
@@ -29,7 +29,7 @@ of **0.5.0 "First figure"**. The version is specified: review it, fix the gaps, 
 
 | Wave | State |
 |---|---|
-| 1 | #858 and #861 merged. #868 (in the place of #862), #870 (of #859) and #872 (of #860): in review |
+| 1 | #858 and #861 merged. #868 (in the place of #862), #884 (of #859) and #872 (of #860): in review |
 | 2 | #876 client, #877 receipt check, #878 delivery, #879 overload, #880 KPI card, #881 sign-in: approved |
 | 3 | Drafts `planner`, `viewing`, `publishing`, `trees` |
 | 4 | Drafts `dashboard`, `library-screens`; #864 "One form", created and not approved |
@@ -39,7 +39,7 @@ For each wave: read its drafts against `main`, create the issues, delete the dra
 one pull request (`.github/approved-issues.txt`, and `.github/paired-branches.txt` for a paired one).
 
 **Paired branches, written, never with a pull request of their own** (CIN-3.11): `spec/identity-last`
-(#868, listed) and `spec/panel-frames` (#870, listed); `spec/health-accipiter` ("Viewing"); `spec/one-form` (#864). Before its wave each merges
+(#868, listed) and `spec/panel-frames` (#884, listed); `spec/health-accipiter` ("Viewing"); `spec/one-form` (#864). Before its wave each merges
 `main` and runs `build_index.py`: a conflict in `spec/coverage/README.md` is only the generated file.
 
 ## Waiting for the maintainer
