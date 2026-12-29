@@ -7,7 +7,7 @@
 //! STO-12.21 through the acts of the library in memory, without a delay, and copies it to the
 //! store as an archive is restored (STO-11.16); then it times a server that starts on it, with and without a
 //! snapshot, and the lists and searches of its index. The rows about writes run on small
-//! installations of their own. It prints a line per row (ADM-7.6) with what was measured, and
+//! installations of their own. It prints the processor of the machine, then a line per row (ADM-7.6) with what was measured, and
 //! nothing it prints holds a key or a value of a document.
 
 mod behind_row;
@@ -24,7 +24,9 @@ mod library_rows;
 mod memory;
 mod memory_store;
 mod people;
+mod processor;
 mod races_row;
+mod reference;
 mod report;
 mod run;
 mod seeded;
@@ -45,6 +47,7 @@ mod stores;
 mod texts;
 
 use std::io::Write;
+use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
 use std::time::Duration;
@@ -59,7 +62,9 @@ use crate::data::DataSize;
 use crate::items::ItemSize;
 use crate::library::kept;
 use crate::library_rows::{measure_largest, measure_reference, write_data};
+use crate::processor::processor_line;
 use crate::races_row::{Races, measure_races};
+use crate::reference::{AskedStart, REFERENCE, Reference};
 use crate::report::{Row, exit_code};
 use crate::run::Run;
 use crate::servers::{OpeningFailed, Ports, open_server, run_prefix};
@@ -70,8 +75,13 @@ use crate::stop_row::measure_stops;
 const PROOF_FAILED_EXIT_CODE: u8 = 1;
 
 /// Runs the measurement with the real clock, randomness and environment, printing each row as it
-/// ends.
+/// ends; or, with the arguments of a start, makes that one and prints how long it took.
 fn main() -> ExitCode {
+    let arguments: Vec<String> = std::env::args().skip(1).collect();
+    let asked = match AskedStart::of(&arguments) {
+        Ok(asked) => asked,
+        Err(failure) => return proof_failed(&OpeningFailed::from(failure)),
+    };
     let variable = |name: &str| std::env::var(name).ok();
     let settings = match settings(&variable) {
         Ok(settings) => settings,
@@ -91,7 +101,11 @@ fn main() -> ExitCode {
         randomness: Arc::new(SystemRandomness),
     };
     runtime.block_on(async {
-        let prefix = match run_prefix(&ports) {
+        let prefix = match &asked {
+            Some(asked) => Ok(asked.prefix.clone()),
+            None => run_prefix(&ports),
+        };
+        let prefix = match prefix {
             Ok(prefix) => prefix,
             Err(failure) => return proof_failed(&OpeningFailed::from(failure)),
         };
@@ -101,8 +115,25 @@ fn main() -> ExitCode {
             Err(failed) => return proof_failed(&failed),
         };
         let run = Run::new(kept(SystemClock), kept(SystemRandomness), server.store);
+        if let Some(asked) = asked {
+            return start_once(&run, &asked).await;
+        }
+        let program = std::env::var_os(REFERENCE).map(PathBuf::from);
+        let run = run.beside(program.map(|program| Reference { program, prefix }));
+        print_line(&processor_line());
         ExitCode::from(measure(&run, Sizes::MEASURED, &print_line).await)
     })
+}
+
+/// Makes the start `asked` on `run` and prints how long it took.
+async fn start_once(run: &Run, asked: &AskedStart) -> ExitCode {
+    match asked.make(run).await {
+        Ok(time) => {
+            print_line(&time.line());
+            ExitCode::SUCCESS
+        }
+        Err(failure) => proof_failed(&OpeningFailed::from(failure)),
+    }
 }
 
 /// How much a run measures.

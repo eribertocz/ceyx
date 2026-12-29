@@ -33,6 +33,8 @@ pub(super) struct PackedEntry {
     /// In the same order: per text where it ends, per list its length, per object whether it is
     /// present, and the generations of the contents.
     pub(super) shape: Box<[u32]>,
+    /// The SHA-256 of its canonical bytes.
+    pub(super) identity: [u8; 32],
 }
 
 /// What packs a document.
@@ -178,13 +180,14 @@ impl<'a> Unpacker<'a> {
 }
 
 impl PackedEntry {
-    /// Packs `document`. `search` is last, so that a reader that needs none of it stops there.
+    /// Packs `document`, whose canonical bytes have the SHA-256 `identity`. `search` is last, so
+    /// that a reader that needs none of it stops there.
     ///
     /// # Errors
     ///
     /// [`Failure::internal`] when it does not fit, which the limits of its contract exclude
     /// (CON-48.5).
-    pub(super) fn pack(document: &EntryStateDocument) -> Result<Self, Failure> {
+    pub(super) fn pack(document: &EntryStateDocument, identity: [u8; 32]) -> Result<Self, Failure> {
         let mut packer = Packer::default();
         packer.text(&document.contract_version);
         packer.text(document.id.as_str());
@@ -221,6 +224,7 @@ impl PackedEntry {
         Ok(Self {
             text: packer.text.into_boxed_str(),
             shape: packer.shape.into_boxed_slice(),
+            identity,
         })
     }
 
