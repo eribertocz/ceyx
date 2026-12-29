@@ -39,7 +39,7 @@ async fn adm_6_8_the_address_of_the_logs_path() {
 async fn rel_4_6_adm_6_9_adm_6_13_a_log_record_and_its_resource() {
     let harness = Harness::logs(&[]);
     harness.emit(|| {
-        error!(event = "storage_read_failed", request_id = %Uuid::from_u128(0x0190_0000_0000_7000_8000_0000_0000_0001), code = "CYX_STO_UNAVAILABLE", neighbor_code = "NoSuchKey", neighbor_status = 503u16);
+        error!(event = "storage_read_failed", request_id = %Uuid::from_u128(0x0190_0000_0000_7000_8000_0000_0000_0001), code = "CYX_STO_UNAVAILABLE", neighbor_code = "NoSuchKey", neighbor_status = 503u16, neighbor_request_id = %Uuid::from_u128(2));
     });
     harness.advance_five_seconds().await;
     let calls = harness.calls();
@@ -57,6 +57,8 @@ async fn rel_4_6_adm_6_9_adm_6_13_a_log_record_and_its_resource() {
         "neighbor_code",
         "NoSuchKey",
         "neighbor_status",
+        "neighbor_request_id",
+        "00000000-0000-0000-0000-000000000002",
         "ERROR",
         "service.name",
         "ceyx",
