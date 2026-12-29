@@ -85,7 +85,8 @@ Section 2.n of this chapter is `ROL-n`: a reference to "2.4" elsewhere means `RO
     delivered with `contract`, `contract_version`, `id`, `type`, `title`, `subtitle` and `description`
     only (a text, with `blocks` empty), and its entries in `interactions` and in the views go. The browser
     shows the sentence in it and asks nothing for it. A link to a library panel (CON-2.15) that must be so is
-    delivered as an empty text with its `id` and `title`.
+    delivered as an empty text with its `id` and `title`. A panel whose change in `default_view` names such an item
+    is one of them: it would open with other figures.
   - **What the panel only offers or keeps aside** goes alone, and the panel stays: `reader_may`, `drill` and
     `detail_window`, each whole; and each entry of `notes` and `unplaced`.
   - **A filter** goes, with every mention of it. The panels in its scope are delivered as above when it was
