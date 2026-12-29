@@ -108,7 +108,7 @@ not a finding. A role list (CFG-3.7) that is written and empty is a finding at i
 | CFG-2.5 | `server.requests_in_progress` | integer | 2 000 | 100–100 000 | PRF-6.2 |
 | CFG-2.6 | `server.event_streams` | integer | 10 000 | 100–100 000 | PRF-6.3 |
 | CFG-2.7 | `server.overload_retry_after` | duration | `1s` | `1s`–`60s` | PRF-6.4 |
-| CFG-2.8 | `server.shed_thresholds` | list of 6 percentages | 70, 75, 80, 85, 90, 100 | Rising, each 50–100, the last 100 | PRF-6.5 |
+| CFG-2.8 | `server.shed_thresholds` | list of 6 percentages | 70, 75, 80, 85, 90, 100 | Rising, each 50–100, the last 100. Findings: another length, at the key (`6`); an item out of its bounds, at the item (`50`, `100`); one not greater than the one before, at the item (empty); a last one that is not 100, at the item (`100`) | PRF-6.5 |
 | CFG-2.9 | `observability.logs`, `.traces`, `.metrics` | destination | Standard output; none; none | As ADM-6 | ADM-6 |
 | CFG-2.10 | `server.listen` | listening address | `127.0.0.1:8443` | — | ADM-8.3 |
 | CFG-2.11 | `server.tls_certificate`, `server.tls_key` | secret; secret | Required | As CFG-2.14 | ADM-8.3, ADM-8.11 |
