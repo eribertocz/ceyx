@@ -200,7 +200,7 @@ class CoverageCheckTest(unittest.TestCase):
         self.assertIn(UNLESS_TEXT, body)
         self.assertIn("          fetch-depth: 0\n", body)
         self.assertIn("rustup component add llvm-tools-preview", "\n".join(run_blocks(body)))
-        self.assertIn("cargo install --locked cargo-llvm-cov --version 0.6.21", run_blocks(body))
+        self.assertIn("python3 scripts/ci/cargo_tool.py cargo-llvm-cov", run_blocks(body))
         package = SCRIPTS.parent.parent / "browser" / "package.json"
         scripts = json.loads(package.read_text(encoding="utf-8"))["scripts"]
         self.assertEqual(scripts["coverage"], scripts["test"] + " --coverage")

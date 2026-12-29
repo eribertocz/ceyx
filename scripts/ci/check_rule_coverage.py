@@ -119,6 +119,7 @@ def run_pull_request():
         return 0
     client = github_api.client_from_environment()
     owner, name = github_api.repository_from_environment()
+    pull = pull_request.described_now(pull, client, owner, name)
     base = git_history.git("merge-base", pull.base, pull.head).strip()
     return report(
         pull_request_problems(

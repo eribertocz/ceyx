@@ -6,11 +6,12 @@ and 10.
 import io
 import json
 import tempfile
+import types
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 
-import scripts.ci.tests.support  # Puts scripts/ci on the import path.
+from scripts.ci.tests.support import SCRIPTS
 
 import check_co_author
 import check_issue_label
@@ -117,6 +118,38 @@ class LanguageCheckTest(unittest.TestCase):
                 status = check_language.run(pull_request.load_event(event), lambda base, head: [])
         self.assertEqual(status, 0)
         self.assertIn("::warning::FLU-10.1: the title", output.getvalue())
+
+
+class DescriptionTest(unittest.TestCase):
+    """An edit of the description starts no run of `ci`: a run reads the one there is now."""
+
+    CHECKS = ("check_scope", "check_issue_label", "check_rule_coverage")
+
+    def test_cin_3_17_a_run_that_waited_reads_the_description_as_it_is_now(self):
+        asked = []
+
+        def rest(path):
+            asked.append(path)
+            return {"title": "Now", "body": "Closes #7"}
+
+        with tempfile.TemporaryDirectory() as folder:
+            event = Path(folder) / "event.json"
+            event.write_text(json.dumps({"number": 12, "pull_request": {
+                "title": "Before", "body": "Nothing.",
+                "base": {"sha": "a"}, "head": {"sha": "b", "ref": "issue-7-x"},
+            }}), encoding="utf-8")
+            before = pull_request.load_event(event)
+        client = types.SimpleNamespace(rest=rest)
+        now = pull_request.described_now(before, client, "example", "ceyx")
+        self.assertEqual(asked, ["repos/example/ceyx/pulls/12"])
+        self.assertEqual((now.title, now.body), ("Now", "Closes #7"))
+        self.assertEqual((now.branch, now.base, now.head), ("issue-7-x", "a", "b"))
+
+    def test_cin_3_17_every_check_that_stops_on_the_description_reads_it_now(self):
+        for check in self.CHECKS:
+            with self.subTest(check=check):
+                text = (SCRIPTS / f"{check}.py").read_text(encoding="utf-8")
+                self.assertIn("pull = pull_request.described_now(pull, client, owner, name)", text)
 
 
 if __name__ == "__main__":

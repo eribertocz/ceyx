@@ -3,8 +3,7 @@
 How Ceyx looks when it is itself: its logo, its colors and the way it says "wait". The maintainer
 drew it and gave it on 2026-12-26 as the official identity, for 0.5.0. The files and values are used as they are:
 nothing redraws, approximates or rounds them. The real screens are shown before the merge
-(FLU-6.7). Until the issue of this chapter is in `main`, the mark of NAV-13.4 and the colors of
-DSG-2.3 and DSG-2.6 stay in force; that issue changes the tables they are in.
+(FLU-6.7). Their tables are those of DSG-2.3, DSG-2.6, DSG-3.1 and DSG-3.6.
 
 ## IDY-1 The logo
 
@@ -35,6 +34,11 @@ DSG-2.3 and DSG-2.6 stay in force; that issue changes the tables they are in.
 - **IDY-1.4.** **The drawing follows the surface it is on**, not the theme alone: on the bar at the side
   and on the hero, the dark one; on the top bar of a phone in the light theme, the light one.
 - **IDY-1.5.** The logo of the installation (ADM-10.3) goes before that of Ceyx, as today.
+- **IDY-1.6.** **The installed application.** The page links a web manifest served with the application, without
+  sign-in, as `application/manifest+json`: `name` and `short_name` "Ceyx", `start_url` and `scope` `/`,
+  `display` `standalone`, and the icons of 192, 512 and 512 `maskable`. It gives no color and nothing of
+  the installation. The page links `ceyx-apple-touch-icon.png` and `ceyx-favicon.svg` too. Ceyx never
+  asks a person to install it.
 
 ## IDY-2 The colors
 
@@ -85,21 +89,34 @@ DSG-2.3 and DSG-2.6 stay in force; that issue changes the tables they are in.
   its surface, so the two themes have no outline steps (DSG-3.6), and the separations of DSG-3.2
   and the distances of DSG-3.8 pass. The two of high contrast do not change.
 - **IDY-2.4.** **What does not change:** the magnitude and two-direction scales of DSG-3.4 and `highlight`.
-  A brand of the administrator still takes the place of the indigo, by the derivation of DSG-2.5.
+  A brand of the administrator still takes the place of the indigo, by the derivation of DSG-2.5. Its nine
+  steps stand for 100 to 900; a role whose value is the indigo 50 takes the step 1, and 950 the step 9.
 
 ## IDY-3 The logo that says "wait"
 
 - **IDY-3.1.** **The movement** is that of `ceyx-mark-moving.svg`: in 3.6 s the bars come out of the water one
   after another and each reflection grows with its bar, a soft wave rocks them, all comes to rest,
   and they go back to the water. It is CSS only and changes only `transform` (UXQ-1.4).
-- **IDY-3.2.** **Where:** in the middle of the window while Ceyx opens for the first time, and while it leaves
-  for the sign-in page. Nowhere else: a panel, a list, a card or a table keeps its skeleton
-  (DSG-6.3, DSH-6.6), and a busy Button its own sign (DSG-10.5).
-- **IDY-3.3.** **It never blinks.** It shows only when 400 ms have passed, and then stays at least 500 ms;
-  NAV-1.8 holds until those 400 ms. This never delays what is ready to be pressed: what arrives is
-  drawn under it at once, and it leaves over it within `duration.open`.
+- **IDY-3.2.** **Where:** in two places and nowhere else. While Ceyx opens for the first time, in the middle of
+  the window, over the empty page. While the Sign-in screen leaves for the sign-in page, it is the mark that is
+  already in its hero (NAV-13.4), which moves in its place and at its size, with
+  `ceyx-mark-moving-dark.svg`: nothing is drawn over the screen. Leaving from any other screen shows no logo.
+  A panel, a list, a card or a table keeps its skeleton (DSG-6.3, DSH-6.6), and a busy Button its own sign
+  (DSG-10.5), on Sign-in too.
+- **IDY-3.3.** **It never blinks.** It shows, or the mark of the hero starts to move, only when 400 ms have
+  passed, and then lasts at least 500 ms; NAV-1.8 holds until those 400 ms. This never delays what is ready to be
+  pressed: what arrives is drawn under it at once, and it leaves over it within `duration.open`. A page the
+  browser brings back shows the mark still.
 - **IDY-3.4.** **For everyone.** With reduced motion the mark is still. It is `aria-hidden`; a text says the
-  wait, once. In high contrast and forced colors it is still too, in one ink.
+  wait, once: `start.wait` while Ceyx opens, `signin.leaving` while the Sign-in screen leaves. Before
+  `GET /installation` answers, its language is the first of the browser that the interface has, else English. In high contrast and forced colors it is still too, in one ink.
+
+## The texts of the wait
+
+| Key | English | Spanish | Rule |
+|---|---|---|---|
+| `start.wait` | Opening Ceyx | Abriendo Ceyx | IDY-3.4 |
+| `signin.leaving` | Going to the sign-in page | Abriendo la página de inicio de sesión | IDY-3.4 |
 
 ## Test cases
 
@@ -112,5 +129,6 @@ DSG-2.3 and DSG-2.6 stay in force; that issue changes the tables they are in.
 | 5 | An installation with brand `#0e7490` and no logo | Its scale in the interface; the colors of the logo unchanged | IDY-1.3, IDY-2.4 |
 | 6 | `GET /installation` answered after 100 ms; after 450 ms; after 2 s | Never shown; shown at 400 ms and gone after 900 ms, the screen pressed from 450 ms on; shown at 400 ms until the answer | IDY-3.3 |
 | 7 | Five images of the movement | Each reflection as high as its bar | IDY-3.1 |
-| 8 | A dashboard of ten panels loading; a busy Button | Ten skeletons, no logo; its own sign | IDY-3.2 |
+| 8 | A dashboard of ten panels loading; a busy Button; "Sign in" pressed and 450 ms without the page, at 1 440 px and at 390 px; the warning that a session ends, continued | Ten skeletons, no logo; its own sign; the mark of the hero moves in its place, nothing over the screen; no logo | IDY-3.2 |
 | 9 | The wait with reduced motion, with forced colors and with a screen reader | Still; still in one ink; the text said once | IDY-3.4 |
+| 10 | The manifest, without a session; with a brand and a logo of the installation | Its members and its three icons, each served; the same bytes | IDY-1.6 |

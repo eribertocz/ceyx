@@ -1,0 +1,35 @@
+# The programs that CI downloads and no lock file names, each by its version and the SHA-256 of what
+# is downloaded, written here and nowhere else (ENG-7.5). `scripts/ci/checked_download.py` compares
+# it before the download is unpacked, installed or run. The images are named by digest where they
+# are used, and the packages of npm, pip and Cargo by their lock files.
+#
+# `[cargo.<tool>]`: a tool of Cargo, its package in crates.io (`scripts/ci/cargo_tool.py`). A new
+# value here empties the caches of the tools, whose keys hold this file.
+
+[cargo.just]
+version = "1.59.0"
+# Origin (ENG-7.5): no signed list; the index of crates.io, which Cargo compares with the package it
+# keeps in `~/.cargo/registry/cache`; 2026-12-28; `cargo info --registry crates-io just@1.59.0`, then
+# `sha256sum` of that package.
+sha256 = "7e46c1911c9c129f5b4f05edb3cd9aa75bba81e0198bbdbcf6181f7bcc21d74e"
+
+[cargo.cargo-deny]
+version = "0.22.3"
+# Origin (ENG-7.5): no signed list; the index of crates.io, which Cargo compares with the package it
+# keeps in `~/.cargo/registry/cache`; 2026-12-28; `cargo info --registry crates-io cargo-deny@0.22.3`,
+# then `sha256sum` of that package.
+sha256 = "39c10a2c29076ff15e0d74433ec96de99e81b24b8d96d1d45dd9cea2b6cfd506"
+
+[cargo.cargo-llvm-cov]
+version = "0.6.21"
+# Origin (ENG-7.5): no signed list; the index of crates.io, which Cargo compares with the package it
+# keeps in `~/.cargo/registry/cache`; 2026-12-28; `cargo info --registry crates-io
+# cargo-llvm-cov@0.6.21`, then `sha256sum` of that package.
+sha256 = "42236fed339535379c8671218bd8050ddf2b937cb16f6012b44b6cf993ce7c9c"
+
+[cargo.cargo-fuzz]
+version = "0.13.2"
+# Origin (ENG-7.5): no signed list; the index of crates.io, which Cargo compares with the package it
+# keeps in `~/.cargo/registry/cache`; 2026-12-28; `cargo info --registry crates-io cargo-fuzz@0.13.2`,
+# then `sha256sum` of that package.
+sha256 = "5acfd01930e49823e58c30dd8012d3338a620377d7c7d4cc140ca4b2169400e2"
