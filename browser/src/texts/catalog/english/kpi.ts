@@ -6,7 +6,7 @@
 export const ENGLISH_KPI = {
   "kpi.no_value": "no value",
   "kpi.no_basis": "no basis for comparison",
-  "kpi.negative_base": "No percentage: the earlier value is negative",
+  "kpi.negative_base": "No percentage: the value compared with is negative",
   "kpi.in_progress": "in progress",
   "kpi.other_unit": "reference in another unit",
   "kpi.vs.previous_period": "vs previous period",

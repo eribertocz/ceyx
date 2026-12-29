@@ -2,7 +2,7 @@
 export const SPANISH_KPI = {
   "kpi.no_value": "sin valor",
   "kpi.no_basis": "sin base para comparar",
-  "kpi.negative_base": "Sin porcentaje: el valor anterior es negativo",
+  "kpi.negative_base": "Sin porcentaje: el valor de comparación es negativo",
   "kpi.in_progress": "en curso",
   "kpi.other_unit": "referencia en otra unidad",
   "kpi.vs.previous_period": "frente al periodo anterior",

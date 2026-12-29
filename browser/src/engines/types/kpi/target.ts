@@ -14,7 +14,7 @@ import {
   type WrittenNumber,
 } from "../../../design_layer";
 import type { KpiFigure, KpiTarget } from "./card";
-import { exactOf } from "./comparison";
+import { DOUBTS, exactOf } from "./comparison";
 import { shownFigure, shownPercentage, wordsOf, type ShownFigure } from "./figures";
 import { targetBounds } from "./status";
 
@@ -63,12 +63,9 @@ function figureOf(
   return exact === undefined ? undefined : { exact, form: value.figure };
 }
 
-/**
- * Why `target` has no percentage. A negative one is no basis either: the words of a negative base are
- * of an earlier value, which a target is not (KPI-1.3).
- */
+/** Why `target` has no percentage (KPI-1.3). */
 function doubtOf({ percentage }: KpiTarget, writing: Writing): string {
-  return wordsOf(writing, percentage === "overflow" ? "kpi.overflow" : "kpi.no_basis");
+  return wordsOf(writing, DOUBTS[typeof percentage === "string" ? percentage : "no_basis"]);
 }
 
 /** The target `target` of a card whose value is written as `of`, as the card shows it. */

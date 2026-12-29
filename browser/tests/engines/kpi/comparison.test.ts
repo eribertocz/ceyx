@@ -139,7 +139,7 @@ describe("a base that gives no percentage (KPI-1.3)", () => {
     expect(first(absent).value).toBeUndefined();
     expect(first(negative)).toMatchObject({
       changes: ["+70"],
-      doubt: "No percentage: the earlier value is negative",
+      doubt: "No percentage: the value compared with is negative",
       value: "\u221250",
     });
   });
@@ -157,7 +157,7 @@ describe("a base that gives no percentage (KPI-1.3)", () => {
 describe("what a target or a percentage of another could not say (KPI-1.3, KPI-1.7)", () => {
   test.each([
     ["no_basis", "no basis for comparison"],
-    ["negative_base", "No percentage: the earlier value is negative"],
+    ["negative_base", "No percentage: the value compared with is negative"],
     ["overflow", "The change is too large to calculate"],
   ] as const)("kpi_1_3_a_percentage_of_another_says_its_reason_%s", (reason, text) => {
     const card = withPercentOf(
@@ -176,7 +176,7 @@ describe("what a target or a percentage of another could not say (KPI-1.3, KPI-1
 
   test.each([
     ["no_basis", "no basis for comparison"],
-    ["negative_base", "no basis for comparison"],
+    ["negative_base", "No percentage: the value compared with is negative"],
     ["overflow", "The change is too large to calculate"],
   ] as const)("kpi_1_3_a_target_without_a_percentage_says_why_%s", (reason, text) => {
     const card = ofTarget("5", reason);

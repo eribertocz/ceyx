@@ -78,7 +78,7 @@ const LABELS: Readonly<Record<Exclude<Against["kind"], "metric">, TextKey>> = {
 };
 
 /** The text of each doubt. */
-const DOUBTS: Readonly<Record<Doubt["kind"], TextKey>> = {
+export const DOUBTS: Readonly<Record<Doubt["kind"], TextKey>> = {
   no_basis: "kpi.no_basis",
   negative_base: "kpi.negative_base",
   overflow: "kpi.overflow",
