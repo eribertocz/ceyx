@@ -80,6 +80,9 @@ fn sgn_3_6_a_refusal_is_cyx_sign_failed_and_names_the_check_never_the_token() {
     let refusal = validated(OTHER_NONCE).expect_err("refused");
     assert_eq!(refusal.failure(), Failure::new(ErrorCode::SIGN_FAILED));
     assert_eq!(refusal.check().as_str(), "nonce");
+    let line = refusal.refusal();
+    assert_eq!((line.name(), line.is_warning()), ("nonce", false));
+    assert_eq!(line.said(), crate::attempt::ProviderSaid::default());
     let printed = format!("{refusal:?}");
     for part in OTHER_NONCE.split('.') {
         assert!(!printed.contains(part), "{printed}");

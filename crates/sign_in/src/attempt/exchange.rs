@@ -65,11 +65,13 @@ pub(super) async fn exchange(
         ("code_verifier", verifier.expose()),
     ];
     let ports = (attempts.steps.clock, attempts.steps.randomness);
-    let request = attempts
-        .client
-        .form_request(token_endpoint, token_endpoint, &pairs, ports)
-        .map_err(|_| ProviderSaid::default())?;
-    let outcome = attempts.calls.call(request).await;
+    // A request that could not be made has no answer, as one the provider did not answer.
+    let outcome = async {
+        let client = attempts.client;
+        let request = client.form_request(token_endpoint, token_endpoint, &pairs, ports)?;
+        attempts.calls.call(request).await
+    }
+    .await;
     let Ok(Ok(reply)) = &outcome else {
         return Err(ProviderSaid::default());
     };

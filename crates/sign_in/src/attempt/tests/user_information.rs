@@ -58,7 +58,7 @@ async fn read(
 }
 
 /// A provider whose every call fails for the caller.
-struct FailingProvider;
+pub(super) struct FailingProvider;
 
 impl ProviderCalls for FailingProvider {
     fn call(&self, _request: ProviderRequest) -> ProviderFuture<'_> {
@@ -129,6 +129,31 @@ async fn sgn_3_21_the_configured_claim_is_read_and_a_missing_one_gives_no_groups
     assert_eq!(information.groups("roles").iter().count(), 1);
     assert!(information.groups("groups").is_empty());
     assert!(information.groups("teams").is_empty());
+    assert!(information.states_groups("roles"));
+    assert!(!information.states_groups("teams"));
+}
+
+#[tokio::test]
+async fn sgn_3_21_sgn_12_1_a_provider_without_the_endpoint_is_not_asked() {
+    let provider = FakeProvider::default();
+    let metadata = super::metadata("");
+    let token = SecretText::new(ACCESS_TOKEN.to_owned());
+    let refused = read_user_information(&provider, &metadata, &token, SUBJECT)
+        .await
+        .unwrap_err();
+    assert_eq!(refused.reason, UserInformationRefusal::CallFailed);
+    assert_eq!(refused.said.status(), None);
+    assert!(provider.requests().is_empty());
+}
+
+#[tokio::test]
+async fn sgn_12_1_a_refused_user_information_says_the_status_of_its_answer() {
+    let refused = read_answer(403, r#"{"error":"insufficient_scope"}"#).await;
+    let refusal = refused.unwrap_err().refusal();
+    assert_eq!(refusal.name(), "user_information_call_failed");
+    assert!(!refusal.is_warning());
+    assert_eq!(refusal.said().status(), Some(403));
+    assert_eq!(refusal.said().code(), Some("unrecognized"));
 }
 
 #[tokio::test]

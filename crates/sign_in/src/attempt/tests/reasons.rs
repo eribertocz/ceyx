@@ -4,6 +4,7 @@
 use ceyx_http_client::OutboundFailure;
 
 use super::fakes::FakeProvider;
+use super::user_information::FailingProvider;
 use super::{ISSUER, KEYS_ADDRESS, PUSHED, Setup, TOKEN, metadata, parameter, query_of};
 use crate::attempt::{
     AccipiterScope, AttemptRefusal, GroupsSource, ProviderAnswer, ProviderKeys, ProviderSaid,
@@ -121,6 +122,24 @@ async fn sgn_12_2_keys_that_cannot_be_read_are_keys_failed() {
             panic!("keys read");
         };
         assert_eq!(told(unread.refusal()), ("keys_failed", true, said, None));
+    }
+}
+
+#[tokio::test]
+async fn sgn_12_2_a_call_that_could_not_be_made_has_no_answer_and_its_failure_is_unchanged() {
+    let internal = ceyx_contracts::error::Failure::internal();
+    let discovery = discover_or_say_why(&FailingProvider, ISSUER, GroupsSource::IdToken).await;
+    let clock = ceyx_clock_and_randomness::ManualClock::new(
+        ceyx_clock_and_randomness::WallTime::from_unix_nanoseconds(super::START_NANOSECONDS),
+    );
+    let keys = ProviderKeys::read(&FailingProvider, &metadata(""), &clock).await;
+    for (unread, name) in [
+        (discovery.err(), "discovery_failed"),
+        (keys.err(), "keys_failed"),
+    ] {
+        let unread = unread.unwrap();
+        assert_eq!(told(unread.refusal()), (name, true, None, None));
+        assert_eq!(unread.failure(), internal);
     }
 }
 
