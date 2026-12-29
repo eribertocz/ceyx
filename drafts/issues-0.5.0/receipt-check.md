@@ -8,6 +8,7 @@ No figure leaves the server before its receipt is verified: the signature, the f
 
 - RCT-1.2, RCT-2.1 to RCT-2.4, RCT-2.6, RCT-2.7, and the refusal of RCT-2.5 (its activity record, its line and the panel in error are of "Viewing").
 - PRF-3.1, PRF-3.2, PRF-3.3.
+- CIN-1.4 and CIN-3.5, only for the repair of `rule-coverage-issue` (criterion 7).
 
 ## Read
 
@@ -16,6 +17,7 @@ No figure leaves the server before its receipt is verified: the signature, the f
 - `spec/engineering/performance.md`: PRF-1, PRF-2, PRF-3, PRF-4.8, PRF-7
 - `spec/behavior/sign-in.md`: SGN-2.2
 - `spec/engineering/testing-and-ci.md`: CIN-1, CIN-2, CIN-3
+- `spec/engineering/development-workflow.md`: FLU-4
 - `spec/engineering/technology.md`: 9.3
 - `spec/contracts/results.md`: CON-10
 - The published contracts, examples and test kit of receipts of Accipiter 0.8.0 and 0.9.0
@@ -32,6 +34,7 @@ No figure leaves the server before its receipt is verified: the signature, the f
 - `.github/workflows/ci.yml`, `.github/workflows/full-matrix.yml` (the jobs `speed-budgets`, `speed-absolute`, `platforms` and `ci-scripts`)
 - `scripts/ci/enforcement.toml`
 - `scripts/ci/tests/test_workflows.py`
+- `scripts/ci/check_rule_coverage.py`, `scripts/ci/check_scope.py`, `scripts/ci/approved_issues.py`, `scripts/ci/github_issue.py` and their tests in `scripts/ci/tests/` (only criterion 7)
 
 If another file must change, stop and say why in this issue.
 
@@ -47,6 +50,7 @@ None: no screen changes.
 4. The fingerprint of 1 000 000 rows passes the budget of PRF-1.6 on the reference server; on another machine its time is shown and gates nothing (PRF-7), and the memory of the process does not grow with the size of the result.
 5. A fuzz target reads receipts and Arrow streams; none makes the program stop, nor pass.
 6. `speed-budgets` runs in the pull request with its first budgets, under 10 minutes, and `speed-absolute` at night (CIN-1). The night also makes the fixtures of `perf/` on Windows and macOS and compares their SHA-256 with `perf/counts/fixtures.json` (PRF-2.6, ENG-4.1); the cache of `ci-scripts` counts `perf/Cargo.lock` too.
+7. `rule-coverage-issue` reads the issue as `check_scope.py` does: at the revision current when `.github/approved-issues.txt` of `main` listed it, and by the label only when it is not listed; one function serves both checks. Today it looks only for the label, which no issue has now, and passes without reading a rule. Tests: a listed issue with a rule without a test fails; one edited after it was listed is read as it was listed; an issue with no approval, or no readable revision, fails and never passes empty.
 
 ## Must not do
 
