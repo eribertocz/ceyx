@@ -33,3 +33,7 @@ ceyx-library.workspace = true
 ceyx-planner.workspace = true
 ceyx-receipt-check.workspace = true
 ceyx-context-calculations.workspace = true
+serde.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+uuid.workspace = true

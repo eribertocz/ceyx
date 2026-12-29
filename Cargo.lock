@@ -240,6 +240,10 @@ dependencies = [
  "ceyx-http-client",
  "ceyx-telemetry",
  "ceyx-text",
+ "serde",
+ "tokio",
+ "tracing",
+ "uuid",
 ]
 
 [[package]]
@@ -400,6 +404,10 @@ dependencies = [
  "ceyx-storage",
  "ceyx-telemetry",
  "ceyx-text",
+ "serde",
+ "tokio",
+ "tracing",
+ "uuid",
 ]
 
 [[package]]
@@ -420,6 +428,10 @@ dependencies = [
  "ceyx-storage",
  "ceyx-telemetry",
  "ceyx-text",
+ "serde",
+ "tokio",
+ "tracing",
+ "uuid",
 ]
 
 [[package]]
@@ -593,6 +605,10 @@ dependencies = [
  "ceyx-delivery",
  "ceyx-telemetry",
  "ceyx-text",
+ "serde",
+ "tokio",
+ "tracing",
+ "uuid",
 ]
 
 [[package]]
@@ -607,6 +623,10 @@ dependencies = [
  "ceyx-crypto",
  "ceyx-telemetry",
  "ceyx-text",
+ "serde",
+ "tokio",
+ "tracing",
+ "uuid",
 ]
 
 [[package]]
@@ -733,6 +753,10 @@ dependencies = [
  "ceyx-storage",
  "ceyx-telemetry",
  "ceyx-text",
+ "serde",
+ "tokio",
+ "tracing",
+ "uuid",
 ]
 
 [[package]]

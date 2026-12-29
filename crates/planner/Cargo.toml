@@ -20,3 +20,7 @@ ceyx-dates.workspace = true
 ceyx-crypto.workspace = true
 ceyx-accipiter-client.workspace = true
 ceyx-delivery.workspace = true
+serde.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+uuid.workspace = true

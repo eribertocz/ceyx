@@ -24,3 +24,7 @@ ceyx-activity-log.workspace = true
 ceyx-roles.workspace = true
 ceyx-sign-in.workspace = true
 ceyx-limits.workspace = true
+serde.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+uuid.workspace = true
