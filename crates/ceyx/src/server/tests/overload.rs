@@ -3,6 +3,7 @@
 //! its maximums filled by the test, through its door or a handler of the test.
 
 use std::sync::{Arc, Mutex};
+use std::task::{Context, Poll, Waker};
 use std::time::Duration;
 
 use ceyx_clock_and_randomness::{Clock, ManualClock, Randomness, SystemClock, WallTime};
@@ -150,7 +151,8 @@ async fn never_refused(door: &CountedDoor, cookie: &str) {
 }
 
 /// Asks `door` for what counts against its maximums, as the person of `cookie`: each is refused at
-/// once.
+/// once. Its reply is ready when it is first asked for, so it waited for nothing; how long that took
+/// is judged by the median of each route, for a machine may pause any one of them.
 async fn refused_at_once(door: &CountedDoor, cookie: &str) {
     for label in [
         PANEL_CALL,
@@ -158,15 +160,22 @@ async fn refused_at_once(door: &CountedDoor, cookie: &str) {
         "GET /api/v1/events",
         "GET /signin",
     ] {
+        let mut times = Vec::new();
         for _ in 0..50 {
             let request = request(route(label), &asking(cookie));
             let sent = SystemClock.monotonic();
-            let reply = door.handle(request).await;
-            let took = SystemClock.monotonic().duration_since(sent).unwrap();
+            let mut reply = door.handle(request);
+            let first = reply.as_mut().poll(&mut Context::from_waker(Waker::noop()));
+            times.push(SystemClock.monotonic().duration_since(sent).unwrap());
+            let Poll::Ready(reply) = first else {
+                panic!("{label} waited");
+            };
             assert!(format!("{reply:?}").contains(OVERLOADED), "{label}");
-            assert!(took < AT_ONCE, "{label}: {took:?}");
             tokio::task::yield_now().await;
         }
+        times.sort_unstable();
+        let median = times[times.len() / 2];
+        assert!(median < AT_ONCE, "{label}: {median:?}");
     }
 }
 
