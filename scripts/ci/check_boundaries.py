@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""The check `boundaries` (ENG-4.2, ENG-3.12): time and randomness only through Clock and
-randomness, and no markup from strings.
+"""The check `boundaries` (ENG-4.2, ENG-3.12, UXQ-3.1, UXQ-3.5, PRI-4): time and randomness only
+through Clock and randomness, no markup from strings, each type of panel in one place with its sheet,
+and verified figures only from Receipt.
 
 Fails when a `.rs` file under `crates/`, outside the folder of the port Clock and randomness,
 reads the time or makes randomness in code (outside comments and string literals; test code
@@ -14,6 +15,12 @@ It also fails when a `.ts`, `.js` or `.svelte` file anywhere under `browser/src/
 comments, an API that reads a string as markup or code: `{@html}`, `innerHTML`, `outerHTML`,
 `insertAdjacentHTML`, `document.write`, `eval` or a call of `Function`, qualified or not
 (ENG-3.12).
+
+It fails when a type of panel, a folder of `browser/src/engines/types/`, has no sheet, `sheet.ts`, or
+when a `.ts` or `.svelte` file of the application outside that folder and the catalog of types,
+`browser/src/engines/catalog.ts`, names it: its name alone as a string or as a key, or a path into its
+folder (UXQ-3.1, UXQ-3.5). And when a module other than Receipt, or than Chart format, which defines
+them, makes a figure that counts as verified, or says that something else is one (PRI-4).
 
 The folder of the port is the module of `architecture/order.toml` with its title. The real
 randomness source, `aws_lc_rs::rand`, is also allowed in the folder of the door Crypto, and
@@ -82,6 +89,24 @@ SERVER_PLACE = "outside Clock and randomness"
 BROWSER_PLACE = "outside the Shell and the Server client"
 
 
+# The types of panel, each a folder; the only file outside it that names one; and its sheet.
+TYPES_FOLDER = "browser/src/engines/types/"
+TYPES_CATALOG = "browser/src/engines/catalog.ts"
+SHEET = "sheet.ts"
+SHEET_RULE = "UXQ-3.1"
+TYPE_RULE = "UXQ-3.5"
+# A figure whose receipt was verified: made only by Receipt, with what Chart format defines (PRI-4).
+FIGURE_RULE = "PRI-4"
+FIGURE_MAKER_TITLES = ["Receipt", "Chart format"]
+FIGURE_PATTERNS = [
+    ("verifiedFigure", re.compile(r"(?<![A-Za-z0-9_$])verifiedFigure(?![A-Za-z0-9_$])")),
+    ("VerifiedFigure.ofReceipt", re.compile(r"(?<![A-Za-z0-9_$])ofReceipt(?![A-Za-z0-9_$])")),
+    ("as VerifiedFigure",
+     re.compile(r"\bas\s+(?:unknown\s+as\s+)?VerifiedFigure(?![A-Za-z0-9_$])")),
+]
+FIGURE_PLACE = "makes a verified figure outside Receipt"
+
+
 def token_pattern(token):
     """Return a pattern that finds `token` only where it starts and ends a whole name."""
     start = r"(?<![A-Za-z0-9_])" if token[0].isalnum() else ""
@@ -112,12 +137,43 @@ def find_problems(root):
     for relative in files_under(root, "crates", ["Cargo.toml"]):
         if len(relative.split("/")) == 3 and not in_folder(relative, port_folder):
             problems += manifest_problems(relative, tomllib.loads(read_text(root, relative)))
-    readers = browser_reader_folders(root)
+    readers = browser_folders(root, BROWSER_READER_TITLES)
     for relative in files_under(root, "browser/src", BROWSER_SOURCE_SUFFIXES):
         code = without_comments(read_text(root, relative))
         if not any(in_folder(relative, folder) for folder in readers):
             problems += token_problems(relative, code, BROWSER_PATTERNS, BROWSER_PLACE)
         problems += token_problems(relative, code, MARKUP_PATTERNS, MARKUP_PLACE, MARKUP_RULE)
+    return problems + type_problems(root) + figure_problems(root)
+
+
+def type_problems(root):
+    """Return the types of panel without a sheet and the files that name one from outside."""
+    files = files_under(root, "browser/src", BROWSER_SOURCE_SUFFIXES)
+    of_types = [relative for relative in files if relative.startswith(TYPES_FOLDER)]
+    names = sorted({relative[len(TYPES_FOLDER):].split("/")[0] for relative in of_types
+                    if "/" in relative[len(TYPES_FOLDER):]})
+    problems = [f"{SHEET_RULE}: {TYPES_FOLDER}{name}: the type has no sheet, {SHEET}"
+                for name in names if f"{TYPES_FOLDER}{name}/{SHEET}" not in of_types]
+    codes = [(relative, without_comments(read_text(root, relative))) for relative in files
+             if relative != TYPES_CATALOG]
+    for name in names:
+        named = re.compile(rf"""(["'`]){name}\1|^\s*{name}\s*:|/types/{name}(?![A-Za-z0-9_])""")
+        for relative, code in codes:
+            if not relative.startswith(f"{TYPES_FOLDER}{name}/"):
+                problems += token_problems(relative, code, [(name, named)],
+                                           "is a type named outside its folder and the catalog",
+                                           TYPE_RULE)
+    return problems
+
+
+def figure_problems(root):
+    """Return the places of the application that make a verified figure outside Receipt."""
+    makers = browser_folders(root, FIGURE_MAKER_TITLES)
+    problems = []
+    for relative in files_under(root, "browser/src", BROWSER_SOURCE_SUFFIXES):
+        if not any(in_folder(relative, folder) for folder in makers):
+            code = without_comments(read_text(root, relative))
+            problems += token_problems(relative, code, FIGURE_PATTERNS, FIGURE_PLACE, FIGURE_RULE)
     return problems
 
 
@@ -135,13 +191,13 @@ def module_folders(root):
     }
 
 
-def browser_reader_folders(root):
-    """Return the folders `browser/src/<name>/` of the browser modules that read time."""
+def browser_folders(root, titles):
+    """Return the folders `browser/src/<name>/` of the browser modules with a title of `titles`."""
     order = tomllib.loads(read_text(root, "architecture/order.toml"))
     return [
         f"browser/src/{module['name']}/"
         for module in order.get("browser", {}).get("modules", [])
-        if module["title"] in BROWSER_READER_TITLES
+        if module["title"] in titles
     ]
 
 
