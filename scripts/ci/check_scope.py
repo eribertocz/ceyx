@@ -165,6 +165,7 @@ def main():
     pull = pull_request.current_event()
     client = github_api.client_from_environment()
     owner, name = github_api.repository_from_environment()
+    pull = pull_request.described_now(pull, client, owner, name)
     scope_entries = read_scope_entries(read_text(repository_root(), SCOPE_FILE))
     paths = git_history.changed_paths(pull.base, pull.head)
     return report(

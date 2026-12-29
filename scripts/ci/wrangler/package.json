@@ -1,0 +1,9 @@
+{
+  "name": "ceyx-preview-publish",
+  "description": "The command line of Cloudflare that publishes the preview of a pull request (CIN-3.6), installed by `npm ci` from the lock file beside this file (ENG-7.5).",
+  "private": true,
+  "license": "Apache-2.0",
+  "dependencies": {
+    "wrangler": "4.173.1"
+  }
+}

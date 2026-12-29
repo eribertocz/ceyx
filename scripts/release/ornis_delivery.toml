@@ -2,4 +2,7 @@
 # DLV-14.8): a release of `ornis`, by its version and the SHA-256 of its archive for Linux. The
 # schema `release-sheet-1.schema.json` beside this file is the copy of the same version.
 version = "0.2.2"
+# Origin (ENG-7.5): signed list of ornis 0.2.2, `ornis-0.2.2-sha256sums.txt`; 2026-12-28;
+# `python3 scripts/release/delivery_check.py`, which verifies its signature with
+# `gh attestation verify` and compares this value with it in every rehearsal and every release.
 sha256 = "963c9d3e81cac762aca97eafd38d303710856b3c89ccbbde7aa56f742ccf51d6"
