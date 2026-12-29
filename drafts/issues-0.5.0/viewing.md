@@ -46,7 +46,7 @@ Paired branch `spec/health-accipiter` (CIN-3.11): the member `accipiter` of `cey
 - `crates/http_server/` (an answer in frames, CON-32.1)
 - `crates/contracts/`
 - `contracts/` (from the paired branch, unchanged)
-- `perf/benches/viewing/`, `perf/counts/viewing.toml`
+- `perf/measure/`, `scripts/ci/check_speed.py` (only the line of `BUDGETS` of PRF-1.5)
 - `crates/storage/src/session/`
 - `crates/web_door/src/viewing/`
 - `crates/web_door/src/capabilities/`
@@ -67,7 +67,7 @@ Paired branch `spec/health-accipiter` (CIN-3.11): the member `accipiter` of `cey
 - `crates/ceyx/src/server/handlers.rs`
 - `crates/ceyx/src/server/health.rs`
 - `crates/ceyx/src/server/library_events.rs`
-- `crates/ceyx/src/server/tests/`
+- `crates/ceyx/src/server/tests/` (of `readiness.rs`, only the routes that get their handler here)
 - `conformance/security/test_viewing.py`
 - `conformance/security/test_isolation.py`, `conformance/security/isolation.py` (the search by names of the model, CON-16.15)
 - `docs/installation.md` (Accipiter: its address, its version and the limits it must give, ADM-9.1)
@@ -86,7 +86,7 @@ None: no screen changes.
 3. A panel whose receipt is refused shows no figure and its neighbors do; the bytes sent before the verdict never reach the drawing (CON-32.5 is the browser's half).
 4. Closing the call, cancelling one ask, the end of the session and the 120 s of PRF-4.11 each cancel in Accipiter what was asked, and leave no task and no memory held.
 5. An opening started on one server goes on in another, and an `open` of another person answers as one that does not exist, in the same time.
-6. The budget of PRF-1.5 passes in `speed-budgets`.
+6. PRF-1.5 is measured by `just speed-absolute` and passes on the reference server; the figures are in the description.
 7. The server is "not ready" until Accipiter answered once, and becomes ready by itself.
 8. A cancelled ask gets no frame more, is not counted in `end`, and gives back its place among the four open streams (CON-32.2, case 41 of HTTP).
 9. `ceyx.health` says the state of Accipiter, its version and whether it is inside the matrix (ADM-3.12).
