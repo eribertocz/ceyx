@@ -33,3 +33,9 @@ fn eng_7_2_a_derivation_longer_than_the_standard_allows_is_refused() {
     let refusal = salt.derive(&MATERIAL, &INFO, &mut longest);
     assert_eq!(refusal, Err(NotDerived));
 }
+
+#[test]
+fn eng_3_10_a_salt_shows_nothing_when_printed() {
+    let salt = DerivationSalt::new(b"MARKED");
+    assert_eq!(format!("{salt:?}"), "DerivationSalt");
+}

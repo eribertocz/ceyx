@@ -5,6 +5,7 @@ mod changed;
 mod instants;
 mod keys;
 mod manifests;
+mod readings;
 mod refusals;
 mod requests;
 mod results;
