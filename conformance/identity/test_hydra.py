@@ -37,9 +37,11 @@ class HydraTest(unittest.TestCase):
     def test_tst_3_2_a_reader_signs_in_at_hydra_and_signs_out(self):
         cases.signs_in_and_out(self, self.run_of_provider, self.sign_in_as("reader_north"))
 
-    def test_tst_3_2_a_person_of_no_group_at_hydra_is_refused(self):
+    def test_tst_3_2_sgn_12_2_a_person_of_no_group_at_hydra_is_refused(self):
+        # These tests have Hydra send an empty list, which is a list of texts.
         cases.refuses_a_person_of_no_group(self, self.run_of_provider,
-                                           self.sign_in_as("outsider"))
+                                           self.sign_in_as("outsider"),
+                                           ("sign_in_refused.no_role", "info"))
 
 
 if __name__ == "__main__":

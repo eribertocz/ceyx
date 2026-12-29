@@ -2,7 +2,8 @@
 
 It answers discovery, its key set, the token endpoint, user information and sign-out like a
 provider, and the token endpoint answers whatever the case scripts: a hostile provider is what
-the attack cases need. Every token, code and secret it hands out is kept in `issued`, so that a
+the attack cases need. `scripted` answers any path with any text, `offers` adds members to the
+discovery document, and `header_text` is written in the headers of every answer. Every token, code and secret it hands out is kept in `issued`, so that a
 case can look for each in everything the server let out (SGN-1.3), and every request it receives
 is kept in `received`, so that a case can read the addresses the server sent.
 """
@@ -39,6 +40,9 @@ class Provider:
         self.lock = threading.Lock()
         self.token_answer = None
         self.user_information = None
+        self.scripted = {}
+        self.offers = {}
+        self.header_text = None
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), handler_for(self))
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         context.load_cert_chain(str(certificates.certificate), str(certificates.key))
@@ -70,6 +74,7 @@ class Provider:
             "userinfo_endpoint": f"{self.issuer}/userinfo",
             "end_session_endpoint": f"{self.issuer}/logout",
             "code_challenge_methods_supported": ["S256"],
+            **self.offers,
         }
 
     def claims(self, nonce, **changes):
@@ -106,8 +111,11 @@ class Provider:
         }
 
     def answer(self, request):
-        """The status and the JSON document answering `request`."""
+        """The status and the JSON document answering `request`, or the text of the body: what
+        `scripted` holds for its path, before anything else."""
         path = urlsplit(request["path"]).path
+        if path in self.scripted:
+            return self.scripted[path]
         if path == "/.well-known/openid-configuration":
             return 200, self.discovery()
         if path == "/jwks":
@@ -144,8 +152,11 @@ def handler_for(provider):
             with provider.lock:
                 provider.received.append(request)
             status, document = provider.answer(request)
-            data = json.dumps(document).encode("utf-8")
-            self.send_response(status)
+            text = document if isinstance(document, str) else json.dumps(document)
+            data = text.encode("utf-8")
+            self.send_response(status, provider.header_text)
+            if provider.header_text is not None:
+                self.send_header("WWW-Authenticate", provider.header_text)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(data)))
             self.send_header("Cache-Control", "no-store")

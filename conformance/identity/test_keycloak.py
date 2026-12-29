@@ -28,9 +28,11 @@ class KeycloakTest(unittest.TestCase):
         cases.signs_in_and_out(self, self.run_of_provider,
                                lambda agent: sign_in.keycloak(agent, *READER))
 
-    def test_tst_3_2_a_person_of_no_group_at_keycloak_is_refused(self):
+    def test_tst_3_2_sgn_12_2_a_person_of_no_group_at_keycloak_is_refused(self):
+        # Keycloak leaves the claim out for a person in no group.
         cases.refuses_a_person_of_no_group(self, self.run_of_provider,
-                                           lambda agent: sign_in.keycloak(agent, *OUTSIDER))
+                                           lambda agent: sign_in.keycloak(agent, *OUTSIDER),
+                                           ("sign_in_refused.no_groups", "warn"))
 
 
 if __name__ == "__main__":
