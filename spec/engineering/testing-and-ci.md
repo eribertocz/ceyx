@@ -223,7 +223,7 @@ what a product with an interface adds: image tests, real browsers, accessibility
 | Check | When | Does |
 |---|---|---|
 | `advisories` | Daily | New security advisories against the locked dependencies of `main` (`cargo deny check advisories`, `npm audit`), the unmaintained and unsound ones included; one issue each, never two for one advisory: an advisory with an issue, open or closed, gets no other. A yanked version is printed and opens nothing. The run fails only when a tool's output cannot be read or a needed issue cannot be opened; an advisory never makes it fail, since its issue tracks it |
-| `full-matrix` | Nightly, from 0.2.0; also on a pull request, from 0.3.0 (CIN-3.12) | Every case of `conformance`, `image`, `interaction` and `accessibility` in the three browsers, every language and the pseudo-language, the four appearances (TST-2.3) |
+| `full-matrix` | Nightly, from 0.2.0; also on a pull request, from 0.3.0 (CIN-3.12) | Every case of `conformance`, `image`, `interaction` and `accessibility` in the three browsers, every language and the pseudo-language, the four appearances (TST-2.3); nightly also `platforms` on its two macOS targets, unless a push already passed them on that commit |
 | `garbage` | Nightly | TST-2.5 kind 15: every fuzz target, for 30 minutes in all |
 | `failures` | Nightly, from 0.5.0 | TST-2.5 kind 14 |
 | `storage-load` | Nightly | STO-12 in full, with its injected latency |
@@ -287,10 +287,8 @@ what a product with an interface adds: image tests, real browsers, accessibility
   branch costs no build. `platforms` builds only the server, so it also does not
   run when every changed path is a text path, under `browser/` or `browser-dependencies.toml`;
   on a pull request it runs on Windows only. Its two macOS targets, whose runners are few and
-  slow to come, run on `main`, in a release and at night, and a failure there makes `main` red
-  (CIN-3.7).
-  A check that does not run reports as skipped, never as
-  pending. Every check runs on `main`, in a release and at night (CIN-2.1). Code or a check
+  slow to come, run at night, in a release and on a push to `main` that runs its checks (CIN-3.17), and a
+  failure there makes `main` red (CIN-3.7). A check that does not run reports as skipped, never as pending. Every check runs on `main`, in a release and at night (CIN-2.1). Code or a check
   that starts reading a text path takes it out of this list in the same pull request, and
   changing the list is changing a check (CIN-3.1).
 - **CIN-3.10.** CI has a time budget, from the push to the last check of the commit, waiting
@@ -348,11 +346,14 @@ what a product with an interface adds: image tests, real browsers, accessibility
   run at a time, and while it runs only the newest waiting run is kept. A run that GitHub drops
   from the wait in this way reports as cancelled, never as failed. The workflow `requeue`
   re-runs the dropped runs (CIN-3.19). A push to `main` whose tree is that of a pull request
-  whose `ci` passed runs no check again: it reports as passed and names that run. The gates of
+  whose `ci` passed runs no check again: it reports as passed and names that run. A run that skipped checks by the
+  kind of its paths (CIN-3.9) counts only when the commit before on `main` passed too. The gates of
   CIN-4.2 never use this. The release workflow (CIN-4) waits in the same group.
-  Two exceptions: a run for a branch `spec/` has the group `specification`, so a run of a
+  Three exceptions: a run for a branch `spec/` has the group `specification`, so a run of a
   minute never waits behind one of half an hour; `storage-load` has the group `storage-load`, so
-  a measurement of one to two hours never holds the checks of a pull request.
+  a measurement of one to two hours never holds the checks of a pull request; `description`, which runs
+  only when the description of a pull request is edited, and only the checks that read it, has a group
+  for each pull request, so an edit never cancels nor delays a run of its commit.
 - **CIN-3.18.** **The end-to-end matrix in eight parts.** The job `full-matrix end-to-end` runs
   its cases in eight parallel parts of the test runner (`--shard=1/8` to `8/8`), each on its own
   runner, and one last job of that name passes only when all eight passed, so the check a person
@@ -360,7 +361,7 @@ what a product with an interface adds: image tests, real browsers, accessibility
   languages and appearances (TST-2.3): only the wall time falls (on #785 four parts took 18, 20,
   21 and 31 minutes). A part that fails names its cases in the summary.
 
-- **CIN-3.19.** **Dropped runs are queued again.** Two workflows are outside the group of CIN-3.17,
+- **CIN-3.19.** **Dropped runs are queued again.** Two more workflows are outside the group of CIN-3.17,
   each with its own: `preview-publish`, which only uploads files for about a minute, and `requeue`,
   whose new run cancels its older one. `requeue` starts when a run of `ci` or of `release` ends,
   with the token of the workflow and only the permission `actions: write`, and does nothing while a

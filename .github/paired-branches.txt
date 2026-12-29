@@ -51,5 +51,6 @@
 824 spec/depth
 830 spec/at-size
 843 spec/changes-offered
-862 spec/identity-values
 861 spec/arrow-policy
+868 spec/identity-values
+870 spec/panel-frames

@@ -4,8 +4,9 @@
 `tag` reads the tags of the published releases, one per line, from the standard input and
 prints the tag of the highest version below `--version`; it fails when there is none. `files`
 prints the files of the release `--version` that give its Linux program, one per line: the
-executable and `SHA256SUMS` until 0.3.0, the archive and its checksums from 0.4.0. `program`
-checks the first against the second in `--folder`, and writes the program to `--output`.
+executable and `SHA256SUMS` until 0.3.0; from 0.4.0 the archive, its checksums and the bundle of the
+checksums. `program` verifies that bundle, for the tag of that version (ENG-7.5), then checks the
+first file against the second in `--folder`, and writes the program to `--output`.
 
 Usage: python3 scripts/release/previous_release.py tag --version <X.Y.Z> < tags
        python3 scripts/release/previous_release.py files --version <X.Y.Z>
@@ -22,10 +23,12 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import checksums  # noqa: E402  (after the path of this folder)
 import platforms  # noqa: E402
+import signature  # noqa: E402
 
 RELEASE_TAG = re.compile(r"^v([0-9]+)\.([0-9]+)\.([0-9]+)$")
 VERSION = re.compile(r"^([0-9]+)\.([0-9]+)\.([0-9]+)$")
 FIRST_WITH_ARCHIVES = (0, 4, 0)
+REPOSITORY = "eribertocz/ceyx"
 
 
 def numbers(found):
@@ -45,28 +48,26 @@ def previous_tag(tags, version):
 
 
 def files(version):
-    """Return the names of the file that holds the program and of its checksums (REL-1.9)."""
+    """Return the names of the file that holds the program, of its checksums and, from 0.4.0, of
+    the bundle of the checksums (REL-1.9)."""
     if numbers(VERSION.match(version)) < FIRST_WITH_ARCHIVES:
         return f"{platforms.MODULE}-{version}-{platforms.LINUX.target}", "SHA256SUMS"
-    return platforms.archive_name(version, platforms.LINUX), platforms.checksums_name(version)
+    sums = platforms.checksums_name(version)
+    return platforms.archive_name(version, platforms.LINUX), sums, platforms.bundle_name(sums)
 
 
-def matches_sums(path, sums):
-    """Return whether the text `sums` names the file at `path` with its SHA-256."""
-    name = pathlib.Path(path).name
-    expected = [line.split()[0] for line in sums.splitlines()
-                if len(line.split()) == 2 and line.split()[1].lstrip("*") == name]
-    return len(expected) == 1 and expected[0] == checksums.sha256_of(path)
-
-
-def program(version, folder):
+def program(version, folder, run_command=signature.run):
     """Return the bytes of the program of a release, from its files in `folder`.
 
-    Raises ValueError when they do not match its checksums or hold no program.
+    Raises ValueError when the signature of its checksums is not that of the release, or when the
+    files do not match them or hold no program.
     """
-    name, sums = files(version)
+    name, sums, *bundles = files(version)
     path = pathlib.Path(folder) / name
-    if not matches_sums(path, (pathlib.Path(folder) / sums).read_text(encoding="utf-8")):
+    for bundle in bundles:
+        signature.verify(pathlib.Path(folder) / sums, pathlib.Path(folder) / bundle, REPOSITORY,
+                         version, run_command)
+    if not checksums.matches_sums(path, (pathlib.Path(folder) / sums).read_text(encoding="utf-8")):
         raise ValueError(f"REL-1.9: {name} does not match {sums}")
     if not name.endswith(".tar.gz"):
         return path.read_bytes()
@@ -85,10 +86,10 @@ def print_previous_tag(version):
     print(found)
 
 
-def write_program(version, folder, output):
+def write_program(version, folder, output, run_command=signature.run):
     """Write the program of a release to `output`, as a file that can be run."""
     path = pathlib.Path(output)
-    path.write_bytes(program(version, folder))
+    path.write_bytes(program(version, folder, run_command))
     path.chmod(0o755)
 
 

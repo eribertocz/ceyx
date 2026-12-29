@@ -1,0 +1,9 @@
+# The SHA-256 of the manifest of each version of Rust that CI installs, by the `channel` of a
+# `rust-toolchain.toml` (ENG-7.5). The manifest holds the SHA-256 of each part of the toolchain:
+# `scripts/ci/rust_toolchain.py` compares the manifest before `rustup` installs from it. A channel
+# without a line here is not installed.
+
+[manifest]
+# Origin (ENG-7.5): signed list of Rust 1.97.0, its manifest `channel-rust-1.97.0.toml`; 2026-12-28;
+# `python3 scripts/ci/rust_toolchain.py origin 1.97.0`, which verifies its signature.
+"1.97.0" = "3804d2666f7c12ce64205baa69b6be52f910b45b158091013264beb7aa1de7f5"
