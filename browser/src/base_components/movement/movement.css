@@ -192,6 +192,27 @@
   will-change: opacity;
 }
 
+/*
+ * The line of a panel that waits for a new answer (DSH-6.11): a mark of waiting, which goes from one
+ * edge to the other for as long as it waits; whole and still under reduced motion (DSG-7.3).
+ */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"]) .ceyx-advances::before {
+    inline-size: 40%;
+    animation: ceyx-advance calc(var(--duration-move) * 4) var(--easing-move) infinite;
+  }
+}
+
+@keyframes ceyx-advance {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(250%);
+  }
+}
+
 /* The mark of waiting: one turn per `duration.move`, also under reduced motion (DSG-10.5). */
 .ceyx-turning {
   display: inline-flex;
