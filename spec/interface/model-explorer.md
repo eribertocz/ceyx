@@ -19,7 +19,7 @@ metrics of their catalog. The model is written in the workspace (10.11).
 |---|---|---|
 | Dataset | Name, description, its fields | `label`, `description`, `fields` |
 | Field | Name, description, type, whether it is a date and its levels, the datasets it belongs to | `label`, `description`, `type`, `is_time`, `grains` |
-| Metric | Name, description, type, the datasets it reaches | `reference` (a metric has no `label` today), `description`, `type`, `reachable_datasets` |
+| Metric | Name, description, type, the datasets it reaches | `label`, `description`, `type`, `reachable_datasets` |
 | Any of the three, when the model declares it (Menura 1.5.0, RDM-5.2) | Unit, synonyms, owner, certification mark and its date | `business`: `unit`, `synonyms`, `owner`, `certification` |
 
   The catalog carries no format and no number of decimals: the explorer shows none. It does
@@ -93,5 +93,4 @@ Errors of Accipiter pass as ERR-3 says.
 
 ## To verify
 
-- The name shown for a metric: `accipiter.catalog` has no `label` for metrics although Menura's
-  description has one (need in RDM-5). Until Accipiter delivers it, the name is the reference.
+None: `accipiter.catalog` gives the `label` of a metric since 0.8.0 (read 2026-12-28).

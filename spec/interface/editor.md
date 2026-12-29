@@ -62,7 +62,7 @@ edit operation of CON-5 or by an act on an entry (CON-16.11, CON-16.12); EDT-25 
 - **EDT-4.1.** Search by name, description and synonym, with the matching of CNV-4; results grouped
   by dataset; each item shows its kind (metric, field, date), unit, description and certification
   mark. Unit and certification are absent until the catalog carries them (RDM-5.2); a metric is
-  named by its reference until the catalog gives its label (RDM-5.15).
+  named by its label, or by its reference when the model gives it none (RDM-5.15).
 - **EDT-4.2.** Only what the author may ask appears (the catalog comes from Accipiter with the
   author's identity, PRI-8).
 - **EDT-4.3.** An item that cannot be combined with what the selected panel already has is shown
