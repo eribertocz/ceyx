@@ -8,6 +8,10 @@ jobs do not run; in any other case, and on any other event, it writes `passed=fa
 writes the output `week`, the ISO week of the creation of the run, which the keys of the caches
 of a nightly workflow carry, so that its runs start from empty caches once a week (CIN-3.14).
 
+`--macos` (the same job of `full-matrix`): writes `macos_passed=true` when a push of this commit to
+`main` already passed `platforms` on its two macOS targets, so that it does not run them again; a
+push whose tree passed in a pull request ran none (CIN-3.17).
+
 `--watch` (a job of a scheduled run, beside its checks): while another job of the run waits for
 a runner, it looks again every minute; when one has waited 60 minutes, it is an outage, not a
 failure, and the run is cancelled. It ends when no other job waits.
@@ -19,13 +23,14 @@ those jobs again, once. A second attempt is never run again.
 Every time comes from GitHub, never from the clock of the machine. Nothing else is retried
 (CIN-3.3).
 
-Usage: python3 scripts/ci/nightly.py --previous | --watch | --outage (in a run of GitHub
+Usage: python3 scripts/ci/nightly.py --previous | --macos | --watch | --outage (in a run of GitHub
 Actions; `--outage` reads the run from `OUTAGE_RUN_ID`)
 """
 import os
 import sys
 import time
 
+import changed_paths
 import github_api
 from github_issue import instant
 
@@ -138,6 +143,19 @@ def report_previous(client, actions):
     print(f"CIN-3.16: {run['head_sha']} passed in full in {found['html_url']}")
 
 
+def report_macos(client, actions):
+    """Write whether a push of this commit already passed `platforms` on macOS."""
+    runs = client.rest(f"{actions}/workflows/ci.yml/runs?event=push&branch={MAIN}"
+                       f"&head_sha={os.environ['GITHUB_SHA']}"
+                       f"&per_page={github_api.PAGE_SIZE}")["workflow_runs"]
+    expected = {f"platforms ({target})" for target in changed_paths.MACOS_TARGETS}
+    found = any(expected <= {job["name"] for job in
+                             jobs_of(client, actions, run["id"], run["run_attempt"])
+                             if job["conclusion"] == SUCCESS} for run in runs)
+    write_output(f"macos_passed={'true' if found else 'false'}")
+    print(f"CIN-3.16: macOS {'passed on the push of this commit' if found else 'runs'}")
+
+
 def watch(client, actions):
     """Look every minute at the jobs of this run; cancel it when one waited 60 minutes."""
     run_id = os.environ["GITHUB_RUN_ID"]
@@ -166,10 +184,11 @@ def run_again(client, actions):
 
 
 def main(arguments):
-    """Run `--previous`, `--watch` or `--outage`; any other argument is a usage error."""
-    commands = {"--previous": report_previous, "--watch": watch, "--outage": run_again}
+    """Run `--previous`, `--macos`, `--watch` or `--outage`; any other argument is a usage error."""
+    commands = {"--previous": report_previous, "--macos": report_macos, "--watch": watch,
+                "--outage": run_again}
     if len(arguments) != 1 or arguments[0] not in commands:
-        print("usage: nightly.py --previous | --watch | --outage")
+        print("usage: nightly.py --previous | --macos | --watch | --outage")
         return 2
     client = github_api.client_from_environment()
     owner, name = github_api.repository_from_environment()

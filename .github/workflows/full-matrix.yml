@@ -6,6 +6,10 @@
 # runs nightly against `main` and on demand; on a pull request its two legs are the last jobs of
 # `ci.yml`, after every other check (CIN-3.12, CIN-3.13, CIN-3.17).
 #
+# At night, and only then, it also runs the check `platforms` on its two macOS targets, which no pull
+# request runs (CIN-3.9), nor does a push to `main` whose tree passed in one (CIN-3.17); not when a
+# push of the commit already passed them (CIN-3.16).
+#
 # The first job, `previous`, ends a scheduled run whose commit passed in full the night before:
 # it reports that result and the legs do not run (CIN-3.16). The job `runners` watches for a leg
 # whose runner does not come within 60 minutes. The legs restore the npm cache, keyed by the
@@ -50,6 +54,7 @@ jobs:
     outputs:
       passed: ${{ steps.previous.outputs.passed }}
       week: ${{ steps.previous.outputs.week }}
+      macos_passed: ${{ steps.macos.outputs.macos_passed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -59,6 +64,10 @@ jobs:
           python-version: "3.13"
       - id: previous
         run: python3 scripts/ci/nightly.py --previous
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - id: macos
+        run: python3 scripts/ci/nightly.py --macos
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   runners:
@@ -93,6 +102,8 @@ jobs:
       fail-fast: false
       matrix:
         part: [1, 2, 3, 4, 5, 6, 7, 8]
+    # Origin (ENG-7.5): no signed list; the registry of Microsoft, by the tag below; 2026-12-28;
+    # `docker buildx imagetools inspect mcr.microsoft.com/playwright:v1.66.0-noble`.
     container:
       image: mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
       options: --user 1001
@@ -167,3 +178,38 @@ jobs:
             conformance/run "${case}" || failed=1
           done
           exit "${failed}"
+  platforms:
+    name: platforms
+    needs: previous
+    if: ${{ github.event_name == 'schedule' && needs.previous.outputs.passed != 'true' && needs.previous.outputs.macos_passed != 'true' }}
+    # ENG-4.1, CIN-3.9: the server on macOS, Intel and Apple silicon, as the job of `ci`.
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-15]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Rust toolchain of rust-toolchain.toml
+        run: python scripts/ci/rust_toolchain.py
+      - name: Cache the Cargo registry and the build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-platforms-${{ needs.previous.outputs.week }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
+      - run: cargo build --locked
+      # Every failure of every crate in one run, not only those of the first that fails.
+      - run: cargo test --locked --all-targets --no-fail-fast
