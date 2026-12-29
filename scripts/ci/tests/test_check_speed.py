@@ -323,8 +323,10 @@ class LaboratoryTest(unittest.TestCase):
     def test_prf_2_12_a_test_starts_the_laboratory_by_the_path_of_the_justfile(self):
         self.assertIn('export CEYX_LABORATORY := justfile_directory()'
                       ' / "target/perf/release/laboratory"\n', text_of("justfile"))
-        for recipe in ("test", "coverage", "speed-budgets", "speed-absolute"):
+        for recipe in ("test", "coverage"):
             self.assertRegex(text_of("justfile"), rf"(?m)^{recipe}: laboratory$")
+        for recipe in ("speed-budgets", "speed-absolute"):
+            self.assertTrue(recipe_of(recipe)[0].endswith(" laboratory"))
         process = subprocess.Popen([self.programs / "laboratory", "--with-parent"],
                                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
         addresses = json.loads(process.stdout.readline())

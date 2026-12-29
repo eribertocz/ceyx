@@ -234,7 +234,8 @@ records run="every":
 # PRF-7.2: what does not depend on the load of the machine: the counts of the records (PRF-8.3) and
 # the instructions of the work of Ceyx on the fixtures, each at most 10 % over its committed count
 # (`perf/counts/`). It needs `valgrind`. A count is never measured again to pass (PRF-7.6).
-speed-budgets: laboratory
+speed-budgets:
+    "{{just_executable()}}" --justfile "{{justfile()}}" laboratory
     mkdir -p target/speed
     target/perf/release/fixtures definition dashboard_a > target/speed/dashboard_a.json
     target/perf/release/fixtures definition dashboard_b > target/speed/dashboard_b.json
@@ -245,7 +246,8 @@ speed-budgets: laboratory
 
 # PRF-7.3: the absolute budgets, against the test implementation of Accipiter. On a machine that is
 # not the one of `perf/reference-machine.toml` every value is printed and none is judged (PRF-2.1).
-speed-absolute: laboratory
+speed-absolute:
+    "{{just_executable()}}" --justfile "{{justfile()}}" laboratory
     mkdir -p target/speed
     python3 scripts/ci/check_speed.py machine
     target/perf/release/measure > target/speed/absolute.txt
