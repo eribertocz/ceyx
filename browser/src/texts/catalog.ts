@@ -6,7 +6,8 @@
  * the addresses, the bars and Home (NAV-16, NAV-17), Folders and the Trash bin (NAV-18 to
  * NAV-20), Administration and one's own activity (NAV-15), and the reload offer (ADM-11.2);
  * 0.4.0 adds those of the finished screens (NAV-21), of an identifier for machines (DSG-11.6), of
- * several issuers and of a read-only server (REL-6.5).
+ * several issuers and of a read-only server (REL-6.5); 0.5.0 adds those of the first figures
+ * (NAV-22.1), one file for each area.
  */
 import { ENGLISH_ADMINISTRATION } from "./catalog/english/administration";
 import { ENGLISH_COMPONENTS } from "./catalog/english/components";
@@ -19,6 +20,12 @@ import { ENGLISH_FOLDERS } from "./catalog/english/folders";
 import { ENGLISH_LIBRARY } from "./catalog/english/library";
 import { ENGLISH_RELOAD } from "./catalog/english/reload";
 import { ENGLISH_SCREENS } from "./catalog/english/screens";
+import { ENGLISH_KPI } from "./catalog/english/kpi";
+import { ENGLISH_PANEL } from "./catalog/english/panel";
+import { ENGLISH_DASHBOARD } from "./catalog/english/dashboard";
+import { ENGLISH_RECEIPT } from "./catalog/english/receipt";
+import { ENGLISH_PUBLISHING } from "./catalog/english/publishing";
+import { ENGLISH_TREES } from "./catalog/english/trees";
 import { SPANISH_ADMINISTRATION } from "./catalog/spanish/administration";
 import { SPANISH_COMPONENTS } from "./catalog/spanish/components";
 import { SPANISH_DELIVERY } from "./catalog/spanish/delivery";
@@ -30,6 +37,12 @@ import { SPANISH_FOLDERS } from "./catalog/spanish/folders";
 import { SPANISH_LIBRARY } from "./catalog/spanish/library";
 import { SPANISH_RELOAD } from "./catalog/spanish/reload";
 import { SPANISH_SCREENS } from "./catalog/spanish/screens";
+import { SPANISH_KPI } from "./catalog/spanish/kpi";
+import { SPANISH_PANEL } from "./catalog/spanish/panel";
+import { SPANISH_DASHBOARD } from "./catalog/spanish/dashboard";
+import { SPANISH_RECEIPT } from "./catalog/spanish/receipt";
+import { SPANISH_PUBLISHING } from "./catalog/spanish/publishing";
+import { SPANISH_TREES } from "./catalog/spanish/trees";
 import { type FormatOutcome, type MessageArguments, formatMessage, pluralRuleOf } from "./format";
 import { parseMessage } from "./message";
 
@@ -48,6 +61,12 @@ const ENGLISH = {
   ...ENGLISH_RELOAD,
   ...ENGLISH_FINISH,
   ...ENGLISH_DELIVERY,
+  ...ENGLISH_KPI,
+  ...ENGLISH_PANEL,
+  ...ENGLISH_DASHBOARD,
+  ...ENGLISH_RECEIPT,
+  ...ENGLISH_PUBLISHING,
+  ...ENGLISH_TREES,
   ...ENGLISH_ERRORS_ACT_TO_CON,
   ...ENGLISH_ERRORS_DSG_TO_LIB,
   ...ENGLISH_ERRORS_LINK_TO_VIEW,
@@ -68,6 +87,12 @@ const SPANISH: Texts = {
   ...SPANISH_RELOAD,
   ...SPANISH_FINISH,
   ...SPANISH_DELIVERY,
+  ...SPANISH_KPI,
+  ...SPANISH_PANEL,
+  ...SPANISH_DASHBOARD,
+  ...SPANISH_RECEIPT,
+  ...SPANISH_PUBLISHING,
+  ...SPANISH_TREES,
   ...SPANISH_ERRORS_ACT_TO_CON,
   ...SPANISH_ERRORS_DSG_TO_LIB,
   ...SPANISH_ERRORS_LINK_TO_VIEW,
