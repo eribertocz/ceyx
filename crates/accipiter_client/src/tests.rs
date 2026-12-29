@@ -1,4 +1,17 @@
-//! What a caller holds and what a failure keeps.
+//! What a caller holds and what a failure keeps, and the tests of the client: against the test
+//! implementation of Accipiter (PRF-2.12) and against answers written here.
+
+mod answers;
+mod brake;
+mod closing;
+mod documents;
+mod errors;
+mod laboratory;
+mod limits;
+mod pki;
+mod retries;
+mod scripted;
+mod support;
 
 use std::num::NonZeroU32;
 

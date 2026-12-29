@@ -6,6 +6,8 @@ use std::time::Duration;
 
 use ceyx_contracts::document::Node;
 
+use crate::document::{field, integer, list, of_contract, text};
+
 /// The times of the lane the queries of a person run in (PRF-4.4).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LaneLimits {
@@ -33,4 +35,43 @@ pub struct PersonCapabilities {
     pub longest_session: Duration,
     /// The whole document as Accipiter gave it, with the members Ceyx does not know.
     pub as_read: Node,
+}
+
+/// The longest a query waits in the queue of Accipiter (PRF-4.4): its default for the lanes of
+/// people and of programs. Accipiter publishes it in no document yet.
+const LONGEST_WAIT: Duration = Duration::from_secs(10);
+
+/// The capabilities `body` holds, an `accipiter.capabilities`; `None` when it is not one.
+pub(crate) fn read_capabilities(body: &[u8]) -> Option<PersonCapabilities> {
+    let document = of_contract(body, "accipiter.capabilities")?;
+    let functions = list(&document, "functions")?
+        .iter()
+        .filter_map(|function| match function {
+            Node::Text(name) => Some(name.clone()),
+            _ => None,
+        })
+        .collect();
+    let limits = field(&document, "limits")?;
+    let count = |name: &str| {
+        let count = u32::try_from(positive(limits, name)?).unwrap_or(u32::MAX);
+        NonZeroU32::new(count)
+    };
+    Some(PersonCapabilities {
+        version: text(&document, "accipiter_version")?.to_owned(),
+        functions,
+        requests_at_once: count("concurrent_requests")?,
+        requests_per_minute: count("requests_per_minute")?,
+        interactive: LaneLimits {
+            time_limit: Duration::from_secs(positive(limits, "timeout_seconds")?),
+            longest_wait: LONGEST_WAIT,
+        },
+        longest_session: Duration::from_secs(positive(&document, "max_session_seconds")?),
+        as_read: document,
+    })
+}
+
+/// The integer of the member `name` of `node`, when it is from 1.
+fn positive(node: &Node, name: &str) -> Option<u64> {
+    let integer = u64::try_from(integer(node, name)?).ok()?;
+    (integer > 0).then_some(integer)
 }
