@@ -1,0 +1,30 @@
+{
+  "contract": "accipiter.result",
+  "contract_version": "1.1.0",
+  "request_id": "0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0a1b",
+  "columns": [
+    {
+      "name": "zone",
+      "type": "text",
+      "nullable": false
+    },
+    {
+      "name": "energy_kwh",
+      "type": "decimal",
+      "nullable": true,
+      "precision": 18,
+      "scale": 2
+    }
+  ],
+  "rows": [
+    [
+      "North",
+      "1250000.50"
+    ],
+    [
+      "South",
+      "987654.00"
+    ]
+  ],
+  "receipt": "eyJhbGciOiJFZERTQSJ9.e30.c2ln"
+}
