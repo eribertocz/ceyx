@@ -1,0 +1,127 @@
+//! The check of the values of a `ceyx.panel_result` against its columns (CON-1.27), which its
+//! schema cannot say: it runs after the schema part of strict reading.
+
+use super::cell_form::CellForm;
+use super::convert::object;
+use crate::document::{
+    AccipiterValue, Finding, JsonPointer, Node, ReadDocument, Rejection, rejection_of,
+};
+use crate::error::ErrorCode;
+
+/// What a column says of its values.
+struct Column {
+    /// Their form; `None` when its parameters are not those of its type: no value has it.
+    form: Option<CellForm>,
+    /// Whether one may be `null`.
+    nullable: bool,
+}
+
+impl Column {
+    /// What the column `node` says.
+    fn of(node: &Node) -> Self {
+        Self {
+            form: CellForm::of(node),
+            nullable: field(node, "nullable") == Some(&Node::Boolean(true)),
+        }
+    }
+
+    /// Adds to `refused` the places of what is not of this column in `node`, the value at `place`.
+    fn check(&self, node: &Node, place: impl Fn() -> JsonPointer, refused: &mut Vec<JsonPointer>) {
+        match (node, &self.form) {
+            (Node::Value(AccipiterValue::Null), _) if self.nullable => {}
+            (Node::Value(value), Some(form)) if form.accepts(value) => {}
+            (Node::Value(value), Some(form)) => {
+                refused.extend(form.refused_places(value, &place()));
+            }
+            _ => refused.push(place()),
+        }
+    }
+}
+
+/// Checks each row and each value of `document`, a `ceyx.panel_result` its schema accepted,
+/// against its columns.
+///
+/// # Errors
+///
+/// The rejection holds `CYX_CON_VALUE_INVALID` at each row whose length is not that of the
+/// columns, at each value that is not of its column, and at `/members` when the columns are not
+/// exactly one.
+pub(super) fn check(document: &ReadDocument) -> Result<(), Rejection> {
+    let tree = document.tree();
+    let columns: Vec<Column> = items(field(tree, "columns"))
+        .iter()
+        .map(Column::of)
+        .collect();
+    let root = JsonPointer::root();
+    let mut refused = Vec::new();
+    let rows = items(field(tree, "rows"));
+    check_rows(rows, &columns, &root.property("rows"), &mut refused);
+    if let Some(then) = field(tree, "then") {
+        let place = root.property("then").property("rows");
+        check_rows(items(field(then, "rows")), &columns, &place, &mut refused);
+    }
+    if let Some(members) = field(tree, "members") {
+        check_members(members, &columns, &root.property("members"), &mut refused);
+    }
+    let mut findings = refused.into_iter().map(|place| {
+        let position = document.position_of(&place);
+        Finding::new(ErrorCode::CON_VALUE_INVALID, place, position, Vec::new())
+    });
+    match findings.next() {
+        None => Ok(()),
+        Some(first) => Err(rejection_of(first, findings.collect())),
+    }
+}
+
+/// Adds to `refused` the place of each of `rows`, the list at `place`, that has not one value for
+/// each of `columns`, and of each value that is not of its column.
+fn check_rows(
+    rows: &[Node],
+    columns: &[Column],
+    place: &JsonPointer,
+    refused: &mut Vec<JsonPointer>,
+) {
+    for (row_index, row) in rows.iter().enumerate() {
+        let cells = items(Some(row));
+        if cells.len() != columns.len() {
+            refused.push(place.index(row_index));
+            continue;
+        }
+        for (index, (cell, column)) in cells.iter().zip(columns).enumerate() {
+            column.check(cell, || place.index(row_index).index(index), refused);
+        }
+    }
+}
+
+/// Adds to `refused` the place of each value of `members`, the list at `place`, that is not of the
+/// only one of `columns`; `place` itself when they are not exactly one.
+fn check_members(
+    members: &Node,
+    columns: &[Column],
+    place: &JsonPointer,
+    refused: &mut Vec<JsonPointer>,
+) {
+    let [column] = columns else {
+        refused.push(place.clone());
+        return;
+    };
+    for (index, member) in items(Some(members)).iter().enumerate() {
+        if let Some(value) = field(member, "value") {
+            column.check(value, || place.index(index).property("value"), refused);
+        }
+    }
+}
+
+/// The value of the field `name` of `node`, when it is an object that has it.
+fn field<'node>(node: &'node Node, name: &str) -> Option<&'node Node> {
+    let mut fields = object(node)?.iter();
+    fields.find_map(|(field, value)| (field == name).then_some(value))
+}
+
+/// The items of `node`; none when it is not a list.
+fn items(node: Option<&Node>) -> &[Node] {
+    match node {
+        Some(Node::List(items)) => items,
+        _ => &[],
+    }
+}
