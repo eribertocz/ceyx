@@ -249,7 +249,8 @@ onward).
   reads (CON-10.2) and value lists count as requests. An answer `ACC_LIM_CONCURRENCY` or
   `ACC_LIM_RATE` is never an error of the panel. A queue holds at most 500 waiting queries
   per person and server [Default]; an ask over that is answered `CYX_VIEW_QUEUE_FULL` with
-  `retry_after_seconds`, and one still waiting when the call's time ends follows PRF-4.11.
+  `retry_after_seconds` (the whole seconds until the requests per minute let another query leave, 1 to
+  60; 1 when what is full is the queries at once), and one still waiting when the call's time ends follows PRF-4.11.
   The browser sends the changes of continuous input (a range control, typed text, a search)
   250 ms after the last change [Default], never one call per keystroke.
 - **CON-9.14.** `members`. The list of a filter is Accipiter's "values of a field" (Accipiter

@@ -53,7 +53,7 @@ inside the text of an expression; and an escape character for `LIKE`, which has 
 search for `%` or `_` is possible. Until then the planner is the single writer of that text, with a
 suite of hostile values (CON-3.7).
 
-## P-6 (pending, for Accipiter): the model editor
+## P-6 (pending, for Accipiter): the model editor, and the wait in the queue
 Written 2026-12-19; still valid with Accipiter 0.9.0, which validates only what it registers.
 
 Ceyx owns the screens that write the OSSIE model (Ceyx 6.9, PRI-25, PRI-26) and depends on one
@@ -81,6 +81,10 @@ Requests, each asked with the token of the person who writes, in a version Accip
    access token of a person who holds `accipiter:admin`, obtained by Ceyx at that person's
    sign-in, exactly as the queries of that person do; and whether Ceyx must ask the identity
    provider for that scope only for the people who publish models.
+
+5. **The longest wait in the queue.** `queue_wait_seconds` of the lane of the request among the `limits` of the
+   capabilities (DIS-7.1a), beside `timeout_seconds`: without it a client cannot know when an answer is late,
+   and Ceyx uses a constant of 10 seconds.
 
 Until answered, Ceyx offers no model editor: the model is written as a file and registered with
 Accipiter's own command. Nothing is asked of Menura or of Mergus: Ceyx talks to neither. A

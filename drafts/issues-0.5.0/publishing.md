@@ -8,7 +8,7 @@ A draft is checked and published, every version stays, and any of them can come 
 
 - CON-16.6, CON-16.7, ROL-5.1, ROL-5.2.
 - EXP-7.1, EXP-7.6.
-- PRF-4.12.
+- PRF-4.12, and PRF-5.4 for storage.
 - The acts `publish`, `restore` and `download_definition` of the library requests (CON-66), and test cases 29 and 30 of CON-15 and 41 of STO-8.
 
 ## Read
@@ -35,6 +35,7 @@ A draft is checked and published, every version stays, and any of them can come 
 - `crates/storage/src/act/`
 - `crates/storage/src/draft/`
 - `crates/storage/src/work/`
+- `crates/storage/src/store/retry_budget.rs`, `crates/storage/src/store/tests/s3_read.rs` (PRF-5.4: 10 retries are always allowed)
 - `crates/web_door/src/library/`
 - `crates/ceyx/src/server/library_routes.rs`
 - `crates/ceyx/src/server/library_state.rs`
