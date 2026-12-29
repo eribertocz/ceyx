@@ -43,6 +43,7 @@ A draft is checked and published, every version stays, and any of them can come 
 - `conformance/security/test_publishing.py`
 - `conformance/security/test_silence.py` (the versions and the draft of an entry that is hidden, once they have their handlers)
 - `conformance/security/test_delivery_of_definitions.py`
+- `coverage-floors.toml` (only the lines of `edits`, `library` and `archive`)
 - `Cargo.lock` (only the foundation libraries of the workspace that `edits` now names, technology 9.2)
 
 If another file must change, stop and say why in this issue.
