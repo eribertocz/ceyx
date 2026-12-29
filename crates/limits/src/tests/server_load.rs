@@ -169,3 +169,11 @@ fn prf_6_13_event_streams_crowd_a_server_as_requests_do() {
     streams.truncate(89);
     assert!(!load.is_crowded());
 }
+
+#[test]
+fn prf_6_1_a_load_and_its_places_show_the_counts_when_printed() {
+    let (load, _) = load_of(maximums(100, 100));
+    let place = load.start_request(None).unwrap();
+    let shown = format!("{place:?}");
+    assert!(shown.contains("requests: 1, event_streams: 0"), "{shown}");
+}

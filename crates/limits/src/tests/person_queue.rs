@@ -11,7 +11,9 @@ use std::time::Duration;
 use ceyx_clock_and_randomness::{ManualClock, WallTime};
 use ceyx_contracts::error::RetryAfterSeconds;
 
-use crate::{PersonKey, PersonQueues, QueryLimits, SentQuery, WaitingQuery};
+use crate::{
+    DeclaredProgram, PersonKey, PersonQueues, QueryLimits, Requester, SentQuery, WaitingQuery,
+};
 
 /// The queues of a server of the tests.
 struct Server {
@@ -300,4 +302,16 @@ fn prf_6_15_a_person_who_stopped_asking_is_forgotten() {
     server.queues.forget_idle();
     assert_eq!(server.queues.people(), 0);
     assert_eq!(format!("{:?}", server.queues), "PersonQueues");
+}
+
+#[tokio::test]
+async fn adm_6_3_a_queue_and_its_queries_show_no_person_when_printed() {
+    let server = server();
+    let marked = person("marked-person");
+    let waiting = server.queues.join(&marked, limits(8, 60)).unwrap();
+    assert_eq!(format!("{waiting:?}"), "WaitingQuery");
+    assert_eq!(format!("{:?}", waiting.turn().await), "SentQuery");
+    let program = Requester::Program(marked, DeclaredProgram::new("marked-program"));
+    let shown = format!("{program:?} {:?}", server.queues);
+    assert!(!shown.contains("marked"), "{shown}");
 }
