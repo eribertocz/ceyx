@@ -273,14 +273,15 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
   - `integer`: a number without fraction whose absolute value is at most 2^53 − 1, or a
     string of decimal digits, with a leading `-` when negative and no leading zero, whose
     absolute value is more than 2^53 − 1; the value is not compared with `bits` or `signed`;
-  - `decimal`: the string of the table, whose digits are at most `precision`, with no point
-    when `scale` is 0;
+  - `decimal`: the string of the table, whose digits are at most `precision`, the `0` of an integer part
+    that is zero not counted, with no point when `scale` is 0;
   - `float`: any number, or one of the three strings;
   - `time`: hours 00 to 23, minutes and seconds 00 to 59; `date` and `timestamp`: a real day,
     as the forms `date` and `instant` of CON-1.23, without `Z` when `with_time_zone` is
     `false`;
   - `interval`: an object of exactly the three fields, `months` and `days` numbers without
-    fraction of absolute value at most 2^53 − 1;
+    fraction of absolute value at most 2^53 − 1, and `nanoseconds` a signed integer of 64 bits as a string
+    of decimal digits, with a leading `-` when negative, no leading zero and never `-0`;
   - `list`: each element in the form of `element`; an element may be `null`, since `element`
     has no `nullable`;
   - a `members` answer whose `columns` does not hold exactly one item gives

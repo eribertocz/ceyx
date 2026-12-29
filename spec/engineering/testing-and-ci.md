@@ -449,6 +449,7 @@ what a product with an interface adds: image tests, real browsers, accessibility
   `name`, `tested` and `oldest`); and `unicode`. Each list is in the order of `name`; one with
   nothing tested yet is empty. A version of Accipiter is inside the matrix when its major and minor
   numbers are not under those of `lowest` nor over those of `highest`: a patch changes no contract.
+  `oldest` is a version that was tested; while no older one is, it is that of `tested`.
 
 ## Errors
 
