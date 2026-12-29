@@ -49,6 +49,9 @@ async function open(page: Page, width: number, served: Served = {}, address = "/
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 }
 
+/** What the Sign-in screen says as it leaves, in the two languages (IDY-3.4). */
+const LEAVING = /^(?:Going to the sign-in page|Abriendo la página de inicio de sesión)$/u;
+
 /** An installation without a name, whose bars show the mark of Ceyx. */
 const NAMELESS: Served = { installation: { name: undefined } };
 
@@ -310,7 +313,7 @@ test.describe("nowhere else (IDY-3.2)", () => {
       expect(await mark.boundingBox()).toEqual(place);
       await expect(page.locator(".ceyx-mark")).toHaveCount(1);
       await expect(page.locator('[data-part="wait"]')).toHaveCount(0);
-      await expect(page.getByText("Going to the sign-in page")).toHaveCount(1);
+      await expect(page.getByText(LEAVING)).toHaveCount(1);
     });
   }
 
@@ -321,7 +324,7 @@ test.describe("nowhere else (IDY-3.2)", () => {
     await open(page, 1440, { isSignedOut: true });
     await page.route("**/signin?**", (route) => route.fulfill({ status: 204 }));
     await page.getByRole("main").getByRole("button").click();
-    await expect(page.getByText("Going to the sign-in page")).toHaveCount(1);
+    await expect(page.getByText(LEAVING)).toHaveCount(1);
     expect((await drawingOf(page, ".ceyx-mark")).file).not.toContain("moving");
   });
 });
