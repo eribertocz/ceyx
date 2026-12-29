@@ -7,7 +7,7 @@ of **0.5.0 "First figure"**. The version is specified: review it, fix the gaps, 
 
 1. Read `AGENTS.md`, this page, `.claude/lessons.md` and `spec/status.md` ("Plan of 0.5.0").
 2. Read the neighbors (below), #614 and eribertocz/ornis#28.
-3. Follow the six sessions of wave 2, #877, #878, #880, #881, #887 and #888, and review each pull request.
+3. Follow the six sessions of wave 2, #877, #892, #880, #881, #887 and #888, and review each pull request.
 4. Create and approve the issues of wave 3 meanwhile; each starts when what it waits for is on `main` (`spec/status.md`).
 
 ## Where everything is
@@ -29,7 +29,7 @@ of **0.5.0 "First figure"**. The version is specified: review it, fix the gaps, 
 | Wave | State |
 |---|---|
 | 1 | Merged: #858, #861, #868, #872 and #884 |
-| 2 | #888 client (in the place of #876), #877 receipt check, #878 delivery, #887 overload (in the place of #879), #880 KPI card, #881 sign-in: being built |
+| 2 | #888 client (in the place of #876), #877 receipt check, #892 delivery (in the place of #878), #887 overload (in the place of #879), #880 KPI card, #881 sign-in: being built |
 | 3 | Drafts `planner`, `viewing`, `publishing`, `trees` |
 | 4 | Drafts `dashboard`, `library-screens`; #864 "One form", created and not approved |
 | 5 | Drafts `simple`, `whole-path` |
