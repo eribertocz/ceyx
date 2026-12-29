@@ -5,10 +5,11 @@
 import type { PanelState } from "../../../chart_format";
 import type { Box } from "../../panel/size_class";
 import type { Sheet, SheetPanel, SheetSection } from "../../sheet";
-import type { KpiCard, KpiData } from "./card";
+import type { KpiCard, KpiData, KpiFigure, KpiTarget } from "./card";
 import type { KpiOptions } from "./options";
 import { HIDE_ORDER } from "./options";
 import {
+  DECEMBER,
   type Maker,
   NOVEMBER,
   changeOf,
@@ -17,6 +18,7 @@ import {
   monthCards,
   namesOf,
   salesCard,
+  townCards,
   trendOf,
   wholeCard,
 } from "./sheet_cards";
@@ -132,61 +134,88 @@ function comparisons(maker: Maker): SheetSection<KpiSheetPanel> {
   const { figure } = maker;
   const card = salesCard(maker);
   const box = BOXES.small;
-  const december = { from: "2026-12-01", to: "2026-12-08" };
-  const early = { from: "2026-11-01", to: "2026-11-08" };
   const share = (text: string) => ({ figure: figure(text), unit: "%" });
-  const withChange = (difference: string, percentage: string): KpiCard => ({
-    ...card,
-    comparisons: [
-      compared(
-        money(maker, percentage === "negative_base" ? "-50000.00" : "0.00"),
-        changeOf(maker, difference, percentage),
-      ),
-    ],
-  });
-  const target = (percentage: string, unit: string): KpiCard => ({
-    ...card,
-    target: {
-      ok: true,
-      part: {
-        value: { kind: "author", constant: { digits: 12_000_000n, scale: 0 }, unit },
-        percentage: figure(percentage),
-        inProgress: december,
-      },
-    },
-  });
-  const toDate = {
-    ...changeOf(maker, "90000.00", "8.00000000"),
-    toDate: { now: december, before: early },
+  // Eight days of December: what a month in progress has sold until then, with no trend.
+  const { trend: _, comparisons: __, ...sold } = card;
+  const early: KpiCard = {
+    ...sold,
+    value: { ok: true, part: money(maker, "1215000.00") },
+    range: DECEMBER,
   };
+  const withChange = (base: string, ...change: [difference: string, percentage: string]) => ({
+    ...card,
+    comparisons: [compared(money(maker, base), changeOf(maker, ...change))],
+  });
+  const toDate: KpiChange = {
+    ...changeOf(maker, "90000.00", "8.00000000"),
+    kind: "calculated",
+    toDate: { now: DECEMBER, before: { from: "2026-11-01", to: "2026-11-08" } },
+  };
+  // The difference of the smallest base: its percentage has more digits than a decimal holds.
+  const smallest: KpiFigure = { figure: figure("0.000000000000001"), unit: "USD" };
   return {
     name: "comparisons",
     panels: [
       panelOf("in_progress", box, {
-        ...card,
-        range: december,
+        ...early,
         comparisons: [
           compared(money(maker, "4812360.00"), { kind: "in_progress" }, { range: NOVEMBER }),
         ],
       }),
       panelOf("to_date", box, {
-        ...card,
-        range: december,
-        comparisons: [compared(money(maker, "1125000.00"), toDate as KpiChange)],
+        ...early,
+        comparisons: [compared(money(maker, "1125000.00"), toDate)],
       }),
-      panelOf("no_basis", box, withChange("no_basis", "no_basis")),
-      panelOf("negative_base", box, withChange("4862360.00", "negative_base")),
-      panelOf("overflow", box, withChange("4812360.00", "overflow")),
+      panelOf("no_basis", box, withChange("0.00", "4812360.00", "no_basis")),
+      panelOf("negative_base", box, withChange("-50000.00", "4862360.00", "negative_base")),
+      panelOf("overflow", box, {
+        ...card,
+        comparisons: [compared(smallest, changeOf(maker, "4812359.999999999999999", "overflow"))],
+      }),
       panelOf("points", box, {
         ...card,
         value: { ok: true, part: share("12.5") },
         comparisons: [compared(share("10.0"), changeOf(maker, "2.5", "25.0000000"))],
         trend: { ok: true, part: trendOf(maker, "9.8 9.9 10.4 10.1 10.0 12.5".split(" ")) },
       }),
-      panelOf("target_in_progress", BOXES.medium, target("40.10300000", "USD")),
-      panelOf("other_unit", box, target("40.10300000", "EUR")),
+      ...targets(maker, card, early),
     ],
   };
+}
+
+/** The target of the month in each case a card says of it (KPI-1.3, KPI-1.5, KPI-1.7). */
+function targets(maker: Maker, card: KpiCard, early: KpiCard): SheetPanel<KpiSheetPanel>[] {
+  const { figure } = maker;
+  const ofAuthor = (digits: bigint, unit = "USD") =>
+    ({ kind: "author", constant: { digits, scale: 0 }, unit }) as const;
+  const withTarget = (of: KpiCard, part: KpiTarget): KpiCard => ({
+    ...of,
+    target: { ok: true, part },
+  });
+  return [
+    panelOf(
+      "target_in_progress",
+      { width: 420, height: 236 },
+      withTarget(early, {
+        value: ofAuthor(3_000_000n),
+        percentage: figure("40.50000000"),
+        inProgress: DECEMBER,
+      }),
+    ),
+    panelOf(
+      "target_no_value",
+      BOXES.medium,
+      withTarget(card, {
+        value: { kind: "metric", figure: money(maker, null) },
+        percentage: "no_basis",
+      }),
+    ),
+    panelOf(
+      "other_unit",
+      BOXES.small,
+      withTarget(card, { value: ofAuthor(5_000_000n, "EUR"), percentage: figure("96.24720000") }),
+    ),
+  ];
 }
 
 /** The change of a comparison. */
@@ -194,28 +223,9 @@ type KpiChange = Parameters<typeof compared>[1];
 
 /** Several cards in one panel (KPI-1.13): metrics, and one metric per member. */
 function grids(maker: Maker): SheetSection<KpiSheetPanel> {
-  const { title, towns } = namesOf(maker);
+  const { title } = namesOf(maker);
   const months = monthCards(maker);
-  const [sales] = months;
-  const members = towns.map((name, place): KpiCard => ({
-    ...sales,
-    id: name,
-    title: name,
-    value: {
-      ok: true,
-      part: money(maker, ["1204870.00", "986410.00", "742300.00"][place] ?? null),
-    },
-    trend: {
-      ok: true,
-      part: trendOf(
-        maker,
-        (["980 1010 1100 1204.87", "1020 990 970 986.41", "610 655 700 742.3"][place] ?? "").split(
-          " ",
-        ),
-      ),
-    },
-  }));
-  const [first = sales, ...others] = members;
+  const members = townCards(maker);
   const grid = (
     name: string,
     box: Box,
@@ -231,11 +241,11 @@ function grids(maker: Maker): SheetSection<KpiSheetPanel> {
     panels: [
       grid("metrics", { width: 1160, height: 240 }, { title, cards: months }),
       grid("metrics_two_rows", { width: 640, height: 480 }, { cards: months }),
-      grid("members_shared_scale", { width: 860, height: 220 }, { cards: [first, ...others] }),
+      grid("members_shared_scale", { width: 860, height: 220 }, { cards: members }),
       grid(
         "members_own_scale",
         { width: 860, height: 220 },
-        { cards: [first, ...others] },
+        { cards: members },
         { trendScale: "own" },
       ),
     ],

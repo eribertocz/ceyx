@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { sheetOf, type KpiSheetPanel } from "./sheet";
 import type { PanelState } from "../../../src/chart_format";
+import { signOf, type Decimal } from "../../../src/design_layer";
 import type { KpiData } from "../../../src/engines/types/kpi";
 import { PANEL_TYPES, isPanelType } from "../../../src/engines";
 import { salesCard, wholeCard } from "../../../src/engines/types/kpi/sheet_cards";
@@ -28,6 +29,13 @@ afterEach(() => {
 });
 
 const DATA: KpiData = { cards: [wholeCard(IN_ENGLISH)] };
+
+/** Whether `whole` is `one` and `other` together, exactly. */
+function isSum(whole: Decimal, one: Decimal, other: Decimal): boolean {
+  const scale = Math.max(whole.scale, one.scale, other.scale);
+  const at = (value: Decimal): bigint => value.digits * 10n ** BigInt(scale - value.scale);
+  return at(whole) === at(one) + at(other);
+}
 
 /** The acts of a panel, each heard. */
 function heard() {
@@ -305,6 +313,29 @@ describe("the sheet (UXQ-3.1)", () => {
       expect([name, panel.querySelectorAll("[data-card]").length]).toEqual([name, cards]);
       cleanup();
     }
+  });
+
+  test("uxq_3_2_the_figures_of_the_sheet_add_up", () => {
+    const cards = sheetOf("en").flatMap(({ panels }) =>
+      panels.flatMap(({ properties: { state } }) => ("data" in state ? state.data.cards : [])),
+    );
+    const wrong = cards.flatMap(({ title, value, comparisons = [] }) =>
+      comparisons.flatMap(({ answer }) => {
+        const now = value.ok ? value.part.figure.exact : undefined;
+        if (!answer.ok || answer.part.change.kind !== "calculated" || now === undefined) {
+          return [];
+        }
+        const before = answer.part.value.figure.exact;
+        const { difference, percentage } = answer.part.change;
+        const more = typeof difference === "string" ? undefined : difference.exact;
+        const isZero = before !== undefined && signOf(before) === 0;
+        const isWrong =
+          (before !== undefined && more !== undefined && !isSum(now, before, more)) ||
+          isZero !== (percentage === "no_basis" && before !== undefined);
+        return isWrong ? [title] : [];
+      }),
+    );
+    expect(wrong).toEqual([]);
   });
 
   test("uxq_3_4_without_an_option_every_state_and_size_class_is_in_the_sheet", () => {

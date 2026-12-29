@@ -19,6 +19,7 @@ export type Maker = SheetInput;
 
 /** The month of the figures, and the one before. */
 export const NOVEMBER: DateRange = { from: "2026-11-01", to: "2026-11-30" };
+export const DECEMBER: DateRange = { from: "2026-12-01", to: "2026-12-08" };
 const OCTOBER: DateRange = { from: "2026-10-01", to: "2026-10-31" };
 const LAST_NOVEMBER: DateRange = { from: "2025-11-01", to: "2025-11-30" };
 
@@ -109,7 +110,11 @@ export function trendOf(
 }
 
 /** The change of a difference and a percentage; a reason in the place of one not calculated. */
-export function changeOf({ figure }: Maker, difference: string, percentage: string): Change {
+export function changeOf(
+  { figure }: Maker,
+  difference: string,
+  percentage: string,
+): Extract<Change, { readonly kind: "calculated" }> {
   const calculated = (text: string): Calculated =>
     text === "no_basis" || text === "negative_base" || text === "overflow" ? text : figure(text);
   return {
@@ -255,4 +260,47 @@ export function monthCards(maker: Maker): readonly [KpiCard, ...KpiCard[]] {
       trend: { ok: true, part: of("2.9 2.7 2.5 2.4 2.4 2.3 2.2 2.3 2.2 2.2 2.1 2.4") },
     },
   ];
+}
+
+/** What each town sold in November and in October, with its difference and its percentage. */
+const TOWNS = [
+  {
+    now: "1204870.00",
+    before: "1100000.00",
+    more: "104870.00",
+    percentage: "9.53363636",
+    trend: ["980000", "1010000", "1100000", "1204870"],
+  },
+  {
+    now: "986410.00",
+    before: "970000.00",
+    more: "16410.00",
+    percentage: "1.69175258",
+    trend: ["1020000", "990000", "970000", "986410"],
+  },
+  {
+    now: "742300.00",
+    before: "700000.00",
+    more: "42300.00",
+    percentage: "6.04285714",
+    trend: ["610000", "655000", "700000", "742300"],
+  },
+] as const;
+
+/** The net sales of each town, one card for each (KPI-1.13). */
+export function townCards(maker: Maker): [KpiCard, ...KpiCard[]] {
+  const names = namesOf(maker).towns;
+  const cardOf = (
+    { now, before, more, percentage, trend }: (typeof TOWNS)[number],
+    name: string,
+  ) => ({
+    ...salesCard(maker),
+    id: name,
+    title: name,
+    value: { ok: true, part: money(maker, now) } as const,
+    comparisons: [compared(money(maker, before), changeOf(maker, more, percentage))],
+    trend: { ok: true, part: trendOf(maker, trend) } as const,
+  });
+  const [centro, norte, sur] = TOWNS;
+  return [cardOf(centro, names[0]), cardOf(norte, names[1]), cardOf(sur, names[2])];
 }
