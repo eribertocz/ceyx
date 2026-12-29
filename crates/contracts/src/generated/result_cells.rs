@@ -105,10 +105,12 @@ fn check_members(
         refused.push(place.clone());
         return;
     };
-    for (index, member) in items(Some(members)).iter().enumerate() {
-        if let Some(value) = field(member, "value") {
-            column.check(value, || place.index(index).property("value"), refused);
-        }
+    let values = items(Some(members))
+        .iter()
+        .enumerate()
+        .filter_map(|(index, member)| Some((index, field(member, "value")?)));
+    for (index, value) in values {
+        column.check(value, || place.index(index).property("value"), refused);
     }
 }
 

@@ -192,3 +192,17 @@ async fn con_13_2_nothing_of_the_call_is_in_a_failure() {
     assert!(!printed.contains("MARKED"), "{printed}");
     assert_eq!(neighbor(called).class, NotSignedIn);
 }
+
+#[tokio::test]
+async fn prf_4_1_an_error_longer_than_a_small_document_is_not_read_to_its_end() {
+    use super::scripted::Scripted;
+    let (_laboratory, other, _) = started();
+    let (ticket, capabilities) = session(&other, &ana()).await;
+    let accipiter = Scripted::start(vec![(500, "", "x".repeat(4_000_000))]).await;
+    let (client, _) = client(&accipiter.address);
+    let question = query(super::support::QUESTION, ResultFormat::Arrow);
+    let called = client
+        .query(&ana(), &ticket, &capabilities, &question)
+        .await;
+    assert_unavailable(&of_ceyx(called));
+}

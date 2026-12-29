@@ -211,3 +211,32 @@ async fn con_35_2_a_catalog_that_changes_between_two_pages_is_read_again_from_th
     let (third, _) = client(&accipiter.address);
     assert_unavailable(&of_ceyx(third.catalog(&ana(), language).await));
 }
+
+#[tokio::test]
+async fn dsg_9_4_pages_that_never_end_are_no_catalog() {
+    let answers = vec![page("one", Some("a")); 1_000];
+    let accipiter = Scripted::start(answers).await;
+    let (client, _) = client(&accipiter.address);
+    let called = client.catalog(&ana(), InterfaceLanguage::English).await;
+    assert_unavailable(&of_ceyx(called));
+}
+
+#[test]
+fn con_1_22_a_member_of_another_form_is_not_read() {
+    let functions = with(CAPABILITIES, r#"{"functions":["query",1]}"#);
+    let read = read_capabilities(functions.as_bytes()).unwrap();
+    assert_eq!(read.functions.len(), 1);
+    for more in [
+        r#"{"limits":1}"#,
+        r#"{"max_session_seconds":"1"}"#,
+        r#"{"functions":{}}"#,
+    ] {
+        let body = with(CAPABILITIES, more);
+        assert_eq!(read_capabilities(body.as_bytes()), None, "{more}");
+    }
+    let shortened = with(SESSION, r#"{"expiry_shortened":"no"}"#);
+    assert_eq!(read_session(shortened.as_bytes()), None);
+    let dataset = with(CATALOG, r#"{"datasets":[1]}"#);
+    let catalog = CatalogPages::first(dataset.as_bytes()).unwrap().whole();
+    assert_eq!(catalog.items.len(), 1);
+}

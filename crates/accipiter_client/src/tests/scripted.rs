@@ -30,8 +30,9 @@ impl Scripted {
                     "HTTP/1.1 {status} Any\r\nconnection: close\r\n{headers}content-length: {}\r\n\r\n",
                     body.len()
                 );
-                stream.write_all(head.as_bytes()).await.unwrap();
-                stream.write_all(body.as_bytes()).await.unwrap();
+                // A client that has enough of an answer leaves before its end.
+                let _ = stream.write_all(head.as_bytes()).await;
+                let _ = stream.write_all(body.as_bytes()).await;
             }
         });
         Self { address, requests }

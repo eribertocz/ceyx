@@ -1,7 +1,8 @@
 //! The values of an answer against its columns (CON-1.27, test cases 35, 36 and 40 to 44).
 
+use super::super::cell_form::CellForm;
 use super::forms::findings;
-use crate::document::ContractName;
+use crate::document::{AccipiterValue, ContractName, Node, SafeInteger};
 
 /// The code of every finding of this check.
 const INVALID: &str = "CYX_CON_VALUE_INVALID";
@@ -284,4 +285,45 @@ fn con_1_27_the_values_of_an_interval_column() {
             "[]",
         ],
     );
+}
+
+#[test]
+fn con_1_27_a_column_whose_parameters_are_not_of_its_type_accepts_no_value() {
+    for form in [
+        r#""type":"decimal","precision":"ms","scale":2"#,
+        r#""type":"timestamp","precision":3,"with_time_zone":true"#,
+    ] {
+        let places = of_rows(&[column(form, true)], r#"[["1.00"],[null]]"#);
+        assert_eq!(places, ["/rows/0/0"], "{form}");
+    }
+}
+
+#[test]
+fn con_1_27_what_describes_no_type_of_accipiter_has_no_form() {
+    let described = |members: &[(&str, Node)]| {
+        let members = members
+            .iter()
+            .map(|(name, value)| ((*name).to_owned(), value.clone()));
+        CellForm::of(&Node::Object(members.collect()))
+    };
+    let text = |text: &str| Node::Text(text.to_owned());
+    let one = || Node::Integer(SafeInteger::new(1).unwrap());
+    let zone = ("with_time_zone", Node::Boolean(true));
+    for members in [
+        vec![],
+        vec![("type", one())],
+        vec![("type", text("money"))],
+        vec![("type", text("decimal"))],
+        vec![("type", text("decimal")), ("precision", one())],
+        vec![("type", text("timestamp")), zone.clone()],
+        vec![("type", text("timestamp")), ("precision", text("s"))],
+        vec![("type", text("timestamp")), ("precision", text("h")), zone],
+        vec![("type", text("list"))],
+        vec![("type", text("list")), ("element", one())],
+    ] {
+        assert_eq!(described(&members), None, "{members:?}");
+    }
+    assert_eq!(CellForm::of(&one()), None);
+    let date = described(&[("type", text("date"))]).unwrap();
+    assert!(!date.accepts(&AccipiterValue::Null));
 }
