@@ -12,7 +12,7 @@ import unittest
 from scripts.ci.tests.support import SCRIPTS, TemporaryRepository
 
 CHECK = SCRIPTS / "check_size_budget.mjs"
-BUDGETS = SCRIPTS / "size_budgets.json"
+BUDGETS = SCRIPTS / "size_budgets"
 ENTRY = "index.html"
 ADMINISTRATION = "src/shell/screens/AdministrationScreen.svelte"
 KB = 1000
@@ -23,9 +23,15 @@ def incompressible(size, seed=0):
     return random.Random(seed).randbytes(size)
 
 
+def rows_of_the_repository():
+    """Return every row of the budgets, those of each area in the order of the files."""
+    files = sorted(BUDGETS.glob("*.json"))
+    return [row for file in files for row in json.loads(file.read_text(encoding="utf-8"))["chunks"]]
+
+
 def budgets_of_the_repository():
     """Return the rule, the source and the budget of each row that has a budget."""
-    rows = json.loads(BUDGETS.read_text(encoding="utf-8"))["chunks"]
+    rows = rows_of_the_repository()
     return [(row["rule"], row["source"], row["budget_bytes"]) for row in rows
             if "budget_bytes" in row]
 
@@ -64,7 +70,7 @@ class SizeBudgetTest(unittest.TestCase):
         """Run the check with `budgets`, or with those of the repository, whose build has every
         chunk they name: a small one for each screen."""
         if budgets is None:
-            for index, row in enumerate(json.loads(BUDGETS.read_text(encoding="utf-8"))["chunks"]):
+            for index, row in enumerate(rows_of_the_repository()):
                 if row["source"] not in self.manifest:
                     self.add_chunk(row["source"], {f"assets/{index}.js": b"export {};\n"})
         self.build.write("manifest.json", json.dumps(self.manifest))
@@ -183,12 +189,29 @@ class SizeBudgetTest(unittest.TestCase):
             self.assertEqual((status, len(lines)), (1, 1))
 
     def test_uxq_6_3_each_screen_of_the_application_has_its_row_with_its_bytes(self):
-        rows = json.loads(BUDGETS.read_text(encoding="utf-8"))["chunks"]
+        rows = rows_of_the_repository()
         screens = sorted(path.name for path in
                          (SCRIPTS.parent.parent / "browser/src/shell/screens").glob("*Screen.svelte"))
         named = [row["source"].rsplit("/", 1)[-1] for row in rows]
         self.assertEqual([name for name in screens if name not in named], [])
         self.assertEqual([row["source"] for row in rows if "bytes" not in row], [])
+
+    def test_prf_3_16_the_budgets_of_every_area_are_read_and_a_chunk_has_one_row(self):
+        self.add_chunk(ENTRY, {"assets/main.js": b"export {};\n"})
+        self.add_chunk("src/Screen.svelte", {"assets/screen.js": incompressible(2 * KB)})
+        self.build.write("manifest.json", json.dumps(self.manifest))
+        entry = {"rule": "PRF-3.17", "chunk": "Entry", "source": ENTRY, "budget_bytes": KB}
+        screen = {"rule": "UXQ-6.3", "chunk": "Screen", "source": "src/Screen.svelte",
+                  "budget_bytes": KB}
+        self.build.write("areas/entry.json", json.dumps({"chunks": [entry]}))
+        self.build.write("areas/screen.json", json.dumps({"chunks": [screen]}))
+        run = ["node", str(CHECK), str(self.build.root), str(self.build.root / "areas")]
+        lines = subprocess.run(run, capture_output=True, text=True, check=False).stdout
+        self.assertTrue(lines.startswith("UXQ-6.3: chunk src/Screen.svelte is "), lines)
+        self.build.write("areas/again.json", json.dumps({"chunks": [entry]}))
+        lines = subprocess.run(run, capture_output=True, text=True, check=False).stdout
+        self.assertEqual(lines, "PRF-3.16: the build cannot be measured: "
+                                "two rows name the chunk index.html\n")
 
 
 if __name__ == "__main__":
