@@ -54,6 +54,7 @@ impl Withheld {
                 withheld.undrilled.insert(body.id.clone());
             }
         }
+        withheld.empty_opened(dashboard, seen);
         // Each round takes away what names what the one before took: it only grows, so it ends.
         loop {
             let before = withheld.clone();
@@ -107,6 +108,20 @@ impl Withheld {
         });
         let emptied = asking.map(id_of).filter(|id| ids.contains(*id)).cloned();
         self.emptied.extend(emptied);
+    }
+
+    /// Takes the figures of the panels that open changed by an item the person may not see: without
+    /// it they would show others under the same title.
+    fn empty_opened(&mut self, dashboard: &DashboardDocument, seen: &Seen) {
+        let view = dashboard.default_view.as_ref();
+        let changes = view.and_then(|view| view.panels.as_ref());
+        let hidden = changes
+            .into_iter()
+            .flatten()
+            .filter(|(_, change)| hides_in_change(change, seen))
+            .map(|(panel, _)| panel.clone())
+            .collect();
+        self.empty(dashboard, &hidden);
     }
 
     /// Whether `filter` goes: it names something the person may not see, or what it reaches goes.

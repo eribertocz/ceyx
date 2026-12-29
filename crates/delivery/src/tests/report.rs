@@ -181,3 +181,17 @@ fn con_6_10_who_may_see_everything_receives_the_report_as_it_is() {
     let all = ["SALES", "PAY", "stores.city", "staff.PAY"];
     assert_eq!(received(&all, whole.clone()), whole);
 }
+
+#[test]
+fn con_6_10_con_6_8_a_report_with_a_silent_finding_is_not_publishable() {
+    let told_as = |panel: &str, pointer: &str| {
+        let mut whole = report(&[finding(&of_panel(panel, pointer), "", None)], &[]);
+        whole.publishable = true;
+        received(&["SALES", "stores.city"], whole).publishable
+    };
+    assert!(
+        !told_as("p_1", "/panels/0/title"),
+        "a warning of a hidden panel"
+    );
+    assert!(told_as("p_2", "/panels/1/title"));
+}

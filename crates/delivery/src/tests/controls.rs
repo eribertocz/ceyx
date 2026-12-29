@@ -352,7 +352,7 @@ fn rol_4_1_what_joins_an_emptied_panel_to_others_goes() {
                 \"on\":false},{\"from\":\"p_2\",\"to\":\"p_3\",\"on\":false}],\"drill_sets\":[[\"p_1\",\"p_2\"]],\
                 \"linked_scales\":[[\"p_1\",\"p_2\",\"p_3\"]],\"drill_targets\":[{\"panel\":\"p_1\",\"dashboard\":\
                 \"ceyx:dashboard:d_2\"}]},\"default_view\":{\"panels\":{\"p_1\":{\"as_table\":true},\"p_2\":\
-                {\"as_table\":true},\"p_3\":{\"breakdown\":{\"reference\":\"staff.PAY\"}}}},\
+                {\"as_table\":true}}},\
                 \"look\":{\"member_colors\":[{\"field\":{\"reference\":\"staff.PAY\"},\"member\":\"High\",\
                 \"slot\":\"category_1\"}]}";
     let seen = received(&["SALES"], &of_panels(&panels, more));
@@ -396,4 +396,44 @@ fn rol_4_1_the_image_of_a_panel_that_goes_is_not_named() {
     let images = seen.images.unwrap();
     assert_eq!(images.len(), 1);
     assert_eq!(images[0].id.as_str(), "i_2");
+}
+
+#[test]
+fn rol_4_1_pri_1_a_panel_that_opened_changed_by_a_hidden_item_loses_its_figures() {
+    let link = format!(
+        "{{\"id\":\"p_2\",\"library\":\"ceyx:panel:e_1\",\"version\":\"sha256:{}\",\"linked\":true}}",
+        "ab".repeat(32)
+    );
+    let areas = |rows: &str| {
+        format!(
+            "{{\"areas\":{{\"rows\":[{{\"reference\":\"{rows}\"}}],\"columns\":[],\"values\":[]}}}}"
+        )
+    };
+    let breakdown = |field: &str| format!("{{\"breakdown\":{{\"reference\":\"{field}\"}}}}");
+    for (changed, is_hidden) in [
+        (breakdown("staff.PAY"), true),
+        (areas("staff.PAY"), true),
+        (breakdown("stores.city"), false),
+        (areas("stores.city"), false),
+    ] {
+        let definition = dashboard(&format!(
+            "\"structure\":[{{\"tab\":\"t_1\"}}],\"tabs\":[{{\"id\":\"t_1\",\"name\":\"One\",\"placements\":\
+             [{},{},{}]}}],\"panels\":[{},{link},{}],\"default_view\":{{\"panels\":{{\"p_1\":{changed},\
+             \"p_2\":{changed}}}}}",
+            placement("p_1", ""),
+            placement("p_2", ""),
+            placement("p_3", ""),
+            panel("p_1", &card("Sales", "SALES")),
+            panel("p_3", &card("Sales", "SALES"))
+        ));
+        let seen = received(&["SALES", "stores.city"], &definition);
+        assert_eq!(seen.tabs, definition.tabs);
+        assert!(!is_emptied(&seen, "p_3"), "{changed}");
+        if is_hidden {
+            assert!(is_emptied(&seen, "p_1") && is_emptied(&seen, "p_2"));
+            assert!(seen.default_view.is_none());
+        } else {
+            assert_eq!(text_of(&seen), text_of(&definition));
+        }
+    }
 }

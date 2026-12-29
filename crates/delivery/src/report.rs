@@ -151,6 +151,8 @@ pub(crate) fn deliver_report(
         }
     }
     report.needs = needs;
+    // A silent finding blocks, whatever the level of those it stands for (CON-6.8).
+    report.publishable &= findings.silent.is_empty();
     report.findings = findings.told;
     let withheld = &version.withheld;
     report.queries.retain(|counted| {
