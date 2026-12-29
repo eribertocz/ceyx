@@ -29,7 +29,7 @@ No figure leaves the server before its receipt is verified: the signature, the f
 - `Cargo.toml`, `Cargo.lock` (the library `arrow`, and nothing else)
 - `fuzz/`
 - `perf/`
-- `.github/workflows/ci.yml`, `.github/workflows/full-matrix.yml` (the jobs `speed-budgets` and `speed-absolute`)
+- `.github/workflows/ci.yml`, `.github/workflows/full-matrix.yml` (the jobs `speed-budgets`, `speed-absolute`, `platforms` and `ci-scripts`)
 - `scripts/ci/enforcement.toml`
 - `scripts/ci/tests/test_workflows.py`
 
@@ -46,7 +46,7 @@ None: no screen changes.
 3. The keys and the receipt of an `arrow` result enter by the two ports of "Shapes": only the Accipiter client calls Accipiter. A key that Accipiter turned is read again once, and a flood of unknown key names causes no more reads than RCT-2.2 allows.
 4. The fingerprint of 1 000 000 rows passes the budget of PRF-1.6 on the reference server; on another machine its time is shown and gates nothing (PRF-7), and the memory of the process does not grow with the size of the result.
 5. A fuzz target reads receipts and Arrow streams; none makes the program stop, nor pass.
-6. `speed-budgets` runs in the pull request with its first budgets, under 10 minutes, and `speed-absolute` at night (CIN-1).
+6. `speed-budgets` runs in the pull request with its first budgets, under 10 minutes, and `speed-absolute` at night (CIN-1). The night also makes the fixtures of `perf/` on Windows and macOS and compares their SHA-256 with `perf/counts/fixtures.json` (PRF-2.6, ENG-4.1); the cache of `ci-scripts` counts `perf/Cargo.lock` too.
 
 ## Must not do
 

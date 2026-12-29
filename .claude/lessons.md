@@ -349,6 +349,14 @@ What cost time, and how to avoid it:
 - **Try a new library before the issue that brings it.** A crate of two lines in a worktree and `cargo deny check`
   take a minute and show licences and advisories that the technology table does not.
 - **One issue of a wave touches `Cargo.lock`.** Each library enters with the only issue of its wave that adds one.
+- **"Files" is read against what each rule makes, not only what it changes.** #862 was replaced by #868: a text a rule
+  asks for needs `browser/src/texts/catalog/`; a file of a new kind served by the application needs
+  `crates/ceyx/src/server/embedding.rs`; a color that decides what is accepted needs the tests that pin it. #859 was replaced too: the
+  issue that raises the version needs every test that writes it, `main.rs` with its registry of keys, and the test of routes
+  without a handler. Before approving, raise the version in a copy and list what breaks.
+- **"Rule IDs" names only the rules of the issue.** Every identifier there needs a test; what is left out is said under
+  "Must not do" (#860). The check read nothing for an issue approved by the list until #861.
+- **An issue that reads the plan needs it under "Read".** #859 had to ask for the drafts whose signatures it writes.
 
 ## How the maintainer works
 
@@ -500,3 +508,4 @@ The specification author keeps every session moving:
 | 2026-12-21 | Issues #716, #744 | The paired schemas did not build with the generated reader, broke CON-1.15 against v0.2.0 and left `ceyx.feed_records` and `ceyx.page` out; three replacements and about 20 hours with the quota | Lessons 10 and 12 |
 | 2026-12-21 | Issues #738, #747 | `Dialog.svelte` and `matrix.ts` were not in "Files"; the unstable image cost three full runs | Lessons 11 and 13 |
 | 2026-12-26 | 0.4.0 | The maintainer pasted messages into the sessions by hand, for days, because the rule of 2026-12-13 forbade messages; its reason, a stop for approval each time, no longer held | AGENTS.md: a short message wakes a session, and what counts stays on GitHub. Try the reason of a rule again when it costs the maintainer work |
+| 2026-12-28 | #869 | Approvals and a few lines of `spec/contracts/` in one pull request: the lines made it `full`, 50 minutes, and a browser test at its time limit, which nothing of it touches, held four sessions | An approval never travels with a contract: the text of a contract that one issue builds goes in a branch paired with it (CIN-3.11), and the approval, of kind `text`, takes a minute |
