@@ -61,14 +61,25 @@ describe("the files of the logo (IDY-1.2)", () => {
     expect(holding).toEqual([]);
   });
 
-  test("idy_3_2_the_moving_logo_is_in_the_wait_alone", async () => {
+  test("idy_3_2_the_moving_logo_is_in_the_two_waits_alone", async () => {
     const naming: string[] = [];
     for (const address of await filesUnder(SOURCE)) {
       if (address.pathname.endsWith(".svelte") && /"moving"/u.test(await textOf(address))) {
         naming.push(address.pathname.slice(SOURCE.pathname.length));
       }
     }
-    expect(naming).toEqual(["shell/notices/Waiting.svelte"]);
+    expect(naming.toSorted()).toEqual(["shell/frame/Mark.svelte", "shell/notices/Waiting.svelte"]);
+    // The mark moves where it is told to, which the hero of Sign-in alone does.
+    const telling: string[] = [];
+    for (const address of await filesUnder(SOURCE)) {
+      if (
+        address.pathname.endsWith(".svelte") &&
+        /<Mark[^>]*isMoving/u.test(await textOf(address))
+      ) {
+        telling.push(address.pathname.slice(SOURCE.pathname.length));
+      }
+    }
+    expect(telling).toEqual(["shell/signin/SignIn.svelte"]);
   });
 });
 

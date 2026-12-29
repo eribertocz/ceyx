@@ -83,7 +83,7 @@
 
 /*
  * The place of the logo that says "wait": the middle of the window, over everything and out of the
- * way of every press (IDY-3.3). It stands on a plate of the page, which gives it its free space.
+ * way of every press (IDY-3.3).
  */
 .ceyx-waits {
   position: fixed;
@@ -93,15 +93,6 @@
   place-items: center;
   color: var(--color-text);
   pointer-events: none;
-}
-
-.ceyx-waits > .plate {
-  padding: var(--space-24);
-}
-
-.ceyx-waits > .plate:not(.ceyx-layer) {
-  border-radius: var(--radius-panel);
-  background-color: var(--color-surface-sunken);
 }
 
 .ceyx-chip {

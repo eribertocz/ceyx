@@ -2,8 +2,7 @@
  * The start of the Shell: it reads the installation values (CON-43.1), puts the design layer on
  * the document with the installation's brand scale, and draws the root of the screens of 0.2.0
  * (NAV-1.1). Until `GET /installation` answers nothing is drawn (NAV-1.8) but, once 400 ms passed,
- * the logo that says "wait" (IDY-3), as also while Ceyx leaves for the sign-in page; what is shown
- * when it cannot be read is the work of the notice screens. When the person is not signed in the root
+ * the logo that says "wait" (IDY-3); what is shown when it cannot be read is the work of the notice screens. When the person is not signed in the root
  * draws the Sign-in screen in place of the frame, in the language of NAV-6.5 (NAV-13,
  * `signin/session.ts`). Signed in, it reads the person's record (`GET /me`) for their language,
  * theme and density (CON-19.8), and draws the frame in the person's language, else the
@@ -30,7 +29,7 @@ import { mountRoot } from "./Mount.svelte";
 import { CallsOfRecord, personOf, type RootHolder } from "./person";
 import { appearanceOf, applyAppearance } from "./preferences/appearance";
 import { LiveCatalog, liveRootProperties } from "./preferences/live.svelte";
-import { PageLook, Waits } from "./notices";
+import { PageLook, waitToOpen } from "./notices";
 import { heldOf, type SignedIn } from "./properties";
 import { ReadOnlyMode } from "./read_only";
 import { APPLICATION_VERSION, ReloadOffer } from "./reload";
@@ -129,6 +128,7 @@ function signInOf(
       languages: environment.languages ?? [],
       path: environment.path,
       leave: environment.leave,
+      wait: environment.ports.wait,
       takeFragment: environment.takeFragment ?? (() => ""),
     },
     installation,
@@ -311,11 +311,9 @@ function heardEnvironment(
   given: ShellEnvironment,
   reload: ReloadOffer,
   readOnly: ReadOnlyMode,
-  waits: Waits,
 ): ShellEnvironment {
   return {
     ...given,
-    leave: waits.leaving(given.leave),
     ports: {
       ...versionHeardPorts(given.ports, (version) => {
         reload.heard(version);
@@ -345,15 +343,18 @@ export async function startShell(
   });
   const readOnly = new ReadOnlyMode();
   const look = new PageLook(page, given);
-  const waits = new Waits({ target, wait: given.ports.wait, dressed: () => look.language() });
-  const environment = heardEnvironment(given, reload, readOnly, waits);
+  const environment = heardEnvironment(given, reload, readOnly);
   const typeface = Promise.race([typefaceReady(page), environment.ports.wait(TYPEFACE_WAIT)]);
   const calls = new ServerCalls(environment.ports);
   const asked = calls.installation();
-  waits.open();
+  const opening = waitToOpen({
+    target,
+    wait: given.ports.wait,
+    dressed: () => look.language(),
+  });
   const read = await asked;
   if (read.kind !== "document") {
-    waits.arrived();
+    opening.end();
     return NOTHING_DRAWN;
   }
   const installation = read.value;
@@ -374,9 +375,9 @@ export async function startShell(
           readOnly,
         })
       : startSignIn(page, target, environment, calls, installation, signIn);
-  waits.arrived();
+  opening.end();
   return () => {
-    waits.stop();
+    opening.stop();
     stop();
   };
 }

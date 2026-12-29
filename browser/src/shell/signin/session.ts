@@ -6,6 +6,7 @@
  * answer leaves the frame to be drawn. Without a session the language is the first of the
  * browser's languages that the interface has, else the installation's default (NAV-6.5).
  */
+import type { Ports } from "../../server_client";
 import type { InstallationDocument, ServerCalls } from "../../server_client/calls/index";
 import { signInAddress } from "./address";
 import { signInLanguage } from "./language";
@@ -20,6 +21,8 @@ export interface SignInEnvironment {
   readonly path: string;
   /** Goes to `address`, leaving the application. */
   readonly leave: (address: string) => void;
+  /** Resolves some milliseconds later. */
+  readonly wait: Ports["wait"];
   /** The fragment of the address, `#` included, which is removed from the address. */
   readonly takeFragment: () => string;
 }
@@ -46,6 +49,7 @@ export async function signInValuesOf(
   return {
     language: signInLanguage(environment.languages, installation.language),
     notice,
+    wait: environment.wait,
     onSignIn: (issuer) => {
       environment.leave(signInAddress(environment.path, issuer));
     },

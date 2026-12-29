@@ -1,6 +1,6 @@
 /**
- * When the logo that says "wait" is shown (IDY-3.3): only once a wait has lasted 400 ms, and then
- * for at least 500 ms, so that it never blinks. What was waited for is drawn at once, under it.
+ * When the logo says "wait" (IDY-3.3): only once a wait has lasted 400 ms, and then for at least
+ * 500 ms, so that it never blinks. What was waited for is drawn at once, under it.
  */
 
 /** How long a wait lasts before the logo is shown, in milliseconds. */
@@ -9,10 +9,7 @@ export const WAIT_BEFORE = 400;
 /** How long the logo stays at least once it is shown, in milliseconds. */
 export const WAIT_AT_LEAST = 500;
 
-/** What is waited for: Ceyx opens, or it leaves for the sign-in page (IDY-3.2). */
-export type Waited = "opening" | "leaving";
-
-/** The logo in the page. */
+/** The logo as it says "wait". */
 export interface ShownWait {
   /** It leaves, over what is drawn under it. */
   readonly leave: () => void;

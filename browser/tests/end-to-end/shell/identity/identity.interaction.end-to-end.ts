@@ -285,18 +285,44 @@ test.describe("nowhere else (IDY-3.2)", () => {
     await expect(page.locator('[data-file="moving"]')).toHaveCount(0);
   });
 
-  test("idy_3_2_the_test_case_8_a_busy_button_has_its_own_sign_and_the_logo_is_over_the_page", async ({
+  for (const [width, size] of [
+    [1440, 56],
+    [390, 40],
+  ] as const) {
+    test(`idy_3_2_idy_3_4_the_test_case_8_the_mark_of_the_hero_moves_in_its_place_at_${width}_px`, async ({
+      page,
+    }) => {
+      await open(page, width, { isSignedOut: true });
+      // An answer without a document: the browser stays where it is, as while it leaves.
+      await page.route("**/signin?**", (route) => route.fulfill({ status: 204 }));
+      const mark = page.locator('[data-part="hero"] .ceyx-mark');
+      const place = await mark.boundingBox();
+      expect([place?.width, place?.height]).toEqual([size, size]);
+      const button = page.getByRole("main").getByRole("button");
+      await button.click();
+      await expect(button.locator(".ceyx-turning")).toHaveCount(1);
+      await expect(mark).toHaveAttribute("data-file", "moving");
+      expect(await drawingOf(page, '[data-part="hero"] .ceyx-mark')).toEqual(
+        (await appearanceOf(page)) === "ink"
+          ? { file: "ceyx-mark-ink", way: "ink" }
+          : { file: "ceyx-mark-moving-dark", way: "drawn" },
+      );
+      expect(await mark.boundingBox()).toEqual(place);
+      await expect(page.locator(".ceyx-mark")).toHaveCount(1);
+      await expect(page.locator('[data-part="wait"]')).toHaveCount(0);
+      await expect(page.getByText("Going to the sign-in page")).toHaveCount(1);
+    });
+  }
+
+  test("idy_3_4_the_test_case_9_with_reduced_motion_the_mark_of_the_hero_is_still", async ({
     page,
   }) => {
-    await open(page, 390, { isSignedOut: true });
-    // An answer without a document: the browser stays where it is, as while it leaves.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await open(page, 1440, { isSignedOut: true });
     await page.route("**/signin?**", (route) => route.fulfill({ status: 204 }));
-    const button = page.getByRole("main").getByRole("button");
-    await button.click();
-    await expect(button.locator(".ceyx-turning")).toHaveCount(1);
-    await expect(page.locator('[data-part="wait"]')).toBeVisible();
-    await expect(button.locator(".ceyx-mark")).toHaveCount(0);
+    await page.getByRole("main").getByRole("button").click();
     await expect(page.getByText("Going to the sign-in page")).toHaveCount(1);
+    expect((await drawingOf(page, ".ceyx-mark")).file).not.toContain("moving");
   });
 });
 

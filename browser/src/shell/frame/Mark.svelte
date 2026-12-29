@@ -15,9 +15,11 @@
     surface: MarkSurface;
     /** Its size in CSS px. */
     size?: MarkSize;
+    /** Whether it moves in its place, to say "wait" (IDY-3.2). */
+    isMoving?: boolean;
   }
 
-  const { name = "", surface, size = 32 }: Properties = $props();
+  const { name = "", surface, size = 32, isMoving = false }: Properties = $props();
 </script>
 
 <span
@@ -28,5 +30,5 @@
   data-part="mark"
   data-surface={surface}
   data-size={size}
-  data-file={markDrawing(size)}
+  data-file={isMoving ? "moving" : markDrawing(size)}
 ></span>

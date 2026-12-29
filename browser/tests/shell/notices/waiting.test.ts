@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The logo that says "wait" (IDY-3, identity test cases 6 and 9): shown only after 400 ms, then for
-// at least 500 ms, over what arrives; its text said once; and the wait of Ceyx as it leaves for the
-// sign-in page.
+// at least 500 ms, over what arrives; its text said once; and the mark of the hero
+// that moves while the Sign-in screen leaves (test case 8).
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import "../../base_components/resize_observer";
@@ -208,7 +208,7 @@ describe("for everyone (IDY-3.4)", () => {
   });
 });
 
-describe("Ceyx leaves for the sign-in page (IDY-3.2)", () => {
+describe("the Sign-in screen leaves (IDY-3.2)", () => {
   /** Starts Ceyx, waits for the Sign-in screen and presses its button. */
   async function leave(): Promise<string[]> {
     const left: string[] = [];
@@ -220,26 +220,41 @@ describe("Ceyx leaves for the sign-in page (IDY-3.2)", () => {
     return left;
   }
 
-  test("idy_3_2_idy_3_4_the_logo_comes_after_400_ms_and_says_where_it_goes", async () => {
+  /** The drawing of the mark of the hero. */
+  function drawing(): string | null | undefined {
+    return document.querySelector('[data-part="hero"] .ceyx-mark')?.getAttribute("data-file");
+  }
+
+  /** How many times the page says that it leaves. */
+  function said(): number {
+    return document.body.textContent.split("Going to the sign-in page").length - 1;
+  }
+
+  test("idy_3_2_idy_3_3_idy_3_4_after_400_ms_the_mark_of_the_hero_moves_and_nothing_is_over_the_screen", async () => {
     expect(await leave()).toEqual([signInAddress("/")]);
     await pass(399);
-    expect(wait()).toBeNull();
+    expect(drawing()).toBe("whole");
+    expect(said()).toBe(0);
     await pass(51);
-    expect(wait()?.textContent.trim()).toBe("Going to the sign-in page");
+    expect(drawing()).toBe("moving");
+    expect(said()).toBe(1);
     await pass(5000);
-    expect(wait()).not.toBeNull();
+    expect(drawing()).toBe("moving");
+    expect(wait()).toBeNull();
   });
 
-  test("idy_3_2_a_page_the_browser_brings_back_waits_for_nothing", async () => {
+  test("idy_3_3_a_page_the_browser_brings_back_shows_the_mark_still", async () => {
     await leave();
     await pass(500);
     dispatchEvent(new Event("pageshow"));
-    expect(wait()).not.toBeNull();
+    await pass(1);
+    expect(drawing()).toBe("moving");
     const back = new Event("pageshow");
     Object.defineProperty(back, "persisted", { value: true });
     dispatchEvent(back);
-    expect(wait()).toBeNull();
+    await pass(1);
+    expect(drawing()).toBe("whole");
     await pass(1000);
-    expect(wait()).toBeNull();
+    expect(drawing()).toBe("whole");
   });
 });

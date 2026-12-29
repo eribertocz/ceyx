@@ -4,4 +4,5 @@
  */
 export { default as NotFound } from "./NotFound.svelte";
 export { PageLook, type SystemLook } from "./page_look";
-export { Waits, type WaitsOptions } from "./waits";
+export { beginWait, type Wait } from "./waiting";
+export { waitToOpen, type OpeningOptions } from "./waits";

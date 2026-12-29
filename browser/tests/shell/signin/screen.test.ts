@@ -8,6 +8,7 @@ import { tick } from "svelte";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { elementsOutsideTheCatalog } from "../../../src/base_components";
+import { browserPorts } from "../../../src/server_client";
 import type { InstallationDocument } from "../../../src/server_client/calls/index";
 import { Root } from "../../../src/shell";
 import type { SignInNotice } from "../../../src/shell/signin";
@@ -54,7 +55,12 @@ async function drawSignIn(drawn: Drawn = {}) {
       path: "/preferences",
       catalog: catalogOf(language),
       onSignOut: () => undefined,
-      signIn: { language, notice: drawn.notice, onSignIn: drawn.onSignIn ?? (() => undefined) },
+      signIn: {
+        language,
+        notice: drawn.notice,
+        wait: browserPorts().wait,
+        onSignIn: drawn.onSignIn ?? (() => undefined),
+      },
     },
   });
   await view.findByRole("heading", { level: 1 });
