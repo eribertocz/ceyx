@@ -171,8 +171,23 @@ function joined(parts: readonly FigurePart[]): FigurePart[] {
   return result;
 }
 
+/** The most decimals `Intl` writes. */
+const MOST_DECIMALS = 100;
+
+/** `value`, over zero, with more decimals than `Intl` writes: its whole part, the mark and each digit. */
+function longText(value: Decimal, decimals: number, writing: Writing): string {
+  const [whole = "", part = ""] = decimalText(value).split(".");
+  const ones = writing.numbers({ useGrouping: "always" });
+  const mark = ones.formatToParts(0.5).find(({ type }) => type === "decimal")?.value ?? ".";
+  const digits = [...part.padEnd(decimals, "0")].map((digit) => ones.format(Number(digit)));
+  return `${ones.format(BigInt(whole))}${mark}${digits.join("")}`;
+}
+
 /** The digits and the marks of `value`, without its sign, with exactly `decimals` decimals. */
 function figureText(value: Decimal, decimals: number, writing: Writing): string {
+  if (decimals > MOST_DECIMALS) {
+    return longText(absoluteOf(value), decimals, writing);
+  }
   const options = { useGrouping: "always", minimumFractionDigits: decimals } as const;
   return writing
     .numbers({ ...options, maximumFractionDigits: decimals })

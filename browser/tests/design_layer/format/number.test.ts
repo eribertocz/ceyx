@@ -82,6 +82,22 @@ describe("a figure as it is shown", () => {
   });
 });
 
+describe("a figure with more decimals than `Intl` writes", () => {
+  test("dsg_4_5_kpi_1_22_it_is_written_whole_with_the_marks_of_the_person", () => {
+    const tiny = decimalOf("-1.5e-120");
+    const zeros = "0".repeat(119);
+    const whole = { decimals: 121, unit: "kg" };
+    expect(tiny && writeNumber(tiny, SPANISH, whole).text).toBe(`\u22120,${zeros}15\u00A0kg`);
+    expect(tiny && plainNumber(tiny, "es-ES")).toBe(`-0,${zeros}15`);
+    const long = decimalOf(`1234567.${"12".repeat(60)}`);
+    expect(long && writeNumber(long, ENGLISH, { decimals: 120 }).text).toBe(
+      `1,234,567.${"12".repeat(60)}`,
+    );
+    const digits = new Writing(ENGLISH.catalog, "ar-EG");
+    expect(tiny && writeNumber(tiny, digits, { decimals: 121 }).text).toMatch(/١٥$/u);
+  });
+});
+
 describe("a figure as it is read and copied (DSG-4.6)", () => {
   test("dsg_4_6_a_screen_reader_gets_the_minus_sign_in_words", () => {
     const value = decimalOf("-1234.5");
