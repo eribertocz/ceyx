@@ -71,6 +71,7 @@ Paired branch `spec/health-accipiter` (CIN-3.11): the member `accipiter` of `cey
 - `conformance/security/test_viewing.py`
 - `conformance/security/test_isolation.py`, `conformance/security/isolation.py` (the search by names of the model, CON-16.15)
 - `docs/installation.md` (Accipiter: its address, its version and the limits it must give, ADM-9.1)
+- `Cargo.lock` (only the foundation libraries of the workspace that `viewing` now names, technology 9.2)
 
 If another file must change, stop and say why in this issue.
 

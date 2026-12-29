@@ -7,8 +7,9 @@ of **0.5.0 "First figure"**. The version is specified: review it, fix the gaps, 
 
 1. Read `AGENTS.md`, this page, `.claude/lessons.md` and `spec/status.md` ("Plan of 0.5.0").
 2. Read the neighbors (below), #614 and eribertocz/ornis#28.
-3. Follow #858, which is being programmed. Nothing else of 0.5.0 merges before it.
-4. When #857 closes, start the sessions of #859, #860, #861 and #862, at the same time.
+3. Follow the pull requests of wave 1: #873 (Identity, #868) merges first, then #875 (Shapes, #884); the one of #872
+   (Laboratory) in any order.
+4. Start each session of wave 2 when what it waits for is on `main` (`spec/status.md`).
 
 ## Where everything is
 
@@ -16,7 +17,7 @@ of **0.5.0 "First figure"**. The version is specified: review it, fix the gaps, 
 |---|---|
 | The plan: 20 issues, 5 waves, who waits for whom | `spec/status.md` |
 | The 251 rules of the version | `spec/coverage/0.5.0.md` |
-| The 14 issues still to create, whole, with their files | `drafts/issues-0.5.0/` |
+| The 8 issues still to create, whole, with their files | `drafts/issues-0.5.0/` |
 | The words of every new screen, in both languages | `spec/interface/navigation-figures.md` |
 | The versions up to 1.0 and what other modules give us or wait for | `spec/roadmap.md`: RDM-2, RDM-5, RDM-9 |
 | How the work is done, and every mistake made | `.claude/lessons.md`, `spec/engineering/development-workflow.md` |
@@ -28,8 +29,8 @@ of **0.5.0 "First figure"**. The version is specified: review it, fix the gaps, 
 
 | Wave | State |
 |---|---|
-| 1 | #858 in course: branch `issue-858-two-measures`, session "Ceyx #858"; it repairs `main` (#857). #859, #860, #861, #862: approved, wait for #857 to close |
-| 2 | Drafts `client`, `receipt-check`, `delivery`, `kpi-card`, `signin`, `overload` |
+| 1 | #858 and #861 merged. #868 (in the place of #862), #884 (of #859) and #872 (of #860): in review |
+| 2 | #876 client, #877 receipt check, #878 delivery, #879 overload, #880 KPI card, #881 sign-in: approved |
 | 3 | Drafts `planner`, `viewing`, `publishing`, `trees` |
 | 4 | Drafts `dashboard`, `library-screens`; #864 "One form", created and not approved |
 | 5 | Drafts `simple`, `whole-path` |
@@ -37,8 +38,8 @@ of **0.5.0 "First figure"**. The version is specified: review it, fix the gaps, 
 For each wave: read its drafts against `main`, create the issues, delete the drafts, and approve them all in
 one pull request (`.github/approved-issues.txt`, and `.github/paired-branches.txt` for a paired one).
 
-**Paired branches, written, never with a pull request of their own** (CIN-3.11): `spec/identity-values`
-(#862, listed); `spec/health-accipiter` ("Viewing"); `spec/one-form` (#864). Before its wave each merges
+**Paired branches, written, never with a pull request of their own** (CIN-3.11): `spec/identity-wait`
+(#868, listed) and `spec/identity-last` (#884, listed: the frames of a panel on top of it); `spec/health-accipiter` ("Viewing"); `spec/one-form` (#864). Before its wave each merges
 `main` and runs `build_index.py`: a conflict in `spec/coverage/README.md` is only the generated file.
 
 ## Waiting for the maintainer
@@ -48,7 +49,7 @@ one pull request (`.github/approved-issues.txt`, and `.github/paired-branches.tx
   figures, publishing and history, the folder trees; and the identity (chapter 30), used as it is.
 - The package `ceyx` made public on GitHub. Then tell `ornis` on #614 that 0.4.0 can be used.
 - The result of the two commands that verify the signature of 0.4.0 (`docs/installation.md`).
-- The check `changes` made a required check of `main`, once #857 closes.
+- The check `changes` made a required check of `main`.
 - Whether P-1 to P-4 and P-6 (`drafts/`) are sent to the other modules. P-2 and P-4 are corrected first.
 
 ## The repositories to follow
@@ -61,7 +62,7 @@ whole on 2026-12-25; since then their `main` moved to the numbers in brackets, w
 | `accipiter` | 0.8.0 (0.9.0) | Gives every figure and its receipt. 0.5.0 needs 0.8.0, released: nothing holds it back |
 | `menura` | 1.7.0 (1.8.0) | The model, reached only through Accipiter. Look whether the ontology of Apache Ossie (6.7) is released |
 | `mergus` | 0.8.0 (0.9.1) | We owe signed statements in the test kit and 12 icons (`spec/contracts/host.md`) before our 0.17.0, and a field for the tree before 0.19.0. It owes its trial in Firefox and WebKit, and its size |
-| `ornis` | 0.2.2 (0.2.3) | Installs Ceyx. Its requests are #614; the board of the platform is its #28. It waits for the sign-in that explains itself (draft `signin`), and is told on #614 when `spec/one-form` changes the release sheet (REL-2.2) |
+| `ornis` | 0.2.2 (0.2.3) | Installs Ceyx. Its requests are #614; the board of the platform is its #28. It waits for the sign-in that explains itself (#881), and is told on #614 when `spec/one-form` changes the release sheet (REL-2.2) |
 | `nucifraga` | #828 | Its 21 requests are planned by version (RDM-9.4). Private: copy nothing from it here |
 
 ## Rules of the maintainer that are easy to miss
