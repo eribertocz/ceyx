@@ -99,14 +99,16 @@ impl OtlpSender for Destination {
     }
 }
 
-/// The value of `ceyx_requests_in_progress` in `body`, an OTLP call: the integer that follows its
-/// name at the end of its only point.
-fn in_progress(body: &[u8]) -> u8 {
+/// Whether `ceyx_requests_in_progress` is `count` in `body`, an OTLP call: between its name and that
+/// of the next metric, its only point ends with the field `as_int` (6), 64 bits, compared whole,
+/// since its times may hold any byte.
+fn is_in_progress(body: &[u8], count: u64) -> bool {
+    let place = |bytes: &[u8], part: &[u8]| bytes.windows(part.len()).position(|at| at == part);
     let name = b"ceyx_requests_in_progress";
-    let start = body.windows(name.len()).position(|part| part == name);
-    let after = &body[start.unwrap() + name.len()..];
-    let value = after.iter().position(|byte| *byte == 0x31).unwrap();
-    after[value + 1]
+    let after = &body[place(body, name).unwrap() + name.len()..];
+    let own = &after[..place(after, b"ceyx_").unwrap_or(after.len())];
+    let point = [&[0x31], count.to_le_bytes().as_slice()].concat();
+    place(own, &point).is_some()
 }
 
 #[tokio::test]
@@ -143,9 +145,9 @@ async fn prf_6_14_a_download_is_a_request_in_progress_until_it_is_written() {
         settle().await;
         clock.advance(Duration::from_mins(1));
         settle().await;
-        in_progress(&destination.0.lock().unwrap())
+        destination.0.lock().unwrap().clone()
     };
-    assert_eq!(sent().await, 1);
+    assert!(is_in_progress(&sent().await, 1));
     drop(answer);
-    assert_eq!(sent().await, 0);
+    assert!(is_in_progress(&sent().await, 0), "it is written");
 }
