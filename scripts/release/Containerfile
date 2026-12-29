@@ -7,6 +7,8 @@
 # user 65532 the image runs as, so its file system is read-only apart from `/data`, the data
 # folder, which that user owns; it runs with `--read-only` and a volume at `/data`.
 # The build context holds the program `ceyx` and an empty folder `data`.
+# Origin (ENG-7.5): no signed list; the registry of Google, by the tag below; 2026-12-28;
+# `docker buildx imagetools inspect gcr.io/distroless/cc-debian13:nonroot`.
 FROM gcr.io/distroless/cc-debian13:nonroot@sha256:147226966a55b5d45e282d5c504872f2b0abcc2ef2a3a7eba44f8e175f872bdd AS base
 
 FROM scratch

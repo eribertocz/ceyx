@@ -97,14 +97,18 @@ nothing redraws, approximates or rounds them. The real screens are shown before 
 - **IDY-3.1.** **The movement** is that of `ceyx-mark-moving.svg`: in 3.6 s the bars come out of the water one
   after another and each reflection grows with its bar, a soft wave rocks them, all comes to rest,
   and they go back to the water. It is CSS only and changes only `transform` (UXQ-1.4).
-- **IDY-3.2.** **Where:** in the middle of the window while Ceyx opens for the first time, and while it leaves
-  for the sign-in page. Nowhere else: a panel, a list, a card or a table keeps its skeleton
-  (DSG-6.3, DSH-6.6), and a busy Button its own sign (DSG-10.5).
-- **IDY-3.3.** **It never blinks.** It shows only when 400 ms have passed, and then stays at least 500 ms;
-  NAV-1.8 holds until those 400 ms. This never delays what is ready to be pressed: what arrives is
-  drawn under it at once, and it leaves over it within `duration.open`.
+- **IDY-3.2.** **Where:** in two places and nowhere else. While Ceyx opens for the first time, in the middle of
+  the window, over the empty page. While the Sign-in screen leaves for the sign-in page, it is the mark that is
+  already in its hero (NAV-13.4), which moves in its place and at its size, with
+  `ceyx-mark-moving-dark.svg`: nothing is drawn over the screen. Leaving from any other screen shows no logo.
+  A panel, a list, a card or a table keeps its skeleton (DSG-6.3, DSH-6.6), and a busy Button its own sign
+  (DSG-10.5), on Sign-in too.
+- **IDY-3.3.** **It never blinks.** It shows, or the mark of the hero starts to move, only when 400 ms have
+  passed, and then lasts at least 500 ms; NAV-1.8 holds until those 400 ms. This never delays what is ready to be
+  pressed: what arrives is drawn under it at once, and it leaves over it within `duration.open`. A page the
+  browser brings back shows the mark still.
 - **IDY-3.4.** **For everyone.** With reduced motion the mark is still. It is `aria-hidden`; a text says the
-  wait, once: `start.wait` while Ceyx opens, `signin.leaving` while it leaves for the sign-in page. Before
+  wait, once: `start.wait` while Ceyx opens, `signin.leaving` while the Sign-in screen leaves. Before
   `GET /installation` answers, its language is the first of the browser that the interface has, else English. In high contrast and forced colors it is still too, in one ink.
 
 ## The texts of the wait
@@ -125,6 +129,6 @@ nothing redraws, approximates or rounds them. The real screens are shown before 
 | 5 | An installation with brand `#0e7490` and no logo | Its scale in the interface; the colors of the logo unchanged | IDY-1.3, IDY-2.4 |
 | 6 | `GET /installation` answered after 100 ms; after 450 ms; after 2 s | Never shown; shown at 400 ms and gone after 900 ms, the screen pressed from 450 ms on; shown at 400 ms until the answer | IDY-3.3 |
 | 7 | Five images of the movement | Each reflection as high as its bar | IDY-3.1 |
-| 8 | A dashboard of ten panels loading; a busy Button | Ten skeletons, no logo; its own sign | IDY-3.2 |
+| 8 | A dashboard of ten panels loading; a busy Button; "Sign in" pressed and 450 ms without the page, at 1 440 px and at 390 px; the warning that a session ends, continued | Ten skeletons, no logo; its own sign; the mark of the hero moves in its place, nothing over the screen; no logo | IDY-3.2 |
 | 9 | The wait with reduced motion, with forced colors and with a screen reader | Still; still in one ink; the text said once | IDY-3.4 |
 | 10 | The manifest, without a session; with a brand and a logo of the installation | Its members and its three icons, each served; the same bytes | IDY-1.6 |

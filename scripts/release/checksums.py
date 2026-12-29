@@ -25,6 +25,14 @@ def sha256_of(path):
         return hashlib.file_digest(content, "sha256").hexdigest()
 
 
+def matches_sums(path, sums):
+    """Return whether the text `sums` names the file at `path` with its SHA-256."""
+    name = pathlib.Path(path).name
+    expected = [line.split()[0] for line in sums.splitlines()
+                if len(line.split()) == 2 and line.split()[1].lstrip("*") == name]
+    return len(expected) == 1 and expected[0] == sha256_of(path)
+
+
 def listed_files(version):
     """Return the files the checksums list, in the order of the bytes of their names."""
     names = [*platforms.described_files(version), platforms.sheet_name(version),
