@@ -12,10 +12,10 @@ import installationWithBrand from "../../../../contracts/examples/ceyx.installat
 import { tokenValue } from "../token-value";
 import { PRIMITIVE_SCALES } from "../tokens/specification";
 
-/** The blue scale of DSG-2.6, light to dark. */
-const BLUE = PRIMITIVE_SCALES["blue"] ?? [];
+/** The indigo of DSG-2.6, light to dark (IDY-2.1). */
+const INDIGO = PRIMITIVE_SCALES["indigo"] ?? [];
 
-/** The roles the brand scale takes the place of the blue scale in (DSG-2.5, DSG-12.1). */
+/** The roles in which the brand scale takes the place of the indigo (DSG-2.5, DSG-12.1). */
 const ROLES = [
   "action",
   "focus",
@@ -30,18 +30,18 @@ const ROLES = [
   "hero-glow",
 ];
 
-describe("the brand scale in place of the blue scale (DSG-2.1, CON-43.1)", () => {
-  test("dsg_2_1_dsg_12_1_the_blue_scale_as_brand_gives_the_values_of_the_tokens_document", () => {
-    const colors = brandColors(BLUE);
+describe("the brand scale in place of the indigo (DSG-2.1, CON-43.1)", () => {
+  test("idy_2_4_dsg_2_5_each_indigo_role_has_a_step_of_the_brand_and_no_other_role_has", () => {
+    const colors = brandColors(installationWithBrand.scale);
     for (const theme of THEMES) {
-      const roles = TOKENS_DOCUMENT[theme].color;
-      for (const [role, hex] of colors.get(theme) ?? []) {
-        expect(`${theme} ${role} ${hex}`).toBe(`${theme} ${role} ${tokenValue(roles[role])?.hex}`);
-      }
+      const indigo = ROLES.filter((role) =>
+        INDIGO.includes(tokenValue(TOKENS_DOCUMENT[theme].color[role])?.hex ?? ""),
+      );
+      expect([...(colors.get(theme)?.keys() ?? [])]).toEqual(indigo);
     }
   });
 
-  test("dsg_2_1_every_blue_role_takes_its_step_of_the_brand_and_nothing_else_changes", () => {
+  test("dsg_2_1_every_indigo_role_takes_its_step_of_the_brand_and_nothing_else_changes", () => {
     const scale = installationWithBrand.scale;
     const colors = brandColors(scale);
     expect(Object.fromEntries(colors.get("light") ?? [])).toEqual({
@@ -69,10 +69,10 @@ describe("the brand scale in place of the blue scale (DSG-2.1, CON-43.1)", () =>
       "hero-glow": scale[6],
     });
     expect(Object.fromEntries(colors.get("high-contrast-light") ?? [])).toEqual({
-      action: scale[6],
-      focus: scale[6],
+      action: scale[7],
+      focus: scale[7],
       selection: scale[0],
-      "chip-filter-text": scale[6],
+      "chip-filter-text": scale[7],
       "bar-selected-surface": scale[0],
     });
     expect(Object.fromEntries(colors.get("high-contrast-dark") ?? [])).toEqual({
@@ -120,10 +120,10 @@ describe("the brand scale in place of the blue scale (DSG-2.1, CON-43.1)", () =>
         "}",
         "",
         '[data-theme="high-contrast-light"] {',
-        `  --color-action: ${scale[6]};`,
-        `  --color-focus: ${scale[6]};`,
+        `  --color-action: ${scale[7]};`,
+        `  --color-focus: ${scale[7]};`,
         `  --color-selection: ${scale[0]};`,
-        `  --color-chip-filter-text: ${scale[6]};`,
+        `  --color-chip-filter-text: ${scale[7]};`,
         `  --color-bar-selected-surface: ${scale[0]};`,
         "}",
         "",
@@ -140,11 +140,11 @@ describe("the brand scale in place of the blue scale (DSG-2.1, CON-43.1)", () =>
   });
 
   test("dsg_2_1_a_scale_not_of_nine_colors_changes_nothing", () => {
-    expect(brandStylesheet(BLUE.slice(0, 8))).toBe("");
-    expect(brandStylesheet([...BLUE.slice(0, 8), "blue"])).toBe("");
+    expect(brandStylesheet(installationWithBrand.scale.slice(0, 8))).toBe("");
+    expect(brandStylesheet([...installationWithBrand.scale.slice(0, 8), "blue"])).toBe("");
   });
 
-  test("dsg_2_1_the_brand_comes_after_the_tokens_and_without_one_the_blue_scale_stays", () => {
+  test("dsg_2_1_the_brand_comes_after_the_tokens_and_without_one_the_indigo_stays", () => {
     const scale = installationWithBrand.scale;
     const withBrand = designStylesheet(scale);
     expect(withBrand.startsWith(designTokensStylesheet)).toBe(true);

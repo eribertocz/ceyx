@@ -66,7 +66,7 @@
 
 <Frame
   brand={{ kind: "name", name: "Andina" }}
-  barBrand={{ brand: { kind: "name", name: "Andina" }, isOnPlate: false }}
+  barBrand={{ brand: { kind: "name", name: "Andina" }, isOnPlate: false, surface: "deep" }}
   {...frame}
   place={[{ name: "screen.folders", href: "/folders" }]}
   person="Mariana Rojas"

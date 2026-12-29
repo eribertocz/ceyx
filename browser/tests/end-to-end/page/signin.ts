@@ -86,6 +86,9 @@ export function mountSignIn(target: HTMLElement, parameters: URLSearchParams): v
       signIn: {
         language,
         notice: noticeOfFragment(fragmentOf(parameters)),
+        // It never comes: the mark that moves while the screen leaves (IDY-3.2), a picture no test
+        // can hold still, is seen on the application as it is released.
+        wait: () => new Promise(() => undefined),
         onSignIn: (issuer?: Issuer) => {
           left.append(`${signInAddress("/", issuer)}\n`);
         },

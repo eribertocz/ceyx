@@ -12,9 +12,9 @@ import type { Scene } from "./scenes";
 import { expect, contentsDrawn, openScene, test } from "./screens";
 import { adoptStyle } from "../base_components/gallery";
 
-/** The scales the server derives from brands of four hues (DSG-2.2), and the blue scale. */
+/** The scales the server derives from brands of four hues (DSG-2.2), and the indigo of Ceyx. */
 const BRANDS: Readonly<Record<string, readonly string[]>> = {
-  "the blue scale": [],
+  indigo: [],
   violet: "#f0eefe #e1dbfe #c7bafd #a991f9 #8e67f0 #723dd6 #562da3 #432480 #331d62".split(" "),
   teal: "#eaf2f5 #d2e3ea #aacbd8 #78aec2 #4592ac #0a738f #08566c #094354 #0a3441".split(" "),
   blue: "#e9f1fd #d0e1fa #a7c7f6 #75a6ef #4485e3 #1463c9 #0e4a99 #0c3a78 #0b2d5c".split(" "),

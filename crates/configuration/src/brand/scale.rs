@@ -6,7 +6,7 @@ use super::gamut::to_srgb;
 /// The number of steps of the brand scale.
 pub const STEPS: usize = 9;
 
-/// The lightness of each step: that of the blue scale.
+/// The lightness of each step.
 const LIGHTNESS: [f64; STEPS] = [
     0.955, 0.906, 0.822, 0.721, 0.621, 0.515, 0.422, 0.358, 0.303,
 ];
@@ -22,10 +22,10 @@ const REFERENCE_CHROMA: f64 = 0.175;
 /// The most the chroma of the steps is multiplied by.
 const MOST_FACTOR: f64 = 1.25;
 
-/// The brand scale, light to dark: it takes the place of the blue scale step for step.
+/// The brand scale, light to dark: it takes the place of the indigo step for step.
 pub type BrandScale = [BrandColor; STEPS];
 
-/// The scale of the brand color `color` (DSG-2.5): the lightness of the blue scale, the hue of
+/// The scale of the brand color `color` (DSG-2.5): the lightness of DSG-2.5, the hue of
 /// `color`, and chroma multiplied by the chroma of `color` ÷ 0.175 (at most 1.25), each step
 /// brought inside sRGB and rounded. Same color, same bytes.
 ///

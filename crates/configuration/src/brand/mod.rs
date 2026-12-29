@@ -2,7 +2,7 @@
 //! (ADM-2.5, ADM-10.4, DSG-2.2, DSG-2.5).
 //!
 //! The brand color is one sRGB value written `#rrggbb` ([`BrandColor`]). Its scale
-//! ([`brand_scale`]) takes the place of the blue scale; [`check_brand_color`] runs the tests of
+//! ([`brand_scale`]) takes the place of the indigo; [`check_brand_color`] runs the tests of
 //! DSG-2.5 in their order and refuses a color that fails one, naming the first that failed
 //! and the nearest color that passes. The measures are taken in binary floating point: they
 //! are not data (ENG-4.4), and every result is rounded to bytes or compared to a threshold.
@@ -59,7 +59,7 @@ impl BrandRefusal {
     /// use ceyx_configuration::brand::{BrandColor, check_brand_color};
     ///
     /// let green = check_brand_color(BrandColor::new(0x0b, 0x7a, 0x3b)).unwrap_err();
-    /// assert_eq!(green.nearest(), Some(BrandColor::new(0x00, 0x76, 0x7f)));
+    /// assert_eq!(green.nearest(), Some(BrandColor::new(0x00, 0x76, 0x82)));
     /// let gray = check_brand_color(BrandColor::new(0x80, 0x80, 0x80)).unwrap_err();
     /// assert_eq!(gray.nearest(), None);
     /// ```

@@ -57,7 +57,8 @@ of CHT-1.7): https://claude.ai/artifact/WsMKQGGBj3PRm2XkFt3CP4
   `GET /installation` has answered (ADM-10). When it cannot be reached the root shows the notice
   screen "Offline"; when its answer is unreadable, the notice screen with the text of its code
   (ERR-5.10). Whether the person is signed in is decided by the Shell's session part, which tells
-  the root to draw the Sign-in screen or the frame.
+  the root to draw the Sign-in screen or the frame. When 400 ms have passed without that answer, it
+  shows the logo that says "wait" (IDY-3).
 - **NAV-1.9.** **Signing out in the browser.** "Sign out" sends `POST /signout` (CON-45.6). On its
   answer the browser goes to the answer's `address` when it has one, otherwise to `/`. When the
   server cannot be reached the person stays where they are, under the notice of ERR-5.4; any other

@@ -1,6 +1,6 @@
 //! The four themes and the values of DSG-2.3 the tests of the brand read in each (DSG-2.3,
 //! DSG-2.5): the surfaces, the texts, the state colors and the highlight, and the step of the
-//! brand scale that takes the place of the blue scale in each brand value; and the roles of the
+//! brand scale that takes the place of the indigo in each brand value; and the roles of the
 //! left bar and of the hero (DSG-12.1).
 
 use std::fmt;
@@ -173,29 +173,27 @@ impl ThemeValues {
 
 /// White, `#ffffff`.
 const WHITE: BrandColor = BrandColor::new(0xff, 0xff, 0xff);
-/// The darkest gray, `#0e1116`.
-const DARKEST: BrandColor = BrandColor::new(0x0e, 0x11, 0x16);
-/// The lightest gray, `#f6f7f9`.
-const LIGHTEST: BrandColor = BrandColor::new(0xf6, 0xf7, 0xf9);
-/// The amber of `warning` in the light themes, `#7a4d00`.
-const WARNING_LIGHT: BrandColor = BrandColor::new(0x7a, 0x4d, 0x00);
-/// The values of the dark themes for `positive`, `negative` and `warning`.
-const STATES_DARK: [BrandColor; 3] = [
-    BrandColor::new(0x3e, 0xcf, 0x7a),
-    BrandColor::new(0xff, 0x7b, 0x72),
-    BrandColor::new(0xfc, 0xb4, 0x53),
-];
+/// Black, `#000000`: every surface of the high-contrast dark theme.
+const BLACK: BrandColor = BrandColor::new(0x00, 0x00, 0x00);
+/// The darkest gray, `#0c0e16`.
+const DARKEST: BrandColor = BrandColor::new(0x0c, 0x0e, 0x16);
+/// The gray of `text` in the light theme and of `surface` in the dark one, `#191b26`.
+const INK: BrandColor = BrandColor::new(0x19, 0x1b, 0x26);
+/// The gray of the raised surfaces of the dark theme, `#232632`.
+const RAISED: BrandColor = BrandColor::new(0x23, 0x26, 0x32);
+/// The gray of the muted text on black and of `bar-text` in the dark theme, `#c7cad5`.
+const SOFT: BrandColor = BrandColor::new(0xc7, 0xca, 0xd5);
 
 /// The values of `light`.
 const LIGHT: ThemeValues = ThemeValues {
-    surfaces: [LIGHTEST, WHITE, WHITE, WHITE],
-    text: DARKEST,
-    text_muted: BrandColor::new(0x5b, 0x64, 0x70),
+    surfaces: [BrandColor::new(0xf9, 0xfa, 0xfd), WHITE, WHITE, WHITE],
+    text: INK,
+    text_muted: BrandColor::new(0x59, 0x5d, 0x6c),
     text_on_action: WHITE,
     states: [
         BrandColor::new(0x0b, 0x7a, 0x3b),
         BrandColor::new(0xc6, 0x28, 0x28),
-        WARNING_LIGHT,
+        BrandColor::new(0x8a, 0x53, 0x00),
         BrandColor::new(0xf4, 0x72, 0x30),
     ],
     action_step: 5,
@@ -216,19 +214,14 @@ const LIGHT: ThemeValues = ThemeValues {
 
 /// The values of `dark`.
 const DARK: ThemeValues = ThemeValues {
-    surfaces: [
-        DARKEST,
-        BrandColor::new(0x16, 0x19, 0x1d),
-        BrandColor::new(0x25, 0x2b, 0x33),
-        BrandColor::new(0x2d, 0x34, 0x3c),
-    ],
-    text: LIGHTEST,
-    text_muted: BrandColor::new(0x9a, 0xa3, 0xaf),
-    text_on_action: DARKEST,
+    surfaces: [DARKEST, INK, RAISED, RAISED],
+    text: BrandColor::new(0xf2, 0xf3, 0xf8),
+    text_muted: BrandColor::new(0xa1, 0xa4, 0xb2),
+    text_on_action: BrandColor::new(0x12, 0x15, 0x40),
     states: [
-        STATES_DARK[0],
-        STATES_DARK[1],
-        STATES_DARK[2],
+        BrandColor::new(0x3e, 0xcf, 0x7a),
+        BrandColor::new(0xff, 0x7b, 0x72),
+        BrandColor::new(0xfc, 0xb4, 0x53),
         BrandColor::new(0xe7, 0x66, 0x24),
     ],
     action_step: 3,
@@ -236,8 +229,8 @@ const DARK: ThemeValues = ThemeValues {
     chip_text_step: 1,
     chip_surface: BrandValue::Step(8),
     deep: DeepValues {
-        bar_surface: BrandValue::Fixed(BrandColor::new(0x16, 0x19, 0x1d)),
-        bar_text: BrandValue::Fixed(BrandColor::new(0xc9, 0xce, 0xd6)),
+        bar_surface: BrandValue::Fixed(INK),
+        bar_text: BrandValue::Fixed(SOFT),
         bar_glow: BrandValue::Step(8),
         bar_selected_surface: BrandValue::Step(6),
         bar_selected_text: BrandValue::Fixed(WHITE),
@@ -251,17 +244,17 @@ const DARK: ThemeValues = ThemeValues {
 const HIGH_CONTRAST_LIGHT: ThemeValues = ThemeValues {
     surfaces: [WHITE; 4],
     text: DARKEST,
-    text_muted: BrandColor::new(0x3d, 0x45, 0x4f),
+    text_muted: BrandColor::new(0x34, 0x37, 0x46),
     text_on_action: WHITE,
     states: [
-        BrandColor::new(0x01, 0x67, 0x2f),
-        BrandColor::new(0xb2, 0x07, 0x15),
-        WARNING_LIGHT,
+        BrandColor::new(0x0b, 0x5a, 0x2a),
+        BrandColor::new(0x8e, 0x16, 0x16),
+        BrandColor::new(0x6b, 0x40, 0x00),
         BrandColor::new(0xc8, 0x51, 0x01),
     ],
-    action_step: 6,
+    action_step: 7,
     selection_step: 0,
-    chip_text_step: 6,
+    chip_text_step: 7,
     chip_surface: BrandValue::Fixed(WHITE),
     deep: DeepValues {
         bar_surface: BrandValue::Fixed(WHITE),
@@ -277,28 +270,28 @@ const HIGH_CONTRAST_LIGHT: ThemeValues = ThemeValues {
 
 /// The values of `high-contrast-dark`.
 const HIGH_CONTRAST_DARK: ThemeValues = ThemeValues {
-    surfaces: [DARKEST; 4],
+    surfaces: [BLACK; 4],
     text: WHITE,
-    text_muted: BrandColor::new(0xc9, 0xce, 0xd6),
-    text_on_action: DARKEST,
+    text_muted: SOFT,
+    text_on_action: BLACK,
     states: [
-        STATES_DARK[0],
-        STATES_DARK[1],
-        STATES_DARK[2],
+        BrandColor::new(0x86, 0xef, 0xac),
+        BrandColor::new(0xfc, 0xa5, 0xa5),
+        BrandColor::new(0xfd, 0xe6, 0x8a),
         BrandColor::new(0xf4, 0x72, 0x30),
     ],
     action_step: 2,
     selection_step: 8,
     chip_text_step: 2,
-    chip_surface: BrandValue::Fixed(DARKEST),
+    chip_surface: BrandValue::Fixed(BLACK),
     deep: DeepValues {
-        bar_surface: BrandValue::Fixed(DARKEST),
+        bar_surface: BrandValue::Fixed(BLACK),
         bar_text: BrandValue::Fixed(WHITE),
-        bar_glow: BrandValue::Fixed(DARKEST),
+        bar_glow: BrandValue::Fixed(BLACK),
         bar_selected_surface: BrandValue::Step(8),
         bar_selected_text: BrandValue::Fixed(WHITE),
-        hero_surface: BrandValue::Fixed(DARKEST),
+        hero_surface: BrandValue::Fixed(BLACK),
         hero_text: BrandValue::Fixed(WHITE),
-        hero_glow: BrandValue::Fixed(DARKEST),
+        hero_glow: BrandValue::Fixed(BLACK),
     },
 };

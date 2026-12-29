@@ -19,13 +19,15 @@ const MANIFEST: &str = "manifest.json";
 const COMPRESSED_SUFFIXES: [&str; 2] = [".br", ".gz"];
 
 /// The media type of a file of the application, by the end of its name.
-const MEDIA_TYPES: [(&str, &str); 6] = [
+const MEDIA_TYPES: [(&str, &str); 8] = [
     (".html", "text/html; charset=utf-8"),
     (".js", "text/javascript; charset=utf-8"),
     (".css", "text/css; charset=utf-8"),
     (".woff2", "font/woff2"),
     (".woff", "font/woff"),
     (".svg", "image/svg+xml"),
+    (".png", "image/png"),
+    (".webmanifest", "application/manifest+json"),
 ];
 
 /// A file of the application to embed, with its Brotli and gzip forms.

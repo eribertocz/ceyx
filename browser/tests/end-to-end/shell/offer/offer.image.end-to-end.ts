@@ -10,10 +10,10 @@ for (const width of WIDTHS) {
     await openSales(page, width);
     const offer = await offered(page);
     await page.mouse.move(0, 0);
-    await expect(page).toHaveScreenshot(`offer-${String(width)}.png`);
+    await expect.soft(page).toHaveScreenshot(`offer-${String(width)}.png`);
     await offer.getByRole("button", { name: t("folders.changed.show") }).click();
     await expect(page.locator("[data-tinted].ceyx-tints")).toHaveCount(2);
     await page.mouse.move(0, 0);
-    await expect(page).toHaveScreenshot(`offer-shown-${String(width)}.png`);
+    await expect.soft(page).toHaveScreenshot(`offer-shown-${String(width)}.png`);
   });
 }

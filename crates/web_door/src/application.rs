@@ -31,13 +31,15 @@ const GZIP_SUFFIX: &str = ".gz";
 
 /// The media type of a file of the application, by the end of its name; any other end is
 /// served as bytes.
-const MEDIA_TYPES: [(&str, &str); 6] = [
+const MEDIA_TYPES: [(&str, &str); 8] = [
     (".html", "text/html; charset=utf-8"),
     (".js", "text/javascript; charset=utf-8"),
     (".css", "text/css; charset=utf-8"),
     (".woff2", "font/woff2"),
     (".woff", "font/woff"),
     (".svg", "image/svg+xml"),
+    (".png", "image/png"),
+    (".webmanifest", "application/manifest+json"),
 ];
 
 /// The media type of a file whose end names no other.
@@ -234,6 +236,15 @@ mod tests {
 
     use super::Application;
     use crate::admin::tests::store::MemoryStore;
+
+    #[test]
+    fn idy_1_6_the_manifest_and_the_icons_of_another_version_have_their_types() {
+        assert_eq!(
+            super::media_type_of("assets/ceyx-A.webmanifest"),
+            "application/manifest+json"
+        );
+        assert_eq!(super::media_type_of("assets/ceyx-icon-A.png"), "image/png");
+    }
 
     /// Nothing is condemned.
     struct NoneCondemned;

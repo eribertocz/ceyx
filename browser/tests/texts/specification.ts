@@ -104,7 +104,7 @@ export interface TextTable {
  * Folders, the menu of an item, its dialogs and the Trash bin (NAV-18 to NAV-20); Administration
  * and one's own activity (NAV-15); the reload offer (ADM-11.2); the finished
  * screens of 0.4.0 (NAV-21), an identifier for machines (DSG-11.6), and several issuers and a
- * read-only server (REL-6.5).
+ * read-only server (REL-6.5); and the logo that says "wait" (IDY-3.4).
  */
 export const SCREEN_TABLES: readonly TextTable[] = [
   {
@@ -134,6 +134,10 @@ export const SCREEN_TABLES: readonly TextTable[] = [
   {
     file: "spec/behavior/delivery.md",
     heading: "## REL-6 The screens",
+  },
+  {
+    file: "spec/interface/identity.md",
+    heading: "## The texts of the wait",
   },
 ];
 

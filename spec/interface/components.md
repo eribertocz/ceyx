@@ -135,15 +135,16 @@ brand, light surfaces that float over the page, and one strong color for the mai
 section and an earlier one differ in how something is drawn, this one holds from 0.4.0.
 
 - **DSG-12.1.** **New roles.** They join the closed list of DSG-2.3. "Brand 9" is the ninth step
-  of the brand scale (DSG-2.2), the blue scale without a brand (DSG-2.5 replaces them step for step):
+  of the brand scale (DSG-2.5); without a brand, the values are those of IDY-2.2, whose indigo 100 to 900
+  are the steps 1 to 9:
 
 | Role | Light | Dark | High-contrast light | High-contrast dark |
 |---|---|---|---|---|
-| `bar-surface` / `bar-text` | brand 9 / brand 2 | `#16191d` / `#c9ced6` | `#ffffff` / `#0e1116` | `#0e1116` / `#ffffff` |
-| `bar-selected-surface` / `bar-selected-text` | brand 7 / `#ffffff` | brand 7 / `#ffffff` | brand 1 / `#0e1116` | brand 9 / `#ffffff` |
-| `hero-surface` / `hero-text` | brand 9 / `#ffffff` | brand 9 / `#ffffff` | `#ffffff` / `#0e1116` | `#0e1116` / `#ffffff` |
-| `bar-glow` | brand 8 | brand 9 | `#ffffff` | `#0e1116` |
-| `hero-glow` | brand 6 | brand 7 | `#ffffff` | `#0e1116` |
+| `bar-surface` / `bar-text` | brand 9 / brand 2 | `#191b26` / `#c7cad5` | `#ffffff` / `#0c0e16` | `#000000` / `#ffffff` |
+| `bar-selected-surface` / `bar-selected-text` | brand 7 / `#ffffff` | brand 7 / `#ffffff` | brand 1 / `#0c0e16` | brand 9 / `#ffffff` |
+| `hero-surface` / `hero-text` | brand 9 / `#ffffff` | brand 9 / `#ffffff` | `#ffffff` / `#0c0e16` | `#000000` / `#ffffff` |
+| `bar-glow` | brand 8 | brand 9 | `#ffffff` | `#000000` |
+| `hero-glow` | brand 6 | brand 7 | `#ffffff` | `#000000` |
 
   Each pair is declared (DSG-2.4) and is of the kind text, and so are `bar-text` on `bar-glow`,
   `bar-selected-text` on `bar-surface`, `hero-text` on `hero-glow` and `text-on-action` on `negative`; `action` on
@@ -177,7 +178,7 @@ section and an earlier one differ in how something is drawn, this one holds from
   `text-on-action`; the first focus of its dialog is on "Cancel". Every other Primary Button is on
   `action`.
 - **DSG-12.7.** **The cover of a card.** Until NAV-12.4 enters, a dashboard's card shows one drawing of a
-  dashboard, blocks of `selection` without a figure or a name, the same for every dashboard, so that
+  dashboard, blocks of 24 % `action` over `surface` without a figure or a name, the same for every dashboard, so that
   it never passes for the layout of that one; nothing more is read for it. A folder shows its icon.
 
 ## Test cases
@@ -207,7 +208,7 @@ section and an earlier one differ in how something is drawn, this one holds from
 | 21 | Each area of Administration, each section of Preferences, each item of the bars, open | Drawn as Selected, and no other one; no underline in the list | DSG-11.4 |
 | 22 | The left bar with two pinned items, collapsed; the bottom bar at 390 px | Every icon 20 px on one center line; four equal columns | DSG-11.5 |
 | 23 | A server's configuration in Health; its Button pressed | 8 characters, no ellipsis; the 71 characters of the identity copied | DSG-11.6 |
-| 24 | The left bar, the hero of Home and each selected item in the four themes, with the blue scale and with a brand of 4 hues | Every pair at 4.5:1 or more, 7:1 in high contrast; no gradient in high contrast | DSG-12.1 |
+| 24 | The left bar, the hero of Home and each selected item in the four themes, with the indigo and with a brand of 4 hues | Every pair at 4.5:1 or more, 7:1 in high contrast; no gradient in high contrast | DSG-12.1 |
 | 25 | A card, a menu and a dialog in the four themes and forced colors | The three shadows; a border with them in dark; borders alone in the others | DSG-12.2 |
 | 26 | The window opened at 1 440 and at 834 px; the bar contracted, another screen opened | Expanded; contracted; still contracted | DSG-12.3 |
 | 27 | The dialogs that move to the Trash bin and that forget a person; the one that creates a folder | The confirming button on `negative`, the focus on "Cancel"; on `action` | DSG-12.6 |

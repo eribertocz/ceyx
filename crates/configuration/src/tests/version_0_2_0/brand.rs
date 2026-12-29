@@ -66,13 +66,13 @@ fn dsg_2_5_test_case_7_two_brands_are_accepted_with_their_scales() {
 fn dsg_2_5_test_case_8_a_refusal_names_the_first_test_and_the_nearest_color() {
     assert_eq!(
         refusal_of("#c62828"),
-        ("hue negative".to_owned(), Some("#b82b82".to_owned()))
+        ("hue negative".to_owned(), Some("#983eb8".to_owned()))
     );
     assert_eq!(
         refusal_of("#0f766e"),
         (
             "distance light normal positive".to_owned(),
-            Some("#05747c".to_owned())
+            Some("#04747c".to_owned())
         )
     );
     assert_eq!(refusal_of("#808080"), ("chroma".to_owned(), None));
@@ -100,7 +100,7 @@ fn adm_2_5_adm_10_4_test_case_13_a_brand_color_that_fails_is_one_finding_at_bran
             "CYX_DSG_BRAND_REFUSED".to_owned(),
             "/brand/color".to_owned(),
             Some("hue negative".to_owned()),
-            vec!["#b82b82".to_owned()],
+            vec!["#983eb8".to_owned()],
         ))
     );
     assert_eq!(
@@ -155,12 +155,12 @@ const DEEP_PAIRS: [(&str, &str, f64); 14] = [
     ("#ffffff", "brand 7", 4.5),
     ("#ffffff", "brand 9", 4.5),
     ("#ffffff", "brand 6", 4.5),
-    ("#c9ced6", "#16191d", 4.5),
-    ("#c9ced6", "brand 9", 4.5),
-    ("#ffffff", "#16191d", 4.5),
-    ("#0e1116", "#ffffff", 7.0),
-    ("#0e1116", "brand 1", 7.0),
-    ("#ffffff", "#0e1116", 7.0),
+    ("#c7cad5", "#191b26", 4.5),
+    ("#c7cad5", "brand 9", 4.5),
+    ("#ffffff", "#191b26", 4.5),
+    ("#0c0e16", "#ffffff", 7.0),
+    ("#0c0e16", "brand 1", 7.0),
+    ("#ffffff", "#000000", 7.0),
     ("#ffffff", "brand 9", 7.0),
     ("brand 6", "brand 1", 3.0),
     ("brand 4", "brand 9", 3.0),
@@ -168,7 +168,7 @@ const DEEP_PAIRS: [(&str, &str, f64); 14] = [
 
 #[test]
 fn dsg_12_1_test_case_24_the_bar_and_the_hero_pass_with_a_brand_of_four_hues() {
-    for brand in ["#7c3aed", "#0e7490", "#1463c9", "#a21caf"] {
+    for brand in ["#7c3aed", "#0e7490", "#1463c9", "#9333ea"] {
         assert_eq!(check_brand_color(color(brand)), Ok(()), "{brand}");
         let scale = scale_of(brand);
         let value = |name: &str| {

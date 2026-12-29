@@ -201,7 +201,7 @@
   >
     <div class="row">
       {#if barPlace === "bottom"}
-        <Logo brand={properties.brand} />
+        <Logo brand={properties.brand} surface="page" />
       {:else}
         <span class="place"><Breadcrumb path={properties.place} nested inBar /></span>
       {/if}
