@@ -2,6 +2,8 @@
 
 use ceyx_contracts::error::{ErrorCode, Failure};
 
+use crate::attempt::{ProviderSaid, SignInRefusal};
+
 /// One of the nine checks of the ID token, SGN-3.9 to SGN-3.17 (SGN-3.6).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum IdTokenCheck {
@@ -94,6 +96,12 @@ impl IdTokenRefusal {
     #[must_use]
     pub const fn key_unknown(self) -> bool {
         self.key_unknown
+    }
+
+    /// The refusal for the log (SGN-3.6, SGN-12.1): the name of the check.
+    #[must_use]
+    pub fn refusal(self) -> SignInRefusal {
+        SignInRefusal::by_check(self.check.as_str(), ProviderSaid::default())
     }
 
     /// The failure the person's request answers: `CYX_SIGN_FAILED` (SGN-3.6).

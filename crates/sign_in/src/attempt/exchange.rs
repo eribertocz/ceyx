@@ -9,6 +9,8 @@ use super::client::ClientIdentity;
 use super::discovery::ProviderMetadata;
 use super::json::{Member, integer, members, text};
 use super::provider::ProviderCalls;
+use super::said::ProviderSaid;
+use super::scopes::{AccipiterScope, missing_scopes};
 use super::start::SignInAttempts;
 use super::values::SecretText;
 
@@ -34,15 +36,27 @@ impl std::fmt::Debug for ExchangedTokens {
     }
 }
 
+/// A code exchanged.
+pub(super) struct Exchange {
+    /// The tokens.
+    pub(super) tokens: ExchangedTokens,
+    /// The scopes of Accipiter asked for and not given (SGN-12.5).
+    pub(super) missing_scopes: Vec<AccipiterScope>,
+}
+
 /// Exchanges `code` with `verifier` at the token endpoint of the provider of `attempts`
-/// (RFC 6749 section 4.1.3, RFC 7636 section 4.5), or `None` when it cannot be exchanged: no
-/// answer, an answer that is not 200, or a body that is not a JSON object with an `id_token`,
-/// an `access_token` and a `token_type` of `Bearer` (in any case).
+/// (RFC 6749 section 4.1.3, RFC 7636 section 4.5).
+///
+/// # Errors
+///
+/// What the provider said (SGN-12.1) when the code cannot be exchanged: no answer, an answer that
+/// is not 200, or a body that is not a JSON object with an `id_token`, an `access_token` and a
+/// `token_type` of `Bearer` (in any case).
 pub(super) async fn exchange(
     attempts: &SignInAttempts<'_>,
     code: &SecretText,
     verifier: &SecretText,
-) -> Option<ExchangedTokens> {
+) -> Result<Exchange, ProviderSaid> {
     let token_endpoint = attempts.provider.token_endpoint();
     let pairs = [
         ("grant_type", "authorization_code"),
@@ -54,12 +68,16 @@ pub(super) async fn exchange(
     let request = attempts
         .client
         .form_request(token_endpoint, token_endpoint, &pairs, ports)
-        .ok()?;
-    let reply = attempts.calls.call(request).await.ok()?.ok()?;
-    if reply.status != 200 {
-        return None;
-    }
-    read_tokens(&reply.body)
+        .map_err(|_| ProviderSaid::default())?;
+    let outcome = attempts.calls.call(request).await;
+    let Ok(Ok(reply)) = &outcome else {
+        return Err(ProviderSaid::default());
+    };
+    let exchanged = match reply.status {
+        200 => read_exchange(&reply.body),
+        _ => None,
+    };
+    exchanged.ok_or_else(|| ProviderSaid::in_reply(reply))
 }
 
 /// The answer of the token endpoint to a refresh (SGN-5.5).
@@ -103,16 +121,28 @@ pub(crate) async fn refresh(
     })
 }
 
-/// The tokens of the answer `body` of the token endpoint at the exchange of a code (RFC 6749
-/// section 5.1), which must hold an ID token (`OpenID Connect` Core 1.0 section 3.1.3.3).
-fn read_tokens(body: &[u8]) -> Option<ExchangedTokens> {
+/// The exchange the answer `body` of the token endpoint makes of a code (RFC 6749 section 5.1),
+/// which must hold an ID token (`OpenID Connect` Core 1.0 section 3.1.3.3).
+fn read_exchange(body: &[u8]) -> Option<Exchange> {
     let answer = read_token_answer(body)?;
-    Some(ExchangedTokens {
-        id_token: answer.id_token?,
-        access_token: answer.access_token,
-        refresh_token: answer.refresh_token,
-        expires_in: answer.expires_in,
+    Some(Exchange {
+        tokens: ExchangedTokens {
+            id_token: answer.id_token?,
+            access_token: answer.access_token,
+            refresh_token: answer.refresh_token,
+            expires_in: answer.expires_in,
+        },
+        missing_scopes: missing_scopes(given_scope(body).as_deref()),
     })
+}
+
+/// The `scope` of the token answer `body`, or `None` when it has none or one that is not a text,
+/// which says nothing of what was given.
+fn given_scope(body: &[u8]) -> Option<String> {
+    match text(&members(body)?, "scope") {
+        Member::Present(scope) => Some(scope.to_owned()),
+        Member::Absent | Member::Other => None,
+    }
 }
 
 /// A token answer of the token endpoint: an access token of type `Bearer`, with an ID token, a

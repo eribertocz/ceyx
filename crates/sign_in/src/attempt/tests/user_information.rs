@@ -6,8 +6,8 @@ use ceyx_http_client::{Method, OutboundFailure};
 use super::fakes::FakeProvider;
 use super::{ISSUER, discovery_document};
 use crate::attempt::{
-    GroupsSource, ProviderCalls, ProviderFuture, ProviderMetadata, ProviderRequest, SecretText,
-    UserInformationRefusal, discover, read_user_information,
+    GroupsSource, ProviderCalls, ProviderFuture, ProviderMetadata, ProviderRequest,
+    RefusedUserInformation, SecretText, UserInformationRefusal, discover, read_user_information,
 };
 
 /// The address of the discovery document of the issuer.
@@ -38,7 +38,7 @@ fn metadata() -> ProviderMetadata {
 async fn read_answer(
     status: u16,
     body: &str,
-) -> Result<crate::attempt::UserInformation, UserInformationRefusal> {
+) -> Result<crate::attempt::UserInformation, RefusedUserInformation> {
     let provider = FakeProvider::default();
     provider.answer(USER_INFORMATION, status, body);
     read(&provider).await
@@ -47,7 +47,7 @@ async fn read_answer(
 /// The user information read from `calls` for the person `person-7`.
 async fn read(
     calls: &dyn ProviderCalls,
-) -> Result<crate::attempt::UserInformation, UserInformationRefusal> {
+) -> Result<crate::attempt::UserInformation, RefusedUserInformation> {
     read_user_information(
         calls,
         &metadata(),
@@ -136,7 +136,11 @@ async fn sgn_3_21_test_case_61_a_call_that_fails_is_refused() {
     let body = r#"{"sub":"person-7","groups":["sales"]}"#;
     for status in [302, 401, 500] {
         let refusal = read_answer(status, body).await.unwrap_err();
-        assert_eq!(refusal, UserInformationRefusal::CallFailed, "{status}");
+        assert_eq!(
+            refusal.reason,
+            UserInformationRefusal::CallFailed,
+            "{status}"
+        );
     }
     for failure in [
         OutboundFailure::Unreachable,
@@ -145,11 +149,11 @@ async fn sgn_3_21_test_case_61_a_call_that_fails_is_refused() {
         let provider = FakeProvider::default();
         provider.fail(USER_INFORMATION, failure);
         let refusal = read(&provider).await.unwrap_err();
-        assert_eq!(refusal, UserInformationRefusal::CallFailed);
+        assert_eq!(refusal.reason, UserInformationRefusal::CallFailed);
     }
     let refusal = read(&FailingProvider).await.unwrap_err();
-    assert_eq!(refusal, UserInformationRefusal::CallFailed);
-    assert_eq!(refusal.failure().code_text(), "CYX_SIGN_FAILED");
+    assert_eq!(refusal.reason, UserInformationRefusal::CallFailed);
+    assert_eq!(refusal.reason.failure().code_text(), "CYX_SIGN_FAILED");
 }
 
 #[tokio::test]
@@ -161,8 +165,12 @@ async fn sgn_3_21_an_answer_that_is_not_one_json_object_is_refused() {
         r#"{"sub":"a","sub":"a"}"#,
     ] {
         let refusal = read_answer(200, body).await.unwrap_err();
-        assert_eq!(refusal, UserInformationRefusal::NotAnObject, "{body}");
-        assert_eq!(refusal.failure().code_text(), "CYX_SIGN_FAILED");
+        assert_eq!(
+            refusal.reason,
+            UserInformationRefusal::NotAnObject,
+            "{body}"
+        );
+        assert_eq!(refusal.reason.failure().code_text(), "CYX_SIGN_FAILED");
     }
 }
 
@@ -175,8 +183,12 @@ async fn sgn_3_21_test_case_61_a_sub_that_differs_is_refused() {
         r#"{"sub":7,"groups":["sales"]}"#,
     ] {
         let refusal = read_answer(200, body).await.unwrap_err();
-        assert_eq!(refusal, UserInformationRefusal::SubjectDifferent, "{body}");
-        assert_eq!(refusal.failure().code_text(), "CYX_SIGN_FAILED");
+        assert_eq!(
+            refusal.reason,
+            UserInformationRefusal::SubjectDifferent,
+            "{body}"
+        );
+        assert_eq!(refusal.reason.failure().code_text(), "CYX_SIGN_FAILED");
     }
 }
 
