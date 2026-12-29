@@ -102,7 +102,8 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
   when that item is in the catalog of the person who searches; a match on a text of a panel
   that Delivery would remove for that person does not count either. The titles of panels and the names
   of tabs count for everyone with `view` (ROL-4.2). The name of an item is its `reference` and its
-  `label` in the catalog of the person who searches. The isolation tests
+  `label` in the catalog of the person who searches; when that catalog cannot be read, the search answers
+  without the names of the model. The isolation tests
   (TST-2) cover search by model names.
 - **CON-16.16.** `model_state` is computed per request, with the catalog of the person who
   asks: how many different items of the version are not in it. A catalog does not tell an item that is gone from one
