@@ -14,8 +14,9 @@ yes to its sketch (FLU-6.6), so the sketches come first and hold no other area.
 The text of each issue is in `drafts/issues-0.5.0/`, one file for each row, until the issue exists.
 Wave 1: Shapes #884 (merged, #875; it replaced #859 and #870, whose "Files" missed paths), Laboratory of speed #872 (merged, #883; it replaced #860), CI #861 (merged, #871), Identity #868 (merged, #873; it replaced #862, whose "Files" missed four paths).
 The two measures #858 are merged (#867) and `main` is green.
-Wave 2: Accipiter client #888 (it replaces #876), Receipt check #877, Delivery #892 (it replaces #878), Overload #887 (it replaces #879), KPI card #880, Sign-in
+Wave 2: Accipiter client #888 (it replaces #876), Receipt check #895 (it replaces #877), Delivery #901 (it replaces #878 and #892), Overload #887 (it replaces #879), KPI card #880, Sign-in
 that explains itself #881. All six started on 2026-12-29.
+Wave 3: Planner #897, Viewing #898, Publishing #899, The folder trees #900. Each starts when what it depends on is merged.
 Every rule of the coverage is in one of them, and those of one wave share no file (FLU-4.4).
 On 2026-12-25 the maintainer approved, as the least each screen must reach, the sketch of the
 dashboard with figures (the KPI card, its states, the receipt, the windows to publish and of the

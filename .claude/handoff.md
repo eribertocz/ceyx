@@ -7,8 +7,8 @@ of **0.5.0 "First figure"**. The version is specified: review it, fix the gaps, 
 
 1. Read `AGENTS.md`, this page, `.claude/lessons.md` and `spec/status.md` ("Plan of 0.5.0").
 2. Read the neighbors (below), #614 and eribertocz/ornis#28.
-3. Follow the six sessions of wave 2, #877, #892, #880, #881, #887 and #888, and review each pull request.
-4. Create and approve the issues of wave 3 meanwhile; each starts when what it waits for is on `main` (`spec/status.md`).
+3. Follow the six sessions of wave 2, #895, #901, #880, #881, #887 and #888, and review each pull request.
+4. Wave 3 is created and approved, #897 to #900; each starts when what it waits for is on `main` (`spec/status.md`).
 
 ## Where everything is
 
@@ -16,7 +16,7 @@ of **0.5.0 "First figure"**. The version is specified: review it, fix the gaps, 
 |---|---|
 | The plan: 20 issues, 5 waves, who waits for whom | `spec/status.md` |
 | The 251 rules of the version | `spec/coverage/0.5.0.md` |
-| The 8 issues still to create, whole, with their files | `drafts/issues-0.5.0/` |
+| The 4 issues still to create, whole, with their files | `drafts/issues-0.5.0/` |
 | The words of every new screen, in both languages | `spec/interface/navigation-figures.md` |
 | The versions up to 1.0 and what other modules give us or wait for | `spec/roadmap.md`: RDM-2, RDM-5, RDM-9 |
 | How the work is done, and every mistake made | `.claude/lessons.md`, `spec/engineering/development-workflow.md` |
@@ -29,8 +29,8 @@ of **0.5.0 "First figure"**. The version is specified: review it, fix the gaps, 
 | Wave | State |
 |---|---|
 | 1 | Merged: #858, #861, #868, #872 and #884 |
-| 2 | #888 client (in the place of #876), #877 receipt check, #892 delivery (in the place of #878), #887 overload (in the place of #879), #880 KPI card, #881 sign-in: being built |
-| 3 | Drafts `planner`, `viewing`, `publishing`, `trees` |
+| 2 | #888 client (in the place of #876), #895 receipt check (in the place of #877), #901 delivery (in the place of #878 and #892), #887 overload (in the place of #879), #880 KPI card, #881 sign-in: being built |
+| 3 | #897 planner, #898 viewing, #899 publishing, #900 the folder trees: approved, not started |
 | 4 | Drafts `dashboard`, `library-screens`; #864 "One form", created and not approved |
 | 5 | Drafts `simple`, `whole-path` |
 
@@ -38,7 +38,7 @@ For each wave: read its drafts against `main`, create the issues, delete the dra
 one pull request (`.github/approved-issues.txt`, and `.github/paired-branches.txt` for a paired one).
 
 **Paired branches, written, never with a pull request of their own** (CIN-3.11): `spec/identity-wait`
-(#868, listed) and `spec/identity-last` (#884, listed: the frames of a panel on top of it); `spec/health-accipiter` ("Viewing"); `spec/one-form` (#864). Before its wave each merges
+(#868, listed) and `spec/identity-last` (#884, listed: the frames of a panel on top of it); `spec/health-accipiter` (#898, listed); `spec/one-form` (#864). Before its wave each merges
 `main` and runs `build_index.py`: a conflict in `spec/coverage/README.md` is only the generated file.
 
 ## Waiting for the maintainer
@@ -48,7 +48,7 @@ one pull request (`.github/approved-issues.txt`, and `.github/paired-branches.tx
 - The package `ceyx` made public on GitHub. Then tell `ornis` on #614 that 0.4.0 can be used.
 - The result of the two commands that verify the signature of 0.4.0 (`docs/installation.md`).
 - The check `changes` made a required check of `main`.
-- Whether P-2 and P-3 (Menura) and P-6 (Accipiter) of `drafts/` are sent. P-1 and P-4 needed no sending.
+- Whether P-2 and P-3 (Menura) and P-6 (Accipiter) of `drafts/` are sent. P-7 is sent: eribertocz/accipiter#586.
 
 ## The repositories to follow
 
