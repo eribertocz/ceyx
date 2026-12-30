@@ -78,8 +78,25 @@ Section 2.n of this chapter is `ROL-n`: a reference to "2.4" elsewhere means `RO
 ## ROL-4 What a person who opens a dashboard receives
 - **ROL-4.1.** Before delivering a dashboard, Ceyx removes from the definition every reference to metrics and
   fields that are not in that person's catalog. That chart shows "Not available with your
-  permissions", with no names or reasons.
-- **ROL-4.2.** Titles and texts written by the author are seen by everyone with "View". The editor reminds the
+  permissions", with no names or reasons. A figure never changes its meaning in silence, and what is
+  only offered goes without a trace:
+  - **A panel** with such an item in what decides its figures (places, layers, calculations, comparisons, filters,
+    dates, order, limit, reference values, paths, format rules, constants, live values of a text) is
+    delivered with `contract`, `contract_version`, `id`, `type`, `title`, `subtitle` and `description`
+    only (a text, with `blocks` empty), and its entries in `interactions` and in the views go. The browser
+    shows the sentence in it and asks nothing for it. A link to a library panel (CON-2.15) that must be so is
+    delivered as an empty text with its `id` and `title`.
+  - **What the panel only offers or keeps aside** goes alone, and the panel stays: `reader_may`, `drill` and
+    `detail_window`, each whole; and each entry of `notes` and `unplaced`.
+  - **A filter** goes, with every mention of it. The panels in its scope are delivered as above when it was
+    `required` or had a value on opening: without it they would show another figure under the same title (PRI-1).
+  - **A choice** with such an option goes whole, because a view names an option by its position. A target
+    keeps the item of its own body when that is the option in force on opening; if not, it is as above.
+  - **A view, or a button,** that names a filter or a choice that went, goes whole; the button with its
+    placement. A test of `visible_when` that names one is decided with the value on opening: true, the
+    test goes; false, the tab or the placement goes. When no tab would be left, the first stays, empty.
+  - **An entry** of `detail.receives` or of `look.member_colors` goes alone.
+- **ROL-4.2.** Titles, names of tabs and texts written by the author are seen by everyone with "View". The editor reminds the
   author of it.
 
 ## ROL-5 Draft and published
@@ -196,3 +213,4 @@ Section 2.n of this chapter is `ROL-n`: a reference to "2.4" elsewhere means `RO
 | 11 | Reassign to an author with a personal folder holding a folder of the old owner's name; to a reader | `CYX_LIB_NAME_TAKEN`; `CYX_LIB_NOT_ALLOWED` | ROL-10.5 |
 | 12 | Reassign to an author with no stored personal folder | Its personal folder stored and holding one folder named after the old owner; the old one gone; one act recorded | ROL-10.5 |
 | 13 | Forget a person whose personal folder holds 3 dashboards; the administrator recovers it | One act to the trash bin; recovered as one folder in the administrator's personal folder | ROL-10.6 |
+| 14 | A dashboard delivered to a person without one metric: a card that shows it; a card with it only in its drill; a required filter by a field they lack; a choice of three metrics with it as the third, whose default is the metric of the card | The first with its title and nothing of its data; the second whole, without `drill`; no filter, and the panels of its scope as the first; no choice, and the card with its metric | ROL-4.1, ROL-4.2 |

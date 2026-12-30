@@ -100,10 +100,14 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
   act that did not commit (CON-15.4) is released by the next act that meets it.
 - **CON-16.15.** Search is silent. A match on the name of a metric or a field counts only
   when that item is in the catalog of the person who searches; a match on a text of a panel
-  that Delivery would remove for that person does not count either. The isolation tests
+  that Delivery would remove for that person does not count either. The titles of panels and the names
+  of tabs count for everyone with `view` (ROL-4.2). The name of an item is its `reference` and its
+  `label` in the catalog of the person who searches; when that catalog cannot be read, the search answers
+  without the names of the model. The isolation tests
   (TST-2) cover search by model names.
 - **CON-16.16.** `model_state` is computed per request, with the catalog of the person who
-  asks, and counts only the broken references that person may see. It is never stored and
+  asks: how many different items of the version are not in it. A catalog does not tell an item that is gone from one
+  that person may not see, so it is delivered only with `edit`. It is never stored and
   never shared between people. Someone with `library_admin` receives definitions through
   Delivery like anyone else (ROL-4.1).
 - **CON-16.17.** A person sees the entries with broken references among those they may edit
@@ -321,7 +325,7 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
 | 2 | A rename made on an old state of the entry | `CYX_LIB_STATE_CHANGED` | CON-16.9 |
 | 3 | A reader searches the name of a metric that is not in their catalog | No dashboard is found by it; an author who has the metric finds them | CON-16.15 |
 | 4 | A list for a reader of a folder with one item in another folder they may not view | Not listed, not counted, also in "used in" | CON-16.4 |
-| 5 | `model_state` of one dashboard for two people with different catalogs | Each counts only what they may see; nothing stored | CON-16.16 |
+| 5 | `model_state` of one dashboard for two authors with different catalogs; for a reader | Each gets the count of their own catalog; none; nothing stored | CON-16.16 |
 | 6 | An import through the browser; an import whose file is refused | A draft, the `first_version` of its entry; from 0.10.0, when `edit` enters, the answer also holds `draft.identity` (CON-16.10); no entry left by the refused one | CON-16.11, CON-16.13 |
 | 7 | A program asks `publish`; a program asks `set_grants` | `CYX_LIB_PROGRAM_NOT_ALLOWED` | CON-16.20 |
 | 8 | Publish of a draft whose check is not `publishable`, or was made for another identity | `CYX_LIB_NOT_PUBLISHABLE` | CON-16.7 |

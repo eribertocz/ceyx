@@ -16,7 +16,7 @@ line of the log. The rest of the chapter is in [`sign-in.md`](sign-in.md).
   | Name | When | Level |
   |---|---|---|
   | `no_role` | The person brought groups and none gives a role (SGN-3.8) | `info` |
-  | `no_groups` | The claim of the groups is missing or is not a list of texts (SGN-6.3) | `warn` |
+  | `no_groups` | The claim of the groups is missing or is not a list of texts (SGN-6.3); an empty list is one, and gives `no_role` | `warn` |
   | `discovery_failed` | The discovery document has no answer, an error answer or one that is not a document (SGN-2.2) | `warn` |
   | `keys_failed` | The keys of the provider cannot be read, and none kept serves (SGN-2.2) | `warn` |
   | `pushed_request_refused` | The provider answered the pushed request with an error (SGN-3.4) | `warn` |
@@ -53,7 +53,7 @@ line of the log. The rest of the chapter is in [`sign-in.md`](sign-in.md).
 | 2 | A start with the discovery unreachable; answering 500; answering a page of HTML | One line `sign_in_refused.discovery_failed`, with `neighbor_status` 500 in the second and 200 in the third, none in the first | SGN-12.2 |
 | 3 | A wrong client secret, with and without pushed requests | `pushed_request_refused` and `exchange_failed`, each with `neighbor_code` `invalid_client` and the status 401 | SGN-12.3 |
 | 4 | The return with `error=invalid_scope`; with `error=access_denied`; with `error=<b>x</b>` and an `error_description` | `provider_error` with `invalid_scope`, `warn`; with `access_denied`, `info`; with `unrecognized`, and nothing of the text or of the description in any line | SGN-12.3, SGN-12.4 |
-| 5 | 21 starts in a minute from one address | The one over the limit leaves no line | SGN-12.1 |
+| 5 | 21 starts in a minute from one address; the same with the discovery unreachable | The one over the limit leaves no line; 20 lines `sign_in_refused.discovery_failed`, and none for the 21st, which is `CYX_SIGN_TOO_MANY_ATTEMPTS` | SGN-12.1, SGN-3.19 |
 | 6 | A token answer with `scope` `openid accipiter:discover`; without `scope` | The person enters, and one line `sign_in_scope_missing.accipiter_query`; no line | SGN-12.5 |
 | 7 | `accipiter.resource` of 73 characters; of 2 048; of 2 049 | Accepted; accepted; `CYX_ADM_CONFIG_INVALID` at its key | SGN-12.6 |
 | 8 | The names of the code against the table of the guide | The same set | SGN-12.7 |
