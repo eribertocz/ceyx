@@ -437,3 +437,40 @@ fn rol_4_1_pri_1_a_panel_that_opened_changed_by_a_hidden_item_loses_its_figures(
         }
     }
 }
+
+#[test]
+fn rol_4_1_rol_4_2_case_14_a_dashboard_without_one_metric() {
+    let sales = card("Sales", "SALES");
+    let drilled = sales.clone()
+        + ",\"behavior\":{\"drill\":{\"path\":[{\"field\":{\"reference\":\"staff.PAY\"}}]}}";
+    let option = |metric: &str| format!("{{\"item\":{{\"reference\":\"{metric}\"}}}}");
+    let more = format!(
+        ",\"filters\":[{}],\"choices\":[{{\"id\":\"c_1\",\"label\":\"Figure\",\"kind\":\"metric\",\"default\":0,\
+         \"options\":[{},{},{}],\"targets\":[{{\"panel\":\"p_4\",\"place\":\"value\",\"position\":0}}]}}]",
+        filter(
+            "f_1",
+            "staff.PAY",
+            "{\"level\":\"panel\",\"target\":\"p_3\"}",
+            ",\"required\":true"
+        ),
+        option("SALES"),
+        option("COST"),
+        option("PAY")
+    );
+    let hidden = card("Wages", "PAY");
+    let panels = [
+        ("p_1", &*hidden),
+        ("p_2", &drilled),
+        ("p_3", &sales),
+        ("p_4", &sales),
+    ];
+    let definition = of_panels(&panels, &more);
+    let seen = received(&["SALES", "COST"], &definition);
+
+    assert!(is_emptied(&seen, "p_1") && is_emptied(&seen, "p_3"));
+    assert!(text_of(&seen).contains("\"title\":\"Wages\""));
+    let whole = of_panels(&[("p_2", &sales), ("p_4", &sales)], "");
+    assert_eq!(body(&seen, "p_2"), body(&whole, "p_2"), "without its drill");
+    assert_eq!(body(&seen, "p_4"), body(&whole, "p_4"));
+    assert!(seen.filters.is_none() && seen.choices.is_none());
+}
