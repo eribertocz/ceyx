@@ -9,5 +9,6 @@ es admin.folders.level
 es kpi.points
 es kpi.short.million
 es kpi.read.value
+es kpi.status.neutral
 es panel.no_results.filter
 es publish.last

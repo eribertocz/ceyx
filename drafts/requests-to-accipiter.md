@@ -24,38 +24,37 @@ in PR eribertocz/accipiter#185 (decision 0090).
 | F-2 | Version of `id` and `business` | Menura 1.5.0, released; Accipiter corrected DIS-2.7, DIS-10.1, RCP-2.6, roadmap | Units, certification and safe renames wait for the catalog of Accipiter 0.8.0 |
 | F-3 | Public machine client | Own issuer with `user_type = external`, `allow_external_machines = true`, `client_id` in `machine_clients`; lane `external` | Installation requirement (section 6.5) |
 
-## Pending, not yet sent (to send through the maintainer)
-- P-1 (2026-12-08): expose a metric's additivity in the catalog (`describe` today gives only
-  `kind`), so Ceyx may draw a selection as a portion of the total only for additive metrics
-  (decision D-10).
+## Pending, to send through the maintainer
 
-### P-2 (for Menura, through the maintainer): calculations and structures the pivot table waits for
-Not yet sent. Ceyx does not compute these (PRI-2); it shows them when the model gives them:
-1. Window calculations over a result: running total, moving average, percentage of a running total.
-2. Groups of members defined by a person ("these three cities as one"), with correct totals.
-3. Statement rows: rows defined by a formula over other rows (gross profit = sales - cost), sign
-   reversal for display, and fixed row order.
-4. Irregular hierarchies (parent and child, such as a chart of accounts).
+Read again on 2026-12-29 against Menura 1.8.0 and its roadmap, Accipiter 0.9.0 and Mergus 0.9.1.
+**Two requests remain: P-2 with P-3 to Menura, and P-6 to Accipiter.**
 
-## P-3 (pending, for Menura): structured filter in the query
-Menura's wide-table query takes `filter` as text in its expression language. Every producer
-(Ceyx's planner among them) must write that text and quote values correctly. Request: an
-optional structured form (field, operator, typed values) alongside the text form, so that
-values never travel inside expression text. Also: does `LIKE` accept an `ESCAPE` character?
-Until answered, Ceyx's planner is the single writer of that text, with a hostile-value test
-suite (CON-3.7).
+- **P-1, closed: not sent.** Menura 1.9.0 states in `describe` whether each metric adds (DSC-3.13),
+  and Accipiter passes it on once it is delivered (R-2).
+- **P-4, closed: not sent.** Mergus follows the published contracts of Ceyx (its decisions 0147 and
+  0150): the frame without an origin of its own, the requests through the server of Ceyx, and the signed
+  statement of CON-22.11 in its phase 1.1, before Ceyx 0.17.0.
 
-## P-4 (pending, for Mergus): the host contracts
-Ceyx is the host (D-18). Its contracts are in 11.7: `ceyx.ui_manifest`, `ceyx.ui_message`,
-`ceyx.design_tokens`, `ceyx.search_entry`, `ceyx.reference`. Three points need Mergus's
-agreement: (1) inside Ceyx a piece runs only in a sandboxed frame without its own origin (not
-as a custom element in the host's page); (2) a piece never calls the Mergus API directly: it
-asks the host, and the Ceyx server relays the request; (3) "the host's answer" of MG-REQ-1410
-is a statement signed by Ceyx (actor, permissions held, at most 60 seconds), verified by Mergus
-against Ceyx's published keys and checked at every action.
+### P-2 (for Menura): two structures the pivot table waits for
+Ceyx does not compute these (PRI-2); it shows them when the model gives them:
+1. **Groups of members defined by a person** ("these three cities as one"), given in the query, with
+   correct totals for metrics that do not add.
+2. **Irregular hierarchies**, of parent and child, such as a chart of accounts, with their totals.
 
-## P-6 (pending, for Accipiter): the model editor
-Written 2026-12-19, against Accipiter 0.4.0, Menura 1.5.0 and Mergus 0.7.0. Not yet sent.
+Already in Menura, so not asked: running totals, moving windows and ranking (1.5.0), and subtotals of
+several levels in one request (1.8.0). Planned there: statement rows (F39, 1.10.0); Ceyx also needs from
+it a fixed order of the rows and the sign with which each is shown.
+
+### P-3 (for Menura): a structured filter in the query
+The wide-table query takes `filter` as text in the expression language. Every producer (Ceyx's
+planner among them) must write that text and quote values correctly. Request: an optional
+structured form (field, operator, typed values) beside the text form, so that a value never travels
+inside the text of an expression; and an escape character for `LIKE`, which has none today, so that a
+search for `%` or `_` is possible. Until then the planner is the single writer of that text, with a
+suite of hostile values (CON-3.7).
+
+## P-6 (pending, for Accipiter): the model editor, and the wait in the queue
+Written 2026-12-19; still valid with Accipiter 0.9.0, which validates only what it registers.
 
 Ceyx owns the screens that write the OSSIE model (Ceyx 6.9, PRI-25, PRI-26) and depends on one
 module, Accipiter (Ceyx 6.3). Menura alone validates. A person writes a draft of the model in
@@ -83,6 +82,14 @@ Requests, each asked with the token of the person who writes, in a version Accip
    sign-in, exactly as the queries of that person do; and whether Ceyx must ask the identity
    provider for that scope only for the people who publish models.
 
+5. **The longest wait in the queue.** `queue_wait_seconds` of the lane of the request among the `limits` of the
+   capabilities (DIS-7.1a), beside `timeout_seconds`: without it a client cannot know when an answer is late,
+   and Ceyx uses a constant of 10 seconds.
+
 Until answered, Ceyx offers no model editor: the model is written as a file and registered with
 Accipiter's own command. Nothing is asked of Menura or of Mergus: Ceyx talks to neither. A
 published version can be downloaded from Ceyx as a file for the project Mergus reads.
+
+## P-7 (sent, for Accipiter): a cheaper fingerprint of a result (RDM-5.23)
+Sent 2026-12-30 with the yes of the maintainer: eribertocz/accipiter#586, which holds the whole text.
+Nothing of 0.5.0 waits for its answer (PRF-1.16).

@@ -43,7 +43,8 @@ Units: 1 KB is 1 000 bytes and 1 MB is 1 000 KB (sizes on the wire and in the br
   quadratic in the size of a definition, a catalog, the index or a result.
 - **PRF-1.16.** A budget changes only through a specification pull request approved by the
   maintainer. If PRF-1.6 misses its budget when measured, need RDM-5.23 is sent to Accipiter and
-  the budget stays until it is answered.
+  the budget stays until it is answered. Until then its cost per row and core is judged, and its
+  time per 1 000 000 rows is shown and judges nothing.
 
 ## PRF-2 Reference machine and fixtures
 
@@ -156,7 +157,7 @@ Units: 1 KB is 1 000 bytes and 1 MB is 1 000 KB (sizes on the wire and in the br
 |---|---|---|---|
 | PRF-4.2 | Connecting to any neighbor | 2 s | `unavailable` |
 | PRF-4.3 | Accipiter: `/readyz`, capabilities, the catalog, opening a session, news, sending a batch until its answer starts | 5 s | `unavailable`, `CYX_ADM_NEIGHBOR_UNAVAILABLE` |
-| PRF-4.4 | Accipiter: collecting one result | The time limit of the lane plus its longest wait in the queue, both read from the person's `accipiter.capabilities`, plus 5 s | `timeout`, `CYX_ADM_CALL_TIMEOUT` |
+| PRF-4.4 | Accipiter: collecting one result | The time limit of the lane, read from the person's `accipiter.capabilities`, plus its longest wait in the queue, 10 s until Accipiter publishes it there, plus 5 s | `timeout`, `CYX_ADM_CALL_TIMEOUT` |
 | PRF-4.5 | Accipiter: no byte on an open answer | 30 s (below the 60 s of Accipiter LIM-7.3) | `unavailable`, `CYX_ADM_NEIGHBOR_UNAVAILABLE` |
 | PRF-4.6 | Storage: a read, a create or a delete | 5 s | `unavailable`, `CYX_STO_UNAVAILABLE` |
 | PRF-4.7 | Storage: a list | 10 s | `unavailable`, `CYX_STO_UNAVAILABLE` |
@@ -188,9 +189,9 @@ Units: 1 KB is 1 000 bytes and 1 MB is 1 000 KB (sizes on the wire and in the br
   never retries a write by itself, except an edit sent again with its own `key` (CON-5).
 - **PRF-5.3.** A storage write is never retried blindly: after a failure or an expired time
   limit the server first reads what is there (PRF-4.12, STO-3).
-- **PRF-5.4.** The retries a server makes are at most 10 % of the requests it sent to that
-  neighbor in the last 10 s. Beyond that a failed call is not retried: it ends at once with the
-  error it had.
+- **PRF-5.4.** The retries a server makes to a neighbor in the last 10 s are at most 10 % of the requests it
+  sent to it in them, and 10 are always allowed, so that one person on a quiet server is served too.
+  Beyond that a failed call is not retried: it ends at once with the error it had.
 - **PRF-5.5.** Every random delay comes from the randomness port (ENG-4.2). Two retries of one
   layer are never stacked on another: a call the server already retried is not retried again by
   the browser's rule of PRF-5.2 when its error says `retried: true` (CON-13).
@@ -227,7 +228,8 @@ Units: 1 KB is 1 000 bytes and 1 MB is 1 000 KB (sizes on the wire and in the br
 | PRF-6.11 | 6 | Panel requests | 100 % |
 
 - **PRF-6.12.** These are never refused for overload and do not count against PRF-6.2: the
-  return of a sign-in, the check of a session, saving an edit, sign-out and the health checks.
+  return of a sign-in, the check of a session (`GET /me`), saving an edit, sign-out and the health checks. Until 0.10.0
+  the saves are the acts on folders and entries, and `PATCH /me`. The start of a sign-in is refused at the maximum.
 - **PRF-6.13.** The readiness check (ADM-6.1) answers "not ready" from 95 % of PRF-6.2 or of
   PRF-6.3, and "ready" again below 90 %.
 - **PRF-6.14.** The server publishes as metrics (ADM-6.4): requests in progress, open event
@@ -306,7 +308,7 @@ Units: 1 KB is 1 000 bytes and 1 MB is 1 000 KB (sizes on the wire and in the br
 | 22 | An outbound call added without a time limit | The test of the HTTP client door fails | PRF-4.13 |
 | 23 | Accipiter answers `unavailable` with 2 s, three times | Two retries, each after 2 to 3 s; then the error | PRF-5.1 |
 | 24 | A read fails twice in the browser | One automatic retry; then "Retry" | PRF-5.2 |
-| 25 | Half of the calls to Accipiter fail for 10 s | Retries stop at 10 % of the requests; the rest fail at once | PRF-5.4 |
+| 25 | Half of the calls to Accipiter fail for 10 s: 200 requests; 20 requests; one alone | At most 20 retries; at most 10; the one is retried; the rest fail at once | PRF-5.4 |
 | 26 | Ten displays in screen mode receive "new data", with a fixed seed | Ten different delays between 0 and 60 s | PRF-5.6 |
 | 27 | Request 2 001 in progress on one server | `CYX_ADM_OVERLOADED` at once, `retry_after_seconds` 1 | PRF-6.2, PRF-6.4 |
 | 28 | Load at 86 % of the maximum: a new export; a panel request | Export refused; panel request served | PRF-6.5 |
@@ -324,6 +326,7 @@ Units: 1 KB is 1 000 bytes and 1 MB is 1 000 KB (sizes on the wire and in the br
 - Whether `reference_time` is part of the key of Accipiter's cache, so that PRF-6.18 has the
   effect PRF-7.8 tests. Checked against Accipiter 0.8.0 before Ceyx 0.5.0 starts.
 - The cost per row of the fingerprint (PRF-1.6): estimated at 25 to 45 µs per row and core, not
-  measured. Measured before 0.5.0 closes.
+  measured on the reference machine; 50 µs, or 25 s per 1 000 000 rows with 2 workers, on another
+  one. Measured before 0.5.0 closes.
 - Whether the members of a batch count one by one against `concurrent_requests` (RDM-5.20); the
   rule of PRF-6.15 assumes they do.
