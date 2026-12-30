@@ -137,9 +137,9 @@ impl Laboratory {
 }
 
 /// The configuration `name` whose Accipiter is at `address`, with the lines `more` in its table, and
-/// which trusts [`AUTHORITY`].
+/// which trusts [`AUTHORITY`], in a file of its own: the tests run at once.
 fn configuration(name: &str, address: &str, more: &str) -> PathBuf {
-    let authority = file("accipiter-authority.pem", AUTHORITY);
+    let authority = file(&format!("{name}-authority.pem"), AUTHORITY);
     let trusting = format!("[server]\ntrusted_authorities = '{}'", authority.display());
     let text = configuration_text(&store_folder(name), more)
         .replace("[server]", &trusting)
