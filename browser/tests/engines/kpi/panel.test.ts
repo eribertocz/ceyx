@@ -256,6 +256,29 @@ describe("the card in the page", () => {
     );
   });
 
+  test("kpi_1_22_a_second_press_of_the_keys_before_the_focus_is_in_the_menu_copies", async () => {
+    const write = vi.fn<(items: unknown) => Promise<void>>(async () => undefined);
+    vi.stubGlobal("navigator", { clipboard: { write } });
+    vi.stubGlobal("ClipboardItem", class {});
+    const { panel, said } = draw({ kind: "ready", data: DATA });
+    const value = panel.querySelector<HTMLElement>("[data-part='value']") as HTMLElement;
+    await fireEvent.click(value, { detail: 0 });
+    // Nothing is chosen from a menu that is not seen yet.
+    await fireEvent.click(value, { detail: 0 });
+    expect(write).not.toHaveBeenCalled();
+    await fireEvent.click(value, { detail: 0 });
+    await screen.findByRole("menuitem", { name: "Copy value" });
+    await fireEvent.click(value, { detail: 0 });
+    expect(write).toHaveBeenCalledOnce();
+    await waitFor(() => expect(said).toEqual(["Copied"]));
+    expect(value.getAttribute("aria-expanded")).toBe("false");
+    // The pointer on the button closes the menu, as it always does.
+    await fireEvent.click(value, { detail: 1 });
+    await screen.findByRole("menuitem", { name: "Copy value" });
+    await fireEvent.click(value, { detail: 1 });
+    expect(write).toHaveBeenCalledOnce();
+  });
+
   test("kpi_1_22_the_exact_value_shows_on_the_pointer_and_the_focus_and_escape_closes_it", async () => {
     vi.useFakeTimers();
     const { panel } = draw({ kind: "ready", data: DATA });

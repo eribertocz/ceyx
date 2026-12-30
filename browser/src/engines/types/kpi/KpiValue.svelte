@@ -91,7 +91,30 @@
     });
   }
 
+  /** Whether the menu is seen: it is open some moments before it is drawn. */
+  function isMenuSeen(): boolean {
+    const menu = holder?.querySelector<HTMLElement>("[role='menu']");
+    return isOpen && menu !== null && menu !== undefined && !menu.hidden;
+  }
+
+  /**
+   * A press of the keys that comes when the menu is seen and the focus is still on its way to it is for
+   * the entry it has marked, and does not close the menu: it does the act of that entry.
+   */
+  function actMarked(): boolean {
+    const marked = entries.find((entry) => "value" in entry && entry.value === highlighted);
+    if (marked === undefined || !("value" in marked) || marked.disabled === true || !isMenuSeen()) {
+      return false;
+    }
+    isOpen = false;
+    act(marked.value);
+    return true;
+  }
+
   function onClick(event: MouseEvent): void {
+    if (event.detail === 0 && actMarked()) {
+      return;
+    }
     isOpen = !isOpen && entries.length > 0;
     highlighted = isOpen && event.detail === 0 ? firstMenuValue(entries) : null;
     make();
