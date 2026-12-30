@@ -253,7 +253,7 @@ in 11.9) and how two versions are compared (`ceyx.change_summary`).
 - **CON-6.10.** A report passes through Delivery (CON-1.25): a finding about a part the
   person's catalog does not have says only that the panel "uses something not available with
   your permissions", with no name; it blocks nothing for that person's reading and is counted
-  in `publishable` like a broken reference. All the findings and `needs` of such a panel are one finding,
+  in `publishable` like a broken reference (`false`, CON-6.8). All the findings and `needs` of such a panel are one finding,
   `CYX_CHECK_REFERENCE_BROKEN` of the stage `catalog`, at the panel, with the pointer `""` and neither `reason` nor
   `fixes`; those of the filters, choices and views that Delivery takes away are together one more, with neither
   `tab` nor `panel`. The code is that of a broken reference because a catalog does not tell the two apart.

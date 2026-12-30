@@ -24,8 +24,9 @@ It builds on PRI-4 (no receipt, no number), 8.4, CON-10 and Accipiter's receipt 
   `accipiter-receipt+jws` (Accipiter RCP-4.1). A key carried inside the receipt is never
   used. The key must have been in force when the receipt was delivered (Accipiter RCP-4.3,
   RCP-4.6): the receipt's `delivered_at` is not before the key's `accipiter_signs_from`,
-  is before its `accipiter_signs_until` when the key has one, and is before its
-  `accipiter_revoked_from` when the key has one. Otherwise the check fails.
+  and is before its `accipiter_revoked_from` when the key has one. Otherwise the check fails.
+  `accipiter_signs_until` does not count: while the servers of Accipiter restart with a new key
+  both keys sign, and only a revocation ends one (Accipiter RCP-4.5a, RCP-6.2a).
 - **RCT-2.2.** Keys are fetched from Accipiter's public address
   (`/.well-known/accipiter-receipt-keys`, no token), kept in memory and refreshed as in
   SGN-2.2, within the time limit of PRF-4; an unknown `kid` causes one refresh, at most every
@@ -163,6 +164,7 @@ It builds on PRI-4 (no receipt, no number), 8.4, CON-10 and Accipiter's receipt 
 | 24 | Copy a negative figure with its source | Value, unit, "data as of" and identifier; both clipboard forms | RCT-4.5 |
 | 25 | Print of a tab with three panels | Each panel foot has "data as of" and its receipt identifier | RCT-4.6 |
 | 26 | A failed check | The activity record names the receipt identifier and no value | RCT-5.2 |
+| 27 | A receipt whose `delivered_at` is after the `accipiter_signs_until` of its key, which is not revoked | Accepted | RCT-2.1 |
 
 ## To verify
 

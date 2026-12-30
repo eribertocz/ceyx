@@ -101,7 +101,8 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
 - **CON-16.15.** Search is silent. A match on the name of a metric or a field counts only
   when that item is in the catalog of the person who searches; a match on a text of a panel
   that Delivery would remove for that person does not count either. The titles of panels and the names
-  of tabs count for everyone with `view` (ROL-4.2). The name of an item is its `reference` and its
+  of tabs of a published version count for everyone with `view` (ROL-4.2). Of an entry never published, those and
+  the names of the model count only for a person who receives its draft (CON-65.2). The name of an item is its `reference` and its
   `label` in the catalog of the person who searches; when that catalog cannot be read, the search answers
   without the names of the model. The isolation tests
   (TST-2) cover search by model names.

@@ -89,3 +89,7 @@ Requests, each asked with the token of the person who writes, in a version Accip
 Until answered, Ceyx offers no model editor: the model is written as a file and registered with
 Accipiter's own command. Nothing is asked of Menura or of Mergus: Ceyx talks to neither. A
 published version can be downloaded from Ceyx as a file for the project Mergus reads.
+
+## P-7 (sent, for Accipiter): a cheaper fingerprint of a result (RDM-5.23)
+Sent 2026-12-30 with the yes of the maintainer: eribertocz/accipiter#586, which holds the whole text.
+Nothing of 0.5.0 waits for its answer (PRF-1.16).
