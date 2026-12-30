@@ -40,6 +40,9 @@ async fn sgn_2_2_keys_that_cannot_be_read_leave_the_provider_unavailable() {
         let Err(failure) = ProviderKeys::read(&provider, &metadata(""), &clock).await else {
             panic!("keys read");
         };
-        assert_eq!(failure.code_text(), "CYX_SIGN_PROVIDER_UNAVAILABLE");
+        assert_eq!(
+            failure.failure().code_text(),
+            "CYX_SIGN_PROVIDER_UNAVAILABLE"
+        );
     }
 }

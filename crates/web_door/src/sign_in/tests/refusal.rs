@@ -13,7 +13,7 @@ use super::{
 };
 
 /// The fields of the events written while `body` runs.
-async fn events_of(body: impl Future<Output = ()>) -> Vec<Vec<(String, String)>> {
+pub(super) async fn events_of(body: impl Future<Output = ()>) -> Vec<Vec<(String, String)>> {
     let events: Events = Arc::new(Mutex::new(Vec::new()));
     // A callsite seen for the first time computes its interest from the dispatchers alive. While
     // only one is alive, `tracing-core` asks the default of the registering thread instead: a

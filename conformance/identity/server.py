@@ -5,6 +5,7 @@ The executable is `target/debug/ceyx` unless `CEYX_EXECUTABLE` names another. It
 invented authority of the run alone, through `SSL_CERT_FILE`, which the system's roots honor.
 """
 
+import json
 import os
 import socket
 import subprocess
@@ -62,6 +63,11 @@ class Server:
         """The path of the configuration."""
         return self.folder / "ceyx.toml"
 
+    @property
+    def output(self):
+        """The path of what the server writes."""
+        return self.folder / "output.txt"
+
     def second_entry(self):
         """The entry of the second provider, or nothing."""
         if not self.second:
@@ -117,12 +123,13 @@ class Server:
 
     def start(self):
         """Starts `ceyx serve` and waits until it is ready (`/readyz` answers 200)."""
-        self.process = subprocess.Popen(
-            [str(EXECUTABLE), "serve", "--config", str(self.configuration)],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            env=self.environment(),
-        )
+        with self.output.open("wb") as output:
+            self.process = subprocess.Popen(
+                [str(EXECUTABLE), "serve", "--config", str(self.configuration)],
+                stdout=output,
+                stderr=subprocess.STDOUT,
+                env=self.environment(),
+            )
         probe = Agent(self.authority.context(), self.port)
         for _ in range(READY_ATTEMPTS):
             if self.process.poll() is not None:
@@ -143,9 +150,16 @@ class Server:
         if self.process.poll() is None:
             self.process.terminate()
         try:
-            output, _ = self.process.communicate(timeout=STOP_SECONDS)
+            self.process.wait(timeout=STOP_SECONDS)
         except subprocess.TimeoutExpired:
             self.process.kill()
-            output, _ = self.process.communicate()
+            self.process.wait()
         self.process = None
-        return output.decode("utf-8", errors="replace")
+        return self.output.read_text(encoding="utf-8", errors="replace")
+
+    def sign_in_lines(self):
+        """The `message` and the level of each line the sign-ins left in the log so far (SGN-12)."""
+        lines = self.output.read_text(encoding="utf-8").splitlines()
+        records = [json.loads(line) for line in lines]
+        return [(record["message"], record["level"]) for record in records
+                if record["message"].startswith("sign_in_")]

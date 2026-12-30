@@ -4,12 +4,14 @@
 use std::time::Duration;
 
 use ceyx_clock_and_randomness::{Clock, MonotonicInstant};
-use ceyx_contracts::error::Failure;
 use ceyx_crypto::JsonWebKeySet;
 use ceyx_http_client::Method;
 
-use super::discovery::{GroupsSource, ProviderMetadata, discover};
-use super::provider::{ProviderCalls, ProviderRequest, provider_unavailable};
+use super::discovery::{GroupsSource, ProviderMetadata, discover_or_say_why};
+use super::provider::{ProviderCalls, ProviderRequest};
+use super::reason::RefusalReason;
+use super::said::ProviderSaid;
+use super::unread::ProviderUnread;
 
 /// The longest the keys are kept before they are read again: 24 hours (SGN-2.2).
 pub const KEYS_LONGEST_KEPT: Duration = Duration::from_hours(24);
@@ -31,29 +33,34 @@ impl ProviderKeys {
     ///
     /// # Errors
     ///
-    /// `CYX_SIGN_PROVIDER_UNAVAILABLE` when the call gives no answer, the answer is not 200 or
-    /// it is not a JSON Web Key Set; the failure of `calls` itself, unchanged.
+    /// `keys_failed` (SGN-12.2): `CYX_SIGN_PROVIDER_UNAVAILABLE` when the call gives no answer, the
+    /// answer is not 200 or it is not a JSON Web Key Set; the failure of `calls` itself, unchanged.
     pub async fn read(
         calls: &dyn ProviderCalls,
         metadata: &ProviderMetadata,
         clock: &dyn Clock,
-    ) -> Result<Self, Failure> {
+    ) -> Result<Self, ProviderUnread> {
+        let reason = RefusalReason::KeysFailed;
         let request = ProviderRequest {
             method: Method::Get,
             address: metadata.jwks_uri().to_owned(),
             headers: vec![("Accept".to_owned(), b"application/json".to_vec())],
             body: Vec::new(),
         };
-        match calls.call(request).await? {
-            Ok(reply) if reply.status == 200 => {
-                let set = JsonWebKeySet::read(&reply.body).map_err(|_| provider_unavailable())?;
-                Ok(Self {
-                    set,
-                    read_at: clock.monotonic(),
-                })
-            }
-            _ => Err(provider_unavailable()),
-        }
+        let outcome = calls
+            .call(request)
+            .await
+            .map_err(|failure| ProviderUnread::by_caller(reason, failure))?;
+        let set = match &outcome {
+            Ok(reply) if reply.status == 200 => JsonWebKeySet::read(&reply.body).ok(),
+            _ => None,
+        };
+        let set = set
+            .ok_or_else(|| ProviderUnread::by_provider(reason, ProviderSaid::in_call(&outcome)))?;
+        Ok(Self {
+            set,
+            read_at: clock.monotonic(),
+        })
     }
 
     /// Reads the discovery document of the configured issuer `issuer`, whose groups are read
@@ -62,14 +69,14 @@ impl ProviderKeys {
     ///
     /// # Errors
     ///
-    /// Those of [`discover`] and of [`ProviderKeys::read`].
+    /// Those of [`discover_or_say_why`] and of [`ProviderKeys::read`].
     pub async fn read_provider(
         calls: &dyn ProviderCalls,
         issuer: &str,
         groups_from: GroupsSource,
         clock: &dyn Clock,
-    ) -> Result<(ProviderMetadata, Self), Failure> {
-        let metadata = discover(calls, issuer, groups_from).await?;
+    ) -> Result<(ProviderMetadata, Self), ProviderUnread> {
+        let metadata = discover_or_say_why(calls, issuer, groups_from).await?;
         let keys = Self::read(calls, &metadata, clock).await?;
         Ok((metadata, keys))
     }

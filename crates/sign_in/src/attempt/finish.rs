@@ -11,11 +11,13 @@ use ceyx_http_server::CookieValue;
 use ceyx_storage::sequence::WriteOutcome;
 use ceyx_storage::session::{AttemptState, SealedRead, SealedSteps};
 
-use super::exchange::{ExchangedTokens, exchange};
+use super::exchange::{Exchange, ExchangedTokens, exchange};
 use super::limits::StartLimits;
 use super::place::KeptPlace;
 use super::record::{AttemptRecord, used_step};
-use super::refusal::{AttemptRefusal, FinishFailure};
+use super::refusal::{AttemptRefusal, FinishFailure, RefusedExchange};
+use super::said::ProviderSaid;
+use super::scopes::AccipiterScope;
 use super::start::SignInAttempts;
 use super::values::SecretText;
 
@@ -39,7 +41,10 @@ impl fmt::Debug for ProviderAnswer {
         formatter
             .debug_struct("ProviderAnswer")
             .field("iss", &self.iss)
-            .field("error", &self.error)
+            .field(
+                "error",
+                &self.error.as_deref().map(ProviderSaid::in_parameter),
+            )
             .finish_non_exhaustive()
     }
 }
@@ -86,6 +91,8 @@ pub struct AcceptedAttempt {
     pub nonce: SecretText,
     /// The place kept with the attempt, never one of the answer (SGN-3.3).
     pub place: KeptPlace,
+    /// The scopes of Accipiter asked for and not given (SGN-12.5).
+    pub missing_scopes: Vec<AccipiterScope>,
 }
 
 impl ArrivedAt<'_> {
@@ -174,26 +181,37 @@ impl SignInAttempts<'_> {
     ///
     /// # Errors
     ///
-    /// The [`AttemptRefusal`] of the first check that fails, `CYX_SIGN_FAILED`.
+    /// The [`AttemptRefusal`] of the first check that fails, `CYX_SIGN_FAILED`, with what the
+    /// provider said (SGN-12.1).
     pub async fn exchange_code(
         &self,
         accepted: AcceptedAnswer,
-    ) -> Result<AcceptedAttempt, AttemptRefusal> {
+    ) -> Result<AcceptedAttempt, RefusedExchange> {
         let AcceptedAnswer { answer, record } = accepted;
         if answer.iss.is_none() && self.provider.states_issuer_in_answer() {
-            return Err(AttemptRefusal::IssuerAbsent);
+            return Err(AttemptRefusal::IssuerAbsent.into());
         }
-        if answer.error.is_some() {
-            return Err(AttemptRefusal::ProviderError);
+        if let Some(error) = &answer.error {
+            return Err(RefusedExchange {
+                reason: AttemptRefusal::ProviderError,
+                said: ProviderSaid::in_parameter(error),
+            });
         }
         let code = answer.code.ok_or(AttemptRefusal::CodeAbsent)?;
-        let tokens = exchange(self, &code, &record.verifier)
+        let Exchange {
+            tokens,
+            missing_scopes,
+        } = exchange(self, &code, &record.verifier)
             .await
-            .ok_or(AttemptRefusal::ExchangeFailed)?;
+            .map_err(|said| RefusedExchange {
+                reason: AttemptRefusal::ExchangeFailed,
+                said,
+            })?;
         Ok(AcceptedAttempt {
             tokens,
             nonce: record.nonce,
             place: record.place,
+            missing_scopes,
         })
     }
 }

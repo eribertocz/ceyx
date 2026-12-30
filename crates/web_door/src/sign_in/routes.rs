@@ -141,7 +141,6 @@ impl SignInRoutes<'_, '_> {
             provider: &provider.metadata,
             client: &entry.identity.client,
             settings: &entry.attempts,
-            limits: self.limits,
         }
     }
 

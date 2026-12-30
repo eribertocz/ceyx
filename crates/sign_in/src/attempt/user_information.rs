@@ -12,7 +12,10 @@ use ceyx_roles::Groups;
 use super::discovery::ProviderMetadata;
 use super::json::{Member, member, members, text};
 use super::provider::{ProviderCalls, ProviderRequest};
+use super::reason::SignInRefusal;
+use super::said::ProviderSaid;
 use super::values::SecretText;
+use crate::id_token::is_list_of_texts;
 
 /// Why the user information could not be used at sign-in. The person sees only
 /// `CYX_SIGN_FAILED` and gets no session (SGN-1.2); the reason goes to the log. It holds no
@@ -46,6 +49,23 @@ impl UserInformationRefusal {
     }
 }
 
+/// The user information refused: the reason, and what the provider said (SGN-12.1).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RefusedUserInformation {
+    /// The reason.
+    pub reason: UserInformationRefusal,
+    /// What the provider said.
+    pub said: ProviderSaid,
+}
+
+impl RefusedUserInformation {
+    /// The refusal for the log (SGN-12.1).
+    #[must_use]
+    pub const fn refusal(self) -> SignInRefusal {
+        SignInRefusal::by_check(self.reason.as_str(), self.said)
+    }
+}
+
 /// The answer of the user information endpoint of the person of the ID token. Its `Debug`
 /// shows nothing of it (SGN-1.3).
 #[derive(Clone, PartialEq, Eq)]
@@ -61,6 +81,13 @@ impl UserInformation {
     pub fn groups(&self, claim: &str) -> Groups {
         Groups::from_claim(member(&self.members, claim))
     }
+
+    /// Whether the member `claim` is a list of texts: whether the person brought groups, even if
+    /// none (SGN-6.3, SGN-12.2).
+    #[must_use]
+    pub fn states_groups(&self, claim: &str) -> bool {
+        is_list_of_texts(member(&self.members, claim))
+    }
 }
 
 impl fmt::Debug for UserInformation {
@@ -75,18 +102,20 @@ impl fmt::Debug for UserInformation {
 ///
 /// # Errors
 ///
-/// [`UserInformationRefusal`], `CYX_SIGN_FAILED`: when the provider has no user information
-/// endpoint or the call fails; when the answer is not one JSON object; when its `sub` is not
-/// `subject` by exact text.
+/// [`UserInformationRefusal`], `CYX_SIGN_FAILED`, with what the provider said: when the provider
+/// has no user information endpoint or the call fails; when the answer is not one JSON
+/// object; when its `sub` is not `subject` by exact text.
 pub async fn read_user_information(
     calls: &dyn ProviderCalls,
     provider: &ProviderMetadata,
     access_token: &SecretText,
     subject: &str,
-) -> Result<UserInformation, UserInformationRefusal> {
+) -> Result<UserInformation, RefusedUserInformation> {
+    let refused = |reason, said| RefusedUserInformation { reason, said };
+    let call_failed = |said| refused(UserInformationRefusal::CallFailed, said);
     let endpoint = provider
         .user_information_endpoint()
-        .ok_or(UserInformationRefusal::CallFailed)?;
+        .ok_or_else(|| call_failed(ProviderSaid::default()))?;
     let authorization = format!("Bearer {}", access_token.expose());
     let request = ProviderRequest {
         method: Method::Get,
@@ -99,11 +128,14 @@ pub async fn read_user_information(
     };
     let reply = match calls.call(request).await {
         Ok(Ok(reply)) if reply.status == 200 => reply,
-        _ => return Err(UserInformationRefusal::CallFailed),
+        Ok(outcome) => return Err(call_failed(ProviderSaid::in_call(&outcome))),
+        Err(_) => return Err(call_failed(ProviderSaid::default())),
     };
-    let members = members(&reply.body).ok_or(UserInformationRefusal::NotAnObject)?;
+    let said = ProviderSaid::in_reply(&reply);
+    let members =
+        members(&reply.body).ok_or_else(|| refused(UserInformationRefusal::NotAnObject, said))?;
     match text(&members, "sub") {
         Member::Present(found) if found == subject => Ok(UserInformation { members }),
-        _ => Err(UserInformationRefusal::SubjectDifferent),
+        _ => Err(refused(UserInformationRefusal::SubjectDifferent, said)),
     }
 }
