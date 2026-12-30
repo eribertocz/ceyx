@@ -153,13 +153,14 @@ FULL_MATRIX_IF = ("    if: ${{ !cancelled() && github.event_name == 'pull_reques
                   "needs.changes.outputs.kind != 'text' && !contains(needs.*.result, 'failure') && "
                   "!contains(needs.*.result, 'cancelled') }}\n")
 NIGHTLY_WORKFLOWS = {"full-matrix.yml": ["end-to-end-part", "end-to-end", "conformance",
-                                         "platforms"],
+                                         "platforms", "speed-absolute"],
                      "garbage.yml": ["garbage"],
                      "storage-load.yml": ["storage-load", "session-load", "library-load", "records",
                                           "chaos", "browser-speed", "upgrade"]}
-# CIN-3.9, CIN-3.16: macOS at night only, unless a push of the commit already passed it.
-MACOS_AT_NIGHT = ("    needs: previous\n    if: ${{ github.event_name == 'schedule' && "
-                  "needs.previous.outputs.passed != 'true' && "
+# CIN-3.9, CIN-3.16: the server on macOS at night only, unless a push of the commit passed it.
+PLATFORMS_AT_NIGHT = ("    needs: previous\n    if: ${{ github.event_name == 'schedule' && "
+                      "needs.previous.outputs.passed != 'true' }}\n")
+MACOS_AT_NIGHT = ("      - if: ${{ !cancelled() && runner.os == 'macOS' && "
                   "needs.previous.outputs.macos_passed != 'true' }}\n")
 AFTER_PREVIOUS = "    needs: previous\n    if: ${{ needs.previous.outputs.passed != 'true' }}\n"
 WATCH_IF = ("    needs: previous\n    if: ${{ github.event_name == 'schedule' && "
@@ -171,9 +172,9 @@ NPM_CACHE = ("          path: ~/.npm\n          key: ${{ runner.os }}-${{ runner
 # CIN-3.14: the jobs of `ci` that build with Cargo or install with npm, by the cache they restore.
 CARGO_JOBS = {"lint": "Cargo.lock", "test": "Cargo.lock", "dependencies": "Cargo.lock",
               "coverage": "Cargo.lock", "dependency-graph": "Cargo.lock",
-              "error-registry": "Cargo.lock", "ci-scripts": "Cargo.lock', 'fuzz/Cargo.lock",
-              "fuzz": "fuzz/Cargo.lock", "platforms": "Cargo.lock", "conformance": "Cargo.lock",
-              "security": "Cargo.lock", "speed-budgets": "Cargo.lock"}
+              "error-registry": "Cargo.lock", "ci-scripts": "Cargo.lock', 'fuzz/Cargo.lock', 'perf/Cargo.lock",
+              "fuzz": "fuzz/Cargo.lock", "platforms": "Cargo.lock', 'perf/Cargo.lock", "conformance": "Cargo.lock",
+              "security": "Cargo.lock", "speed-budgets": "Cargo.lock', 'perf/Cargo.lock"}
 NPM_JOBS = ("format", "lint", "test", "coverage", "types", "size-budget", "image", "interaction",
             "accessibility", "preview", "full-matrix-end-to-end-part")
 # CIN-3.18: the end-to-end cases run in eight parallel parts; the last job, which keeps the name
@@ -745,10 +746,59 @@ class WorkflowsTest(unittest.TestCase):
                     run for run in run_blocks(found[job]) if "just " in run or "npm " in run
                     or "check_records.py" in run))
 
-    def test_prf_7_2_prf_8_3_a_pull_request_compares_the_counts_with_the_records(self):
+    def test_prf_7_2_prf_8_3_a_pull_request_compares_the_counts_with_the_committed_ones(self):
+        """Those of the instructions and those of the records, which the recipe runs last."""
         body = jobs(workflow("ci.yml"))["speed-budgets"]
-        self.assertEqual(run_blocks(body)[-1], "just records counts")
-        self.assertNotIn("check_records.py show", run_blocks(body))
+        self.assertEqual(run_blocks(body)[-1], "just speed-budgets")
+        self.assertIn("sudo apt-get install --yes --no-install-recommends valgrind", body)
+        self.assertNotIn("continue-on-error", body)
+        self.assertTrue(recipes()["speed-budgets"][-1].endswith(" records counts"))
+
+    def test_prf_7_3_the_night_judges_the_times_on_the_reference_server(self):
+        body = jobs(workflow("full-matrix.yml"))["speed-absolute"]
+        self.assertEqual(run_blocks(body)[-2:],
+                         ["just speed-absolute", "cat target/speed/absolute.txt"])
+        self.assertIn("      - name: The times\n        if: ${{ !cancelled() }}\n", body)
+        self.assertNotIn("continue-on-error", body)
+        machines = tomllib.loads(
+            (ROOT / "perf/reference-machine.toml").read_text(encoding="utf-8"))
+        self.assertIn(f"    runs-on: {machines['reference_server']['runner']}\n", body)
+
+    def test_prf_2_6_eng_4_1_the_night_makes_the_fixtures_on_macos_and_on_windows(self):
+        body = jobs(workflow("full-matrix.yml"))["platforms"]
+        self.assertIn("        os: [macos-15-intel, macos-15, windows-2025]\n", body)
+        [step] = [part for part in body.split("\n      - ") if "ceyx-perf-fixtures" in part]
+        self.assertIn(" -- compare perf/counts/fixtures.json", step)
+        self.assertNotIn("if:", step)
+        # The server is built and tested only on macOS, and not when a push already passed it.
+        for command in ("cargo build --locked", "cargo test --locked --all-targets --no-fail-fast"):
+            self.assertIn(f"{MACOS_AT_NIGHT}        run: {command}\n", body + "\n")
+
+    def test_prf_2_12_no_job_tests_the_workspace_without_the_laboratory(self):
+        """The tests of the server start it by the path in `CEYX_LABORATORY`, on every platform."""
+        build = ("cargo build --locked --release --manifest-path perf/Cargo.toml"
+                 " --target-dir target/perf --package ceyx-perf-laboratory")
+        path = ("          CEYX_LABORATORY: ${{ github.workspace }}/target/perf/release/laboratory"
+                "${{ runner.os == 'Windows' && '.exe' || '' }}\n")
+        found = set()
+        for workflow_file in sorted(WORKFLOWS.glob("*.yml")):
+            for job, body in jobs(workflow_file.read_text(encoding="utf-8")).items():
+                steps = [" ".join(step.split()) for step in re.split(r"\n      - ", body)]
+                raw = re.split(r"\n      - ", body)
+                for place, step in enumerate(steps):
+                    if not re.search(r"cargo test (?!.*(-p|--package) )", step):
+                        continue
+                    found.add((workflow_file.name, job))
+                    with self.subTest(workflow=workflow_file.name, job=job):
+                        self.assertTrue(any(build in before for before in steps[:place]))
+                        self.assertIn(path, raw[place] + "\n")
+                        self.assertIn("            target\n", body)
+                        self.assertIn("'perf/Cargo.lock') }}\n", body)
+        self.assertEqual(found, {("ci.yml", "platforms"), ("full-matrix.yml", "platforms")})
+        for recipe, commands in recipes().items():
+            if any(re.match(r"cargo (test|llvm-cov) (?!.*-p )", command) for command in commands):
+                with self.subTest(recipe=recipe):
+                    self.assertRegex(justfile(), rf"(?m)^{recipe}: laboratory$")
 
     def test_cin_1_4_guards_have_one_job_per_check(self):
         found = jobs(workflow("ci.yml"))
@@ -1151,7 +1201,7 @@ class WorkflowsTest(unittest.TestCase):
         self.assertIn("\npermissions:\n  contents: read\n", text)
         found = jobs(text)
         self.assertEqual(list(found), ["previous", "runners", "end-to-end-part", "end-to-end",
-                                       "conformance", "platforms"])
+                                       "conformance", "platforms", "speed-absolute"])
         self.assertIn(IN_CONTAINER, found["end-to-end-part"])
         self.assertEqual(recipes()["full-matrix"], END_TO_END["full-matrix"])
         self.assertEqual(run_blocks(found["end-to-end-part"]), FULL_MATRIX_PART_COMMANDS)
@@ -1341,7 +1391,8 @@ class WorkflowsTest(unittest.TestCase):
                 self.assertIn(NPM_CACHE, found[job])
         for job, body in found.items():
             uses_cargo = re.search(r"cargo (build|test)|just (lint|test|coverage|dependencies|"
-                                   r"dependency-graph|error-registry|ci-scripts|fuzz|records)", body)
+                                   r"dependency-graph|error-registry|ci-scripts|fuzz|records|"
+                                   r"speed-budgets)", body)
             uses_npm = re.search(r"npm --prefix browser (ci|run)|"
                                  r"just (format|lint|types|size-budget|test|coverage)", body)
             with self.subTest(job=job):
@@ -1392,8 +1443,8 @@ class WorkflowsTest(unittest.TestCase):
                 self.assertEqual(list(found)[2:], checks)
                 for check in checks:
                     gate = (name, check) == ("full-matrix.yml", "end-to-end")
-                    macos = (name, check) == ("full-matrix.yml", "platforms")
-                    self.assertIn(FULL_MATRIX_GATE if gate else MACOS_AT_NIGHT if macos
+                    at_night = (name, check) == ("full-matrix.yml", "platforms")
+                    self.assertIn(FULL_MATRIX_GATE if gate else PLATFORMS_AT_NIGHT if at_night
                                   else AFTER_PREVIOUS, found[check])
         run = {"id": 9, "event": "schedule", "head_sha": "abc",
                "created_at": "2026-12-20T02:41:00Z"}
@@ -1661,7 +1712,8 @@ class FuzzTest(unittest.TestCase):
             (["fuzz/Cargo.lock"], list(targets)),
             (["README.md", "crates/storage/src/store/s3_store_list.rs"], []),
             (["crates/contracts/src/document/read.rs"],
-             ["read_document", "json_web_key_set_read", "verify_compact_jws"]),
+             ["read_document", "json_web_key_set_read", "verify_compact_jws",
+              "check_receipt"]),
         ]
         for changed, expected in cases:
             with self.subTest(changed=changed):

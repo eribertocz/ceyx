@@ -6,6 +6,8 @@
 //! - [`sha256`], the SHA-256 of bytes;
 //! - [`hmac_sha256`], the HMAC-SHA256 of a message under a key, for the signature of storage
 //!   requests (STO-4.13);
+//! - [`DerivationSalt`], the bytes HKDF-SHA-512 derives, for the public fingerprint of a result
+//!   (RCT-2.3);
 //! - [`SystemRandomness`], the only real source of random bytes behind the port
 //!   [`Randomness`](ceyx_clock_and_randomness::Randomness) (ENG-4.2);
 //! - [`seal`] and [`open`] with a [`SealingKey`], the AES-256-GCM sealing of a stored step, with
@@ -30,6 +32,7 @@ mod json_web_key;
 mod json_web_key_set;
 mod jws;
 mod jws_signing;
+mod key_derivation;
 mod sealing;
 mod signature_algorithm;
 mod signing_key;
@@ -42,6 +45,7 @@ pub use hmac::hmac_sha256;
 pub use json_web_key_set::{JsonWebKeySet, NotAKeySet};
 pub use jws::{JwsRefusal, VerifiedJws, verify_compact_jws};
 pub use jws_signing::{SignedContent, sign_compact_jws};
+pub use key_derivation::{DerivationSalt, NotDerived};
 pub use sealing::{NotOpened, SealingKey, open, seal};
 pub use signature_algorithm::SignatureAlgorithm;
 pub use signing_key::{SigningKey, public_key_set};

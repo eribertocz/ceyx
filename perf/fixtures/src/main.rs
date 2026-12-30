@@ -1,7 +1,8 @@
 //! `fixtures describe [<name>…]` prints one line of JSON for each fixture, or for those named:
 //! what it holds, and the SHA-256 of every byte its answers have, by which two runs on two
-//! platforms are compared (PRF-2.6). `fixtures definition <dashboard>` prints the definition of a
-//! dashboard, a document `ceyx.dashboard`.
+//! platforms are compared (PRF-2.6). `fixtures compare <file>` makes every fixture and fails when
+//! the SHA-256 of one is not the one of `<file>`, `perf/counts/fixtures.json`. `fixtures definition
+//! <dashboard>` prints the definition of a dashboard, a document `ceyx.dashboard`.
 
 use std::error::Error;
 use std::process::ExitCode;
@@ -12,7 +13,8 @@ use ceyx_perf_fixtures::{Built, Fixture, hexadecimal};
 use serde_json::{Value, json};
 
 /// How the program is asked.
-const USAGE: &str = "usage: fixtures describe [<name>...] | fixtures definition <dashboard>";
+const USAGE: &str = "usage: fixtures describe [<name>...] | fixtures compare <file> | \
+                     fixtures definition <dashboard>";
 
 fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
@@ -39,6 +41,13 @@ fn run(arguments: &[String]) -> Result<(), Box<dyn Error>> {
                 println!("{}", described(fixture)?);
             }
         }
+        "compare" => {
+            let [path] = names else {
+                return Err(USAGE.into());
+            };
+            let committed: Value = serde_json::from_slice(&std::fs::read(path)?)?;
+            compare(&Fixture::ALL, &committed)?;
+        }
         "definition" => match named(names)?.as_slice() {
             [Fixture::DashboardA] => println!("{}", Dashboard::A.definition()),
             [Fixture::DashboardB] => println!("{}", Dashboard::B.definition()),
@@ -55,6 +64,29 @@ fn named(names: &[String]) -> Result<Vec<Fixture>, Box<dyn Error>> {
         .iter()
         .map(|name| Fixture::from_name(name).ok_or_else(|| format!("no fixture {name}").into()))
         .collect()
+}
+
+/// Makes each of `fixtures` and prints whether its SHA-256 is the one `committed` has.
+///
+/// # Errors
+///
+/// When one differs, or `committed` has none for it.
+fn compare(fixtures: &[Fixture], committed: &Value) -> Result<(), Box<dyn Error>> {
+    let mut different = Vec::new();
+    for fixture in fixtures {
+        let (name, made) = (fixture.name(), &described(*fixture)?["sha256"]);
+        if committed.get(name) == Some(made) {
+            println!("ok    {name}");
+        } else {
+            println!("FAIL  {name}: {made}, committed {}", committed[name]);
+            different.push(name);
+        }
+    }
+    if different.is_empty() {
+        Ok(())
+    } else {
+        Err(format!("PRF-2.6: other bytes than the committed ones: {different:?}").into())
+    }
 }
 
 /// What `fixture` holds and the SHA-256 of its bytes: for each question its name, its query, its
@@ -95,4 +127,20 @@ fn described(fixture: Fixture) -> Result<Value, Box<dyn Error>> {
         "most_rows": most_rows,
         "sha256": digest,
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn prf_2_6_eng_4_1_a_fixture_with_other_bytes_than_the_committed_ones_fails() {
+        let fixtures = [Fixture::DashboardA];
+        let made = described(Fixture::DashboardA).unwrap()["sha256"].clone();
+        assert!(compare(&fixtures, &json!({ "dashboard_a": made })).is_ok());
+        for committed in [json!({"dashboard_a": "00"}), json!({}), json!([])] {
+            let failure = compare(&fixtures, &committed).unwrap_err().to_string();
+            assert!(failure.starts_with("PRF-2.6: "), "{failure}");
+        }
+    }
 }

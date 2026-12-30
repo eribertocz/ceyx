@@ -10,6 +10,10 @@ publish.workspace = true
 [lints]
 workspace = true
 
+# For tests only: `typ` of a receipt of Accipiter, which Ceyx never signs (RCT-1.2).
+[features]
+receipts-of-tests = []
+
 [dependencies]
 ceyx-contracts.workspace = true
 ceyx-clock-and-randomness.workspace = true

@@ -67,6 +67,7 @@ zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2
 image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp"] }
 brotli-decompressor = "6.4.2"
 read-fonts = { version = "0.47.0", default-features = false }
+arrow = { version = "=60.2.0", default-features = false, features = ["ipc"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
