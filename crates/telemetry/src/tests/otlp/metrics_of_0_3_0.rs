@@ -8,11 +8,11 @@ use crate::{ActivityOutcome, Door, MaintenanceWork, Outcome, Signal};
 
 /// The field number of `gauge` in an OTLP `Metric`, as the key byte of its length-delimited
 /// field.
-const GAUGE: u8 = 0x2a;
+pub(super) const GAUGE: u8 = 0x2a;
 /// The key byte of `sum` in an OTLP `Metric`: a counter.
-const SUM: u8 = 0x3a;
+pub(super) const SUM: u8 = 0x3a;
 /// The key byte of `histogram` in an OTLP `Metric`.
-const HISTOGRAM: u8 = 0x4a;
+pub(super) const HISTOGRAM: u8 = 0x4a;
 
 /// Each metric of 0.3.0 and the key byte of its type (ADM-6.11).
 const METRICS_OF_0_3_0: [(&str, u8); 8] = [
@@ -26,21 +26,9 @@ const METRICS_OF_0_3_0: [(&str, u8); 8] = [
     ("ceyx_imports_total", SUM),
 ];
 
-/// The names of the metrics whose "From" is after 0.3.0 (ADM-6.11).
-const LATER_NAMES: [&str; 8] = [
-    "ceyx_requests_refused_total",
-    "ceyx_event_streams_open",
-    "ceyx_person_queue_length",
-    "ceyx_accipiter_queries_total",
-    "ceyx_accipiter_query_duration_seconds",
-    "ceyx_accipiter_retries_total",
-    "ceyx_receipts_refused_total",
-    "ceyx_exports_running",
-];
-
 /// The bytes that open the OTLP `Metric` named `name` whose data is of `kind`: its name, then
 /// its data, with no description and no unit.
-fn metric_start(name: &str, kind: u8) -> Vec<u8> {
+pub(super) fn metric_start(name: &str, kind: u8) -> Vec<u8> {
     let mut bytes = vec![0x0a, u8::try_from(name.len()).unwrap_or(u8::MAX)];
     bytes.extend_from_slice(name.as_bytes());
     bytes.push(kind);
@@ -48,7 +36,7 @@ fn metric_start(name: &str, kind: u8) -> Vec<u8> {
 }
 
 /// The bytes of the OTLP attribute `key` = `value`, a string.
-fn label(key: &str, value: &str) -> Vec<u8> {
+pub(super) fn label(key: &str, value: &str) -> Vec<u8> {
     let length = |text: &str| u8::try_from(text.len()).unwrap_or(u8::MAX);
     let mut bytes = vec![0x0a, length(key)];
     bytes.extend_from_slice(key.as_bytes());
@@ -156,7 +144,7 @@ async fn adm_6_4_each_metric_of_0_3_0_carries_only_its_labels() {
 }
 
 /// The bytes that open the OTLP attribute whose key is `key`.
-fn label_key(key: &str) -> Vec<u8> {
+pub(super) fn label_key(key: &str) -> Vec<u8> {
     let mut bytes = vec![0x0a, u8::try_from(key.len()).unwrap_or(u8::MAX)];
     bytes.extend_from_slice(key.as_bytes());
     bytes.push(0x12);
@@ -175,14 +163,6 @@ async fn adm_6_4_the_duration_of_a_turn_is_labeled_by_work_alone() {
     assert_eq!(bodies.len(), 1);
     assert_eq!(super::count(&bodies[0], &label("work", "snapshots")), 2);
     assert_eq!(super::count(&bodies[0], &label("outcome", "ok")), 1);
-}
-
-#[tokio::test]
-async fn adm_6_4_no_metric_after_0_3_0_is_sent() {
-    let body = body_of_every_method_of_0_3_0().await;
-    for name in LATER_NAMES {
-        assert!(!holds(&body, name.as_bytes()), "{name}");
-    }
 }
 
 #[tokio::test]

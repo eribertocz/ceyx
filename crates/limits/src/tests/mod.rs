@@ -1,4 +1,5 @@
-//! The tests of the limits of requests (ADM-5.1 to ADM-5.7) and of the servers alive (STO-7.5).
+//! The tests of the limits of requests (ADM-5.1 to ADM-5.7), of the servers alive (STO-7.5), of the
+//! maximums of a server and of the queue of each person (PRF-6).
 
 use std::num::NonZeroU32;
 use std::time::Duration;
@@ -7,7 +8,9 @@ use ceyx_clock_and_randomness::{Clock, ManualClock, MonotonicInstant, WallTime};
 use ceyx_contracts::error::{ErrorClass, Failure};
 
 mod alive;
+mod person_queue;
 mod requests;
+mod server_load;
 mod share;
 
 /// The instant `milliseconds` after the start of a manual clock.

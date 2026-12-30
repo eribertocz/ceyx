@@ -13,7 +13,7 @@ use ceyx_contracts::error::{Failure, RetryAfterErrorCode, RetryAfterSeconds};
 use crate::share::share_of;
 
 /// The sliding window the requests are counted in: 60 seconds (ADM-5.1).
-const WINDOW: Duration = Duration::from_mins(1);
+pub(crate) const WINDOW: Duration = Duration::from_mins(1);
 
 /// A person, by the issuer and the subject that name them (SGN-3.7).
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -120,7 +120,7 @@ fn is_old(instant: MonotonicInstant, now: MonotonicInstant) -> bool {
 }
 
 /// Forgets the instants of `window` that are outside the window that ends at `now`.
-fn forget_old(window: &mut VecDeque<MonotonicInstant>, now: MonotonicInstant) {
+pub(crate) fn forget_old(window: &mut VecDeque<MonotonicInstant>, now: MonotonicInstant) {
     while window.front().is_some_and(|oldest| is_old(*oldest, now)) {
         window.pop_front();
     }
@@ -235,11 +235,14 @@ impl RequestLimiter {
     }
 }
 
-/// `CYX_ADM_TOO_MANY_REQUESTS` with the wait `wait`, rounded up to whole seconds, at least 1
-/// and at most 60 (ADM-5.7).
+/// `CYX_ADM_TOO_MANY_REQUESTS` with the wait `wait` (ADM-5.7).
 fn too_many(wait: Duration) -> Failure {
+    Failure::retry_after(RetryAfterErrorCode::ADM_TOO_MANY_REQUESTS, wait_of(wait))
+}
+
+/// `wait` rounded up to whole seconds, at least 1 and at most 60 (ADM-5.7).
+pub(crate) fn wait_of(wait: Duration) -> RetryAfterSeconds {
     let seconds = wait.as_secs() + u64::from(wait.subsec_nanos() > 0);
     let seconds = seconds.min(WINDOW.as_secs());
-    let wait = RetryAfterSeconds::at_least_one(u32::try_from(seconds).unwrap_or(u32::MAX));
-    Failure::retry_after(RetryAfterErrorCode::ADM_TOO_MANY_REQUESTS, wait)
+    RetryAfterSeconds::at_least_one(u32::try_from(seconds).unwrap_or(u32::MAX))
 }

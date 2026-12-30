@@ -329,4 +329,17 @@ impl Reply {
         self.cookies.push(cookie);
         self
     }
+
+    /// The same answer, holding `place` while its body is written: to the end of an event stream or
+    /// of a download, or until its client leaves. A body written whole holds nothing: `place` is
+    /// dropped here. The counts of the work in progress are kept so (PRF-6.2, PRF-6.3).
+    #[must_use]
+    pub fn holding(mut self, place: impl Send + Sync + 'static) -> Self {
+        match &mut self.body {
+            ReplyBody::Empty | ReplyBody::Json(_) | ReplyBody::File(_) => drop(place),
+            ReplyBody::EventStream(stream) => stream.hold(place),
+            ReplyBody::Download(download) => download.hold(place),
+        }
+        self
+    }
 }

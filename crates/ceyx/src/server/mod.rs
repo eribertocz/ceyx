@@ -24,6 +24,7 @@ mod library_events;
 mod library_routes;
 mod library_state;
 mod observability;
+mod overload;
 mod proving;
 mod renewing;
 mod rounds;
@@ -68,6 +69,7 @@ use index_start::store_bundles;
 use issuer::KnownIssuers;
 use library_state::LibraryState;
 use observability::Observability;
+use overload::{forget_idle_people, person_queues, server_load};
 use proving::{Proving, StorageProved, keep_proving};
 use renewing::{RenewedSessions, keep_renewing};
 use rounds::{follow_feeds, keep_issuers};
@@ -220,6 +222,8 @@ fn shared_state(
         streams: Arc::new(streams),
         library,
         recorder,
+        load: server_load(values.maximums, &metrics),
+        queues: person_queues(&clock, &alive, &metrics),
         metrics,
         alive,
         stopping: watch::Sender::new(false),
@@ -261,6 +265,7 @@ async fn serve(
     works.spawn(keep_proving(shared));
     works.spawn(keep_issuers(shared));
     works.spawn(keep_renewing(shared));
+    works.spawn(forget_idle_people(shared));
     let connections = server.serve(listener, signal).await;
     let running = Running { connections, works };
     stop::stop(shared, &observability, running).await;

@@ -54,6 +54,7 @@ pub fn panic_line(wall_time: WallTime, file: Option<&str>, line: Option<u32>) ->
         place: place_of(file, line),
         neighbor_code: None,
         neighbor_status: None,
+        neighbor_request_id: None,
     };
     build_line(&format_time(wall_time), RecordLevel::Error, &members)
 }
@@ -95,6 +96,11 @@ pub(crate) fn build_line(timestamp: &str, level: RecordLevel, members: &RecordMe
         push_name(&mut line, "neighbor_status");
         line.push_str(&status.to_string());
     }
+    push_text(
+        &mut line,
+        "neighbor_request_id",
+        members.neighbor_request_id.as_deref(),
+    );
     line.push('}');
     line
 }
