@@ -33,6 +33,10 @@ const SESSION: &str = "0193a1b0-1111-7222-8333-444455556666";
 pub(crate) struct SignedResult {
     /// Its Arrow stream.
     stream: Vec<u8>,
+    /// Its rows.
+    rows: usize,
+    /// The workers of the check.
+    workers: usize,
     /// The check.
     checker: ReceiptChecker,
     /// Its receipt.
@@ -76,9 +80,18 @@ impl SignedResult {
         let workers = FingerprintWorkers::half_of_the_cores();
         Ok(Self {
             stream: built.arrow,
+            rows: built.rows,
+            workers: workers.size().get(),
             checker: ReceiptChecker::new(Arc::new(keyring), workers),
             receipts: OneReceipt(CompactReceipt(receipt)),
         })
+    }
+
+    /// What each row took of a core when the whole result took `time`: the time of every worker,
+    /// by the rows (PRF-1.6).
+    pub(crate) fn of_a_row_and_core(&self, time: Duration) -> Duration {
+        let (rows, workers) = (self.rows.max(1), self.workers);
+        Duration::from_secs_f64(time.as_secs_f64() * count(workers) / count(rows))
     }
 
     /// The time from the first bytes of the stream to its verdict, which must be that it is
@@ -102,6 +115,15 @@ impl SignedResult {
             .map_err(|refusal| refused(&refusal))?;
         Ok(start.elapsed())
     }
+}
+
+/// A count of a measurement.
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "no result has as many rows as a binary64 value counts exactly"
+)]
+const fn count(value: usize) -> f64 {
+    value as f64
 }
 
 /// The result was refused, for this reason.
@@ -145,6 +167,15 @@ mod tests {
                 assert!(checked.is_ok(), "{}: {checked:?}", question.name);
             }
         }
+    }
+
+    #[test]
+    fn prf_1_6_the_cost_of_a_row_and_core_counts_every_worker() {
+        let question = &Fixture::DashboardA.questions()[0];
+        let mut result = SignedResult::of(question).unwrap();
+        (result.rows, result.workers) = (1_000_000, 2);
+        let cost = result.of_a_row_and_core(Duration::from_secs(30));
+        assert_eq!(cost, Duration::from_micros(60));
     }
 
     #[tokio::test]

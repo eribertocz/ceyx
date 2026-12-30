@@ -60,7 +60,7 @@ async fn rct_2_1_test_case_13_a_receipt_delivered_while_its_key_was_not_in_force
         (&[("accipiter_signs_from", delivered)], true),
         (&[("accipiter_signs_from", just_after)], false),
         (&[from, ("accipiter_signs_until", just_after)], true),
-        (&[from, ("accipiter_signs_until", delivered)], false),
+        (&[from, ("accipiter_signs_until", delivered)], true),
         (&[from, ("accipiter_revoked_from", just_after)], true),
         (&[from, ("accipiter_revoked_from", delivered)], false),
         (&[], false),
@@ -78,19 +78,23 @@ async fn rct_2_1_test_case_13_a_receipt_delivered_while_its_key_was_not_in_force
 }
 
 #[tokio::test]
-async fn rct_2_1_the_earlier_of_the_end_and_of_the_revocation_counts() {
+async fn rct_2_1_test_case_27_the_end_of_a_key_does_not_count_before_or_after_its_revocation() {
+    // While Accipiter restarts with a new key both sign: only a revocation ends one.
     let (early, late) = ("2026-11-28T12:05:00Z", "2026-11-29T00:00:00Z");
-    for (until, revoked) in [(early, late), (late, early)] {
-        let world = World::with(key_document(&[(
-            0,
-            &[
-                ("accipiter_signs_from", FROM),
-                ("accipiter_signs_until", until),
-                ("accipiter_revoked_from", revoked),
-            ],
-        )]));
+    for (until, revoked, accepted) in [
+        (early, None, true),
+        (early, Some(late), true),
+        (late, Some(early), false),
+        (early, Some(early), false),
+    ] {
+        let mut instants = vec![
+            ("accipiter_signs_from", FROM),
+            ("accipiter_signs_until", until),
+        ];
+        instants.extend(revoked.map(|revoked| ("accipiter_revoked_from", revoked)));
+        let world = World::with(key_document(&[(0, &instants)]));
         let verdict = world.check(receipt_of(&vector("one-row"), &[])).await;
-        assert_eq!(verdict, Err(ReceiptRefusal::Invalid));
+        assert_eq!(verdict.is_ok(), accepted, "{instants:?}: {verdict:?}");
     }
 }
 

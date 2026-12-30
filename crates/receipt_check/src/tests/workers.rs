@@ -75,9 +75,8 @@ async fn prf_3_3_two_pools_do_not_wait_for_each_other() {
 #[test]
 fn rct_2_6_a_pool_has_at_most_half_the_cores() {
     let cores = thread::available_parallelism().unwrap().get();
-    let shown = format!("{:?}", FingerprintWorkers::half_of_the_cores());
-    let half = (cores / 2).max(1);
-    assert!(shown.contains(&format!("size: {half},")), "{shown}");
+    let workers = FingerprintWorkers::half_of_the_cores();
+    assert_eq!(workers.size().get(), (cores / 2).max(1));
 }
 
 #[tokio::test]

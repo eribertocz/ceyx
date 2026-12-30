@@ -8,7 +8,9 @@
 //! laboratory and no more. A budget of Ceyx measures Ceyx only while this time is under 1 ms.
 //!
 //! `fingerprint.reference_map` is the time of the check of a result of 1 000 000 rows (PRF-1.6),
-//! from its first bytes to the verdict, with the workers a server has.
+//! from its first bytes to the verdict, with the workers a server has. `fingerprint.row_and_core`
+//! is what a row takes of a core in each of those runs: the time by the workers, divided by the
+//! rows. The second is judged and the first only shown, until Accipiter answers (PRF-1.16).
 //!
 //! The issue that builds what a row of PRF-1.2 measures adds its measurement here.
 //!
@@ -64,7 +66,7 @@ async fn run() -> Result<(), Box<dyn Error>> {
     for _ in 0..=RUNS {
         runs.push(percentile_95(answers(laboratory.port, &questions).await?));
     }
-    print_line("laboratory.answer", &runs[1..]);
+    print_line("laboratory.answer", Unit::Milliseconds, &runs[1..]);
     drop(laboratory);
     let map = Fixture::ReferenceMap.questions();
     let result = SignedResult::of(map.first().ok_or("the map has no question")?)?;
@@ -72,7 +74,12 @@ async fn run() -> Result<(), Box<dyn Error>> {
     for _ in 0..RUNS {
         runs.push(result.checked().await?);
     }
-    print_line("fingerprint.reference_map", &runs);
+    print_line("fingerprint.reference_map", Unit::Milliseconds, &runs);
+    let costs: Vec<Duration> = runs
+        .iter()
+        .map(|time| result.of_a_row_and_core(*time))
+        .collect();
+    print_line("fingerprint.row_and_core", Unit::Microseconds, &costs);
     Ok(())
 }
 
@@ -99,13 +106,26 @@ async fn answers(port: u16, questions: &[String]) -> Result<Vec<Duration>, Box<d
     Ok(times)
 }
 
-/// Prints the measurement `name`: the median of `runs`, and each of them.
-fn print_line(name: &str, runs: &[Duration]) {
-    let milliseconds = |time: &Duration| format!("{:.3}", time.as_secs_f64() * 1_000.0);
-    let each: Vec<String> = runs.iter().map(milliseconds).collect();
+/// The unit a measurement is printed in.
+#[derive(Clone, Copy)]
+enum Unit {
+    /// Thousandths of a second.
+    Milliseconds,
+    /// Millionths of a second.
+    Microseconds,
+}
+
+/// Prints the measurement `name` in `unit`: the median of `runs`, and each of them.
+fn print_line(name: &str, unit: Unit, runs: &[Duration]) {
+    let (symbol, in_a_second) = match unit {
+        Unit::Milliseconds => ("ms", 1_000.0),
+        Unit::Microseconds => ("us", 1_000_000.0),
+    };
+    let written = |time: &Duration| format!("{:.3}", time.as_secs_f64() * in_a_second);
+    let each: Vec<String> = runs.iter().map(written).collect();
     println!(
-        "{name} {} ms runs {}",
-        milliseconds(&median(runs)),
+        "{name} {} {symbol} runs {}",
+        written(&median(runs)),
         each.join(" ")
     );
 }

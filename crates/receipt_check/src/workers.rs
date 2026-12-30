@@ -34,6 +34,12 @@ impl FingerprintWorkers {
         Self::new(NonZeroUsize::new(cores / 2).unwrap_or(NonZeroUsize::MIN))
     }
 
+    /// How many work at once.
+    #[must_use]
+    pub const fn size(&self) -> NonZeroUsize {
+        self.size
+    }
+
     /// What `work` gives, done by a worker once one is free; `None` when it did not end.
     pub(crate) async fn run<T: Send + 'static>(
         &self,

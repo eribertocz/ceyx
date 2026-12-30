@@ -18,8 +18,9 @@ struct KeyTime {
     identifier: String,
     /// The instant from which it signs.
     from: WallTime,
-    /// The instant from which it does not, the earlier of its end and of its revocation.
-    until: Option<WallTime>,
+    /// The instant from which it is revoked. Its end does not count: while Accipiter restarts with a
+    /// new key both sign, and only a revocation ends one.
+    revoked_from: Option<WallTime>,
 }
 
 /// The document of the keys.
@@ -77,7 +78,9 @@ impl PublishedKeys {
             .find(|time| time.identifier == identifier)?;
         let receipt = SignedReceipt::read(jws.payload())?;
         let is_in_force = receipt.delivered_at >= time.from
-            && time.until.is_none_or(|until| receipt.delivered_at < until);
+            && time
+                .revoked_from
+                .is_none_or(|revoked| receipt.delivered_at < revoked);
         is_in_force.then_some(receipt)
     }
 }
@@ -90,13 +93,9 @@ fn key_time(entry: &Node) -> Option<KeyTime> {
         Some(Node::Text(text)) => wall_time(text).map(Some),
         Some(_) => None,
     };
-    let ends = [
-        instant("accipiter_signs_until")?,
-        instant("accipiter_revoked_from")?,
-    ];
     Some(KeyTime {
         identifier: text(entry, "kid")?.to_owned(),
         from: instant("accipiter_signs_from")??,
-        until: ends.into_iter().flatten().min(),
+        revoked_from: instant("accipiter_revoked_from")?,
     })
 }
