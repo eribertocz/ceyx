@@ -34,6 +34,7 @@ pub(super) async fn library_reply(
         cursors: &library.cursors,
         metrics: &shared.metrics,
         sessions: ports,
+        catalogs: ports,
     };
     let reply = routes.handle(request).await;
     tell_own_acts(shared).await;

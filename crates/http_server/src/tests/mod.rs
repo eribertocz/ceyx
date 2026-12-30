@@ -12,6 +12,7 @@ mod import_body;
 mod left;
 mod limits;
 mod pki;
+mod places;
 mod proxies;
 mod replies;
 mod routes;

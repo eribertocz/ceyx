@@ -28,14 +28,17 @@ panic = "deny"
 [dependencies]
 libfuzzer-sys = "=0.4.13"
 tokio = { version = "1.54.1", features = ["full"] }
+ceyx-accipiter-client = { path = "../crates/accipiter_client" }
+ceyx-arrow = { path = "../crates/arrow" }
 ceyx-archive = { path = "../crates/archive" }
 ceyx-clock-and-randomness = { path = "../crates/clock_and_randomness" }
 ceyx-configuration = { path = "../crates/configuration" }
 ceyx-contracts = { path = "../crates/contracts" }
-ceyx-crypto = { path = "../crates/crypto" }
+ceyx-crypto = { path = "../crates/crypto", features = ["receipts-of-tests"] }
 ceyx-http-client = { path = "../crates/http_client" }
 ceyx-http-server = { path = "../crates/http_server" }
 ceyx-images = { path = "../crates/images" }
+ceyx-receipt-check = { path = "../crates/receipt_check" }
 ceyx-storage = { path = "../crates/storage" }
 ceyx-text = { path = "../crates/text" }
 
@@ -119,6 +122,20 @@ bench = false
 [[bin]]
 name = "s3_store_obtain_first_credentials"
 path = "targets/s3_store_obtain_first_credentials.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "check_receipt"
+path = "targets/check_receipt.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "check_result_stream"
+path = "targets/check_result_stream.rs"
 test = false
 doc = false
 bench = false

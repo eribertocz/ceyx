@@ -6,13 +6,11 @@ use ceyx_http_server::{CookieName, SetCookie};
 use ceyx_storage::session::AttemptState;
 
 use super::{
-    AUTHORIZATION, CLIENT_ID, CLIENT_SECRET, OTHER_KEY, PUSHED, Setup, TOKEN, address, keys,
-    parameter, parameters, query_of,
+    AUTHORIZATION, CLIENT_ID, CLIENT_SECRET, OTHER_KEY, PUSHED, Setup, TOKEN, keys, parameter,
+    parameters, query_of,
 };
 use crate::attempt::encoding::base64;
-use crate::attempt::{
-    ClientIdentity, ClientProof, KeptPlace, ResourceIndicator, SCOPE, SecretText,
-};
+use crate::attempt::{ClientIdentity, ClientProof, ResourceIndicator, SCOPE, SecretText};
 
 /// The members of a discovery document that offers pushed authorization requests.
 fn pushed() -> String {
@@ -227,11 +225,8 @@ async fn sgn_3_4_a_failed_pushed_request_stores_nothing() {
     ] {
         let setup = Setup::new(&pushed());
         setup.provider.answer(PUSHED, status, body);
-        let failure = setup
-            .attempts()
-            .start(address(1), KeptPlace::start())
-            .await
-            .unwrap_err();
+        let refused = setup.start_from(&setup.attempts(), 1, "/").await;
+        let failure = refused.unwrap_err().failure();
         assert_eq!(failure.code_text(), "CYX_SIGN_PROVIDER_UNAVAILABLE");
         assert!(setup.store.names().is_empty());
     }
@@ -241,18 +236,12 @@ async fn sgn_3_4_a_failed_pushed_request_stores_nothing() {
 async fn sgn_3_2_a_state_another_server_stored_first_is_an_internal_failure() {
     let other = Setup::new("");
     let other_keys = keys(OTHER_KEY);
-    other
-        .attempts_with(&other_keys)
-        .start(address(1), KeptPlace::start())
-        .await
-        .unwrap();
+    let attempts = other.attempts_with(&other_keys);
+    other.start_from(&attempts, 1, "/").await.unwrap();
     let setup = Setup::new("");
     setup.store.taken_first(other.store.objects());
-    let failure = setup
-        .attempts()
-        .start(address(1), KeptPlace::start())
-        .await
-        .unwrap_err();
+    let refused = setup.start_from(&setup.attempts(), 1, "/").await;
+    let failure = refused.unwrap_err().failure();
     assert_eq!(failure.code_text(), "CYX_INTERNAL");
 }
 

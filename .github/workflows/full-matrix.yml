@@ -8,7 +8,9 @@
 #
 # At night, and only then, it also runs the check `platforms` on its two macOS targets, which no pull
 # request runs (CIN-3.9), nor does a push to `main` whose tree passed in one (CIN-3.17); not when a
-# push of the commit already passed them (CIN-3.16).
+# push of the commit already passed them (CIN-3.16). There and on Windows it always makes the
+# fixtures of `perf/`, whose bytes must be those of Linux (PRF-2.6, ENG-4.1), which `ci-scripts`
+# makes. And it runs `speed-absolute`, the budgets of time on the reference server (PRF-7.3).
 #
 # The first job, `previous`, ends a scheduled run whose commit passed in full the night before:
 # it reports that result and the legs do not run (CIN-3.16). The job `runners` watches for a leg
@@ -181,14 +183,16 @@ jobs:
   platforms:
     name: platforms
     needs: previous
-    if: ${{ github.event_name == 'schedule' && needs.previous.outputs.passed != 'true' && needs.previous.outputs.macos_passed != 'true' }}
-    # ENG-4.1, CIN-3.9: the server on macOS, Intel and Apple silicon, as the job of `ci`.
+    if: ${{ github.event_name == 'schedule' && needs.previous.outputs.passed != 'true' }}
+    # ENG-4.1, CIN-3.9: the server on macOS, Intel and Apple silicon, as the job of `ci`, unless a
+    # push of the commit already passed it (CIN-3.16). PRF-2.6: the fixtures of `perf/`, on macOS and
+    # on Windows, have the SHA-256 committed in `perf/counts/fixtures.json`.
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15-intel, macos-15]
+        os: [macos-15-intel, macos-15, windows-2025]
     defaults:
       run:
         shell: bash
@@ -209,7 +213,63 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             target
-          key: ${{ runner.os }}-${{ runner.arch }}-cargo-platforms-${{ needs.previous.outputs.week }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
-      - run: cargo build --locked
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-platforms-${{ needs.previous.outputs.week }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', 'perf/Cargo.lock') }}
+      - name: Make the fixtures and compare their SHA-256
+        run: >-
+          cargo run --locked --release --manifest-path perf/Cargo.toml --target-dir target/perf
+          --package ceyx-perf-fixtures -- compare perf/counts/fixtures.json
+      # Also after a failure of the step before it, so that one run names every failure.
+      - if: ${{ !cancelled() && runner.os == 'macOS' && needs.previous.outputs.macos_passed != 'true' }}
+        run: cargo build --locked
+      # PRF-2.12: the test implementation of Accipiter, which the tests start, as in the recipe `test`.
+      - if: ${{ !cancelled() && runner.os == 'macOS' && needs.previous.outputs.macos_passed != 'true' }}
+        name: Build the laboratory
+        run: >-
+          cargo build --locked --release --manifest-path perf/Cargo.toml --target-dir target/perf
+          --package ceyx-perf-laboratory
       # Every failure of every crate in one run, not only those of the first that fails.
-      - run: cargo test --locked --all-targets --no-fail-fast
+      - if: ${{ !cancelled() && runner.os == 'macOS' && needs.previous.outputs.macos_passed != 'true' }}
+        run: cargo test --locked --all-targets --no-fail-fast
+        env:
+          CEYX_LABORATORY: ${{ github.workspace }}/target/perf/release/laboratory${{ runner.os == 'Windows' && '.exe' || '' }}
+  speed-absolute:
+    name: speed-absolute
+    needs: previous
+    if: ${{ needs.previous.outputs.passed != 'true' }}
+    # PRF-7.3, PRF-2.5: the budgets of time, on the runner that is the reference server. A runner
+    # with a processor that `perf/reference-machine.toml` does not name shows its times and fails
+    # nothing (PRF-2.1).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Rust toolchain of rust-toolchain.toml
+        run: python3 scripts/ci/rust_toolchain.py
+      - name: Cache the Cargo registry and the build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-speed-absolute-${{ needs.previous.outputs.week }}-${{ hashFiles('rust-toolchain.toml', 'perf/Cargo.lock') }}
+      - name: Cache just
+        id: cache-just
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/just
+          key: ${{ runner.os }}-just-${{ hashFiles('scripts/ci/programs.toml', 'scripts/ci/cargo_tool.py', 'scripts/ci/checked_download.py') }}
+      - name: Install just
+        if: steps.cache-just.outputs.cache-hit != 'true'
+        run: python3 scripts/ci/cargo_tool.py just
+      - run: just speed-absolute
+      # Every time measured, each run of it included, whether its budget passed or not.
+      - name: The times
+        if: ${{ !cancelled() }}
+        run: cat target/speed/absolute.txt

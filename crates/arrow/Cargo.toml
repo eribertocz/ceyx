@@ -10,5 +10,10 @@ publish.workspace = true
 [lints]
 workspace = true
 
+# For tests only: streams of the results Accipiter publishes as vectors of its fingerprint.
+[features]
+streams-of-tests = []
+
 [dependencies]
 ceyx-contracts.workspace = true
+arrow.workspace = true

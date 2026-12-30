@@ -10,8 +10,8 @@ use ceyx_contracts::generated::SessionsSessionKind;
 use ceyx_http_server::{CookieName, InboundRequest, Reply, SetCookie, request_cookie};
 use ceyx_roles::Groups;
 use ceyx_sign_in::attempt::{
-    AcceptedAttempt, AttemptRefusal, FinishFailure, GroupsSource, KeptPlace, ProviderAnswer,
-    SecretText, read_user_information,
+    AcceptedAttempt, FinishFailure, GroupsSource, KeptPlace, ProviderAnswer, ProviderSaid,
+    RefusalReason, SecretText, SignInRefusal, read_user_information,
 };
 use ceyx_sign_in::id_token::{
     ExpectedNonce, IdTokenExpectations, IdTokenRefusal, ValidatedIdToken, prefixed_groups,
@@ -21,38 +21,18 @@ use ceyx_sign_in::session::{NewSession, device_kind};
 use ceyx_telemetry::Outcome;
 
 use super::entries::SignInEntry;
-use super::log::refused as log_refused;
+use super::log::{Refused, missing_scopes as log_missing_scopes};
 use super::page::{failure_page, navigation_page};
 use super::provider::KnownProvider;
 use super::query::parameter;
 use super::routes::SignInRoutes;
 
-/// Why a return failed: the name of the refusal the log names (CON-45.5), if it was one, and
-/// the failure the page carries (CON-43.4).
-struct ReturnRefusal {
-    /// The name of the refusal of the attempt or of the failed check of the ID token; none
-    /// for a failure that is not a refusal of SGN-3.5, which writes no line of CON-45.5.
-    refusal: Option<&'static str>,
-    /// The failure answered.
-    failure: Failure,
-}
-
-impl ReturnRefusal {
-    /// The refusal named `refusal`, answered `CYX_SIGN_FAILED` (SGN-3.5, SGN-3.6, SGN-3.21).
-    fn sign_failed(refusal: &'static str) -> Self {
-        Self {
-            refusal: Some(refusal),
-            failure: Failure::new(ErrorCode::SIGN_FAILED),
-        }
-    }
-
-    /// The failure `failure` answered unchanged, which is not a refusal (SGN-3.8, SGN-3.20).
-    const fn answered(failure: Failure) -> Self {
-        Self {
-            refusal: None,
-            failure,
-        }
-    }
+/// The groups a person brought.
+struct BroughtGroups {
+    /// The groups, with the prefix of the entry (REL-5.3).
+    groups: Groups,
+    /// Whether the claim of the groups was a list of texts (SGN-6.3).
+    are_stated: bool,
 }
 
 impl SignInRoutes<'_, '_> {
@@ -71,9 +51,7 @@ impl SignInRoutes<'_, '_> {
                 if is_refusal(refusal.failure) {
                     self.refusals.refused();
                 }
-                if let Some(name) = refusal.refusal {
-                    log_refused(name, refusal.failure.code_text(), request.request_id);
-                }
+                refusal.log(request.request_id);
                 failure_page(refusal.failure, request.request_id)
             }
         };
@@ -88,15 +66,16 @@ impl SignInRoutes<'_, '_> {
         &self,
         entry: &SignInEntry,
         request: &InboundRequest,
-    ) -> Result<(KeptPlace, SetCookie), ReturnRefusal> {
+    ) -> Result<(KeptPlace, SetCookie), Refused> {
         let (provider, accepted) = self.accepted(entry, request).await?;
         let token = self.validated(entry, &provider, &accepted).await?;
         let groups = self
             .groups(entry, &provider, &token, &accepted.tokens.access_token)
             .await?;
+        let BroughtGroups { groups, are_stated } = groups;
         let person = sign_in_person(&self.step_writer(), &token, groups, self.grants)
             .await
-            .map_err(ReturnRefusal::answered)?;
+            .map_err(|failure| person_refused(failure, are_stated))?;
         let device = device_kind(&request.head);
         let kind = SessionsSessionKind::Person;
         let new = NewSession::at_sign_in(&person, &token, accepted.tokens, kind, device);
@@ -106,7 +85,7 @@ impl SignInRoutes<'_, '_> {
             .sessions()
             .create(&mut feed, &mut memory, new)
             .await
-            .map_err(ReturnRefusal::answered)?;
+            .map_err(Refused::answered)?;
         let person = &created.session.record().entry.person;
         let act = Act::of_person(
             RecordedAct::SignIn,
@@ -115,44 +94,43 @@ impl SignInRoutes<'_, '_> {
             Door::Browser,
             request.request_id,
         )
-        .map_err(ReturnRefusal::answered)?;
+        .map_err(Refused::answered)?;
         if let Err(failure) = self.recorder.ended(&act, Ended::Done).await {
             let _ = self
                 .sessions()
                 .end(&mut feed, &mut memory, &created.session)
                 .await;
-            return Err(ReturnRefusal::answered(failure));
+            return Err(Refused::answered(failure));
         }
+        log_missing_scopes(&accepted.missing_scopes, request.request_id);
         Ok((accepted.place, created.cookie))
     }
 
     /// The attempt the answer of `request` is of, accepted at the return address of `entry` before
     /// any call to a provider (REL-5.5), its code exchanged at the provider of `entry`, and that
-    /// provider. The provider unreachable at the return fails the exchange of the code: the refusal
-    /// `exchange_failed`, `CYX_SIGN_FAILED` (SGN-3.5).
+    /// provider. A provider that cannot be read at the return is `CYX_SIGN_FAILED` too (SGN-3.5).
     async fn accepted(
         &self,
         entry: &SignInEntry,
         request: &InboundRequest,
-    ) -> Result<(Arc<KnownProvider>, AcceptedAttempt), ReturnRefusal> {
-        let refused = |reason: AttemptRefusal| ReturnRefusal::sign_failed(reason.as_str());
+    ) -> Result<(Arc<KnownProvider>, AcceptedAttempt), Refused> {
         let answer = provider_answer(&request.head.target);
         let cookie = request_cookie(&request.head, CookieName::SignInAttempt);
         let answer = self
             .arrived_at(entry)
             .accept(answer, cookie.as_ref())
             .await
-            .map_err(|failure| attempt_refusal(&failure))?;
+            .map_err(|failure| attempt_refused(&failure))?;
         let provider = entry
             .provider
             .current(&self.provider_source(entry))
             .await
-            .map_err(|_| refused(AttemptRefusal::ExchangeFailed))?;
+            .map_err(|unread| sign_failed(unread.refusal()))?;
         let accepted = self
             .attempts(entry, &provider)
             .exchange_code(answer)
             .await
-            .map_err(refused)?;
+            .map_err(|refused| sign_failed(refused.refusal()))?;
         Ok((provider, accepted))
     }
 
@@ -163,19 +141,19 @@ impl SignInRoutes<'_, '_> {
         entry: &SignInEntry,
         provider: &Arc<KnownProvider>,
         accepted: &AcceptedAttempt,
-    ) -> Result<ValidatedIdToken, ReturnRefusal> {
+    ) -> Result<ValidatedIdToken, Refused> {
         match self.validate(entry, provider, accepted) {
             Err(refusal) if refusal.key_unknown() => {
                 let source = self.provider_source(entry);
-                match entry.provider.after_unknown_key(&source, provider).await {
-                    Some(again) => self
-                        .validate(entry, &again, accepted)
-                        .map_err(token_refusal),
-                    None => Err(token_refusal(refusal)),
+                let read_again = entry.provider.after_unknown_key(&source, provider).await;
+                match read_again.map_err(|unread| sign_failed(unread.refusal()))? {
+                    Some(again) => self.validate(entry, &again, accepted),
+                    None => Err(refusal),
                 }
             }
-            outcome => outcome.map_err(token_refusal),
+            outcome => outcome,
         }
+        .map_err(|refusal| sign_failed(refusal.refusal()))
     }
 
     /// The ID token of `accepted` checked against `entry` and the keys of its `provider`, now.
@@ -205,18 +183,24 @@ impl SignInRoutes<'_, '_> {
         provider: &KnownProvider,
         token: &ValidatedIdToken,
         access_token: &SecretText,
-    ) -> Result<Groups, ReturnRefusal> {
+    ) -> Result<BroughtGroups, Refused> {
         let (claim, prefix) = (&entry.identity.groups_claim, &entry.identity.group_prefix);
         if entry.identity.groups_from == GroupsSource::IdToken {
-            return Ok(prefixed_groups(token.groups(claim), prefix));
+            return Ok(BroughtGroups {
+                groups: prefixed_groups(token.groups(claim), prefix),
+                are_stated: token.states_groups(claim),
+            });
         }
         let subject = token
             .subject()
-            .ok_or_else(|| ReturnRefusal::answered(Failure::internal()))?;
+            .ok_or_else(|| Refused::answered(Failure::internal()))?;
         read_user_information(self.calls, &provider.metadata, access_token, subject)
             .await
-            .map(|information| prefixed_groups(information.groups(claim), prefix))
-            .map_err(|refusal| ReturnRefusal::sign_failed(refusal.as_str()))
+            .map(|information| BroughtGroups {
+                groups: prefixed_groups(information.groups(claim), prefix),
+                are_stated: information.states_groups(claim),
+            })
+            .map_err(|refused| sign_failed(refused.refusal()))
     }
 }
 
@@ -242,15 +226,34 @@ fn is_refusal(failure: Failure) -> bool {
     )
 }
 
-/// The refusal of an answer that `failure` ended (SGN-3.5).
-fn attempt_refusal(failure: &FinishFailure) -> ReturnRefusal {
-    match failure {
-        FinishFailure::Refused(reason) => ReturnRefusal::sign_failed(reason.as_str()),
-        FinishFailure::Failed(failure) => ReturnRefusal::answered(*failure),
+/// The return refused by `refusal`, answered `CYX_SIGN_FAILED` (SGN-3.5, SGN-3.6, SGN-3.21).
+fn sign_failed(refusal: SignInRefusal) -> Refused {
+    Refused {
+        refusal: Some(refusal),
+        failure: Failure::new(ErrorCode::SIGN_FAILED),
     }
 }
 
-/// The refusal of an ID token that failed `refusal` (SGN-3.6): the name of the check.
-fn token_refusal(refusal: IdTokenRefusal) -> ReturnRefusal {
-    ReturnRefusal::sign_failed(refusal.check().as_str())
+/// The return whose answer `failure` ended (SGN-3.5).
+fn attempt_refused(failure: &FinishFailure) -> Refused {
+    match failure {
+        FinishFailure::Refused(reason) => sign_failed(reason.having_said(ProviderSaid::default())),
+        FinishFailure::Failed(failure) => Refused::answered(*failure),
+    }
+}
+
+/// The return that `failure` ended while the person was signed in: without a role, `no_role` when
+/// their groups `are_stated` and `no_groups` when they are not (SGN-12.2); the person gets the same
+/// answer (SGN-3.8). Any other failure is one of storage.
+fn person_refused(failure: Failure, are_stated: bool) -> Refused {
+    let reason = if are_stated {
+        RefusalReason::NoRole
+    } else {
+        RefusalReason::NoGroups
+    };
+    let is_without_role = failure == Failure::new(ErrorCode::SIGN_NO_ROLE);
+    Refused {
+        refusal: is_without_role.then(|| SignInRefusal::explained(reason, ProviderSaid::default())),
+        failure,
+    }
 }

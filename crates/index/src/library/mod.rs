@@ -21,9 +21,11 @@
 mod answers;
 mod aside;
 mod body;
+mod catalog_items;
 mod entries;
 mod entry;
 mod folders;
+mod held_by;
 mod index;
 mod packed;
 mod postings;
@@ -35,10 +37,11 @@ mod sequences;
 mod stored_access;
 mod taken;
 
-pub use answers::{Chooser, Freshness, PublishedAnswer, SEARCH_PAGE, SearchPage, Viewer};
+pub use answers::{Chooser, Freshness, PublishedAnswer, SEARCH_PAGE, Search, SearchPage, Viewer};
 pub(crate) use aside::aside;
 pub use body::StoredBody;
 pub(crate) use body::{BODY_VERSION, corrupt, read_strict};
+pub use catalog_items::CatalogItems;
 pub(crate) use entry::content_name_of;
 pub use entry::{EntryHead, EntryState, FoundEntry, IndexedEntry};
 pub use folders::{FolderView, TextNameForm};

@@ -1,7 +1,7 @@
 //! The lists and search of entries from the index (CON-16.4, CON-64.5, CON-65; test cases 4,
 //! 12, 13 and 14 of library-and-access and library-requests).
 
-use ceyx_index::library::{LibraryIndex, SearchQuery};
+use ceyx_index::library::{CatalogItems, LibraryIndex, Search, SearchQuery};
 use ceyx_roles::Level;
 use ceyx_text::collation::{Collation, InterfaceLanguage};
 
@@ -43,7 +43,12 @@ fn every_listed(
 
 /// Every entry `viewer` finds with `query`.
 fn searched(index: &LibraryIndex, viewer: &ListViewer<'_>, query: &SearchQuery) -> Vec<Listed> {
-    let page = search_entries((index, &Fresh), viewer, query, None, &english(), EVERY);
+    let named = CatalogItems::default();
+    let search = Search {
+        query,
+        named: &named,
+    };
+    let page = search_entries((index, &Fresh), viewer, search, None, &english(), EVERY);
     page.unwrap().entries
 }
 
@@ -120,32 +125,6 @@ async fn con_65_2_case_14_search_finds_nothing_in_the_trash_bin() {
     let query = SearchQuery::new("margin").unwrap();
     let found = searched(&index, &viewer, &query);
     assert_eq!(ids(&found), ["d_a"]);
-}
-
-#[tokio::test]
-async fn con_16_15_a_search_by_the_name_of_a_metric_finds_nothing_without_the_catalog() {
-    let world = World::new().await;
-    let sales = folder(&world, "Sales", &[]).await;
-    let admin = Someone::administrator();
-    let mut state = dashboard("d_a", "Margin", &sales, &admin);
-    state.search = Some(ceyx_contracts::generated::EntryStateSearch {
-        catalog: Some(vec![
-            ceyx_contracts::generated::EntryStateSearchCatalogItem {
-                id: None,
-                reference: "GROSS_REVENUE".to_owned(),
-            },
-        ]),
-        texts: None,
-    });
-    seed(&world, &state).await;
-    let index = index(&world).await;
-    let viewer = ListViewer::new(admin.asker(), world.roles, &index, &Fresh).unwrap();
-    let query = SearchQuery::new("gross_revenue").unwrap();
-    let found = searched(&index, &viewer, &query);
-    assert!(
-        found.is_empty(),
-        "the catalog of the person enters with CON-16.15 in 0.5.0"
-    );
 }
 
 #[tokio::test]

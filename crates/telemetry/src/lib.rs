@@ -25,9 +25,13 @@
 //! those of 0.3.0, `ceyx_refusals_without_session_total`, `ceyx_requests_over_limit_total`,
 //! `ceyx_activity_records_total`, `ceyx_activity_days_closed_total`,
 //! `ceyx_maintenance_turns_total`, `ceyx_maintenance_turn_duration_seconds`,
-//! `ceyx_index_memory_bytes` and `ceyx_imports_total`; the export itself counts
+//! `ceyx_index_memory_bytes` and `ceyx_imports_total`, and those of 0.5.0,
+//! `ceyx_requests_refused_total`, `ceyx_event_streams_open`, `ceyx_person_queue_length`,
+//! `ceyx_accipiter_queries_total`, `ceyx_accipiter_query_duration_seconds`,
+//! `ceyx_accipiter_retries_total`, `ceyx_accipiter_queries_defective_total` and
+//! `ceyx_receipts_refused_total`; the export itself counts
 //! `ceyx_telemetry_dropped_total`. Their only labels are `door`, `route`, `outcome`,
-//! `operation`, `work` and `signal`, each value closed, and no label holds a name
+//! `operation`, `work`, `class`, `decision` and `signal`, each value closed, and no label holds a name
 //! (ADM-6.4). The gauges that are read, not counted, are recorded just before each call by what
 //! [`OtlpExport::read_gauges`] is given. Each histogram in seconds has the buckets of ADM-6.14. Every 60 s on the clock
 //! port, and once more at stop after logs and traces, all of them leave in one call, as
@@ -59,7 +63,10 @@ mod trace_pipeline;
 pub use current_request::{start_call_of_request, within_request};
 pub use export::{OtlpDestinations, OtlpExport, Signal};
 pub use line::{RecordLevel, panic_line, text_line};
-pub use metrics::{ActivityOutcome, MaintenanceWork, Metrics, RequestInProgress, StorageOperation};
+pub use metrics::{
+    ActivityOutcome, MaintenanceWork, Metrics, RefusedClass, RequestInProgress, RetryDecision,
+    StorageOperation,
+};
 pub use request_tracer::{CallSpan, RequestSpan, RequestTracer};
 pub use sender::{OtlpSendFailure, OtlpSendFuture, OtlpSender};
 pub use sink::{LineSink, StandardOutput};

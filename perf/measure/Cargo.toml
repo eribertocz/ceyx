@@ -15,6 +15,11 @@ name = "measure"
 path = "src/main.rs"
 
 [dependencies]
+ceyx-accipiter-client.workspace = true
+ceyx-clock-and-randomness.workspace = true
+ceyx-contracts.workspace = true
+ceyx-crypto.workspace = true
+ceyx-receipt-check.workspace = true
 ceyx-perf-fixtures.workspace = true
 serde_json.workspace = true
 tokio.workspace = true

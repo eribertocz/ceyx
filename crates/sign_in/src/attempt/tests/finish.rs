@@ -4,11 +4,11 @@ use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_http_client::Method;
 use ceyx_http_server::{CookieValue, SetCookie};
 
-use super::{ISSUER, OTHER_KEY, Setup, TOKEN, address, keys, parameter, parameters, query_of};
+use super::{ISSUER, OTHER_KEY, Setup, TOKEN, keys, parameter, parameters, query_of};
 use crate::attempt::values::challenge_of;
 use crate::attempt::{
-    AcceptedAttempt, AttemptRefusal, FinishFailure, KeptPlace, ProviderAnswer, ResourceIndicator,
-    SecretText, StartedAttempt, TokenAnswer,
+    AcceptedAttempt, AttemptRefusal, FinishFailure, ProviderAnswer, ResourceIndicator, SecretText,
+    StartedAttempt, TokenAnswer,
 };
 
 /// A token answer of the provider.
@@ -290,10 +290,7 @@ async fn sgn_3_2_an_attempt_another_server_used_first_is_refused_as_used() {
     let other = Setup::new("");
     let other_keys = keys(OTHER_KEY);
     let attempts = other.attempts_with(&other_keys);
-    let started = attempts
-        .start(address(1), KeptPlace::new("/").unwrap())
-        .await
-        .unwrap();
+    let started = other.start_from(&attempts, 1, "/").await.unwrap();
     other.provider.answer(TOKEN, 200, TOKENS);
     let used = attempts
         .finish(&answer_to(&started), Some(&cookie_of(&started)))

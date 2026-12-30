@@ -3,6 +3,9 @@
 
 use ceyx_contracts::error::{ErrorCode, Failure};
 
+use super::reason::{RefusalReason, SignInRefusal};
+use super::said::ProviderSaid;
+
 /// The reason an answer at the return address was refused. The person sees only
 /// `CYX_SIGN_FAILED`; the reason goes to the log (SGN-3.5). It holds no value of the answer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -48,9 +51,45 @@ impl AttemptRefusal {
             Self::CookieDifferent => "cookie_different",
             Self::IssuerDifferent => "issuer_different",
             Self::IssuerAbsent => "issuer_absent",
-            Self::ProviderError => "provider_error",
+            Self::ProviderError => RefusalReason::ProviderError.as_str(),
             Self::CodeAbsent => "code_absent",
-            Self::ExchangeFailed => "exchange_failed",
+            Self::ExchangeFailed => RefusalReason::ExchangeFailed.as_str(),
+        }
+    }
+
+    /// The refusal for the log, the provider having said `said` (SGN-12.1).
+    #[must_use]
+    pub fn having_said(self, said: ProviderSaid) -> SignInRefusal {
+        match self {
+            Self::ProviderError => SignInRefusal::explained(RefusalReason::ProviderError, said),
+            Self::ExchangeFailed => SignInRefusal::explained(RefusalReason::ExchangeFailed, said),
+            check => SignInRefusal::by_check(check.as_str(), said),
+        }
+    }
+}
+
+/// An accepted answer whose code was not exchanged: `CYX_SIGN_FAILED` (SGN-3.5).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RefusedExchange {
+    /// The reason.
+    pub reason: AttemptRefusal,
+    /// What the provider said.
+    pub said: ProviderSaid,
+}
+
+impl RefusedExchange {
+    /// The refusal for the log (SGN-12.1).
+    #[must_use]
+    pub fn refusal(self) -> SignInRefusal {
+        self.reason.having_said(self.said)
+    }
+}
+
+impl From<AttemptRefusal> for RefusedExchange {
+    fn from(reason: AttemptRefusal) -> Self {
+        Self {
+            reason,
+            said: ProviderSaid::default(),
         }
     }
 }

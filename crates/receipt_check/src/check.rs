@@ -2,6 +2,7 @@
 
 use std::future::Future;
 use std::pin::Pin;
+use std::sync::Arc;
 
 use ceyx_accipiter_client::{JsonResult, RequestIdentifier, SessionIdentifier};
 use ceyx_arrow::ResultColumn;
@@ -10,6 +11,15 @@ use crate::ports::ReceiptByIdentifier;
 use crate::refusal::ReceiptRefusal;
 use crate::verified::VerifiedReceipt;
 
+/// What of a result an answer brings.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ResultPart {
+    /// The whole result: a receipt of a page is not its own.
+    Whole,
+    /// A page of a set of pages, which has a fingerprint of its own (RCT-2.3).
+    Page,
+}
+
 /// What the receipt of a result must say (RCT-2.4).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ExpectedReceipt {
@@ -17,6 +27,8 @@ pub struct ExpectedReceipt {
     pub request_id: RequestIdentifier,
     /// The open session.
     pub session: SessionIdentifier,
+    /// What of the result the answer brings.
+    pub part: ResultPart,
 }
 
 /// The future of a check.
@@ -30,11 +42,11 @@ pub trait CheckReceipts: Send + Sync {
     /// # Errors
     ///
     /// [`ReceiptRefusal`]: the result is not delivered.
-    fn check_json<'a>(
-        &'a self,
-        result: &'a JsonResult,
-        expected: &'a ExpectedReceipt,
-    ) -> CheckFuture<'a, VerifiedReceipt>;
+    fn check_json(
+        &self,
+        result: Arc<JsonResult>,
+        expected: ExpectedReceipt,
+    ) -> CheckFuture<'_, VerifiedReceipt>;
 
     /// Starts the check of a result in `arrow`.
     fn check_stream(&self, expected: ExpectedReceipt) -> Box<dyn StreamCheck>;

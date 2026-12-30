@@ -16,6 +16,7 @@ mod library;
 mod library_events;
 mod maintenance;
 mod observability;
+mod overload;
 mod pki;
 mod read_only;
 mod read_only_streams;

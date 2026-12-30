@@ -33,6 +33,8 @@ const ROLES: [&str; 3] = ["administrator", "author", "reader"];
 const MOST_MAPPED_GROUPS: u32 = 1_000;
 /// The most keys of `keys.sessions` and of `keys.signing` (CFG-3.23, CFG-3.24).
 const MOST_KEYS: u32 = 4;
+/// The most characters of `accipiter.resource`, an address or a name of the provider (SGN-12.6).
+const MOST_RESOURCE_CHARACTERS: u32 = 2_048;
 /// The keys of `identity` that move, under the same name, to the first issuer entry (REL-3.9).
 const MOVED_TO_ENTRY: [&str; 8] = [
     "issuer",
@@ -151,7 +153,10 @@ fn other_keys() -> Vec<KeySpec> {
         accipiter("address", ValueKind::HttpsAddress, KeyDefault::Optional),
         accipiter(
             "resource",
-            ValueKind::Text { least: 1, most: 64 },
+            ValueKind::Text {
+                least: 1,
+                most: MOST_RESOURCE_CHARACTERS,
+            },
             KeyDefault::Optional,
         ),
         accipiter("version", ValueKind::Version, KeyDefault::Optional),

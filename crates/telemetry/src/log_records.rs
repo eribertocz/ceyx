@@ -66,6 +66,9 @@ pub(crate) fn emit_record(
     {
         record.add_attribute("neighbor_status", AnyValue::Int(status));
     }
+    if let Some(identifier) = members.neighbor_request_id {
+        record.add_attribute("neighbor_request_id", identifier);
+    }
     logger.emit(record);
 }
 

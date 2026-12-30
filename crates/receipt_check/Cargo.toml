@@ -23,3 +23,7 @@ serde.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 uuid.workspace = true
+
+[dev-dependencies]
+ceyx-arrow = { workspace = true, features = ["streams-of-tests"] }
+ceyx-crypto = { workspace = true, features = ["receipts-of-tests"] }

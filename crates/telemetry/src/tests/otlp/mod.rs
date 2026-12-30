@@ -6,6 +6,7 @@ mod logs;
 mod metrics;
 mod metrics_export;
 mod metrics_of_0_3_0;
+mod metrics_of_0_5_0;
 mod traces;
 
 use std::collections::VecDeque;

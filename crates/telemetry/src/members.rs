@@ -19,6 +19,8 @@ pub(crate) struct RecordMembers {
     pub(crate) neighbor_code: Option<String>,
     /// The status a neighbor answered, from 100 to 599.
     pub(crate) neighbor_status: Option<i128>,
+    /// The identifier a neighbor gave its answer, a lowercase UUID.
+    pub(crate) neighbor_request_id: Option<String>,
 }
 
 /// The `place` of a source `file` and `line`: every `\` made `/`, then `:` and the line; `None`
@@ -39,5 +41,8 @@ pub(crate) fn checked_members(fields: EventFields, place: Option<String>) -> Opt
         place: fields.place.filter(|text| is_place(text)).or(place),
         neighbor_code: fields.neighbor_code.filter(|text| is_name(text)),
         neighbor_status: fields.neighbor_status.filter(|status| is_status(*status)),
+        neighbor_request_id: fields
+            .neighbor_request_id
+            .filter(|text| is_request_id(text)),
     })
 }
