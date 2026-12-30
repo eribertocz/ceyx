@@ -55,3 +55,4 @@
 868 spec/identity-wait
 884 spec/identity-last
 898 spec/health-accipiter
+904 spec/publishing-contracts
