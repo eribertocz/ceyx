@@ -212,6 +212,38 @@ describe("the card in the page", () => {
     expect(panel.querySelector("[data-part='value']")?.textContent).toMatch(/—\s*no value/u);
   });
 
+  test("kpi_1_7_a_part_without_a_value_shows_a_dash_and_says_no_value", () => {
+    const none = { figure: figure(null), unit: "USD" } as const;
+    const card = {
+      ...salesCard(IN_ENGLISH),
+      target: {
+        ok: true,
+        part: { value: { kind: "metric", figure: none }, percentage: "no_basis" },
+      },
+      secondary: [{ name: "Units", answer: { ok: true, part: none } }],
+      ranking: { ok: true, part: [{ name: "Centro", value: none }] },
+    } as const;
+    const { panel } = draw({ kind: "ready", data: { cards: [card] } });
+    const textOf = (slot: string) =>
+      panel.querySelector(`[data-slot='${slot}']`)?.textContent?.replaceAll(/\s+/gu, " ").trim();
+    expect(textOf("target_bar")).toBe("vs target — no value");
+    expect(textOf("secondary")).toBe("Units — no value");
+    expect(textOf("ranking")).toBe("Centro — no value");
+    expect(panel.querySelector(".kpi-target-bar")).toBeNull();
+  });
+
+  test("kpi_1_3_a_target_without_a_percentage_shows_why_in_its_place", () => {
+    const value = { kind: "metric", figure: { figure: figure("5"), unit: "USD" } } as const;
+    const card = {
+      ...salesCard(IN_ENGLISH),
+      target: { ok: true, part: { value, percentage: "overflow" } },
+    } as const;
+    const { panel } = draw({ kind: "ready", data: { cards: [card] } });
+    expect(panel.querySelector(".kpi-target-percentage")?.textContent?.trim()).toBe(
+      "The change is too large to calculate",
+    );
+  });
+
   test("kpi_1_9_a_figure_changes_at_once_and_no_number_between_is_shown", async () => {
     const { panel, rerender } = draw({ kind: "ready", data: { cards: [salesCard(IN_ENGLISH)] } });
     const card = {

@@ -144,6 +144,28 @@ describe("a base that gives no percentage (KPI-1.3)", () => {
     });
   });
 
+  test("kpi_1_3_a_change_that_answered_no_value_has_no_basis_whatever_is_shown", () => {
+    for (const show of [["difference"], ["percent_difference"], ["percent_of"]] as const) {
+      const card = against("20", null, ["1", "1"], { show });
+      const [comparison] = card.comparisons ?? [];
+      const change = {
+        kind: "calculated",
+        difference: figure(null),
+        percentage: figure(null),
+      } as const;
+      const part = { value: { figure: figure(null) }, change };
+      const comparisons = [{ ...comparison, answer: { ok: true, part } }] as KpiComparison[];
+      expect(first({ ...card, comparisons })).toMatchObject({
+        changes: [],
+        doubt: "no basis for comparison",
+        label: "vs previous period",
+      });
+    }
+    expect(first(against("20", null, ["no_basis", "1"], { show: ["difference"] })).doubt).toBe(
+      "no basis for comparison",
+    );
+  });
+
   test("kpi_1_3_con_10_6_a_change_too_large_says_so_and_never_no_value", () => {
     const card = against("20", "3", ["17", "overflow"]);
     expect(first(card)).toMatchObject({

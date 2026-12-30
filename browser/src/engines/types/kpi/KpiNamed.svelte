@@ -32,7 +32,7 @@
       <div class="kpi-named-row" aria-hidden="true" data-exact="">
         <span class="kpi-named-name" data-may-cut><bdi dir="auto">{name}</bdi></span>
         <strong class="kpi-named-value">
-          {figure === undefined ? wordsOf(writing, "kpi.no_value") : figure.whole.text}
+          {figure === undefined ? `— ${wordsOf(writing, "kpi.no_value")}` : figure.whole.text}
         </strong>
         {#if hasBars}
           <span class="kpi-named-bar">

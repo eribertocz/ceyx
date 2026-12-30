@@ -106,6 +106,20 @@ describe("what is not there is said", () => {
     expect(read(card, SPANISH).sentence).toBe("Sales: sin valor.");
   });
 
+  test("kpi_1_7_a_secondary_value_and_a_member_without_a_value_are_said_and_have_no_bar", () => {
+    const none = { figure: figure(null) };
+    const card: KpiCard = {
+      ...salesCard(IN_ENGLISH),
+      secondary: [{ name: "Units", answer: { ok: true, part: none } }],
+      ranking: { ok: true, part: [{ name: "Centro", value: none }] },
+    };
+    expect(shown(card).secondary).toEqual([{ name: "Units" }]);
+    expect(shown(card).ranking).toEqual({ kind: "drawn", members: [{ name: "Centro", part: 0 }] });
+    expect(read(card).after).toEqual(
+      expect.arrayContaining(["Units: no value.", "Centro: no value."]),
+    );
+  });
+
   test("kpi_1_23_the_test_case_18_a_card_without_a_description_shows_none", () => {
     expect(shown(salesCard(IN_ENGLISH)).description).toBeUndefined();
     expect(shown(wholeCard(IN_ENGLISH)).description).toBe(
