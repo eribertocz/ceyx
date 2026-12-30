@@ -67,14 +67,23 @@ describe("the icons made ready (UXQ-5.6)", () => {
     expect(asked).toHaveLength(2);
   });
 
-  test("uxq_5_6_every_icon_of_the_application_is_made_ready", () => {
+  test("uxq_5_6_uxq_6_2_every_icon_is_made_ready_but_those_only_a_figure_draws", () => {
     readyIcons(atOnce);
     rest();
-    while (asked.length < ICON_NAMES.length) {
+    for (let read = 0; read < ICON_NAMES.length; read += 1) {
       asked.at(-1)?.dispatchEvent(new Event("load"));
       rest();
     }
-    expect(new Set(asked.map((each) => each.src)).size).toBe(ICON_NAMES.length);
+    const ofFigures: readonly IconName[] = [
+      "arrow-down-right",
+      "arrow-up-right",
+      "circle-minus",
+      "funnel",
+      "minus",
+    ];
+    const others = ICON_NAMES.filter((name) => !ofFigures.includes(name));
+    const addressOf = (name: IconName): string => new URL(iconAddress(name), location.href).href;
+    expect(asked.map((each) => each.src).sort()).toEqual(others.map(addressOf).sort());
   });
 
   test("uxq_5_3_those_a_press_opens_are_read_before_the_others", () => {

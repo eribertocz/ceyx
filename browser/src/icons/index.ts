@@ -4,4 +4,4 @@
  */
 export { default as Icon } from "./Icon.svelte";
 export { ICON_NAMES, ICON_SIZES, iconAddress, type IconName, type IconSize } from "./names";
-export { readyIcons } from "./ready";
+export { FIGURE_ICONS, readyIcons } from "./ready";

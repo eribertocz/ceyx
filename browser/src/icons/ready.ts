@@ -29,8 +29,23 @@ const OPENED_BY_A_PRESS: readonly IconName[] = [
   "panel-left-open",
 ];
 
-/** Every icon once, in the order it is read. */
-const IN_ORDER: readonly IconName[] = [...new Set([...OPENED_BY_A_PRESS, ...ICON_NAMES])];
+/**
+ * The icons that only a panel with figures draws. Each picture held takes some 60 KB of the memory of
+ * the page, so that no screen without a figure pays for them (UXQ-6.2): a panel makes them ready as it
+ * comes in, before it has its figures, and lets them go when it leaves.
+ */
+export const FIGURE_ICONS: readonly IconName[] = [
+  "arrow-down-right",
+  "arrow-up-right",
+  "circle-minus",
+  "funnel",
+  "minus",
+];
+
+/** Every other icon once, in the order it is read. */
+const IN_ORDER: readonly IconName[] = [...new Set([...OPENED_BY_A_PRESS, ...ICON_NAMES])].filter(
+  (name) => !FIGURE_ICONS.includes(name),
+);
 
 /** Runs `next` when the page has nothing to do; a browser without idle time gives it a task. */
 function whenIdle(next: () => void): void {

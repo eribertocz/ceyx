@@ -8,8 +8,10 @@
   import type { Snippet } from "svelte";
 
   import { Button, IconButton, Identifier, catalogInUse, textIn } from "../../base_components";
+  import { afterMovement } from "../../base_components/after_paint.svelte";
   import { whenResized } from "../../base_components/resized";
   import type { AppliedFilter, PanelActs, PanelState } from "../../chart_format";
+  import { FIGURE_ICONS, iconAddress, readyIcons } from "../../icons";
   import type { TextKey } from "../../texts";
   import { saidOf } from "./failure";
   import PanelBand from "./PanelBand.svelte";
@@ -67,6 +69,9 @@
       measure,
     );
   });
+
+  // The icons of the figures are read before the figures come, so that drawing one waits for no file.
+  $effect(() => readyIcons(afterMovement, FIGURE_ICONS.map(iconAddress)));
 
   /** The text of each reason why figures are not current (DSH-7.4). */
   const REASONS = {

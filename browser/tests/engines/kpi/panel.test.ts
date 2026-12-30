@@ -192,6 +192,26 @@ function readOf(element: HTMLElement): string {
   return (copy.textContent ?? "").replaceAll(/\s+/gu, " ");
 }
 
+describe("the icons of the figures (UXQ-5.6, UXQ-6.2)", () => {
+  test("uxq_5_6_uxq_6_2_a_panel_makes_them_ready_before_its_figures_and_lets_them_go", async () => {
+    const asked: HTMLImageElement[] = [];
+    vi.stubGlobal("requestIdleCallback", (next: () => void) => setTimeout(next));
+    vi.stubGlobal("Image", function picture() {
+      const element = document.createElement("img");
+      asked.push(element);
+      return element;
+    });
+    const { unmount } = draw({ kind: "first_load" });
+    await waitFor(() => expect(asked).toHaveLength(1));
+    asked[0]?.dispatchEvent(new Event("load"));
+    await waitFor(() => expect(asked).toHaveLength(2));
+    unmount();
+    asked[1]?.dispatchEvent(new Event("load"));
+    await new Promise((next) => setTimeout(next, 20));
+    expect(asked).toHaveLength(2);
+  });
+});
+
 describe("the card in the page", () => {
   test("kpi_1_14_the_sentence_is_read_once_and_no_figure_of_it_twice", () => {
     const { panel } = draw({ kind: "ready", data: DATA });
