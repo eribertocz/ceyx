@@ -90,15 +90,6 @@ Until answered, Ceyx offers no model editor: the model is written as a file and 
 Accipiter's own command. Nothing is asked of Menura or of Mergus: Ceyx talks to neither. A
 published version can be downloaded from Ceyx as a file for the project Mergus reads.
 
-## P-7 (pending, for Accipiter): a cheaper fingerprint of a result (RDM-5.23)
-Written 2026-12-30, with Accipiter 0.9.0.
-
-Ceyx recomputes `acc-fp1` (Accipiter RCP-3.3b) of every result before anybody sees it. HKDF-SHA-512
-expanded to 4 096 bytes costs 47 µs of the 50 µs each row takes on one core (measured on an Intel
-Xeon at 2.10 GHz, which is not the reference machine), so 1 000 000 rows take 25 s with 2 workers.
-Accipiter pays the same cost when it signs. Ceyx needs 6 s (PRF-1.6).
-
-Request: a second algorithm with its own prefix, whose hash of a row costs at most 10 µs on one core
-and keeps what RCP-3 promises: no order of rows, constant memory, repeated rows counted, at least 200
-bits against collisions. The receipt names the algorithm by its prefix, the capabilities say which
-ones a server signs with, and Accipiter publishes vectors of it, as it does for `acc-fp1`.
+## P-7 (sent, for Accipiter): a cheaper fingerprint of a result (RDM-5.23)
+Sent 2026-12-30 with the yes of the maintainer: eribertocz/accipiter#586, which holds the whole text.
+Nothing of 0.5.0 waits for its answer (PRF-1.16).
