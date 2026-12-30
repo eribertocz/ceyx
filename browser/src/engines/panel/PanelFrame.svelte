@@ -81,115 +81,151 @@
   }
 </script>
 
-<div
-  class="panel ceyx-panel"
-  data-panel-state={now.kind}
-  data-size-class={sizeClass}
-  aria-busy={now.kind === "first_load" || now.kind === "updating" ? "true" : undefined}
-  bind:this={panel}
->
-  {#if now.kind === "updating"}
-    <span class="progress ceyx-advances" data-part="progress"></span>
-    <span class="ceyx-hidden">{textIn(catalog, "panel.updating")}</span>
-  {/if}
-  {#if now.kind === "not_current"}
-    <PanelBand
-      icon="clock"
-      tone="warning"
-      title={textIn(catalog, "panel.not_current")}
-      text={dataAsOf}
-      detail={textIn(catalog, REASONS[now.reason])}
-    >
-      <IconButton
-        text="panel.update"
-        icon="refresh-cw"
-        emphasis="quiet"
-        tooltip="end"
-        onActivate={acts.onUpdate}
-      />
-    </PanelBand>
-  {:else if waited !== undefined}
-    <PanelBand
-      icon="clock"
-      title={textIn(catalog, { key: "panel.waited", arguments: { count: countOf(waited) } })}
-    >
-      <IconButton
-        text="panel.cancel"
-        icon="x"
-        emphasis="quiet"
-        tooltip="end"
-        onActivate={acts.onCancel}
-      />
-    </PanelBand>
-  {/if}
-  <div class="body" bind:this={body}>
-    {#if now.kind === "first_load"}
-      <span class="ceyx-hidden">
-        {textIn(catalog, { key: "panel.loading", arguments: { title } })}
-      </span>
-      {@render skeleton(sizeClass)}
-    {:else if now.kind === "no_results"}
-      {@const filter = lastOf(now.filters)}
-      <PanelMessage
-        icon="funnel"
-        title={now.text ??
-          textIn(catalog, filter === undefined ? "panel.no_results.none" : "panel.no_results")}
-      >
-        {#if now.filters.length > 0}
-          <ul class="filters">
-            {#each now.filters as { id, name, value } (id)}
-              <li>
-                {textIn(catalog, {
-                  key: "panel.no_results.filter",
-                  arguments: { filter: name, value },
-                })}
-              </li>
-            {/each}
-          </ul>
-        {/if}
-        {#if filter !== undefined}
-          <Button
-            text={{ key: "panel.no_results.remove", arguments: { filter: filter.name } }}
-            onActivate={() => acts.onRemoveFilter(filter.id)}
-          />
-        {/if}
-      </PanelMessage>
-    {:else if now.kind === "waiting_for_filter"}
-      {@const { id, name } = now.filter}
-      <PanelMessage
-        icon="funnel"
-        title={textIn(catalog, { key: "panel.waiting", arguments: { filter: name } })}
-      >
-        <Button text="panel.waiting.choose" onActivate={() => acts.onChoose(id)} />
-      </PanelMessage>
-    {:else if now.kind === "error"}
-      {@const said = saidOf(now.failure)}
-      <PanelMessage
-        icon="circle-exclamation-point"
-        tone="negative"
-        title={textIn(catalog, said.title)}
-        text={said.action && textIn(catalog, said.action)}
-      >
-        <Button text="common.retry" icon="refresh-cw" onActivate={acts.onRetry} />
-        {#if said.requestId !== undefined}
-          <p class="details">
-            <span>{textIn(catalog, "common.details")}</span>
-            <Identifier value={said.requestId} />
-          </p>
-        {/if}
-      </PanelMessage>
-    {:else if data !== undefined && box.width > 0}
-      {@render figures(data, {
-        box,
-        sizeClass,
-        isDimmed: now.kind === "updating",
-        isCurrent: now.kind !== "not_current",
-      })}
+<div class="place">
+  <div
+    class="panel ceyx-panel"
+    data-panel-state={now.kind}
+    data-size-class={sizeClass}
+    aria-busy={now.kind === "first_load" || now.kind === "updating" ? "true" : undefined}
+    bind:this={panel}
+  >
+    {#if now.kind === "updating"}
+      <span class="progress ceyx-advances" data-part="progress"></span>
+      <span class="ceyx-hidden">{textIn(catalog, "panel.updating")}</span>
     {/if}
+    {#if now.kind === "not_current"}
+      <PanelBand
+        icon="clock"
+        tone="warning"
+        title={textIn(catalog, "panel.not_current")}
+        text={dataAsOf}
+        detail={textIn(catalog, REASONS[now.reason])}
+      >
+        <IconButton
+          text="panel.update"
+          icon="refresh-cw"
+          emphasis="quiet"
+          tooltip="end"
+          onActivate={acts.onUpdate}
+        />
+      </PanelBand>
+    {:else if waited !== undefined}
+      <PanelBand
+        icon="clock"
+        title={textIn(catalog, { key: "panel.waited", arguments: { count: countOf(waited) } })}
+      >
+        <IconButton
+          text="panel.cancel"
+          icon="x"
+          emphasis="quiet"
+          tooltip="end"
+          onActivate={acts.onCancel}
+        />
+      </PanelBand>
+    {/if}
+    <div class="body" bind:this={body}>
+      {#if now.kind === "first_load"}
+        <span class="ceyx-hidden">
+          {textIn(catalog, { key: "panel.loading", arguments: { title } })}
+        </span>
+        {@render skeleton(sizeClass)}
+      {:else if now.kind === "no_results"}
+        {@const filter = lastOf(now.filters)}
+        <PanelMessage
+          icon="funnel"
+          title={now.text ??
+            textIn(catalog, filter === undefined ? "panel.no_results.none" : "panel.no_results")}
+        >
+          {#if now.filters.length > 0}
+            <ul class="filters">
+              {#each now.filters as { id, name, value } (id)}
+                <li>
+                  {textIn(catalog, {
+                    key: "panel.no_results.filter",
+                    arguments: { filter: name, value },
+                  })}
+                </li>
+              {/each}
+            </ul>
+          {/if}
+          {#if filter !== undefined}
+            <Button
+              text={{ key: "panel.no_results.remove", arguments: { filter: filter.name } }}
+              onActivate={() => acts.onRemoveFilter(filter.id)}
+            />
+          {/if}
+        </PanelMessage>
+      {:else if now.kind === "waiting_for_filter"}
+        {@const { id, name } = now.filter}
+        <PanelMessage
+          icon="funnel"
+          title={textIn(catalog, { key: "panel.waiting", arguments: { filter: name } })}
+        >
+          <Button text="panel.waiting.choose" onActivate={() => acts.onChoose(id)} />
+        </PanelMessage>
+      {:else if now.kind === "error"}
+        {@const said = saidOf(now.failure)}
+        <PanelMessage
+          icon="circle-exclamation-point"
+          tone="negative"
+          title={textIn(catalog, said.title)}
+          text={said.action && textIn(catalog, said.action)}
+        >
+          <Button text="common.retry" icon="refresh-cw" onActivate={acts.onRetry} />
+          {#if said.requestId !== undefined}
+            <p class="details">
+              <span>{textIn(catalog, "common.details")}</span>
+              <Identifier value={said.requestId} />
+            </p>
+          {/if}
+        </PanelMessage>
+      {:else if data !== undefined && box.width > 0}
+        {@render figures(data, {
+          box,
+          sizeClass,
+          isDimmed: now.kind === "updating",
+          isCurrent: now.kind !== "not_current",
+        })}
+      {/if}
+    </div>
   </div>
+  <span class="shadow" aria-hidden="true"></span>
 </div>
 
 <style>
+  .place {
+    position: relative;
+    inline-size: 100%;
+    block-size: 100%;
+    min-block-size: 0;
+  }
+
+  .shadow {
+    display: none;
+  }
+
+  /*
+   * WebKit, the one engine with this property, blurs a shadow again each time that anything beside it
+   * is painted, which made a card take more than twice its time. There the shadow is a layer of its
+   * own, painted once, and over the panel, so that nothing of the panel needs a layer to stand on it.
+   * An engine that comes to have the property draws the same.
+   */
+  @supports (hanging-punctuation: first) {
+    .shadow {
+      position: absolute;
+      inset: 0;
+      display: block;
+      border-radius: var(--radius-panel);
+      box-shadow: var(--shadow-panel);
+      pointer-events: none;
+      will-change: transform;
+    }
+
+    .place > .panel {
+      box-shadow: none;
+    }
+  }
+
   .panel {
     display: flex;
     flex-direction: column;

@@ -66,27 +66,37 @@ for (const section of SECTIONS) {
   });
 }
 
-test("kpi_1_12_kpi_1_6_nothing_touches_at_any_size_from_the_smallest_up", async ({ page }) => {
-  const part = await openSection(page, "sizes", "&formats=es-ES&language=es");
-  const box = part.locator("[data-panel='large'] .box");
-  const found: string[] = [];
-  for (let width = 104; width <= 800; width += 58) {
-    for (let height = 104; height <= 560; height += 57) {
-      await box.evaluate(
-        async (element: HTMLElement, [inline, block]) => {
-          element.style.inlineSize = `${String(inline)}px`;
-          element.style.blockSize = `${String(block)}px`;
-          await new Promise(requestAnimationFrame);
-          await new Promise(requestAnimationFrame);
-        },
-        [width, height] as const,
-      );
-      const wrong = await touching(part.locator("[data-panel='large']"));
-      found.push(...wrong.map((what) => `${String(width)} x ${String(height)}: ${what}`));
+/** Every width a card is tried in, in two parts: the smallest first. */
+const WIDTHS = [
+  [104, 162, 220, 278, 336, 394],
+  [452, 510, 568, 626, 684, 742, 800],
+] as const;
+
+for (const widths of WIDTHS) {
+  test(`kpi_1_12_kpi_1_6_nothing_touches_at_any_size_from_${String(widths[0])}_px_up`, async ({
+    page,
+  }) => {
+    const part = await openSection(page, "sizes", "&formats=es-ES&language=es");
+    const box = part.locator("[data-panel='large'] .box");
+    const found: string[] = [];
+    for (const width of widths) {
+      for (let height = 104; height <= 560; height += 57) {
+        await box.evaluate(
+          async (element: HTMLElement, [inline, block]) => {
+            element.style.inlineSize = `${String(inline)}px`;
+            element.style.blockSize = `${String(block)}px`;
+            await new Promise(requestAnimationFrame);
+            await new Promise(requestAnimationFrame);
+          },
+          [width, height] as const,
+        );
+        const wrong = await touching(part.locator("[data-panel='large']"));
+        found.push(...wrong.map((what) => `${String(width)} x ${String(height)}: ${what}`));
+      }
     }
-  }
-  expect(found).toEqual([]);
-});
+    expect(found).toEqual([]);
+  });
+}
 
 test("kpi_1_11_titles_values_and_trends_of_a_grid_align", async ({ page }) => {
   const part = await openSection(page, "grids");
