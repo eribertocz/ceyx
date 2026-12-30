@@ -7,9 +7,10 @@ prefixes of TST-1.7 never need a test, but a test may cite them. Three modes:
 - `--tests`: every test cites at least one rule, and every rule a test or a case cites exists
   in the index (CFS-1.3).
 - `--pull-request` (in a pull request run of GitHub Actions, with the whole history): every
-  rule the `## Rule IDs` of the pull request's one issue names, at its approved revision
-  (FLU-4.9), is cited by a test or a case of the head; and no rule of the index cited at the
-  merge base is cited by none at the head. A specification pull request has nothing to check.
+  rule the `## Rule IDs` of the pull request's one issue names is cited by a test or a case of
+  the head; and no rule of the index cited at the merge base is cited by none at the head. The
+  issue is read at its approved revision, as `check_scope.py` reads it (FLU-4.9): one with no
+  approval, or no readable revision, fails. A specification pull request has nothing to check.
 - `--version <version>`: every rule of `spec/coverage/<version>.md` is cited by a test or a
   case of the working tree (the release gate, CIN-4.2).
 
@@ -20,6 +21,7 @@ Usage: python3 scripts/ci/check_rule_coverage.py --tests | --pull-request | --ve
 import argparse
 import sys
 
+import approved_issues
 import git_history
 import github_api
 import pull_request
@@ -75,8 +77,11 @@ def version_problems(tree, version):
     ]
 
 
-def pull_request_problems(branch, body, read_issue_record, base_tree, head_tree):
-    """Mode `--pull-request`; `read_issue_record(number)` gives an IssueRecord."""
+def pull_request_problems(
+    branch, body, read_issue_record, read_approved_list, base_tree, head_tree
+):
+    """Mode `--pull-request`; `read_issue_record(number)` gives an IssueRecord and
+    `read_approved_list()` the ApprovedList of `main`."""
     if pull_request.branch_kind(branch) == pull_request.SPEC:
         return []
     sections = index_of(head_tree)
@@ -84,7 +89,9 @@ def pull_request_problems(branch, body, read_issue_record, base_tree, head_tree)
     problems = []
     issues = pull_request.closed_issues(body)
     if len(issues) == 1:
-        problems += issue_problems(read_issue_record(issues[0]), sections, cited_at_head)
+        problems += issue_problems(
+            read_issue_record(issues[0]), read_approved_list(), sections, cited_at_head
+        )
     known = {rule for section in sections for rule in section}
     lost = covered(base_tree) - cited_at_head
     problems += [
@@ -96,11 +103,12 @@ def pull_request_problems(branch, body, read_issue_record, base_tree, head_tree)
     return problems
 
 
-def issue_problems(record, sections, cited_at_head):
-    """Rules of the issue's approved `## Rule IDs` that do not exist or have no test or case."""
-    revision = record.approved_revision()
+def issue_problems(record, approved_list, sections, cited_at_head):
+    """Rules of the issue's approved `## Rule IDs` that do not exist or have no test or case; or
+    why the issue has no approved revision to read."""
+    revision, problems = approved_issues.approved_revision(record, approved_list)
     if revision is None:
-        return []
+        return problems
     rules, unknown = rule_citations.issue_rules(revision[1], sections)
     problems = [f"TST-1.1: the issue names {rule}, which does not exist" for rule in unknown]
     problems += [
@@ -126,6 +134,7 @@ def run_pull_request():
             pull.branch,
             pull.body,
             lambda number: read_issue(client, owner, name, number),
+            lambda: approved_issues.read_approved_list(approved_issues.MAIN, repository_root()),
             rule_citations.CommitTree(base),
             rule_citations.CommitTree(pull.head),
         )

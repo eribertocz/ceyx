@@ -25,7 +25,7 @@ import git_history
 import github_api
 import paired_branches
 import pull_request
-from github_issue import APPROVED, read_issue
+from github_issue import read_issue
 from issue_files import files_entries, is_covered, read_scope_entries
 from repository_files import read_text, report, repository_root
 
@@ -62,7 +62,7 @@ def find_problems(
     problems += approved_list.problems
     record = read_issue_record(issues[0])
     remaining = [path for path in paths if path not in accepted]
-    problems += files_problems(record, approved_list.listed_at(record.number), remaining)
+    problems += files_problems(record, approved_list, remaining)
     return problems
 
 
@@ -119,25 +119,11 @@ def scope_problems(kind, paths, scope_entries):
     return problems
 
 
-def files_problems(record, listed_at, paths):
-    """Check the changed paths against the approved `## Files` of the issue (CIN-3.5, FLU-4.9).
-
-    `listed_at` is the time the issue was listed in the approved issues, or None.
-    """
-    if listed_at is not None:
-        revision = record.revision_at(listed_at)
-        moment = f"it was listed in {approved_issues.LIST_PATH}"
-    else:
-        problem = label_problem(record)
-        if problem:
-            return [problem]
-        revision = record.approved_revision()
-        moment = "its last approval"
+def files_problems(record, approved_list, paths):
+    """Check the changed paths against the approved `## Files` of the issue (CIN-3.5, FLU-4.9)."""
+    revision, problems = approved_issues.approved_revision(record, approved_list)
     if revision is None:
-        return [
-            f"CIN-3.5: issue #{record.number} has no readable revision of its body"
-            f" from before {moment}"
-        ]
+        return problems
     time, body = revision
     entries = files_entries(body)
     return [
@@ -146,18 +132,6 @@ def files_problems(record, listed_at, paths):
         for path in paths
         if not is_covered(path, entries)
     ]
-
-
-def label_problem(record):
-    """Check that an issue not listed is approved by the label `approved`, or return None."""
-    if APPROVED not in record.labels:
-        return (
-            f"CIN-3.5: issue #{record.number} is not in {approved_issues.LIST_PATH} of main"
-            " and does not carry the label approved"
-        )
-    if not record.approvals:
-        return f"CIN-3.5: issue #{record.number} was never labeled approved"
-    return None
 
 
 def main():

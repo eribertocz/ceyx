@@ -6,14 +6,14 @@
 //! answer for it. An entry whose announcement is not settled is answered from storage too
 //! (STO-5.8).
 
-use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use ceyx_contracts::document::Identifier;
 use ceyx_contracts::error::Failure;
 use ceyx_storage::sequence::{ContentName, SequenceName};
 
-use super::entries::{Entries, by_id};
+use super::catalog_items::CatalogItems;
+use super::entries::Candidate;
 use super::entry::{EntryHead, EntryState, FoundEntry, HeldEntry, IndexedEntry, state_in};
 use super::folders::FolderView;
 use super::index::{Held, LibraryIndex};
@@ -68,11 +68,21 @@ pub trait Viewer {
     /// Delivery would remove it for them (CON-16.15).
     fn counts_text(&self, entry: &EntryHead, place: TextPlace) -> bool;
 
-    /// Whether any text of the tabs and panels of `entry` may count for the person: when none
-    /// does, they are not read. [`Viewer::counts_text`] still decides each.
+    /// Whether what `entry` holds of its dashboard may count for the person: the texts of its tabs
+    /// and panels, of which [`Viewer::counts_text`] still decides each, and the items it uses. When
+    /// it does not, they are not read.
     fn counts_search_texts(&self, _: &EntryHead) -> bool {
         true
     }
+}
+
+/// What a person searches (CON-16.5, CON-16.15).
+#[derive(Clone, Copy, Debug)]
+pub struct Search<'a> {
+    /// The query.
+    pub query: &'a SearchQuery,
+    /// The items of their catalog whose names match the query: an entry that uses one is found.
+    pub named: &'a CatalogItems,
 }
 
 /// What takes the entries of a list or of a search, and says first which it wants: an entry it
@@ -188,10 +198,9 @@ impl LibraryIndex {
             .collect()
     }
 
-    /// A page of the entries the person may view that match `query` (STO-5.12, CON-16.5,
+    /// A page of the entries the person may view that match `search` (STO-5.12, CON-16.5,
     /// CON-16.15), after the entry `after` when given. An entry matches when a text of it that
-    /// counts for the person holds the query, or when it uses an item of `catalog`: the
-    /// references of the items of the person's catalog whose names match the query.
+    /// counts for the person holds the query, or when it uses an item the query names.
     ///
     /// # Errors
     ///
@@ -200,18 +209,21 @@ impl LibraryIndex {
         &self,
         freshness: &dyn Freshness,
         viewer: &dyn Viewer,
-        query: &SearchQuery,
-        catalog: &BTreeSet<String>,
+        search: Search<'_>,
         after: Option<&Identifier>,
     ) -> Result<SearchPage, Failure> {
         freshness.behind()?;
         let held = self.lock()?;
         let mut page = Vec::with_capacity(SEARCH_PAGE);
-        for entry in every_or(&held, held.entries.candidates(query, catalog).map(by_id))
-            .filter(|entry| after.is_none_or(|after| entry.head.id.as_str() > after.as_str()))
+        let mut candidates = held.entries.candidates(search.query, search.named);
+        candidates.sort_unstable_by_key(|found| found.entry.head.id.as_str());
+        for candidate in candidates
+            .into_iter()
+            .filter(|found| after.is_none_or(|after| found.entry.head.id.as_str() > after.as_str()))
         {
+            let entry = candidate.entry;
             if viewer.may_view(&entry.head, &held.folders)
-                && matches(entry, viewer, query, catalog)?
+                && matches(candidate, viewer, search.query)
             {
                 if page.len() == SEARCH_PAGE {
                     return Ok(SearchPage {
@@ -239,16 +251,16 @@ impl LibraryIndex {
         &self,
         freshness: &dyn Freshness,
         viewer: &dyn Viewer,
-        (query, catalog): (&SearchQuery, &BTreeSet<String>),
+        search: Search<'_>,
         chooser: &mut dyn Chooser,
     ) -> Result<(), Failure> {
         freshness.behind()?;
         let held = self.lock()?;
-        for entry in every_or(&held, held.entries.candidates(query, catalog)) {
-            let found = HeldEntry::found(entry);
-            if viewer.may_view(&entry.head, &held.folders)
+        for candidate in held.entries.candidates(search.query, search.named) {
+            let found = HeldEntry::found(candidate.entry);
+            if viewer.may_view(&candidate.entry.head, &held.folders)
                 && chooser.wants(&found)
-                && matches(entry, viewer, query, catalog)?
+                && matches(candidate, viewer, search.query)
             {
                 chooser.take(found);
             }
@@ -326,19 +338,14 @@ fn every_or<'a>(
     }
 }
 
-/// Whether `entry` matches (STO-5.12, CON-16.5, CON-16.15): a text of it that counts for
-/// `viewer` holds `query`, or it uses an item of `catalog`.
-fn matches(
-    entry: &HeldEntry,
-    viewer: &dyn Viewer,
-    query: &SearchQuery,
-    catalog: &BTreeSet<String>,
-) -> Result<bool, Failure> {
-    let counts = |place| viewer.counts_text(&entry.head, place);
-    let texts = &entry.texts;
-    let by_text = texts.matching_own(query).any(counts)
-        || (viewer.counts_search_texts(&entry.head) && texts.matching_search(query).any(counts));
-    Ok(by_text || Entries::uses_one_of(entry, catalog)?)
+/// Whether `candidate` matches (STO-5.12, CON-16.5, CON-16.15): a text of it that counts for
+/// `viewer` holds `query`, or it uses an item the search names and its dashboard counts for them.
+fn matches(candidate: Candidate<'_>, viewer: &dyn Viewer, query: &SearchQuery) -> bool {
+    let (head, texts) = (&candidate.entry.head, &candidate.entry.texts);
+    let counts = |place| viewer.counts_text(head, place);
+    texts.matching_own(query).any(counts)
+        || (viewer.counts_search_texts(head)
+            && (candidate.uses_named || texts.matching_search(query).any(counts)))
 }
 
 /// Whether the person may open the published version of the entry `id`, from what `held` holds.

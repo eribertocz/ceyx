@@ -27,3 +27,20 @@ pub trait CatalogOfPerson: Send + Sync {
     /// is a new one (PRF-3.7, `capabilities_changed`).
     fn changed(&self, person: &Person);
 }
+
+/// Asks for the catalog of a person: what [`HeldCatalogs`](crate::HeldCatalogs) does not hold.
+pub trait AskCatalog: Send + Sync {
+    /// The catalog of `person` in `language` now, `None` when they have none. `held` is the one kept
+    /// for them, whose identity tells whether it is still that one (CON-35.2): then it is the
+    /// answer.
+    ///
+    /// # Errors
+    ///
+    /// The failure of asking.
+    fn ask<'a>(
+        &'a self,
+        person: &'a Person,
+        language: InterfaceLanguage,
+        held: Option<Arc<Catalog>>,
+    ) -> CatalogFuture<'a>;
+}

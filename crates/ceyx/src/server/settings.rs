@@ -1,16 +1,17 @@
 //! What the server reads once from the checked configuration and its secrets: the settings of
 //! sign-in, of sessions, of sign-out and of the event streams (SGN-2.3, SGN-2.4, SGN-2.10,
-//! CFG-3).
+//! CFG-3), and the most work it holds at once (CFG-2.5 to CFG-2.8).
 
 use std::sync::Mutex;
 use std::time::Duration;
 
 use ceyx_configuration::{
-    ClientProofSecret, Configuration, IssuerEntry, KeyPath, SecretValue, Secrets,
+    ClientProofSecret, Configuration, IssuerEntry, KeyPath, SecretValue, Secrets, Value,
 };
-use ceyx_contracts::error::Failure;
+use ceyx_contracts::error::{Failure, RetryAfterSeconds};
 use ceyx_crypto::SignatureAlgorithm;
 use ceyx_events::SessionLifetimes;
+use ceyx_limits::{Maximums, RefusalShares};
 use ceyx_sign_in::attempt::{
     AttemptSettings, ClientIdentity, ClientProof, GroupsSource, ResourceIndicator, ReturnAddress,
     SecretText, StartLimits,
@@ -47,6 +48,8 @@ pub(crate) struct ServerValues {
     pub(crate) session_limits: SessionLimits,
     /// How long requests in course may finish when the server stops, `server.drain` (ADM-8.6).
     pub(crate) drain: Duration,
+    /// The most work the server holds at once (PRF-6.1).
+    pub(crate) maximums: Maximums,
 }
 
 /// The key `table.name`.
@@ -151,8 +154,51 @@ impl ServerValues {
                 )?,
             },
             drain: duration(configuration, "server", "drain")?,
+            maximums: maximums(configuration)?,
         })
     }
+}
+
+/// The most work a server of `configuration` holds at once (CFG-2.5 to CFG-2.8): each value the
+/// file does not give is the default of PRF-6.
+///
+/// # Errors
+///
+/// `CYX_INTERNAL` when a value is outside its bounds, which the configuration refuses before a
+/// server starts.
+pub(super) fn maximums(configuration: &Configuration) -> Result<Maximums, Failure> {
+    let default = Maximums::default();
+    let whole = |value: i64| u32::try_from(value).map_err(|_| Failure::internal());
+    let most = |name: &str, default: u32| -> Result<u32, Failure> {
+        let given = configuration.integer(&key("server", name)?);
+        given.map_or(Ok(default), whole)
+    };
+    let shares = match configuration.list(&key("server", "shed_thresholds")?) {
+        None => default.shares,
+        Some(items) => {
+            let shares = items
+                .iter()
+                .map(|item| match item {
+                    Value::Integer(share) => whole(*share),
+                    _ => Err(Failure::internal()),
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            RefusalShares::new(shares.try_into().map_err(|_| Failure::internal())?)
+        }
+    };
+    let retry_after = optional_duration(configuration, "server", "overload_retry_after")?.map_or(
+        default.retry_after,
+        |wait| {
+            let seconds = wait.as_millis().div_ceil(1_000);
+            RetryAfterSeconds::at_least_one(u32::try_from(seconds).unwrap_or(u32::MAX))
+        },
+    );
+    Ok(Maximums {
+        requests: most("requests_in_progress", default.requests)?,
+        event_streams: most("event_streams", default.event_streams)?,
+        shares,
+        retry_after,
+    })
 }
 
 /// What the address of the sign-out at the provider of each entry of `configuration` is made of,

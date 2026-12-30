@@ -13,10 +13,10 @@ fn rel_4_6_adm_6_9_err_6_2_full_line_in_order() {
     let mut call_line = 0;
     let lines = lines_at(1_796_893_200_123_000_000, || {
         call_line = line!() + 1;
-        error!(event = "storage_read_failed", request_id = %Uuid::from_u128(0x0190_0000_0000_7000_8000_0000_0000_0001), code = "CYX_STO_UNAVAILABLE", neighbor_code = "NoSuchKey", neighbor_status = 503u16);
+        error!(event = "storage_read_failed", request_id = %Uuid::from_u128(0x0190_0000_0000_7000_8000_0000_0000_0001), code = "CYX_STO_UNAVAILABLE", neighbor_code = "NoSuchKey", neighbor_status = 503u16, neighbor_request_id = %Uuid::from_u128(2));
     });
     let expected = format!(
-        "{{\"timestamp\":\"2026-12-10T09:00:00.123Z\",\"level\":\"error\",\"message\":\"storage_read_failed\",\"request_id\":\"01900000-0000-7000-8000-000000000001\",\"code\":\"CYX_STO_UNAVAILABLE\",\"place\":\"{}\",\"neighbor_code\":\"NoSuchKey\",\"neighbor_status\":503}}",
+        "{{\"timestamp\":\"2026-12-10T09:00:00.123Z\",\"level\":\"error\",\"message\":\"storage_read_failed\",\"request_id\":\"01900000-0000-7000-8000-000000000001\",\"code\":\"CYX_STO_UNAVAILABLE\",\"place\":\"{}\",\"neighbor_code\":\"NoSuchKey\",\"neighbor_status\":503,\"neighbor_request_id\":\"00000000-0000-0000-0000-000000000002\"}}",
         place(file!(), call_line)
     );
     assert_eq!(lines, vec![expected]);
@@ -83,6 +83,19 @@ fn adm_6_9_event_forms_accepted() {
 fn adm_6_9_plain_code_written() {
     let line = one_line(|| info!(event = "x", code = "CYX_INTERNAL"));
     assert!(line.contains("\"code\":\"CYX_INTERNAL\""), "{line}");
+}
+
+#[test]
+fn adm_6_9_the_identifier_of_a_neighbor_is_a_lowercase_uuid_or_is_left_out() {
+    let accepted = "01938f2a-0000-7000-8000-0000000000aa";
+    let line = one_line(|| info!(event = "x", neighbor_request_id = accepted));
+    let member = format!("\"neighbor_request_id\":\"{accepted}\"");
+    assert!(line.contains(&member), "{line}");
+    let capitals = accepted.to_uppercase();
+    for refused in [capitals.as_str(), "", "marked-value"] {
+        let line = one_line(|| info!(event = "x", neighbor_request_id = refused));
+        assert!(!line.contains("neighbor_request_id"), "{line}");
+    }
 }
 
 #[test]

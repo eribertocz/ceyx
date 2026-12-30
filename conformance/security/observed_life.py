@@ -41,6 +41,15 @@ FOLDER_NAME = "Invented folder that must not leave"
 DASHBOARD_NAME = "Invented dashboard that must not leave"
 # The records the activity log writes of itself (CON-15.11, STO-8.4).
 MARKS = ("chain_opened", "chain_closed", "day_closed")
+# The metrics with a label, or a histogram, of which nothing happens in this life: a metric has no
+# point before its first one.
+WITHOUT_EVENTS = {
+    "ceyx_requests_refused_total",
+    "ceyx_person_queue_length",
+    "ceyx_accipiter_queries_total",
+    "ceyx_accipiter_query_duration_seconds",
+    "ceyx_accipiter_retries_total",
+}
 TURNS_WITHIN_SECONDS = 90
 STOP_WITHIN_SECONDS = 60
 # The routes the test asks, as CON-27 writes them.
@@ -266,6 +275,9 @@ class ObservedLife(unittest.TestCase):
             "ceyx_maintenance_turns_total": counts(turns, "work", "outcome"),
             "ceyx_maintenance_turn_duration_seconds": {
                 labels(work=work): count for (work, _), count in turns.items()},
+            "ceyx_event_streams_open": {(): 0},
+            "ceyx_accipiter_queries_defective_total": {(): 0},
+            "ceyx_receipts_refused_total": {(): 0},
             "ceyx_imports_total": {labels(outcome="ok"): 1, labels(outcome="invalid_document"): 1},
             "ceyx_telemetry_dropped_total": {labels(signal=signal): 0 for signal in ("logs", "traces", "metrics")},
         }
@@ -289,8 +301,8 @@ class ObservedLife(unittest.TestCase):
         })
 
     def assert_metrics(self):
-        """Every metric of the table and no other, each with its type, its labels and its value."""
-        table = published((0, 4, 0))
+        """Every metric of the table but those without events, and no other, each with its type, its labels and its value."""
+        table = {name: row for name, row in published((0, 5, 0)).items() if name not in WITHOUT_EVENTS}
         found = self.receiver.last_metrics()
         self.assertEqual(set(found), set(table))
         for name, (kind, names) in table.items():

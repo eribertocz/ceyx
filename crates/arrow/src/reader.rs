@@ -1,35 +1,53 @@
-//! Reading an Arrow stream as it passes.
+//! Reading the messages of one stream into the columns and the rows of a result.
 
-use ceyx_contracts::document::AccipiterValue;
+use arrow::buffer::Buffer;
+use arrow::ipc::reader::StreamDecoder;
 
+use crate::batch::ResultBatch;
 use crate::column::ResultColumn;
+use crate::logical_type::column_of;
+use crate::messages::StreamMessage;
 use crate::refusal::StreamRefusal;
 
-/// What takes the rows of a stream, in their order.
-pub trait RowSink: Send {
-    /// Takes the columns of the stream, once and before any row.
-    fn columns(&mut self, columns: &[ResultColumn]);
-
-    /// Takes the next row: one value for each column, in the form Accipiter gives it in `json`
-    /// (CON-1.27), so that a result is the same in both formats.
-    fn row(&mut self, row: &[AccipiterValue]);
+/// The reader of the messages of one stream, in their order. It holds no message: a batch lives as
+/// long as who asked for it keeps it (PRF-3.1).
+#[derive(Default)]
+pub struct ResultReader {
+    /// The decoder of the library.
+    decoder: StreamDecoder,
+    /// The columns, once the first message was read.
+    columns: Option<Vec<ResultColumn>>,
 }
 
-/// The reader of one Arrow stream. It holds at most the batch it reads, never the whole result
-/// (PRF-3.1).
-pub trait ResultReader: Send {
-    /// Reads `bytes`, the next ones of the stream, cut anywhere, and gives `sink` every row they
-    /// complete.
-    ///
-    /// # Errors
-    ///
-    /// [`StreamRefusal`] when the bytes are not those of a result; the reader reads no more.
-    fn push(&mut self, bytes: &[u8], sink: &mut dyn RowSink) -> Result<(), StreamRefusal>;
+impl ResultReader {
+    /// The columns of the result, once the first message of the stream was read (CON-10.16). An
+    /// Arrow stream does not say whether an integer of 128 bits has a sign (Menura EXE-3.1): its
+    /// column says that it has.
+    #[must_use]
+    pub fn columns(&self) -> Option<&[ResultColumn]> {
+        self.columns.as_deref()
+    }
 
-    /// Ends the stream and gives the number of its rows.
+    /// Reads `message`, the next one of the stream: the columns, or a batch of rows.
     ///
     /// # Errors
     ///
-    /// [`StreamRefusal::EndMissing`] when the end marker did not arrive (RCT-2.7).
-    fn finish(self: Box<Self>) -> Result<u64, StreamRefusal>;
+    /// [`StreamRefusal`] when it is not a message of a result; the stream is read no more.
+    pub fn read(&mut self, message: StreamMessage) -> Result<Option<ResultBatch>, StreamRefusal> {
+        let mut buffer = Buffer::from_vec(message.0);
+        let batch = self
+            .decoder
+            .decode(&mut buffer)
+            .map_err(|_| StreamRefusal::NotArrow)?;
+        if self.columns.is_none() {
+            let schema = self.decoder.schema().ok_or(StreamRefusal::NotArrow)?;
+            // Without a column, a message of a few bytes could say that it has any number of rows.
+            if schema.fields().is_empty() {
+                return Err(StreamRefusal::ColumnType);
+            }
+            let columns = schema.fields().iter().map(|field| column_of(field));
+            self.columns = Some(columns.collect::<Result<_, _>>()?);
+        }
+        Ok(batch.map(ResultBatch::new))
+    }
 }

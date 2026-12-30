@@ -1,7 +1,8 @@
 //! What every request and every round of one server share, for the life of its process: the
 //! store and the ports, the keys of the sessions, the index of sessions, the feed, the sessions
 //! held in memory and those kept renewed, the issuers, the event streams, the recorder of the
-//! activity log, the metrics, the servers alive and the state of the library.
+//! activity log, the metrics, the servers alive, the state of the library, the work the server holds
+//! at once and the queues of the queries of each person.
 
 use std::sync::Arc;
 use std::sync::atomic::AtomicUsize;
@@ -13,7 +14,7 @@ use ceyx_contracts::error::{Failure, RetryAfterErrorCode, RetryAfterSeconds};
 use ceyx_contracts::generated::Uuid;
 use ceyx_events::EventStreams;
 use ceyx_index::session::SessionIndex;
-use ceyx_limits::ServersAlive;
+use ceyx_limits::{PersonQueues, ServerLoad, ServersAlive};
 use ceyx_roles::RoleGrants;
 use ceyx_sign_in::attempt::ProviderCalls;
 use ceyx_sign_in::session::Sessions;
@@ -84,6 +85,10 @@ pub(crate) struct Shared {
     /// The servers alive for this one, which the rounds of the feeds keep and whose number
     /// gives this server's share of the limits of requests (STO-7.5, ADM-5.3).
     pub(crate) alive: Arc<ServersAlive<Uuid>>,
+    /// The work the server holds at once, and what it refuses (PRF-6.1 to PRF-6.13).
+    pub(crate) load: Arc<ServerLoad>,
+    /// The queue of the queries of each person to Accipiter (PRF-6.15).
+    pub(crate) queues: PersonQueues,
     /// Whether the server is stopping (ADM-8.6).
     pub(crate) stopping: watch::Sender<bool>,
     /// The requests in course (ADM-8.6).

@@ -1,6 +1,6 @@
 # The laboratory of speed (PRF-2): the fixtures and the test implementation of Accipiter. This
 # workspace is outside the one of the server, as `fuzz/`: it has its own lock file, no crate of
-# the server depends on it, it depends on none of them, and it is never shipped.
+# the server depends on it, only `measure` depends on those it measures, and it is never shipped.
 [workspace]
 resolver = "3"
 members = ["fixtures", "laboratory", "measure"]
@@ -15,6 +15,12 @@ publish = false
 # Only libraries of the approved list of `deny.toml`. `arrow` is at the version of technology 9.3.
 [workspace.dependencies]
 ceyx-perf-fixtures = { path = "fixtures", version = "=0.1.0" }
+# What `measure` measures, and what it needs to ask it.
+ceyx-accipiter-client = { path = "../crates/accipiter_client" }
+ceyx-clock-and-randomness = { path = "../crates/clock_and_randomness" }
+ceyx-contracts = { path = "../crates/contracts" }
+ceyx-crypto = { path = "../crates/crypto", features = ["receipts-of-tests"] }
+ceyx-receipt-check = { path = "../crates/receipt_check" }
 arrow = { version = "=60.2.0", default-features = false, features = ["ipc"] }
 aws-lc-rs = "1.19.0"
 hyper = { version = "1.13.1", features = ["http1", "http2", "server"] }

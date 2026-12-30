@@ -4,12 +4,14 @@ One issue number per line; lines starting with `#` and blank lines are ignored. 
 approved while its number is in the list of `main`. Its approval time is that of the first
 commit of `main`'s first-parent history whose list holds the number: the merge of the
 specification pull request that listed it, or the commit itself when it was pushed directly.
+An issue that is not listed is approved only by the label `approved` (`github_issue`).
 """
 import re
 import subprocess
 from dataclasses import dataclass
 
 import git_history
+from github_issue import APPROVED
 
 LIST_PATH = ".github/approved-issues.txt"
 MAIN = "origin/main"
@@ -85,3 +87,41 @@ def read_history(branch, root):
 def read_approved_list(branch, root):
     """Read the list of approved issues of `branch` in the checkout at `root`."""
     return ApprovedList.from_history(read_history(branch, root))
+
+
+def approved_revision(record, approved_list):
+    """Return (revision, problems) of the approved revision of an issue, a time and a body: what
+    every check that reads an approved issue reads (FLU-4.9, CIN-3.5).
+
+    `record` is its IssueRecord. A listed issue is read as it was when `approved_list` listed it,
+    whatever its labels say; any other, as it was when the label `approved` was last added. An
+    issue with no approval, or with no readable revision from then, gives None and one problem.
+    """
+    listed_at = approved_list.listed_at(record.number)
+    if listed_at is not None:
+        revision = record.revision_at(listed_at)
+        moment = f"it was listed in {LIST_PATH}"
+    else:
+        problem = label_problem(record)
+        if problem:
+            return None, [problem]
+        revision = record.approved_revision()
+        moment = "its last approval"
+    if revision is None:
+        return None, [
+            f"CIN-3.5: issue #{record.number} has no readable revision of its body"
+            f" from before {moment}"
+        ]
+    return revision, []
+
+
+def label_problem(record):
+    """Check that an issue not listed is approved by the label `approved`, or return None."""
+    if APPROVED not in record.labels:
+        return (
+            f"CIN-3.5: issue #{record.number} is not in {LIST_PATH} of main"
+            " and does not carry the label approved"
+        )
+    if not record.approvals:
+        return f"CIN-3.5: issue #{record.number} was never labeled approved"
+    return None

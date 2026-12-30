@@ -11,4 +11,6 @@ pub enum StreamRefusal {
     ColumnType,
     /// The stream ended without its end marker (RCT-2.7).
     EndMissing,
+    /// One message of the stream has more bytes than a request may use (PRF-3.2).
+    MessageTooLarge,
 }

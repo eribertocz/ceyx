@@ -100,7 +100,7 @@ impl Exchange {
         body: RequestBody,
         peer: IpAddr,
     ) -> Answer {
-        let _in_progress = self.metrics.request_started();
+        let in_progress = self.metrics.request_started();
         let mut observed = Observed {
             exchange: self,
             started: self.clock.monotonic(),
@@ -115,6 +115,11 @@ impl Exchange {
             answer
                 .headers
                 .push((VERSION_HEADER.to_owned(), CURRENT_VERSION.to_string()));
+        }
+        // A download is a request in progress until it is written; an event stream is counted on
+        // its own (PRF-6.14).
+        if let (Some(_), Some(stream)) = (&answer.work, &mut answer.stream) {
+            stream.hold(in_progress);
         }
         answer
     }

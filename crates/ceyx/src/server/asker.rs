@@ -5,6 +5,7 @@
 
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{PersonPreferencesLanguage, SessionsSessionKind};
+use ceyx_delivery::{CatalogFuture, CatalogOfPerson};
 use ceyx_http_server::RequestHead;
 use ceyx_index::library::{FolderView, Freshness};
 use ceyx_index::session::SessionPerson;
@@ -175,6 +176,17 @@ impl AdminSessions for ServerPorts {
             Ok(ended)
         })
     }
+}
+
+impl CatalogOfPerson for ServerPorts {
+    /// None: this server asks Accipiter for no catalog, so a search finds no name of the model
+    /// (PRI-6).
+    fn catalog<'a>(&'a self, _: &'a Person, _: InterfaceLanguage) -> CatalogFuture<'a> {
+        Box::pin(std::future::ready(Ok(None)))
+    }
+
+    /// Nothing is kept.
+    fn changed(&self, _: &Person) {}
 }
 
 impl Freshness for ServerPorts {

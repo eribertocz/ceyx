@@ -1,6 +1,8 @@
 //! What the targets of the S3 store share: an invented S3-compatible neighbor that gives one
-//! answer, the input of the target, to every request, and the store that calls it. Nothing
-//! here is shipped (TST-2.5 kind 15).
+//! answer, the input of the target, to every request, and the store that calls it; and in
+//! [`receipts`] what those of the receipt check share. Nothing here is shipped (TST-2.5 kind 15).
+
+pub mod receipts;
 
 use std::future::Future;
 use std::sync::{Arc, OnceLock};

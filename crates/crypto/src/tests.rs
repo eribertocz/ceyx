@@ -5,6 +5,7 @@
 use ceyx_clock_and_randomness::{Randomness, ScriptedRandomness};
 use ceyx_contracts::error::Failure;
 
+mod key_derivation;
 mod signature_vectors;
 mod signatures;
 mod signing_keys;
