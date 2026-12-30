@@ -1,14 +1,14 @@
 # 11.6 Library and access (continued): requests and answers
 
 The bodies the routes of the library take, the answer of `try`, the page of a list and its
-parameters, search in 0.3.0, and a folder deleted with its content. It continues
+parameters, search in 0.3.0, a folder deleted with its content, and a version of the history. It continues
 [`library-and-access.md`](library-and-access.md); the routes are in CON-27.1.
 
 ## CON-62 `ceyx.library_request`
 
 - **CON-62.1.** **One body for the library.** `POST /folders`, `POST /folders/{folder}/acts`,
-  `POST /entries/{entry}/acts`, `POST /search` and the ways of `POST /entries` other than
-  `import` take `ceyx.library_request`. Its `request` names what is asked, and each route takes
+  `POST /entries/{entry}/acts`, `POST /entries/{entry}/check`, `POST /search` and the ways of
+  `POST /entries` other than `import` take `ceyx.library_request`. Its `request` names what is asked, and each route takes
   only these values; another value answers `CYX_HTTP_BODY_INVALID` (CON-26.3):
 
 | Route | `request` |
@@ -17,6 +17,7 @@ parameters, search in 0.3.0, and a folder deleted with its content. It continues
 | `POST /folders/{folder}/acts` | `rename_folder`, `move_folder`, `delete_folder`, `recover_folder` (CON-66.3), `set_grants`, `reassign_personal_folder` |
 | `POST /entries` | `create_dashboard` (with its `way`), `save_library_panel` |
 | `POST /entries/{entry}/acts` | `rename`, `set_tags`, `move`, `publish`, `restore`, `delete`, `recover`, `endorse`, `remove_endorsement`, `download_definition` |
+| `POST /entries/{entry}/check` | `check` (CON-6) |
 | `POST /search` | `search` (CON-65) |
 
 - **CON-62.2.** **The fields of `ceyx.library_request`.** Besides `contract`,
@@ -38,7 +39,11 @@ parameters, search in 0.3.0, and a folder deleted with its content. It continues
 | `delete`, `recover`, `endorse`, `remove_endorsement` | `on` | — |
 | `search` | `text` (1 to 200 characters) | `kind`, `after`, `limit` (CON-65.1) |
 | `create_dashboard` | `way`: `empty`, `from_pattern`, `from_metric`, `duplicate` or `copy_on_conflict` | The input of its way, with the version that brings it (CON-62.5) |
-| `save_library_panel`, `publish`, `restore`, `download_definition` | — | Their input, with the version that brings them (CON-62.5) |
+| `publish` | `on`, `draft`: the identity of the draft to publish | `note` (1 to 500 characters) |
+| `restore` | `on`, `version`: an identity of the history | — |
+| `download_definition` | `on` | `version`: an identity of the history (absent: the current draft) |
+| `check` | `version`: the identity of the current draft or of a version of the history | `tab` or `panel`, not both (CON-6.6; absent: the whole dashboard) |
+| `save_library_panel` | — | Its input, with the version that brings it (CON-62.5) |
 
 - **CON-62.3.** **`try`.** `try` is accepted only by `move`, `move_folder` and `set_grants`
   (CON-17.4). With `true` the act is checked as if it were done, answers 200 with
@@ -49,16 +54,16 @@ parameters, search in 0.3.0, and a folder deleted with its content. It continues
   (CON-29.6); `create_folder` answers 201 with the new `ceyx.folder`, and a creation of
   `POST /entries` 201 with the new `ceyx.entry` (CON-16.13). `delete` and `delete_folder`
   answer the item with its `trash`; `recover` and `recover_folder` answer it out of the trash
-  bin.
-- **CON-62.5.** **A request of a later version.** In 0.3.0, a body that meets the schema and
-  asks one of these answers `CYX_NOT_YET_AVAILABLE` with that version in `available_in`
+  bin. `download_definition` answers 200 with the file of EXP-7.11, and `check` 200 with
+  `ceyx.check_report`; neither changes the item.
+- **CON-62.5.** **A request of a later version.** A body that meets the schema and
+  asks one of these before its version answers `CYX_NOT_YET_AVAILABLE` with that version in `available_in`
   (CON-26.7). It is answered after the session is checked and the body read, before the role
   is checked and before any item is read, and it is not recorded, as a route of a later
   version is not:
 
 | Asked | Version |
 |---|---|
-| `publish`, `restore`, `download_definition` (CON-16.7, CON-16.6, EXP-7.1) | 0.5.0 |
 | The `order` `opened` of `GET /entries` (CON-64.5) | 0.5.0 |
 | `create_dashboard` with any `way` (EDT-3.1 to EDT-3.4, EDT-20.4) | 0.10.0 |
 | The parameter `broken` of `GET /entries` (CON-16.17) | 0.10.0 |
@@ -68,6 +73,13 @@ parameters, search in 0.3.0, and a folder deleted with its content. It continues
   schema accepts any field beside `request` and `way`.
 - **CON-62.6.** Limits (constants): a `ceyx.library_request` is at most 64 KiB; the texts and
   lists as CON-62.2.
+- **CON-62.7.** **What a request names must be there.** A `version` that is not one of those its
+  row allows, in a body or in the address of `GET /entries/{entry}/versions/{version}`, is
+  `CYX_LIB_NOT_FOUND`: the answer never tells an identity that exists elsewhere from one that
+  does not. A `draft` of `publish` that is not the current draft is `CYX_LIB_STATE_CHANGED`: the
+  draft moved after the person saw it. `publish` when the draft is the published version, and
+  `restore` of the version the draft already is, change nothing and are `CYX_LIB_WRONG_STATE`
+  (CON-16.24). `on` is checked first, then `version` or `draft`, then the state, then the check.
 
 ## CON-63 `ceyx.access_preview`
 
@@ -103,6 +115,7 @@ parameters, search in 0.3.0, and a folder deleted with its content. It continues
 |---|---|
 | `GET /folders` | `ceyx.folder` |
 | `GET /entries`, `POST /search` | `ceyx.entry`; also `ceyx.search_entry` in search, from 0.17.0 (CON-24) |
+| `GET /entries/{entry}/versions` | `ceyx.entry_version` (CON-68) |
 | `GET /activity` | `ceyx.activity_record` |
 | `GET /admin/people` | `ceyx.admin_person` (CON-67.3) |
 | `GET /admin/personal_folders` | `ceyx.admin_personal_folder` (CON-67.4) |
@@ -165,6 +178,32 @@ parameters, search in 0.3.0, and a folder deleted with its content. It continues
 - **CON-66.4.** **Removal as one.** When `trash.until` passes, the folder deleted and every
   folder and entry whose `trash.with` names it are removed together.
 
+## CON-68 `ceyx.entry_version`
+
+- **CON-68.1.** **One published version, as the history gives it.** `GET /entries/{entry}/versions`
+  (`after`, `limit`) answers a `ceyx.page` of `ceyx.entry_version`, newest first, to whoever holds
+  `view` on the entry. The history is read from the steps of the sequence `entries/<id>`
+  (CON-48.1): each step whose `published` is not the one of the step before it is one version.
+  Nothing more is stored for it, and no step of an entry is removed while the entry lives
+  (STO-2.1).
+- **CON-68.2.** **The fields of `ceyx.entry_version`:**
+
+| Field | Type | Required | Detail |
+|---|---|---|---|
+| `contract`, `contract_version` | string | Yes | `ceyx.entry_version` |
+| `number` | integer | Yes | Its place in the history, from 1, the oldest |
+| `identity` | identity | Yes | The version, named by `version` in CON-62.2 and in its address |
+| `at` | instant | Yes | When it was published |
+| `by` | person | Yes | Who published it (CON-16.23) |
+| `note` | string | No | 1 to 500 characters |
+| `summary` | `ceyx.change_summary` | No | What changed since the version before it, only for who holds `edit`; absent in the first version. From 0.10.0, with CON-7 |
+
+- **CON-68.3.** **A version published again.** Restoring a version and publishing it gives a new
+  item with its own `number`, `at`, `by` and `note` and the same `identity`: the history is never
+  rewritten (CON-16.6).
+- **CON-68.4.** Limits (constants): `number` is at most 1 000 000; a version without its `summary`
+  is at most 16 KiB.
+
 ## Test cases
 
 | # | Case | Expected | Rule |
@@ -173,7 +212,7 @@ parameters, search in 0.3.0, and a folder deleted with its content. It continues
 | 2 | A `rename` with `try` `true`; a `set_tags` with 21 tags | `CYX_CON_UNKNOWN_FIELD` at `/try`; `CYX_CON_LIMIT` at `/tags` | CON-62.2, CON-62.3 |
 | 3 | `move` of an entry in `try` mode from a personal folder to a folder where `finance` has `view` | 200 `ceyx.access_preview`: `finance` on the entry with `after` `view` only; the entry unchanged; no activity record | CON-62.3, CON-63.1 |
 | 4 | `rename` done; `create_folder` done | 200 `ceyx.entry` with its new `identity` as `ETag`; 201 `ceyx.folder` | CON-62.4 |
-| 5 | In 0.3.0: `publish`; `create_dashboard` `empty`; `GET /entries?broken=true`; `save_library_panel`; `publish` by a person without `publish` | `CYX_NOT_YET_AVAILABLE` with `available_in` 0.5.0; 0.10.0; 0.10.0; 0.15.0; 0.5.0, no record in any | CON-62.5 |
+| 5 | In 0.5.0: `create_dashboard` `empty`; `GET /entries?broken=true`; `save_library_panel`; `save_library_panel` by a person without `library` | `CYX_NOT_YET_AVAILABLE` with `available_in` 0.10.0; 0.10.0; 0.15.0; 0.15.0, no record in any | CON-62.5 |
 | 6 | `set_grants` in `try` mode by someone with `grant` on the folder but not on a folder under it | Changes listed on the folder only | CON-63.1 |
 | 7 | The same tree and `set_grants` tried twice | The same bytes; changes ordered by `id`, then `group` | CON-63.3 |
 | 8 | A `set_grants` tried that changes 1 200 levels | 1 000 changes and `changes_omitted` 200 | CON-63.2, CON-63.4 |
@@ -190,3 +229,8 @@ parameters, search in 0.3.0, and a folder deleted with its content. It continues
 | 19 | The trash time of the folder of case 15 passes | The folder, its sub-folder and the entries with `with` are removed together | CON-66.4 |
 | 20 | `POST /search?colour=red`; `GET /entries` with `limit` twice | `CYX_HTTP_PARAMETER_INVALID` at `/colour` and at `/limit`; nothing read | CON-31.5, CON-64.3 |
 | 21 | `GET /folders?limit=200` of 200 folders, each with 100 grants to groups of 256 characters of 4 bytes | Pages of at most 16 MiB, each but the last with `after`; the 200 folders once each | CON-64.6 |
+| 22 | `restore` and `GET` of an identity that is the version of another entry; `download_definition` of one that exists nowhere | `CYX_LIB_NOT_FOUND`, each with the same bytes but the request's own | CON-62.7 |
+| 23 | `publish` with the `draft` of before a restore and the right `on`; `publish` when the draft is the published version; `restore` of the version the draft is | `CYX_LIB_STATE_CHANGED`; `CYX_LIB_WRONG_STATE` twice; nothing changed | CON-62.7 |
+| 24 | `check` with `tab` and `panel`; `publish` with an empty `note` | `CYX_HTTP_BODY_INVALID`; `CYX_CON_VALUE_INVALID` at `/note` | CON-62.2 |
+| 25 | An entry renamed, published, endorsed, published again and moved; its history with `limit` 1, then with `after` | Number 2, then number 1; no more | CON-68.1, CON-68.2 |
+| 26 | Version 1 restored and published after version 2 | Three items; 3 and 1 have the same `identity`, each its own `at` and `by` | CON-68.3 |

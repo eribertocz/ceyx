@@ -1,0 +1,8 @@
+{
+  "contract": "ceyx.library_request",
+  "contract_version": "1.0.0",
+  "request": "publish",
+  "on": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+  "draft": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+  "note": "Adds the channel tab."
+}

@@ -322,8 +322,9 @@ the measurement (STO-8 to STO-12).
   `restore_point_before`. The version before step 1 is the first version (CON-5.14).
 - **STO-6.2.** The current draft is the version of the last `snapshot` named at or before the
   last step, followed by the edits of that step and of every later step, applied again in order
-  (applying is a pure function). A draft with no step is its first version. A server keeps it
-  in memory while someone edits.
+  (applying is a pure function). A draft with no step is its first version. After a restore it is
+  the version restored, followed by the edits of the steps after the one CON-48.6 names. A server
+  keeps it in memory while someone edits.
 - **STO-6.3.** When a version is published, the draft's history is kept 90 days [Default],
   then reduced to its restore points. Published versions are never reduced.
 - **STO-6.4.** The `key` of an edit (CON-5) is stored in its step. When an edit arrives on a

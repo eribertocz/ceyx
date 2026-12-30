@@ -22,5 +22,9 @@
   "texts_201.json": {
     "code": "CYX_CON_LIMIT",
     "pointer": "/search/texts"
+  },
+  "draft_without_after.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/draft/after"
   }
 }

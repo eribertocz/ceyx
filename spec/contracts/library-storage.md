@@ -34,6 +34,7 @@ chapter ends with its limits, constants of the contract version (CON-1.13).
 | `folder` | id | Yes | The folder it is in (CON-16.10) |
 | `first_version` | object | Yes | The content name of the first version of its draft (CON-5.14): the draft `drafts/<id>` is that version followed by its steps (STO-6.2) |
 | `published` | object | No | The published version: `content` (its content name), `at` (instant) and `by` (person), required, and `note` (text(500)) |
+| `draft` | object | No | The draft a restore made (CON-48.6): `content` (its content name), `at` (instant), `by` (person) and `after` (integer, 0 or more), all required |
 | `trash` | object | No | As CON-16.10: `since`, `until` (instants) and `from` (id), required; and `with` (id), the folder whose deletion sent it there, when it was sent with its folder (CON-66.1); CON-66.3 recovers by it; and `by` (person, as `created.by`, required), who deleted it, or the folder it was sent with, for ROL-9.5. `by` is stored only: `ceyx.entry` does not deliver it |
 | `endorsed` | object | No | As CON-16.10: `by` (person) and `at` (instant), both required |
 | `uses` | list ≤ 1 000 | No | As CON-16.10, of the published version: each `id` (id) and `version` (identity) |
@@ -45,7 +46,8 @@ chapter ends with its limits, constants of the contract version (CON-1.13).
   from this body: `identity` is the identity (CON-1.5) of the body; `published.identity` is
   `sha256:` followed by the `sha256` of `published.content`; `draft` comes from the draft's
   sequence (STO-6.2): the identity of the version its last step gives, the `at` of that step
-  and the person of its edit, absent when that identity is the published one; `may` is computed
+  and the person of its edit, or, when no step follows, those of `draft` (CON-48.6) or of
+  `created`; absent when that identity is the published one; `may` is computed
   for the person who asks (ROL-2.5); `public` from the public links that pin the item
   (CON-18); `used_in` from the `uses` of the other entries the person may view, in the index;
   `model_state` per request (CON-16.16). None of them is a fact of the item alone: stored, each
@@ -66,6 +68,12 @@ chapter ends with its limits, constants of the contract version (CON-1.13).
   lists them apart). `search` is absent when both lists would be empty.
 - **CON-48.5.** Limits (constants): a body is at most 256 KB, which holds every field at its
   largest; depth 8; the texts and lists as CON-48.2 and CON-48.4 give them.
+- **CON-48.6.** **A restored draft.** `restore` writes `draft`: `content` is the version restored,
+  `at` and `by` are those of the act, and `after` is the number of the last step of `drafts/<id>`
+  at that moment, 0 when it has none. From then on the draft is that content followed by the
+  steps after `after` (STO-6.2); the steps up to it stay as history (STO-6.3) and are not
+  applied. Only another `restore` replaces it. `publish` keeps it: without it the draft would be
+  `first_version` again, and an entry just published would show a draft nobody wrote.
 
 ## CON-49 `ceyx.folder_tree`
 
