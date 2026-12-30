@@ -7,7 +7,7 @@ of **0.5.0 "First figure"**. The version is specified: review it, fix the gaps, 
 
 1. Read `AGENTS.md`, this page, `.claude/lessons.md` and `spec/status.md` ("Plan of 0.5.0").
 2. Read the neighbors (below), #614 and eribertocz/ornis#28.
-3. Follow the sessions of #880, #888 and #904, and review each pull request.
+3. Follow the sessions of #880, #907 and #904, and review each pull request.
 4. Wave 3 is created and approved, #897 to #900; each starts when what it waits for is on `main` (`spec/status.md`).
 
 ## Where everything is
@@ -29,7 +29,7 @@ of **0.5.0 "First figure"**. The version is specified: review it, fix the gaps, 
 | Wave | State |
 |---|---|
 | 1 | Merged: #858, #861, #868, #872 and #884 |
-| 2 | Merged: #881, #887, #895 and #901. #888 client: being built. #880 KPI card: built (#893), waits for a new sketch the maintainer asked for on 2026-12-30 |
+| 2 | Merged: #881, #887, #895 and #901. #907 client (in the place of #888): built, #906. #880 KPI card: built (#893), waits for a new sketch the maintainer asked for on 2026-12-30 |
 | 3 | #897 planner, #898 viewing, #904 publishing (in the place of #899), #900 the folder trees: approved; #904 started |
 | 4 | Drafts `dashboard`, `library-screens`; #864 "One form", created and not approved |
 | 5 | Drafts `simple`, `whole-path` |
