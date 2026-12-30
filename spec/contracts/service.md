@@ -189,8 +189,9 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
   export ends in error (EXP-6.4). The stream of a program is closed at the `exp` of the token
   that opened it.
 - **CON-14.7.** `data_published` has one source: each server asks Accipiter's news of the
-  session (`GET /v1/sessions/current/news`) at the interval of PRF-6.19, with any live
-  session and never once per opening, and compares the answer with every opening it holds.
+  session (`GET /v1/sessions/current/news`) at the interval of PRF-6.19, with the newest live
+  session it holds and never once per opening. An opening is behind when that answer says that data or
+  model changed, or when it pinned another publication or model than that session.
   Accipiter pushes nothing. After a reconnection the server
   compares again instead of replaying.
 - **CON-14.8.** `session_ending` is computed by the server that holds the stream, from the

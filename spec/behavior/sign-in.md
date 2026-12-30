@@ -125,7 +125,7 @@ a program identifies itself, and the identity of the public. It builds on sectio
   60 seconds old. The wait of the pending limit is the whole seconds, rounded up, until the
   first pending attempt expires. Both waits are at least 1. Each server counts the starts it
   serves and the attempts it stored that are neither used nor expired, against its share of
-  each limit (ADM-5.3), as SGN-5.7 does.
+  each limit (ADM-5.3), as SGN-5.7 does. Both are asked before the provider is read; a start that fails there counts.
 - **SGN-3.20.** **The record is written after the roles** (SGN-3.8): someone who gets no
   role leaves no record. Its sequence is the one STO-2.3 names. No step is written when the
   record would be equal to the one kept. When the record changed meanwhile
