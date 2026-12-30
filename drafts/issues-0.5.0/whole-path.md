@@ -45,7 +45,7 @@ None: no screen changes.
 3. Two people with different permissions open the same dashboard and each sees only their own figures.
 4. Nightly, Accipiter is stopped, slowed and made to answer badly while people read: no wrong figure, no server that needs a hand.
 5. Every file taken from a neighbor is verified before it runs (ENG-7.5).
-6. The rehearsal of the release passes and `just rule-coverage-version 0.5.0` names no rule.
+6. The rehearsal of the release passes, attaches `compatibility.json` (CIN-4.5, CIN-5.1), and `just rule-coverage-version 0.5.0` names no rule.
 7. The job of a pull request does not pass the time of CIN-1; what is longer runs at night.
 8. Every time of the server in `records/` is measured again and the reference moves once (PRF-8.3): the two starts of #867, better by 23.5 % and 8.7 % on the runner of `records`, enter with it.
 
