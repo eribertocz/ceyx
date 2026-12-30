@@ -253,7 +253,10 @@ in 11.9) and how two versions are compared (`ceyx.change_summary`).
 - **CON-6.10.** A report passes through Delivery (CON-1.25): a finding about a part the
   person's catalog does not have says only that the panel "uses something not available with
   your permissions", with no name; it blocks nothing for that person's reading and is counted
-  in `publishable` like a broken reference.
+  in `publishable` like a broken reference (`false`, CON-6.8). All the findings and `needs` of such a panel are one finding,
+  `CYX_CHECK_REFERENCE_BROKEN` of the stage `catalog`, at the panel, with the pointer `""` and neither `reason` nor
+  `fixes`; those of the filters, choices and views that Delivery takes away are together one more, with neither
+  `tab` nor `panel`. The code is that of a broken reference because a catalog does not tell the two apart.
 - **CON-6.11.** The parts of a report have these exact forms (CON-1.23). A program reads them
   without guessing; the interface writes the words.
 
@@ -301,8 +304,9 @@ in 11.9) and how two versions are compared (`ceyx.change_summary`).
   what the second author sees on an edit conflict (2.5, 10.8) and what CON-5.6 answers.
 - **CON-7.5.** A summary holds definition content only: names, options, identifiers. It can
   hold no figure, because a definition holds none (CON-2.1). It passes through Delivery
-  (CON-1.25): a change inside a part the person cannot see is listed as a change of its panel
-  with no field and no value.
+  (CON-1.25): the changes inside a panel the person cannot see (ROL-4.1) are listed as one change of that panel
+  with no field and no value; those of a filter, a choice, a view or a button that Delivery takes away are
+  not listed; `counts` are those of the list delivered.
 - **CON-7.6.** Same pair of versions, same summary, same order (the order of the newer
   version, removed items last).
 - **CON-7.7.** The fields of a change summary:

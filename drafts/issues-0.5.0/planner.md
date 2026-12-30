@@ -19,7 +19,6 @@ From what the panels of a screen ask to the fewest queries of Menura, and the va
 - `spec/contracts/panel.md`: CON-3
 - `spec/interface/kpi-card.md`
 - `spec/engineering/performance.md`: PRF-1, PRF-3
-- `spec/engineering/standards.md`: ENG-4
 - The published contracts and examples of queries of Menura 1.7.0
 - `spec/engineering/standards.md`
 
@@ -29,7 +28,9 @@ From what the panels of a screen ask to the fewest queries of Menura, and the va
 - `crates/context_calculations/`
 - `crates/dates/`
 - `Cargo.toml`, `Cargo.lock` (the library `jiff`, and nothing else)
-- `conformance/planner/`
+- `conformance/planner/` (with its own pinned requirements, if it needs any)
+- `.github/workflows/ci.yml`, `scripts/ci/tests/test_workflows.py` (one step in the job `conformance`: criterion 3)
+- `coverage-floors.toml` (only the lines of `planner`, `context_calculations` and `dates`)
 - `fuzz/`
 - `crates/ceyx/examples/speed/`, `scripts/ci/check_speed.py` (only the lines of `COUNTS`), `scripts/ci/tests/test_check_speed.py`, `perf/counts/instructions.json` (the counts of the planner and of the calculations, PRF-7.2)
 
@@ -43,7 +44,7 @@ None: no screen changes.
 
 1. Every rule ID above has a test whose name contains its identifier, or a conformance case that names it; every row of their "Test cases" tables that speaks of this area is a test.
 2. The planner is a pure function: same dashboard, asks, catalog and session date give the same bytes on the four platforms.
-3. Every query it writes for the published models of Menura is accepted by Menura's own check, in the job `conformance`.
+3. Every query it writes for the published models of Menura is accepted by the released `menura` that Accipiter 0.8.0 uses, in the job `conformance`: its archive for Linux, at a pinned version and SHA-256. The job never skips it: without Menura it fails.
 4. Two panels that need the same query give one; a card with three comparisons gives no more queries than KPI-1.25 says.
 5. The text of a filter with every character that means something to Menura is written so that it stays a value (CON-3.7); a fuzz test proves it.
 6. "Today", weeks, months and years are right on the last day of February, at the change of year and in a zone where a day has 23 or 25 hours.

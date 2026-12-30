@@ -280,7 +280,8 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
   other: no host name, address, process or person.
 - **ADM-6.14.** **The buckets of the histograms.** A histogram in seconds has the upper bounds
   0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30 and 60;
-  `ceyx_person_queue_length` has 0, 1, 2, 4, 8, 16, 32 and 64.
+  `ceyx_person_queue_length` has 0, 1, 2, 4, 8, 16, 32 and 64: when a query enters a queue, how many wait, that
+  one included, 0 when it leaves at once.
 - **ADM-6.15.** **Traces.** When `observability.traces` names a destination, each request is one
   span, named with the `route` of ADM-6.11, or with its method alone when no route matched, with
   the attributes `ceyx.request_id`, `ceyx.door` and `ceyx.outcome` (ADM-6.11). Each outbound
@@ -460,7 +461,7 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
 | 15 | Request 301 of a person in 60 seconds, one server | `CYX_ADM_TOO_MANY_REQUESTS` with the seconds to wait; the interface tries once | ADM-5.1, ADM-5.2 |
 | 16 | A limit of 300 with 7 servers; a limit of 2 with 10 servers | A share of 43; a share of 1 | ADM-5.3 |
 | 17 | Three panel calls of one person at once, on two servers | The third on one server is refused; not divided | ADM-5.1, ADM-5.3 |
-| 18 | A server at its maximum of requests | `CYX_ADM_OVERLOADED`; sign-in and saving still answered | ADM-5.4 |
+| 18 | A server at its maximum of requests | `CYX_ADM_OVERLOADED`; the return of a sign-in and saving still answered | ADM-5.4 |
 | 19 | The hourly proof fails on a running server | Read-only: lists and dashboards answer, saving answers `CYX_STO_READ_ONLY`, still ready; it leaves the mode when the proof passes | ADM-6.6 |
 | 20 | Storage unreachable for 11 seconds | Not ready; not read-only | ADM-6.7 |
 | 21 | A public address with `http` outside development mode; a client address sent by an untrusted proxy | Does not start; ignored | ADM-8.3 |

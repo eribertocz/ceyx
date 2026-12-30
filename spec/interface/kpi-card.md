@@ -18,7 +18,7 @@ every other part on or off.
   The percentage of a target whose period is in progress carries the same mark and the range.
 - **KPI-1.3.** No base value, or a base of zero: "no basis for comparison"; never an infinite or
   zero percentage. A negative base: only the difference in value, with the reason. The
-  arithmetic is that of 9.3 (CON-10).
+  arithmetic is that of 9.3 (CON-10). One that does not fit (`overflow`) is "—" with its reason.
 - **KPI-1.4.** A metric whose unit, as the catalog gives it, is a percentage shows its change as a
   difference in percentage points ("pp"), never as a percentage of a percentage.
 - **KPI-1.5.** Units of what is compared. A target or a compared metric whose unit or currency
@@ -29,7 +29,8 @@ every other part on or off.
   unit", and the check blocks publishing.
 - **KPI-1.6.** A figure that does not fit steps down through the type sizes 40, 28 and 18
   (DSG-4.2), then uses the short form of DSG-4.5; a number is never cut with an ellipsis, and
-  the exact value stays reachable (KPI-1.22).
+  the exact value stays reachable (KPI-1.22). When the author chose no short form it is the largest that the value
+  reaches once rounded, with at most one decimal, or those KPI-1.21 needs.
 - **KPI-1.7.** "No value" is never drawn as zero: the card shows "—" and the text "no value".
 - **KPI-1.8.** A period in progress at the end of a trend is drawn dashed (CHT-4.4, VIS-5.5).
 - **KPI-1.9.** A figure changes to its new value at once, with a cross-fade of `duration.open`
@@ -38,7 +39,8 @@ every other part on or off.
   never from the author: "vs previous period", "vs same period last year", "vs target", "vs
   <name of the metric>", each followed by the range compared when it has dates.
 - **KPI-1.11.** In a row of cards, values, titles and trends align across cards. In a KPI grid
-  the author chooses a shared or an own scale for the trends (`trend_scale`, CON-3.21).
+  the author chooses a shared or an own scale for the trends (`trend_scale`, CON-3.21); only cards of one
+  unit share theirs.
 - **KPI-1.12.** When the parts do not fit the card without overlap, optional parts hide, one at a
   time, in this default order (first to go first): author note; mini ranking; secondary values;
   description; marks of minimum, maximum and last; the text of the status (its icon stays);
@@ -55,7 +57,8 @@ every other part on or off.
   <periods>: from <first value> to <last value>; lowest <value>, highest <value>." "Data as of
   <instant>." Every figure in it is one shown on the card with its receipt; the sentence never
   states a judgement, a cause or an average. The author's description, when present, is read
-  after the title.
+  after the first of them. What the card shows and has no part here (a mark, a reason, a secondary value, the
+  ranking, the note) is read as its own text after the sentence, never twice.
 - **KPI-1.15.** The editor shows how many queries the card costs, counted by KPI-1.25.
 - **KPI-1.16.** A card reacts to cross-filter like any panel (SEL-2). A card repeated per member
   is a source of cross-filter on that field; a single card is not a source.
@@ -102,12 +105,12 @@ every other part on or off.
 
 | Part | Content | Rule |
 |---|---|---|
-| Value (required) | The figure, formatted by DSG-4.5 | KPI-1.6, KPI-1.7, KPI-1.22 |
+| Value (required) | The figure, formatted by DSG-4.5, with its unit: a currency by its code, small, where `formats` puts it; a percentage as `formats` writes it; any other after the value | KPI-1.6, KPI-1.7, KPI-1.22 |
 | Title, icon, description | Name and description of the metric, or the author's | KPI-1.23 |
 | Comparisons (up to 3) | Previous period, same period of the previous year, a target, another metric | KPI-1.2 to KPI-1.5, KPI-1.24 |
 | Target | A progress bar and the percentage of the target; the target is a metric of the model or a constant of the author, marked "author's reference" | KPI-1.5, KPI-1.21 |
 | Trend | A sparkline (line, area or bars) with marks for minimum, maximum and last | KPI-1.8, KPI-1.20 |
-| Status by thresholds | Ranges the author sets on the value, on the percentage of the target or on the change; shown with an icon and a text, never by color alone | KPI-1.21 |
+| Status by thresholds | Ranges the author sets on the value, on the percentage of the target or on the change; shown with an icon and a text, the author's or the word of the status, never by color alone; a range on the change reads the one of KPI-1.4 or the percentage, and the difference when there is none | KPI-1.21 |
 | Secondary values (up to 3) | Other metrics over the same filters | KPI-1.25 |
 | Mini ranking | The first 3 members of one field by the value, asked with order and limit | KPI-1.25 |
 | Author note | A text of the author (`notes`, CON-3) | — |

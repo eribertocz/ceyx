@@ -3,7 +3,7 @@
 The plan of the version in course, that of the next one, and the state of each of its rows. The hand-over is
 `.claude/handoff.md` and the recipe `.claude/lessons.md` (FLU-14).
 
-## Plan of 0.5.0 (approved 2026-12-28: of wave 1 only Shapes is in review, wave 2 is approved)
+## Plan of 0.5.0 (approved 2026-12-28: wave 1 is on `main`, wave 2 is being built since 2026-12-29)
 
 Needs Accipiter 0.8.0 or later (RDM-4.4), released. Theme: First figure (RDM-2). 251 rules
 (`coverage/0.5.0.md`). At the end a person publishes an imported dashboard of KPI cards and opens it,
@@ -12,10 +12,10 @@ and every figure on it has a verified receipt.
 Twenty issues, one for each area, medium or large (FLU-4.3). A screen starts after the maintainer's
 yes to its sketch (FLU-6.6), so the sketches come first and hold no other area.
 The text of each issue is in `drafts/issues-0.5.0/`, one file for each row, until the issue exists.
-Wave 1: Shapes #884 (paired branch `spec/identity-last`; it replaces #859 and #870, whose "Files" missed paths), Laboratory of speed #872 (merged, #883; it replaced #860), CI #861 (merged, #871), Identity #868 (merged, #873; it replaced #862, whose "Files" missed four paths).
+Wave 1: Shapes #884 (merged, #875; it replaced #859 and #870, whose "Files" missed paths), Laboratory of speed #872 (merged, #883; it replaced #860), CI #861 (merged, #871), Identity #868 (merged, #873; it replaced #862, whose "Files" missed four paths).
 The two measures #858 are merged (#867) and `main` is green.
-Wave 2: Accipiter client #876, Receipt check #877, Delivery #878, Overload #879, KPI card #880, Sign-in
-that explains itself #881. All six start when #884 is on `main`.
+Wave 2: Accipiter client #888 (it replaces #876), Receipt check #877, Delivery #892 (it replaces #878), Overload #887 (it replaces #879), KPI card #880, Sign-in
+that explains itself #881. All six started on 2026-12-29.
 Every rule of the coverage is in one of them, and those of one wave share no file (FLU-4.4).
 On 2026-12-25 the maintainer approved, as the least each screen must reach, the sketch of the
 dashboard with figures (the KPI card, its states, the receipt, the windows to publish and of the
