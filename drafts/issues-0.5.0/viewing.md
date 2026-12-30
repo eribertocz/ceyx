@@ -46,7 +46,7 @@ Paired branch `spec/health-accipiter` (CIN-3.11): the member `accipiter` of `cey
 - `crates/http_server/` (an answer in frames, CON-32.1)
 - `crates/contracts/`
 - `contracts/` (from the paired branch, unchanged)
-- `perf/measure/`, `scripts/ci/check_speed.py` (only the line of `BUDGETS` of PRF-1.5)
+- `perf/measure/`, `scripts/ci/check_speed.py` (only the lines of `BUDGETS` of PRF-1.5 and PRF-1.6)
 - `crates/storage/src/session/`
 - `crates/web_door/src/viewing/`
 - `crates/web_door/src/capabilities/`

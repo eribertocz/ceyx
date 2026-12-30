@@ -43,7 +43,8 @@ Units: 1 KB is 1 000 bytes and 1 MB is 1 000 KB (sizes on the wire and in the br
   quadratic in the size of a definition, a catalog, the index or a result.
 - **PRF-1.16.** A budget changes only through a specification pull request approved by the
   maintainer. If PRF-1.6 misses its budget when measured, need RDM-5.23 is sent to Accipiter and
-  the budget stays until it is answered.
+  the budget stays until it is answered. Until then its cost per row and core is judged, and its
+  time per 1 000 000 rows is shown and judges nothing.
 
 ## PRF-2 Reference machine and fixtures
 
@@ -325,6 +326,7 @@ Units: 1 KB is 1 000 bytes and 1 MB is 1 000 KB (sizes on the wire and in the br
 - Whether `reference_time` is part of the key of Accipiter's cache, so that PRF-6.18 has the
   effect PRF-7.8 tests. Checked against Accipiter 0.8.0 before Ceyx 0.5.0 starts.
 - The cost per row of the fingerprint (PRF-1.6): estimated at 25 to 45 µs per row and core, not
-  measured. Measured before 0.5.0 closes.
+  measured on the reference machine; 50 µs, or 25 s per 1 000 000 rows with 2 workers, on another
+  one. Measured before 0.5.0 closes.
 - Whether the members of a batch count one by one against `concurrent_requests` (RDM-5.20); the
   rule of PRF-6.15 assumes they do.
