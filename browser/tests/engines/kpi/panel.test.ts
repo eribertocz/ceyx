@@ -193,7 +193,7 @@ function readOf(element: HTMLElement): string {
 }
 
 describe("the icons of the figures (UXQ-5.6, UXQ-6.2)", () => {
-  test("uxq_5_6_uxq_6_2_a_panel_makes_them_ready_before_its_figures_and_lets_them_go", async () => {
+  test("uxq_5_6_uxq_6_2_the_first_panel_makes_them_ready_and_lets_them_go", async () => {
     const asked: HTMLImageElement[] = [];
     vi.stubGlobal("requestIdleCallback", (next: () => void) => setTimeout(next));
     vi.stubGlobal("Image", function picture() {
@@ -202,6 +202,8 @@ describe("the icons of the figures (UXQ-5.6, UXQ-6.2)", () => {
       return element;
     });
     const { unmount } = draw({ kind: "first_load" });
+    // The second panel of a page asks for none of them again.
+    draw({ kind: "first_load" });
     await waitFor(() => expect(asked).toHaveLength(1));
     asked[0]?.dispatchEvent(new Event("load"));
     await waitFor(() => expect(asked).toHaveLength(2));

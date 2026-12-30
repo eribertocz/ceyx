@@ -71,7 +71,12 @@
   });
 
   // The icons of the figures are read before the figures come, so that drawing one waits for no file.
-  $effect(() => readyIcons(afterMovement, FIGURE_ICONS.map(iconAddress)));
+  // They are the same for every panel: the first one of the page reads them for all.
+  $effect(() =>
+    document.querySelector("[data-panel-state]") === panel
+      ? readyIcons(afterMovement, FIGURE_ICONS.map(iconAddress))
+      : undefined,
+  );
 
   /** The text of each reason why figures are not current (DSH-7.4). */
   const REASONS = {
