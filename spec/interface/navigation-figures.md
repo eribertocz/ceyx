@@ -36,7 +36,7 @@ What each screen does is in the rule each text names.
 |---|---|---|---|
 | `kpi.no_value` | no value | sin valor | KPI-1.7 |
 | `kpi.no_basis` | no basis for comparison | sin base para comparar | KPI-1.3 |
-| `kpi.negative_base` | No percentage: the earlier value is negative | Sin porcentaje: el valor anterior es negativo | KPI-1.3 |
+| `kpi.negative_base` | No percentage: the value compared with is negative | Sin porcentaje: el valor de comparación es negativo | KPI-1.3 |
 | `kpi.overflow` | The change is too large to calculate | El cambio es demasiado grande para calcularlo | KPI-1.3 |
 | `kpi.status.good` | Good | Bien | KPI-2.1 |
 | `kpi.status.warning` | Attention | Atención | KPI-2.1 |
