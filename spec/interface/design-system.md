@@ -235,7 +235,8 @@ motion, icons and languages. The approved reference images live in `spec/interfa
 - **DSG-4.5.** Who decides a format. This rule is the only authority; other rules cite it.
   1. The words and the locale: DSG-4.12.
   2. The unit and the currency code come only from the catalog (`business.unit`); the default
-     number of decimals is the scale of the result's type. The author may only lower the decimals
+     number of decimals is the scale of the result's type, and at most one for a percentage calculated in
+     Ceyx (its exact value as KPI-1.22 says). The author may only lower the decimals
      shown and choose a short form (EDT-5.9); never a unit, a currency or a scale.
   3. Grouping is always on (`useGrouping: 'always'`), so 1234 and 12 345 align in a column.
   4. Short forms use Ceyx's own texts per language (ENG-3.17), not `Intl` compact notation:

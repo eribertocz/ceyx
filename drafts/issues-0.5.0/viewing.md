@@ -1,6 +1,6 @@
 The way of a figure through the server: the dashboard opens, its panels ask, each receipt is verified and the answers arrive in frames as soon as each is ready.
 
-Paired branch `spec/health-accipiter` (CIN-3.11): the member `accipiter` of `ceyx.health`, in the table of CON-67.5, and `panel_types` of `ceyx.capabilities` (CON-12.12), with their schemas, examples and test kits.
+Paired branch `spec/health-accipiter` (CIN-3.11): the member `accipiter` of `ceyx.health`, in the table of CON-67.5, with its schema, examples and test kit. `panel_types` of `ceyx.capabilities` (CON-12.12) has its schema on `main` already; here it gets its value.
 
 ## Version and specification file
 
@@ -70,7 +70,8 @@ Paired branch `spec/health-accipiter` (CIN-3.11): the member `accipiter` of `cey
 - `crates/ceyx/src/server/tests/` (of `readiness.rs`, only the routes that get their handler here)
 - `conformance/security/test_viewing.py`
 - `conformance/security/test_isolation.py`, `conformance/security/isolation.py` (the search by names of the model, CON-16.15)
-- `docs/installation.md` (Accipiter: its address, its version and the limits it must give, ADM-9.1)
+- `docs/installation.md` (Accipiter: its address, its version and the limits it must give, ADM-9.1; a lane whose `queue_wait_seconds` is above 10 makes a query end before its time, PRF-4.4)
+- `coverage-floors.toml` (only the lines of `viewing`, `events`, `sign_in`, `storage`, `web_door`, `activity_log`, `http_server`, `contracts` and `ceyx`)
 - `Cargo.lock` (only the foundation libraries of the workspace that `viewing` now names, technology 9.2)
 
 If another file must change, stop and say why in this issue.
