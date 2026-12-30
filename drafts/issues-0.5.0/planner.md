@@ -32,7 +32,8 @@ From what the panels of a screen ask to the fewest queries of Menura, and the va
 - `.github/workflows/ci.yml`, `scripts/ci/tests/test_workflows.py` (one step in the job `conformance`: criterion 3)
 - `coverage-floors.toml` (only the lines of `planner`, `context_calculations` and `dates`)
 - `fuzz/`
-- `crates/ceyx/examples/speed/`, `scripts/ci/check_speed.py` (only the lines of `COUNTS`), `scripts/ci/tests/test_check_speed.py`, `perf/counts/instructions.json` (the counts of the planner and of the calculations, PRF-7.2)
+- `crates/ceyx/examples/speed/`, `scripts/ci/check_speed.py` (only the lines of `COUNTS`)
+- `scripts/ci/tests/test_check_speed.py`, `perf/counts/instructions.json` (the counts of the planner and of the calculations, PRF-7.2)
 
 If another file must change, stop and say why in this issue.
 

@@ -50,7 +50,8 @@ Paired branch `spec/health-accipiter` (CIN-3.11): the member `accipiter` of `cey
 - `crates/storage/src/session/`
 - `crates/web_door/src/viewing/`
 - `crates/web_door/src/capabilities/`
-- `crates/activity_log/src/record/recorder.rs`, `crates/activity_log/src/record/tests/receipts.rs` (new), `crates/activity_log/src/record/tests/mod.rs` (the record `receipt_failed`)
+- `crates/activity_log/src/record/recorder.rs`, `crates/activity_log/src/record/tests/receipts.rs` (new)
+- `crates/activity_log/src/record/tests/mod.rs` (the record `receipt_failed`)
 - `crates/ceyx/src/server/door.rs`
 - `crates/ceyx/src/server/asker.rs`
 - `crates/web_door/src/events.rs`
