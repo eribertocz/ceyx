@@ -39,8 +39,10 @@ every other part on or off.
   never from the author: "vs previous period", "vs same period last year", "vs target", "vs
   <name of the metric>", each followed by the range compared when it has dates.
 - **KPI-1.11.** In a row of cards, values, titles and trends align across cards. In a KPI grid
-  the author chooses a shared or an own scale for the trends (`trend_scale`, CON-3.21); only cards of one
-  unit share theirs.
+  and in a card repeated per member the author chooses a shared or an own scale for the trends
+  (`trend_scale`, CON-3.21); only cards of one unit share theirs. By default the members of one metric
+  share it, so that they compare, and different metrics have their own: a margin and a rate of returns,
+  both in "%", would be two flat lines.
 - **KPI-1.12.** When the parts do not fit the card without overlap, optional parts hide, one at a
   time, in this default order (first to go first): author note; mini ranking; secondary values;
   description; marks of minimum, maximum and last; the text of the status (its icon stays);
