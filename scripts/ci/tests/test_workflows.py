@@ -173,7 +173,7 @@ NPM_CACHE = ("          path: ~/.npm\n          key: ${{ runner.os }}-${{ runner
 CARGO_JOBS = {"lint": "Cargo.lock", "test": "Cargo.lock", "dependencies": "Cargo.lock",
               "coverage": "Cargo.lock", "dependency-graph": "Cargo.lock",
               "error-registry": "Cargo.lock", "ci-scripts": "Cargo.lock', 'fuzz/Cargo.lock', 'perf/Cargo.lock",
-              "fuzz": "fuzz/Cargo.lock", "platforms": "Cargo.lock", "conformance": "Cargo.lock",
+              "fuzz": "fuzz/Cargo.lock", "platforms": "Cargo.lock', 'perf/Cargo.lock", "conformance": "Cargo.lock",
               "security": "Cargo.lock", "speed-budgets": "Cargo.lock', 'perf/Cargo.lock"}
 NPM_JOBS = ("format", "lint", "test", "coverage", "types", "size-budget", "image", "interaction",
             "accessibility", "preview", "full-matrix-end-to-end-part")
@@ -773,6 +773,32 @@ class WorkflowsTest(unittest.TestCase):
         # The server is built and tested only on macOS, and not when a push already passed it.
         for command in ("cargo build --locked", "cargo test --locked --all-targets --no-fail-fast"):
             self.assertIn(f"{MACOS_AT_NIGHT}        run: {command}\n", body + "\n")
+
+    def test_prf_2_12_no_job_tests_the_workspace_without_the_laboratory(self):
+        """The tests of the server start it by the path in `CEYX_LABORATORY`, on every platform."""
+        build = ("cargo build --locked --release --manifest-path perf/Cargo.toml"
+                 " --target-dir target/perf --package ceyx-perf-laboratory")
+        path = ("          CEYX_LABORATORY: ${{ github.workspace }}/target/perf/release/laboratory"
+                "${{ runner.os == 'Windows' && '.exe' || '' }}\n")
+        found = set()
+        for workflow_file in sorted(WORKFLOWS.glob("*.yml")):
+            for job, body in jobs(workflow_file.read_text(encoding="utf-8")).items():
+                steps = [" ".join(step.split()) for step in re.split(r"\n      - ", body)]
+                raw = re.split(r"\n      - ", body)
+                for place, step in enumerate(steps):
+                    if not re.search(r"cargo test (?!.*(-p|--package) )", step):
+                        continue
+                    found.add((workflow_file.name, job))
+                    with self.subTest(workflow=workflow_file.name, job=job):
+                        self.assertTrue(any(build in before for before in steps[:place]))
+                        self.assertIn(path, raw[place] + "\n")
+                        self.assertIn("            target\n", body)
+                        self.assertIn("'perf/Cargo.lock') }}\n", body)
+        self.assertEqual(found, {("ci.yml", "platforms"), ("full-matrix.yml", "platforms")})
+        for recipe, commands in recipes().items():
+            if any(re.match(r"cargo (test|llvm-cov) (?!.*-p )", command) for command in commands):
+                with self.subTest(recipe=recipe):
+                    self.assertRegex(justfile(), rf"(?m)^{recipe}: laboratory$")
 
     def test_cin_1_4_guards_have_one_job_per_check(self):
         found = jobs(workflow("ci.yml"))

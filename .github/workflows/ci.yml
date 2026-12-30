@@ -801,10 +801,17 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             target
-          key: ${{ runner.os }}-${{ runner.arch }}-cargo-platforms-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-platforms-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', 'perf/Cargo.lock') }}
       - run: cargo build --locked
+      # PRF-2.12: the test implementation of Accipiter, which the tests start, as in the recipe `test`.
+      - name: Build the laboratory
+        run: >-
+          cargo build --locked --release --manifest-path perf/Cargo.toml --target-dir target/perf
+          --package ceyx-perf-laboratory
       # Every failure of every crate in one run, not only those of the first that fails.
       - run: cargo test --locked --all-targets --no-fail-fast
+        env:
+          CEYX_LABORATORY: ${{ github.workspace }}/target/perf/release/laboratory${{ runner.os == 'Windows' && '.exe' || '' }}
   contracts:
     name: contracts
     needs: changes
