@@ -1,12 +1,13 @@
 //! The rows STO-12.5 and STO-12.6: lists of a folder and searches answered from the index, by a
 //! reader and by an administrator in turn, and the memory of the index.
 
-use std::collections::BTreeSet;
 use std::time::Duration;
 
 use ceyx_contracts::document::Identifier;
 use ceyx_contracts::error::Failure;
-use ceyx_index::library::{FoundEntry, Freshness, LibraryIndex, SEARCH_PAGE, SearchQuery};
+use ceyx_index::library::{
+    CatalogItems, FoundEntry, Freshness, LibraryIndex, SEARCH_PAGE, Search, SearchQuery,
+};
 use ceyx_library::entry::{
     ListFilter, ListOrder, ListPage, ListViewer, list_entries, search_entries,
 };
@@ -104,13 +105,17 @@ fn ask(run: &Run, asked: &Asked<'_>) -> Result<Answered, Failure> {
         let start = run.clock.monotonic();
         let viewer = ListViewer::new(person.asker(), asked.roles, asked.index, &UpToDate)?;
         let query = query.ok_or_else(Failure::internal)?;
-        search_entries(index, &viewer, &query, None, &collation, FIRST_PAGE)?;
+        let named = CatalogItems::default();
+        let search = Search {
+            query: &query,
+            named: &named,
+        };
+        search_entries(index, &viewer, search, None, &collation, FIRST_PAGE)?;
         answered.searches.push(run.since(start));
         let mut found: Vec<FoundEntry> = Vec::new();
-        let matches = (&query, &BTreeSet::new());
         asked
             .index
-            .search_found(&UpToDate, &viewer, matches, &mut found)?;
+            .search_found(&UpToDate, &viewer, search, &mut found)?;
         answered.found.push(found.len());
     }
     answered.lists.sort_unstable();

@@ -969,6 +969,13 @@ class WorkflowsTest(unittest.TestCase):
                      'echo "CEYX_LOAD_REFERENCE=${RUNNER_TEMP}/reference" >> "${GITHUB_ENV}"'):
             with self.subTest(part=part):
                 self.assertIn(part, build)
+        # The reference is asked only for its start: it keeps its own rows of the index, whose search
+        # may have had another signature, and every other file is that of the commit measured.
+        copied = build.index('cp -R "${measurement}"')
+        kept = build.index('git -C reference checkout -- "${measurement}/index_rows.rs"')
+        self.assertLess(copied, kept)
+        self.assertLess(kept, build.index("cargo build"))
+        self.assertEqual(build.count("git -C reference checkout"), 1)
         self.assertIn("check_records.py reference", blocks[-4])
         self.assertIn("          ref: ${{ steps.reference.outputs.commit }}\n"
                       "          path: reference\n", body)

@@ -7,8 +7,9 @@ use ceyx_contracts::generated::{
     EntryDocument, EntryStateKind, GrantsGrantsItem, LibraryRequestRequest as Asked,
     PageItemContract, write_entry,
 };
+use ceyx_delivery::named_in;
 use ceyx_http_server::{InboundRequest, Reply, ReplyBody, RequestHead, Status};
-use ceyx_index::library::{Freshness, SearchQuery};
+use ceyx_index::library::{Freshness, Search, SearchQuery};
 use ceyx_library::entry::{
     EntryChange, EntryOutcome, EntryRequest, ListFilter, ListOrder, ListPage, ListViewer,
     ListedPage, PanelUses, list_entries, read_entry_for, run_entry_act, search_entries,
@@ -215,6 +216,11 @@ impl LibraryRoutes<'_> {
             let limit = asked.integer("limit").unwrap_or(DEFAULT_LIMIT);
             let viewer = ListViewer::new(person.asker(), self.roles, self.index, self.freshness)?;
             let collation = Collation::of(person.language)?;
+            let kept = self.catalogs.catalog(&person.person, person.language);
+            // Without a catalog, or with one that cannot be read now, no name of the model is found:
+            // the search of the library does not stop for a fault of its neighbor (PRI-18).
+            let catalog = kept.await.unwrap_or_default();
+            let named = named_in(catalog.as_deref(), &query);
             let kind_text = asked.text("kind").unwrap_or_default();
             let checked = format!(
                 "language={}\nkind={kind_text}\nlimit={limit}\ntext={text}",
@@ -228,7 +234,11 @@ impl LibraryRoutes<'_> {
             );
             Self::listed_page(&cut, |page| {
                 let index = (self.index, self.freshness as &dyn Freshness);
-                search_entries(index, &viewer, &query, kind, &collation, page)
+                let search = Search {
+                    query: &query,
+                    named: &named,
+                };
+                search_entries(index, &viewer, search, kind, &collation, page)
             })
         };
         answer.await.unwrap_or_else(Reply::failure)

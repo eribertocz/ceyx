@@ -6,6 +6,7 @@ use ceyx_activity_log::record::Recorder;
 use ceyx_contracts::document::{DocumentIdentity, Identifier};
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{Identity, Uuid};
+use ceyx_delivery::CatalogOfPerson;
 use ceyx_http_server::{
     FoundRoute, Handler, HttpMethod, InboundRequest, Reply, ReplyFuture, RequestHead,
 };
@@ -57,6 +58,8 @@ pub struct LibraryRoutes<'a> {
     pub metrics: &'a Metrics,
     /// Who asks, and the new owners of personal folders.
     pub sessions: &'a dyn LibrarySessions,
+    /// The catalog of each person, for the names of the model a search finds (CON-16.15).
+    pub catalogs: &'a dyn CatalogOfPerson,
 }
 
 /// The routes of the library, by the end of their pattern (CON-27.1).
