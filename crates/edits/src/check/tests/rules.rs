@@ -5,10 +5,10 @@ use ceyx_contracts::generated::{
 };
 
 use super::super::{CheckScope, rule};
-use super::{LATER, card, catalog, node_at, of_panels, report_with, told};
+use super::{LATER, card, catalog, of_panels, report_with, told};
 
 /// The filter `f_1` on the region, of `scope`, with the members `more`.
-fn filter(scope: &str, more: &str) -> String {
+pub(super) fn filter(scope: &str, more: &str) -> String {
     format!(
         ",\"filters\":[{{\"id\":\"f_1\",\"fields\":[{{\"reference\":\"STORE.REGION\"}}],\
          \"control\":\"list\",\"scope\":{scope}{more}}}]"
@@ -16,7 +16,7 @@ fn filter(scope: &str, more: &str) -> String {
 }
 
 /// A choice between two metrics with the members `more`.
-fn choice(more: &str) -> String {
+pub(super) fn choice(more: &str) -> String {
     let option = |metric: &str| format!("{{\"item\":{{\"reference\":\"{metric}\"}}}}");
     format!(
         ",\"choices\":[{{\"id\":\"c_1\",\"label\":\"Metric\",\"kind\":\"metric\",\"default\":0,\
@@ -27,22 +27,22 @@ fn choice(more: &str) -> String {
 }
 
 /// The dashboard of one card with the members `more` of its `data`.
-fn of_card(more: &str) -> DashboardDocument {
+pub(super) fn of_card(more: &str) -> DashboardDocument {
     of_panels(&[("p_1", &card(more))], "")
 }
 
 /// The dashboard of one card and the members `more` of the dashboard.
-fn beside_card(more: &str) -> DashboardDocument {
+pub(super) fn beside_card(more: &str) -> DashboardDocument {
     of_panels(&[("p_1", &card(""))], more)
 }
 
 /// The dashboard of the one panel of the members `body` and the members `more` of the dashboard.
-fn of_one(body: &str, more: &str) -> DashboardDocument {
+pub(super) fn of_one(body: &str, more: &str) -> DashboardDocument {
     of_panels(&[("p_1", body)], more)
 }
 
 /// A card whose title is `title` and whose description is `description`, with the members `more`.
-fn named_card(title: &str, description: &str, more: &str) -> String {
+pub(super) fn named_card(title: &str, description: &str, more: &str) -> String {
     card("")
         .replace("\"Sales\"", &format!("\"{title}\""))
         .replace("\"The sales.\"", &format!("\"{description}\""))
@@ -50,7 +50,7 @@ fn named_card(title: &str, description: &str, more: &str) -> String {
 }
 
 /// `count` colors for the members of the region.
-fn colors(count: usize) -> String {
+pub(super) fn colors(count: usize) -> String {
     let color = |member| {
         format!(
             "{{\"field\":{{\"reference\":\"STORE.REGION\"}},\"member\":\"m{member}\",\
@@ -62,7 +62,10 @@ fn colors(count: usize) -> String {
 }
 
 /// `definition` with other texts in place of some, read again.
-fn changed(definition: &DashboardDocument, changes: &[(&str, &str)]) -> DashboardDocument {
+pub(super) fn changed(
+    definition: &DashboardDocument,
+    changes: &[(&str, &str)],
+) -> DashboardDocument {
     use ceyx_contracts::document::{ContractName, ContractVersion, canonical_bytes, read_document};
 
     let bytes = canonical_bytes(&write_dashboard(definition));
@@ -79,7 +82,7 @@ fn changed(definition: &DashboardDocument, changes: &[(&str, &str)]) -> Dashboar
 }
 
 /// The findings of `definition` in a Ceyx that has every type of panel.
-fn found(definition: &DashboardDocument) -> Vec<CheckReportFinding> {
+pub(super) fn found(definition: &DashboardDocument) -> Vec<CheckReportFinding> {
     let catalog = catalog();
     report_with(LATER, definition, CheckScope::Whole, Some(&catalog)).findings
 }
@@ -87,7 +90,7 @@ fn found(definition: &DashboardDocument) -> Vec<CheckReportFinding> {
 /// Checks that `rule` finds `with` at `pointer` with its code, level, stage and rule, no value and no
 /// fix, and does not find `without`.
 #[track_caller]
-fn check(
+pub(super) fn check(
     rule: super::super::rule::Rule,
     pointer: &str,
     with: &DashboardDocument,
@@ -200,7 +203,7 @@ fn con_36_2_case_17_a_panel_or_an_item_without_a_place() {
 }
 
 /// The codes found in `definition`, without their prefix.
-fn told_codes(definition: &DashboardDocument) -> Vec<String> {
+pub(super) fn told_codes(definition: &DashboardDocument) -> Vec<String> {
     let catalog = catalog();
     let report = report_with(LATER, definition, CheckScope::Whole, Some(&catalog));
     told(&report).into_iter().map(|(code, _, _)| code).collect()
@@ -461,249 +464,6 @@ fn con_36_2_case_17_an_acceptance_of_nothing() {
         place,
         &of_filter("f_2"),
         &of_filter("f_1"),
-    );
-}
-
-#[test]
-fn con_36_3_case_6_case_17_an_item_gone_from_the_catalog_and_one_renamed() {
-    let named = |item: &str| changed(&of_card(""), &[("{\"reference\":\"SALES\"}", item)]);
-    let place = "/panels/0/data/places/value/0/metric";
-    let gone = named("{\"reference\":\"PAY\"}");
-    check(rule::REFERENCE_BROKEN, place, &gone, &of_card(""));
-    // Another item that took the name of one that is gone is not it (CON-3.2).
-    let other = named("{\"id\":\"m_old\",\"reference\":\"NEW\"}");
-    let renamed = named("{\"id\":\"m_new\",\"reference\":\"OLD\"}");
-    check(rule::REFERENCE_BROKEN, place, &other, &renamed);
-    let same = named("{\"id\":\"m_new\",\"reference\":\"NEW\"}");
-    check(rule::REFERENCE_RENAMED, place, &renamed, &same);
-    let paths = |from: &str| {
-        of_card(&format!(
-            ",\"paths\":[{{\"from\":\"{from}\",\"to\":\"STORE\",\"path\":\"direct\"}}]"
-        ))
-    };
-    let place = "/panels/0/data/paths/0/from";
-    check(
-        rule::REFERENCE_BROKEN,
-        place,
-        &paths("PAYROLL"),
-        &paths("STORE"),
-    );
-}
-
-#[test]
-fn con_36_3_case_17_every_part_that_names_an_item_is_read() {
-    let region = "{\"reference\":\"STORE.REGION\"}";
-    let whole = beside_card(&format!(
-        "{}{}{},\"views\":[{{\"id\":\"v_1\",\"name\":\"Mine\",\"state\":{{\"panels\":{{\"p_1\":\
-         {{\"breakdown\":{region}}}}}}}}}],\"default_view\":{{\"panels\":{{\"p_1\":\
-         {{\"breakdown\":{region}}}}}}}",
-        filter("{\"level\":\"dashboard\"}", ""),
-        choice(",\"targets\":[{\"panel\":\"p_1\",\"place\":\"value\",\"position\":0}]"),
-        colors(1),
-    ));
-    let detail = format!("\"detail\":{{\"receives\":[{region}]}},\"id\":\"t_1\"");
-    let whole = changed(&whole, &[("\"id\":\"t_1\"", &detail)]);
-    let broken = |definition| {
-        let findings = found(definition).into_iter();
-        let broken = findings.filter(|found| found.code == "CYX_CHECK_REFERENCE_BROKEN");
-        broken.map(|found| found.place.pointer).collect::<Vec<_>>()
-    };
-    assert_eq!(broken(&whole), Vec::<String>::new());
-    let report = report_with(LATER, &whole, CheckScope::Whole, None);
-    assert_eq!(report.catalog_version, "");
-    let mut pointers: Vec<String> = told(&report)
-        .into_iter()
-        .filter(|(code, _, _)| code == "REFERENCE_BROKEN")
-        .map(|(_, _, pointer)| pointer)
-        .collect();
-    let node = write_dashboard(&whole);
-    assert!(
-        pointers
-            .iter()
-            .all(|pointer| node_at(&node, pointer).is_some())
-    );
-    pointers.sort_unstable();
-    assert_eq!(
-        pointers,
-        [
-            "/choices/0/options/0/item",
-            "/choices/0/options/1/item",
-            "/default_view/panels/p_1/breakdown",
-            "/filters/0/fields/0",
-            "/look/member_colors/0/field",
-            "/panels/0/data/places/value/0/metric",
-            "/tabs/0/detail/receives/0",
-            "/views/0/state/panels/p_1/breakdown",
-        ]
-    );
-    assert_eq!(report.needs.len(), pointers.len());
-}
-
-#[test]
-fn con_36_3_case_17_a_target_and_a_constant_in_another_unit() {
-    let target = |kind: &str, metric: &str| {
-        of_card(&format!(
-            ",\"comparisons\":[{{\"id\":\"k_1\",\"kind\":\"{kind}\",\
-             \"metric\":{{\"reference\":\"{metric}\"}}}}]"
-        ))
-    };
-    let place = "/panels/0/data/comparisons/0/metric";
-    let other = target("target", "UNITS");
-    check(
-        rule::TARGET_UNIT,
-        place,
-        &other,
-        &target("target", "TARGET"),
-    );
-    // Neither a comparison that is no target nor a unit the model does not give is another unit.
-    check(rule::TARGET_UNIT, place, &other, &target("metric", "UNITS"));
-    check(rule::TARGET_UNIT, place, &other, &target("target", "BARE"));
-    let reference = |value: &str| {
-        of_card(&format!(
-            ",\"reference_values\":[{{\"id\":\"r_1\",{value}}}]"
-        ))
-    };
-    let metric = |metric: &str| reference(&format!("\"metric\":{{\"reference\":\"{metric}\"}}"));
-    let place = "/panels/0/data/reference_values/0/metric";
-    check(rule::TARGET_UNIT, place, &metric("UNITS"), &metric("COST"));
-    let constant = |unit: &str| {
-        let of = "\"for\":{\"reference\":\"SALES\"}";
-        reference(&format!("\"constant\":{{\"value\":\"10\",{of}{unit}}}"))
-    };
-    let place = "/panels/0/data/reference_values/0/constant/unit";
-    let other = constant(",\"unit\":\"USD\"");
-    check(
-        rule::CONSTANT_UNIT,
-        place,
-        &other,
-        &constant(",\"unit\":\"EUR\""),
-    );
-    check(rule::CONSTANT_UNIT, place, &other, &constant(""));
-}
-
-#[test]
-fn con_36_3_case_17_a_link_to_a_library_panel_is_not_available_before_0_15_0() {
-    let example =
-        include_str!("../../../../../contracts/examples/ceyx.dashboard/sales_overview.json");
-    let start = example.find("\"library\"").unwrap();
-    assert!(example[start..].contains("\"linked\": true"));
-    let mut linked = of_card("");
-    let link = ceyx_contracts::generated::DashboardLinkedPanel {
-        id: super::id("p_1"),
-        library: "/library/finance/margin".to_owned(),
-        linked: true,
-        title: None,
-        version: super::identity(),
-    };
-    linked.panels = vec![ceyx_contracts::generated::DashboardPanel::LinkedPanel(link)];
-    check(
-        rule::LIBRARY_PANEL,
-        "/panels/0/library",
-        &linked,
-        &of_card(""),
-    );
-}
-
-#[test]
-fn con_36_5_case_17_a_panel_without_its_words() {
-    let whole = of_card("");
-    for (rule, title, description, place) in [
-        (rule::TITLE_MISSING, "", "The sales.", "/panels/0/title"),
-        (
-            rule::DESCRIPTION_MISSING,
-            "Sales",
-            "  ",
-            "/panels/0/description",
-        ),
-    ] {
-        let without = of_one(&named_card(title, description, ""), "");
-        check(rule, place, &without, &whole);
-    }
-    let table = of_one("\"type\":\"table\",\"title\":\"Sales\"", "");
-    assert_eq!(
-        told_codes(&table),
-        ["DESIGN_DEFAULTS_OLD"],
-        "a table is read as it is"
-    );
-    let button = |text: &str| {
-        of_one(
-            &format!("\"type\":\"button\",\"text\":\"{text}\",\"action\":\"export\""),
-            "",
-        )
-    };
-    check(
-        rule::BUTTON_TEXT,
-        "/panels/0/text",
-        &button(""),
-        &button("Export"),
-    );
-}
-
-#[test]
-fn con_36_5_case_11_case_17_an_image_without_description() {
-    let images = format!(
-        ",\"images\":[{{\"id\":\"i_1\",\"hash\":\"sha256:{}\",\"media_type\":\"image/png\",\
-         \"width\":1,\"height\":1}}]",
-        "ab".repeat(32)
-    );
-    let image = |more: &str| {
-        of_one(
-            &format!("\"type\":\"image\",\"image\":\"i_1\",{more}"),
-            &images,
-        )
-    };
-    let without = image("\"description\":\"\"");
-    let place = "/panels/0/description";
-    check(
-        rule::IMAGE_DESCRIPTION,
-        place,
-        &without,
-        &image("\"description\":\"A logo\""),
-    );
-    check(
-        rule::IMAGE_DESCRIPTION,
-        place,
-        &without,
-        &image("\"decorative\":true"),
-    );
-}
-
-#[test]
-fn con_36_5_case_12_case_17_color_as_the_only_sign_and_too_many_colors() {
-    let format = |sign: &str| {
-        let rule = format!(
-            "{{\"on\":\"value\",\"item\":{{\"place\":\"value\"}},\"from\":\"1\",\
-             \"status\":\"good\",\"slot\":\"good\"{sign}}}"
-        );
-        let look = format!(",\"look\":{{\"format_rules\":[{rule}]}}");
-        of_one(&named_card("Sales", "The sales.", &look), "")
-    };
-    let place = "/panels/0/look/format_rules/0";
-    for sign in [",\"icon\":\"check\"", ",\"text\":\"On target\""] {
-        check(rule::COLOR_ONLY, place, &format(""), &format(sign));
-    }
-    let (nine, eight) = (beside_card(&colors(9)), beside_card(&colors(8)));
-    check(rule::MEMBER_COLORS, "/look/member_colors/0", &nine, &eight);
-}
-
-#[test]
-fn con_36_5_case_17_headings_that_skip_a_level() {
-    let text = |levels: &[u8]| {
-        let heading = |level| {
-            format!("{{\"type\":\"heading\",\"level\":{level},\"runs\":[{{\"text\":\"A\"}}]}}")
-        };
-        let blocks: Vec<String> = levels.iter().map(heading).collect();
-        of_one(
-            &format!("\"type\":\"text\",\"blocks\":[{}]", blocks.join(",")),
-            "",
-        )
-    };
-    let place = "/panels/0/blocks/1/level";
-    check(
-        rule::HEADING_ORDER,
-        place,
-        &text(&[2, 4]),
-        &text(&[2, 3, 4, 2, 3]),
     );
 }
 

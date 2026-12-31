@@ -3,6 +3,7 @@
 
 mod reports;
 mod rules;
+mod rules_of_items;
 
 use ceyx_contracts::document::{
     ContractName, ContractVersion, DocumentLimits, Identifier, MaxDepth, MaxDocumentBytes, Node,
