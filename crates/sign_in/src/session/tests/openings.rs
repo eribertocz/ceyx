@@ -251,6 +251,13 @@ async fn con_9_11_a_session_that_is_not_there_or_does_not_open_takes_no_change()
         .change_named(&mut feed, &mut memory, &nobody, &change)
         .await;
     assert_eq!(missing.unwrap_err().code_text(), "CYX_SIGN_SESSION_ENDED");
+    let missing = sessions.live_named(&mut memory, &nobody).await;
+    assert_eq!(missing.unwrap_err().code_text(), "CYX_SIGN_SESSION_ENDED");
+    // The last use this server kept in memory is that of the session too (STO-7.1).
+    let created = created.session.identifier();
+    memory.keep_use(created, after_now(60)).unwrap();
+    let live = sessions.live_named(&mut memory, &sequence).await;
+    assert_eq!(live.unwrap().last_used, after_now(60));
     // Another server takes the next step with one that does not open.
     let before = setup.store.objects();
     let mut elsewhere = HeldSessions::new();
