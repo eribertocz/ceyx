@@ -42,12 +42,35 @@ impl Eq for DownloadWork {}
 pub struct Download {
     /// The media type, such as `application/x-ndjson`.
     pub(crate) media_type: String,
-    /// The name of the file, of letters, digits, `-`, `_` and `.` only.
-    pub(crate) file_name: String,
+    /// The value of `Content-Disposition`, which names the file.
+    pub(crate) disposition: String,
     /// The bytes, as they come.
     stream: EventStream,
     /// What writes them.
     work: DownloadWork,
+}
+
+/// The `Content-Disposition` of a file saved as `name` (RFC 6266, EXP-6.5): every byte of `name`
+/// that is not an ASCII letter, a digit, `-`, `_` or `.` is written `%XX` (RFC 8187).
+fn disposition_of(name: &str) -> String {
+    let ascii: String = name
+        .chars()
+        .map(|character| if character.is_ascii() { character } else { '_' })
+        .collect();
+    let mut encoded = String::new();
+    for byte in name.bytes() {
+        if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.') {
+            encoded.push(char::from(byte));
+        } else {
+            encoded.push('%');
+            for digit in [byte >> 4, byte & 0xf] {
+                encoded.extend(
+                    char::from_digit(u32::from(digit), 16).map(|hex| hex.to_ascii_uppercase()),
+                );
+            }
+        }
+    }
+    format!("attachment; filename=\"{ascii}\"; filename*=UTF-8''{encoded}")
 }
 
 impl Download {
@@ -68,9 +91,41 @@ impl Download {
             && file_name
                 .bytes()
                 .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.'));
-        if !plain {
-            return None;
-        }
+        plain.then(|| {
+            let disposition = format!("attachment; filename=\"{file_name}\"");
+            Self::streamed(media_type, disposition, write)
+        })
+    }
+
+    /// As [`Download::new`], for a file named after an item, by the rule of EXP-6.5: the name whole in
+    /// `filename*` (RFC 6266), in UTF-8, and in `filename` with `_` in place of each character that is
+    /// not ASCII. `None` when `file_name` holds a character other than a letter or a digit of any
+    /// script, a space, `-`, `_` or `.`, or is empty.
+    #[must_use]
+    pub fn named<Work>(
+        media_type: &str,
+        file_name: &str,
+        write: impl FnOnce(EventSender) -> Work,
+    ) -> Option<Self>
+    where
+        Work: Future<Output = ()> + Send + 'static,
+    {
+        let clean = !file_name.is_empty()
+            && file_name.chars().all(|character| {
+                character.is_alphanumeric() || matches!(character, ' ' | '-' | '_' | '.')
+            });
+        clean.then(|| Self::streamed(media_type, disposition_of(file_name), write))
+    }
+
+    /// The download of `media_type` with the `Content-Disposition` `disposition`.
+    fn streamed<Work>(
+        media_type: &str,
+        disposition: String,
+        write: impl FnOnce(EventSender) -> Work,
+    ) -> Self
+    where
+        Work: Future<Output = ()> + Send + 'static,
+    {
         let (sender, stream) = EventStream::channel();
         let answer = sender.again();
         let writing = write(sender);
@@ -82,12 +137,12 @@ impl Download {
                 () = writing => {}
             }
         };
-        Some(Self {
+        Self {
             media_type: media_type.to_owned(),
-            file_name: file_name.to_owned(),
+            disposition,
             stream,
             work: DownloadWork(Box::pin(work)),
-        })
+        }
     }
 
     /// Holds `place` until its last byte was written, or its answer was closed before.
