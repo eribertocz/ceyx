@@ -165,6 +165,31 @@ async fn prf_2_12_a_session_is_opened_told_the_news_renewed_and_closed() {
 }
 
 #[tokio::test]
+async fn prf_2_12_a_session_is_opened_on_a_publication_or_at_an_instant() {
+    let laboratory = Laboratory::start(&[]);
+    let open = async |body: Value| {
+        let answer = laboratory.ask("POST", "/v1/sessions", &[], &body.to_string());
+        answer.await.unwrap().json()
+    };
+    let first = open(json!({"time_zone": "America/La_Paz"})).await;
+    let of_first = json!({"manifest_id": first["manifest_id"]});
+    assert_eq!(open(of_first.clone()).await["kind"], "current");
+    let newer = json!({"manifest_id": "m-2026-11-29-01"});
+    let refused = open(newer.clone()).await;
+    assert_eq!(refused["code"], "ACC_SES_PUBLICATION_NOT_AVAILABLE");
+    laboratory.case(&newer).await;
+    assert_eq!(open(newer).await["kind"], "current");
+    let past = open(of_first).await;
+    assert_eq!(past["kind"], "past");
+    assert_eq!(past["manifest_id"], first["manifest_id"]);
+    let at = open(json!({"at": "2026-11-28T08:00:00Z"})).await;
+    assert_eq!(at["kind"], "past");
+    assert_eq!(at["reference_time"], "2026-11-28T08:00:00Z");
+    let refused = open(json!({"time_zone": "UTC"})).await;
+    assert_eq!(refused["code"], "ACC_SES_TIME_ZONE_NOT_ALLOWED");
+}
+
+#[tokio::test]
 async fn prf_2_12_each_person_has_a_catalog_and_the_values_of_its_fields() {
     let laboratory = Laboratory::start(&[]);
     let whole = laboratory.ask("GET", "/v1/catalog", &[], "").await.unwrap();

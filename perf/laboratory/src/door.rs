@@ -295,8 +295,10 @@ fn of_session(
     let current = laboratory.current();
     if operation == Operation::OpenSession {
         let wanted = Wanted::read(&call.body, false)?;
+        let mut sessions = laboratory.sessions();
+        sessions.check_publication(&wanted, &current)?;
         let session = Session::open(laboratory.new_identifier(), &call.person, current, wanted);
-        return Ok(Answer::document(laboratory.sessions().keep(session)));
+        return Ok(Answer::document(sessions.keep(session)));
     }
     let wanted = match operation {
         Operation::RenewSession => Wanted::read(&call.body, true)?,
