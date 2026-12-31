@@ -96,7 +96,8 @@ every other part on or off.
   the state color of the change, always with its sign and an arrow icon (DSG-2.6).
 - **KPI-1.25.** Queries of a card: one for the value; one per comparison (none more for a
   comparison that uses a context metric, which travels in the value's query); one for a target
-  that is a metric; one for the trend; one per secondary value; one for the mini ranking.
+  that is a metric; one for the trend; one per secondary value; one for the mini ranking, which in a card repeated per
+  member is that of all the members, the same on each card.
   Identical queries are sent once (CHT-4.1).
 - **KPI-1.26.** Forecast and anomalies in the trend are not offered until the model gives them
   (RDM-5).

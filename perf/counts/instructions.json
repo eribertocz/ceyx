@@ -1,4 +1,7 @@
 {
   "canonical_form.dashboard_a": 260200,
-  "canonical_form.dashboard_b": 540024
+  "canonical_form.dashboard_b": 540024,
+  "planner.dashboard_a": 2788169,
+  "planner.dashboard_b": 5322840,
+  "context_calculations.most_rows": 237052222
 }

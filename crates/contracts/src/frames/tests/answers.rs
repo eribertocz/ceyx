@@ -1,14 +1,18 @@
 //! What each frame says of its answer (CON-10.2, CON-10.7, CON-13.10).
 
 use super::super::{AskPosition, CallFrames, FrameRefusal, ResultTail, StreamPart, StreamState};
-use super::{call_with_open, error, failed, failed_query, head, partial, text_of, verified, whole};
+use super::{
+    call_with_open, column, error, failed, failed_query, head, integer, partial, text_of, verified,
+    whole,
+};
 use crate::document::{
-    ContractName, ContractVersion, DocumentLimits, MaxDepth, MaxDocumentBytes, Node,
-    canonical_bytes, read_document, read_json_object,
+    AccipiterValue, ContractName, ContractVersion, DocumentLimits, MaxDepth, MaxDocumentBytes,
+    Node, canonical_bytes, read_document, read_json_object,
 };
 use crate::generated::{
-    ErrorClass, PanelResultFallback, PanelResultFallbackReason, PanelResultFallbackType,
-    PanelResultPart, PanelResultThen, PanelResultThenStatus, read_panel_result, write_error,
+    ErrorClass, PanelResultCardPart, PanelResultCardPartRole, PanelResultDocument,
+    PanelResultFallback, PanelResultFallbackReason, PanelResultFallbackType, PanelResultPart,
+    PanelResultThen, PanelResultThenStatus, read_panel_result, write_error,
 };
 
 /// The names of the members of the object `text`, in their order.
@@ -171,6 +175,69 @@ fn con_10_17_a_tail_without_a_receipt_or_partial_without_a_failed_query_is_refus
     ] {
         assert_eq!(tail_of(receipts, state), Err(FrameRefusal::NotAnAnswer));
     }
+}
+
+#[test]
+fn con_10_15_con_10_19_a_row_of_an_answer_or_of_a_part_has_one_cell_for_each_of_its_columns() {
+    let text = |text: &str| AccipiterValue::Text(text.to_owned());
+    let part = |rows| PanelResultCardPart {
+        columns: vec![column("order_month", 0, false), column("sales_1", 1, true)],
+        receipt: integer(0),
+        role: PanelResultCardPartRole::Trend,
+        rows,
+    };
+    let result = |change: &dyn Fn(&mut PanelResultDocument)| {
+        let mut document = whole("a1");
+        change(&mut document);
+        let mut call = CallFrames::new(1).unwrap();
+        call.result(AskPosition(0), &document).map(drop)
+    };
+    let month = vec![text("2026-11-01"), text("1.00")];
+    let whole_part = part(vec![month.clone(), month.clone()]);
+    let parts = vec![whole_part.clone(), part(Vec::new())];
+    assert_eq!(
+        result(&|document| document.parts = Some(parts.clone())),
+        Ok(())
+    );
+    let refused = Err(FrameRefusal::NotAnAnswer);
+    let short = vec![whole_part, part(vec![month, vec![text("2026-12-01")]])];
+    assert_eq!(
+        result(&|document| document.parts = Some(short.clone())),
+        refused
+    );
+    let short = vec![vec![text("North")]];
+    assert_eq!(
+        result(&|document| document.rows = Some(short.clone())),
+        refused
+    );
+    let calculated = verified().calculated;
+    assert_eq!(
+        result(&|document| document.calculated.clone_from(&calculated)),
+        refused
+    );
+}
+
+#[test]
+fn con_10_12_con_10_15_a_row_of_then_has_one_cell_for_each_column_of_the_value() {
+    let result = |cells: usize| {
+        let mut document = whole("a1");
+        let columns = document.columns.as_ref().map_or(0, Vec::len);
+        let value = AccipiterValue::Text("1.00".to_owned());
+        document.then = Some(PanelResultThen {
+            confidence: None,
+            data_as_of: None,
+            notices: None,
+            pairs: None,
+            publication: None,
+            receipts: None,
+            rows: Some(vec![vec![value; columns + cells]]),
+            status: PanelResultThenStatus::Paired,
+        });
+        let mut call = CallFrames::new(1).unwrap();
+        call.result(AskPosition(0), &document).map(drop)
+    };
+    assert_eq!(result(0), Ok(()));
+    assert_eq!(result(1), Err(FrameRefusal::NotAnAnswer));
 }
 
 #[test]

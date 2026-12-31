@@ -49,3 +49,12 @@ pub struct DayRange {
     /// The last day, never before the first.
     pub last: Date,
 }
+
+/// How far a period is moved: `count` times `unit`, earlier when negative.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PeriodShift {
+    /// How many.
+    pub count: i32,
+    /// Of what.
+    pub unit: CalendarUnit,
+}
