@@ -180,14 +180,25 @@ async fn con_32_3_one_stream_that_six_panels_need_reaches_them_all() {
 async fn con_32_1_case_15_a_fast_document_comes_before_a_slow_stream_asked_first() {
     let world = world();
     world.planner.tell("p_1", one(value(1)));
-    let slow = ("query:p_line_05/marks", 0, r#"{"slow":300}"#);
-    world.laboratory.fails(&[slow]).await;
+    // The stream never comes: whoever asked it leaves it once the document is there.
+    let never = ("query:p_line_05/marks", 0, r#"{"slow":3600000}"#);
+    world.laboratory.fails(&[never]).await;
     let opening = world.opened(&ana()).await;
     let call = world.call("c", &opening.open, &asks(&["l_1", "p_1"])).await;
-    let browser = Browser::default();
-    call.unwrap().run(&browser).await;
-    assert_eq!(browser.order()[0], (FrameKind::Result, 1));
-    assert_eq!(kinds(&browser, 0), WHOLE);
+    let (call, browser) = (call.unwrap(), Browser::default());
+    let leaves = async {
+        while browser.order().is_empty() {
+            tokio::task::yield_now().await;
+        }
+        assert_eq!(browser.order(), [(FrameKind::Result, 1)]);
+        let name = crate::CallName::new("c").unwrap();
+        let open = opening.open.as_str();
+        crate::Viewing::cancel(&world.viewing, &ana(), open, &name, "l_1")
+            .await
+            .unwrap();
+    };
+    tokio::join!(call.run(&browser), leaves);
+    assert_eq!(browser.end(), Some(1));
 }
 
 #[tokio::test]

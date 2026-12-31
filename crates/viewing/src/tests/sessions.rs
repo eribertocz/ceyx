@@ -42,13 +42,14 @@ async fn con_9_15_case_24_a_session_that_ended_is_opened_again_on_the_same_publi
         let before = world.sessions.opening_now(&ana().session, &opening.open);
         let before = before.unwrap();
         let figures = answered(&world, &opening.open, &["p_1"]).await.answer(0);
-        // Each query of the call finds it ended once, and all of them before it is open again.
+        // Each query of the call finds it ended once, and all of them before it is open again: what the
+        // first one opened is kept only once the three ended, after that of the figures.
+        world.sessions.ends_awaited.store(4, Ordering::SeqCst);
         let refusal = refusal(code);
         let failures = [
             ("query:p_kpi_01/value", 1, &*refusal),
             ("query:p_kpi_02/value", 1, &*refusal),
             ("query:p_kpi_03/value", 1, &*refusal),
-            ("openSession", 1, r#"{"slow":500}"#),
         ];
         world.laboratory.fails(&failures).await;
         let panels = ["p_1", "p_2", "p_3"];
@@ -193,12 +194,10 @@ async fn con_9_15_a_stream_whose_head_was_sent_ends_failed_with_the_code_of_acci
     world.planner.tell("l_1", Asks::Queries(queries));
     let opening = world.opened(&ana()).await;
     let expired = refusal("ACC_SES_EXPIRED");
-    // The session takes its time to open again, and the rows pass meanwhile.
-    let failures = [
-        ("query:p_kpi_01/comparison", 0, &*expired),
-        ("openSession", 1, r#"{"slow":500}"#),
-    ];
-    world.laboratory.fails(&failures).await;
+    // What is opened again is kept only once the rows passed too.
+    world.sessions.ends_awaited.store(2, Ordering::SeqCst);
+    let failure = ("query:p_kpi_01/comparison", 0, &*expired);
+    world.laboratory.fails(&[failure]).await;
     let browser = answered(&world, &opening.open, &["l_1"]).await;
     assert_eq!(browser.kinds(0).first(), Some(&FrameKind::Head));
     assert_eq!(browser.states()[&0], "failed");

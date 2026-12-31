@@ -155,22 +155,29 @@ fn tasks() -> usize {
 
 #[tokio::test]
 async fn con_9_13_prf_6_15_case_17_fifty_queries_never_pass_the_limit_of_the_person() {
-    let world = World::new();
-    world.planner.apart.store(true, Ordering::SeqCst);
-    // Each lasts long enough for the others to be sent beside it.
-    world
-        .laboratory
-        .fails(&[("query", 0, r#"{"slow":20}"#)])
-        .await;
-    let opening = world.opened(&ana()).await;
     let panels: Vec<String> = (1..=50).map(|panel| format!("p_{panel}")).collect();
     let panels: Vec<&str> = panels.iter().map(String::as_str).collect();
+    // While none ends, as many as the limit are sent.
+    let world = World::new();
+    world.planner.apart.store(true, Ordering::SeqCst);
+    world.laboratory.fails(&[("query", 0, NEVER)]).await;
+    let opening = world.opened(&ana()).await;
+    let call = world.call("c", &opening.open, &asks(&panels)).await;
+    let (call, browser) = (call.unwrap(), Browser::default());
+    tokio::select! {
+        () = call.run(&browser) => panic!("a query ended"),
+        () = world.laboratory.runs(7) => {}
+    }
+    // And each one that ends leaves its place to the next.
+    let world = World::new();
+    world.planner.apart.store(true, Ordering::SeqCst);
+    let opening = world.opened(&ana()).await;
     let call = world.call("c", &opening.open, &asks(&panels)).await;
     let browser = Browser::default();
     call.unwrap().run(&browser).await;
     assert_eq!(browser.end(), Some(50));
     assert!(browser.states().values().all(|state| state == "ready"));
-    assert_eq!(world.laboratory.most_at_once().await, 7);
+    assert!(world.laboratory.most_at_once().await <= 7);
     assert_eq!(world.laboratory.count("over_limit", "ana").await, 0);
 }
 

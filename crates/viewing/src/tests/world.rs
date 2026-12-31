@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 use std::num::NonZeroU32;
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -144,6 +144,10 @@ pub(super) struct Sessions {
     pub(super) renewed: AtomicU32,
     /// How many times something was written.
     pub(super) kept: AtomicU32,
+    /// How many queries must have ended before a session opened again is kept.
+    pub(super) ends_awaited: AtomicUsize,
+    /// What says how many did.
+    records: Arc<Records>,
 }
 
 impl Sessions {
@@ -204,10 +208,18 @@ impl SessionsOfReaders for Sessions {
         open: &'a str,
         change: OpeningChange,
     ) -> ServerFuture<'a, ()> {
-        self.kept.fetch_add(1, Ordering::SeqCst);
-        let mut openings = self.openings.lock().unwrap();
-        change_opening(openings.entry(session.clone()).or_default(), open, &change);
-        Box::pin(std::future::ready(Ok(())))
+        Box::pin(async move {
+            if matches!(change, OpeningChange::Reopened { .. }) {
+                let awaited = self.ends_awaited.load(Ordering::SeqCst);
+                while self.records.ended.lock().unwrap().len() < awaited {
+                    tokio::task::yield_now().await;
+                }
+            }
+            self.kept.fetch_add(1, Ordering::SeqCst);
+            let mut openings = self.openings.lock().unwrap();
+            change_opening(openings.entry(session.clone()).or_default(), open, &change);
+            Ok(())
+        })
     }
 
     fn forget<'a>(&'a self, session: &'a SequenceName, open: &'a str) -> ServerFuture<'a, ()> {
@@ -379,7 +391,7 @@ impl World {
         let keyring = ReceiptKeyring::new(Arc::new(of_laboratory()), Arc::clone(&port));
         let workers = FingerprintWorkers::half_of_the_cores();
         let queues = PersonQueues::new(Arc::clone(&port), |_| NonZeroU32::MIN, |_| {});
-        let (planner, records) = (Arc::new(ToldPlanner::default()), Arc::<Records>::default());
+        let (planner, records) = (Arc::<ToldPlanner>::default(), Arc::clone(&sessions.records));
         let (visits, is_withdrawn) = (Arc::<Visited>::default(), Arc::<Mutex<bool>>::default());
         let load = Arc::new(ServerLoad::new(of_ten_requests(), |_| {}));
         let capabilities = HeldCapabilities::new(Arc::clone(&accipiter), Arc::clone(&port));
