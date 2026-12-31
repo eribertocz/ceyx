@@ -15,7 +15,7 @@ of **0.5.0 "First figure"**. The version is specified: review it, fix the gaps, 
 | What | Where |
 |---|---|
 | The plan: 20 issues, 5 waves, who waits for whom | `spec/status.md` |
-| The 251 rules of the version | `spec/coverage/0.5.0.md` |
+| The 252 rules of the version | `spec/coverage/0.5.0.md` |
 | The 4 issues still to create, whole, with their files | `drafts/issues-0.5.0/` |
 | The words of every new screen, in both languages | `spec/interface/navigation-figures.md` |
 | The versions up to 1.0 and what other modules give us or wait for | `spec/roadmap.md`: RDM-2, RDM-5, RDM-9 |
