@@ -23,6 +23,7 @@ use super::body::{LibraryRequest, read_request};
 use super::folders::{language_name, preview_reply};
 use super::parameters::{InvalidParameter, Query};
 use super::person::{ActedOn, LibraryPerson};
+use super::publishing::VersionAsked;
 use super::refusal::{Later, not_yet_available, panel_in_use, parameter_invalid};
 use super::routes::{LibraryRoutes, entity_tag_of, path_id, request_id_of};
 use crate::cursor::CursorList;
@@ -263,8 +264,7 @@ impl LibraryRoutes<'_> {
         }
     }
 
-    /// `POST /entries/{entry}/acts`: an act of CON-16.12, done or, for `move`, tried; those of
-    /// later versions answer `CYX_NOT_YET_AVAILABLE` (CON-62.5).
+    /// `POST /entries/{entry}/acts`: an act of CON-16.12, done or, for `move`, tried.
     pub(super) async fn entry_act(&self, person: &LibraryPerson, request: InboundRequest) -> Reply {
         let Some(entry) = path_id(&request.head.target, 1) else {
             return Reply::failure(Failure::new(ErrorCode::LIB_NOT_FOUND));
@@ -289,8 +289,17 @@ impl LibraryRoutes<'_> {
             Ok(asked) => asked,
             Err(reply) => return reply,
         };
+        match VersionAsked::of(&asked) {
+            Ok(Some(act)) => {
+                let act = (entry, &asked, act);
+                let done = self.version_act(person, act, request_id).await;
+                return done.unwrap_or_else(Reply::failure);
+            }
+            Ok(None) => {}
+            Err(failure) => return Reply::failure(failure),
+        }
         let Some(change) = change_of(&asked) else {
-            return not_yet_available(Later::Publishing);
+            return Reply::failure(Failure::internal());
         };
         let entry_request = match asked.on() {
             Ok(on) => EntryRequest { entry, on, change },
@@ -351,7 +360,7 @@ impl LibraryRoutes<'_> {
     }
 }
 
-/// The act of `asked`, or `None` for an act of a later version (CON-62.5).
+/// The act of `asked` on the entry itself, or `None` for one on its versions.
 fn change_of(asked: &LibraryRequest) -> Option<EntryChange> {
     Some(match asked.request {
         Asked::Rename => EntryChange::Rename {

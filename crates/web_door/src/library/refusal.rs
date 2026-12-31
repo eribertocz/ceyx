@@ -72,7 +72,7 @@ pub(super) fn panel_in_use(entries: &[ceyx_contracts::document::Identifier]) -> 
 /// A request of a later version, by the version that brings it (CON-62.5).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Later {
-    /// `publish`, `restore`, `download_definition` and the order `opened`: 0.5.0.
+    /// The order `opened`: 0.5.0.
     Publishing,
     /// `create_dashboard` and the parameter `broken`: 0.10.0.
     Editing,

@@ -7,6 +7,7 @@ use ceyx_contracts::document::{DocumentIdentity, Identifier};
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{Identity, Uuid};
 use ceyx_delivery::CatalogOfPerson;
+use ceyx_edits::CheckDefinition;
 use ceyx_http_server::{
     FoundRoute, Handler, HttpMethod, InboundRequest, Reply, ReplyFuture, RequestHead,
 };
@@ -14,6 +15,7 @@ use ceyx_index::library::{Freshness, LibraryIndex};
 use ceyx_library::folder::{FolderActs, FolderReading, Witnesses};
 use ceyx_library::import::ImportSlots;
 use ceyx_roles::{DeclaredGroups, RoleGrants};
+use ceyx_storage::draft::ApplyEdit;
 use ceyx_storage::feed::FeedWriter;
 use ceyx_storage::removal::CondemnedContent;
 use ceyx_storage::sequence::StepWriter;
@@ -60,6 +62,10 @@ pub struct LibraryRoutes<'a> {
     pub sessions: &'a dyn LibrarySessions,
     /// The catalog of each person, for the names of the model a search finds (CON-16.15).
     pub catalogs: &'a dyn CatalogOfPerson,
+    /// The check of a version (CON-6), which `publish` decides by (CON-16.7).
+    pub check: &'a dyn CheckDefinition,
+    /// Applies the edits of a draft (STO-6.2).
+    pub edits: &'a dyn ApplyEdit,
 }
 
 /// The routes of the library, by the end of their pattern (CON-27.1).
@@ -83,6 +89,14 @@ enum Route {
     Entry,
     /// `POST /entries/{entry}/acts`.
     EntryAct,
+    /// `GET /entries/{entry}/versions`.
+    Versions,
+    /// `GET /entries/{entry}/versions/{version}`.
+    Version,
+    /// `GET /entries/{entry}/draft`.
+    Draft,
+    /// `POST /entries/{entry}/check`.
+    Check,
 }
 
 /// The route of `method` and `pattern`, if it is one of the library.
@@ -98,15 +112,25 @@ fn route_of(method: HttpMethod, pattern: &str) -> Option<Route> {
         HttpMethod::Post if ends("/entries") => Some(Route::CreateEntry),
         HttpMethod::Get if ends("/entries/{entry}") => Some(Route::Entry),
         HttpMethod::Post if ends("/entries/{entry}/acts") => Some(Route::EntryAct),
+        HttpMethod::Get if ends("/entries/{entry}/versions") => Some(Route::Versions),
+        HttpMethod::Get if ends("/entries/{entry}/versions/{version}") => Some(Route::Version),
+        HttpMethod::Get if ends("/entries/{entry}/draft") => Some(Route::Draft),
+        HttpMethod::Post if ends("/entries/{entry}/check") => Some(Route::Check),
         _ => None,
     }
+}
+
+/// The segment of the path of `target` at `from_end` segments from its end (0 the last), as it is
+/// written there.
+pub(super) fn path_segment(target: &str, from_end: usize) -> Option<&str> {
+    let path = target.split('?').next().unwrap_or_default();
+    path.rsplit('/').nth(from_end)
 }
 
 /// The `id` of the path of `target` at `from_end` segments from its end (0 the last): what
 /// does not have the form of an `id` names nothing (CON-26.4, PRI-8).
 pub(super) fn path_id(target: &str, from_end: usize) -> Option<Identifier> {
-    let path = target.split('?').next().unwrap_or_default();
-    path.rsplit('/').nth(from_end).and_then(Identifier::parse)
+    path_segment(target, from_end).and_then(Identifier::parse)
 }
 
 /// The identity `identity` as the strong `ETag` of its document (CON-29.6): the identity is
@@ -178,6 +202,10 @@ impl<'a> LibraryRoutes<'a> {
             Route::CreateEntry => self.create_entry(&person, request).await,
             Route::Entry => self.read_entry(&person, &request.head).await,
             Route::EntryAct => self.entry_act(&person, request).await,
+            Route::Versions => self.list_versions(&person, &request.head).await,
+            Route::Version => self.read_version(&person, &request.head).await,
+            Route::Draft => self.read_draft(&person, &request.head).await,
+            Route::Check => self.check_entry(&person, request).await,
         }
     }
 }

@@ -10,10 +10,12 @@ mod lists;
 mod model_names;
 mod panels;
 mod previews;
+mod publishing;
 mod refusals;
 mod refused;
 mod routes;
 mod store;
+mod versions;
 
 use std::net::{IpAddr, Ipv4Addr};
 use std::time::Duration;
@@ -270,6 +272,8 @@ impl Server {
             metrics: kept(ceyx_telemetry::Metrics::disabled()),
             sessions: kept(AskedBy(person, self.acted)),
             catalogs: kept(NoCatalog),
+            check: kept(ceyx_edits::DefinitionCheck::default()),
+            edits: kept(ceyx_edits::NoEditYet),
         }
     }
 

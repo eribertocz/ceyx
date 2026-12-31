@@ -13,7 +13,7 @@ use super::{
 };
 
 /// The records of `server` with the outcome `refused`, the oldest first.
-async fn refused(server: &Server) -> Vec<ActivityRecordDocument> {
+pub(super) async fn refused(server: &Server) -> Vec<ActivityRecordDocument> {
     server.recorder.close().await.unwrap();
     let filters = ceyx_activity_log::read::Filters {
         person: None,
@@ -34,7 +34,7 @@ async fn refused(server: &Server) -> Vec<ActivityRecordDocument> {
 }
 
 /// The member `name` of `record` as it is written, or `None`.
-fn written(record: &ActivityRecordDocument, name: &str) -> Option<Node> {
+pub(super) fn written(record: &ActivityRecordDocument, name: &str) -> Option<Node> {
     let Node::Object(members) = write_activity_record(record) else {
         panic!("a record is an object");
     };
@@ -45,7 +45,7 @@ fn written(record: &ActivityRecordDocument, name: &str) -> Option<Node> {
 }
 
 /// The object `{"id": id, "kind": kind}` of a record.
-fn object(kind: &str, id: &str) -> Node {
+pub(super) fn object(kind: &str, id: &str) -> Node {
     Node::Object(vec![
         ("id".to_owned(), Node::Text(id.to_owned())),
         ("kind".to_owned(), Node::Text(kind.to_owned())),
@@ -54,7 +54,7 @@ fn object(kind: &str, id: &str) -> Node {
 
 /// Shares `folder`, in its state `identity`, with the readers, who may then view it, and
 /// answers its new identity.
-async fn shared_with_readers(server: &Server, folder: &str, identity: &str) -> String {
+pub(super) async fn shared_with_readers(server: &Server, folder: &str, identity: &str) -> String {
     let grants = ",\"grants\":[{\"group\":\"bi-readers\",\"level\":\"view\"}]";
     let body = asked("set_grants", &format!(",\"on\":\"{identity}\"{grants}"));
     let target = format!("/api/v1/folders/{folder}/acts");
