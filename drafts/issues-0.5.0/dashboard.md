@@ -59,7 +59,7 @@ A person opens a dashboard and sees its figures: the panels in view first, each 
 - `browser/tests/end-to-end/walks/dashboard.walk.end-to-end.ts`
 - `scripts/ci/size_budgets/dashboard.json`
 - `browser/src/engines/types/kpi/`, `browser/tests/engines/kpi/`, `browser/tests/end-to-end/gallery/` (only criterion 10)
-- `coverage-floors.toml`
+- `coverage-floors.toml` (only the lines of the modules of the browser)
 - `browser/tests/texts/tables/dashboard.ts`
 
 If another file must change, stop and say why in this issue.
