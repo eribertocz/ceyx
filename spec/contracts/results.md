@@ -163,14 +163,16 @@ The answer to a panel request and the request for an export. This file continues
   target (`reference`), the trend, the secondary values and the ranking, each kind in the order of
   its place; the `item` of its columns says which it is, by the place of CON-3.21, or by
   `comparisons` and the position in it, the target too (with several metrics, one column each, in
-  their order). Two parts, or a part and the value, that one query answers name the same receipt,
-  whose `role` is that of the first of them, the value before all. The names of the columns are
-  different in the whole answer, so `of` in `calculated` may name a column of a part: it has one of
-  its `values` per row of the value, made with the only row of the part or, in a card repeated per
-  member, with the row of the same member, and `no_basis` when there is none. A part that failed is
-  in `partial` and not in `parts`; when the value failed the whole answer is `error`. It is
-  `no_results` when no query found a row, and then it has no `parts`; with a row in any it is
-  `ready` or `partial`, and the `rows` of the others are `[]`. Only `values` of a `kpi` has `parts`.
+  their order). A metric of another period needs its dates in the query (Menura CTX-3.1): the value
+  has then one more column, with the `item` `date_range`, which no card draws. Two parts, or a part
+  and the value, that one query answers name the same receipt, whose `role` is that of the first of
+  them, the value before all. The names of the columns are different in the whole answer, so `of` in
+  `calculated` may name a column of a part: it has one of its `values` per row of the value, made
+  with the only row of the part or, in a card repeated per member, with the row of the same member,
+  and `no_basis` when there is none. A part that failed is in `partial` and not in `parts`; when the
+  value failed the whole answer is `error`. It is `no_results` when no query found a row, and then
+  it has no `parts`; with a row in any it is `ready` or `partial`, and the `rows` of the others are
+  `[]`. Only `values` of a `kpi` has `parts`.
 
 ## CON-11 `ceyx.export_request`
 
