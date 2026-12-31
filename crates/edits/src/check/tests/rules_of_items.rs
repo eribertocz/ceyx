@@ -1,6 +1,7 @@
 //! The rules of the stages `catalog` and `accessibility` of CON-36.8: a definition that meets the
 //! condition of each and one that does not.
 
+use ceyx_accipiter_client::CatalogItemKind;
 use ceyx_contracts::generated::write_dashboard;
 
 use super::super::{CheckScope, rule};
@@ -8,7 +9,7 @@ use super::rules::{
     beside_card, changed, check, choice, colors, filter, found, named_card, of_card, of_one,
     told_codes,
 };
-use super::{LATER, node_at, report_with, told};
+use super::{LATER, card, catalog, node_at, report_with, told};
 
 #[test]
 fn con_36_3_case_6_case_17_an_item_gone_from_the_catalog_and_one_renamed() {
@@ -124,7 +125,69 @@ fn con_36_3_case_17_a_target_and_a_constant_in_another_unit() {
         &other,
         &constant(",\"unit\":\"EUR\""),
     );
-    check(rule::CONSTANT_UNIT, place, &other, &constant(""));
+    // A constant without a unit was typed when the catalog gave none.
+    check(
+        rule::CONSTANT_UNIT,
+        place,
+        &constant(""),
+        &constant(",\"unit\":\"EUR\""),
+    );
+}
+
+#[test]
+fn con_36_3_con_3_9_case_17_a_bound_of_a_format_rule_in_another_unit() {
+    let data = ",\"comparisons\":[{\"id\":\"k_1\",\"kind\":\"target\",\"metric\":{\"reference\":\
+                \"TARGET\"}}],\"calculations\":[{\"id\":\"q_1\",\"kind\":\"difference\",\"of\":{\"place\":\
+                \"value\"},\"against\":{\"id\":\"k_1\"}},{\"id\":\"q_2\",\"kind\":\"percent_of\",\"of\":\
+                {\"place\":\"value\"},\"against\":{\"id\":\"k_1\"}}]";
+    let ruled = |on: &str, item: &str, unit: &str| {
+        let body = format!(
+            "{},\"look\":{{\"format_rules\":[{{\"on\":\"{on}\",\"item\":{{{item}}},\"from\":\"10\",\
+             \"status\":\"good\"{unit}}}]}}",
+            card(data)
+        );
+        of_one(&body, "")
+    };
+    let (euros, dollars) = (",\"unit\":\"EUR\"", ",\"unit\":\"USD\"");
+    let place = "/panels/0/look/format_rules/0/unit";
+    for item in ["\"place\":\"value\"", "\"id\":\"k_1\"", "\"id\":\"q_1\""] {
+        let same = ruled("value", item, euros);
+        check(
+            rule::CONSTANT_UNIT,
+            place,
+            &ruled("value", item, dollars),
+            &same,
+        );
+        check(rule::CONSTANT_UNIT, place, &ruled("value", item, ""), &same);
+    }
+    let other = ruled("value", "\"place\":\"value\"", dollars);
+    // A percent has no unit of the model.
+    for (on, item) in [
+        ("value", "\"id\":\"q_2\""),
+        ("change", "\"place\":\"value\""),
+    ] {
+        check(rule::CONSTANT_UNIT, place, &other, &ruled(on, item, ""));
+    }
+}
+
+#[test]
+fn con_36_3_con_6_10_a_dataset_is_had_by_a_field_of_it_and_not_by_a_metric() {
+    let joined = of_card(",\"paths\":[{\"from\":\"STORE\",\"to\":\"STORE\",\"path\":\"own\"}]");
+    let broken = |kind| {
+        let mut catalog = catalog();
+        catalog
+            .items
+            .retain(|item| item.reference != "STORE.REGION");
+        let mut item = crate::tests::item("STORE.SIZE");
+        item.kind = kind;
+        catalog.items.push(item);
+        let report = report_with(LATER, &joined, CheckScope::Whole, Some(&catalog));
+        let broken = told(&report).into_iter();
+        let broken = broken.filter(|(code, _, _)| code == "REFERENCE_BROKEN");
+        (report.publishable, broken.count())
+    };
+    assert_eq!(broken(CatalogItemKind::Field), (true, 0));
+    assert_eq!(broken(CatalogItemKind::Metric), (false, 2));
 }
 
 #[test]

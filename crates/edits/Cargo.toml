@@ -22,6 +22,7 @@ ceyx-storage.workspace = true
 ceyx-index.workspace = true
 ceyx-activity-log.workspace = true
 ceyx-roles.workspace = true
+ceyx-accipiter-client.workspace = true
 ceyx-delivery.workspace = true
 ceyx-events.workspace = true
 ceyx-library.workspace = true
@@ -29,6 +30,3 @@ serde.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 uuid.workspace = true
-
-[dev-dependencies]
-ceyx-accipiter-client.workspace = true

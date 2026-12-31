@@ -4,6 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use ceyx_accipiter_client::CatalogItemKind;
 use ceyx_contracts::document::{JsonPointer, Node};
 use ceyx_contracts::generated::{CheckReportNeedKind, DashboardDocument, write_dashboard};
 use ceyx_delivery::Catalog;
@@ -35,6 +36,41 @@ pub(super) struct Items<'a> {
     datasets: BTreeSet<&'a str>,
 }
 
+/// The metric that the item `item` of the panel `panel` shows (CON-3.9): one of a place, or that of a
+/// comparison or a reference value.
+fn metric_of<'a>(panel: &'a Node, item: &Node) -> Option<&'a Node> {
+    if let Some(place) = text(item, "place") {
+        let position = match member(item, "position") {
+            Some(Node::Integer(position)) => usize::try_from(position.get()).ok()?,
+            _ => 0,
+        };
+        let placed = items_at(panel, &["data", "places", place]).get(position)?;
+        return member(placed, "metric");
+    }
+    let of_id = |item: &Node, name: &str| {
+        let id = text(item, "id")?;
+        let mut held = items_at(panel, &["data", name]).iter();
+        held.find(|held| text(held, "id") == Some(id))
+    };
+    let against = of_id(item, "comparisons").or_else(|| of_id(item, "reference_values"))?;
+    let constant = || member(member(against, "constant")?, "for");
+    member(against, "metric").or_else(constant)
+}
+
+/// The metric whose unit a bound on the value of the item `item` of the panel `panel` has: that of
+/// [`metric_of`], or of what a difference is taken of. The other calculations have no unit of a
+/// metric.
+fn bounded_metric<'a>(panel: &'a Node, item: &Node) -> Option<&'a Node> {
+    let id = text(item, "id");
+    let mut calculations = items_at(panel, &["data", "calculations"]).iter();
+    let Some(calculation) = calculations.find(|held| id.is_some() && text(held, "id") == id) else {
+        return metric_of(panel, item);
+    };
+    let is_difference = text(calculation, "kind") == Some("difference");
+    let of = member(calculation, "of").filter(|_| is_difference)?;
+    metric_of(panel, of)
+}
+
 impl<'a> Items<'a> {
     /// The items of `catalog`; none without one.
     pub(super) fn of(catalog: Option<&'a Catalog>) -> Self {
@@ -45,7 +81,9 @@ impl<'a> Items<'a> {
                 reference,
                 unit: item.unit.as_deref(),
             };
-            if let Some((dataset, _)) = reference.rsplit_once('.') {
+            if item.kind == CatalogItemKind::Field
+                && let Some((dataset, _)) = reference.rsplit_once('.')
+            {
                 items.datasets.insert(dataset);
             }
             let by_reference = if let Some(id) = &item.id {
@@ -132,21 +170,32 @@ impl<'a> Items<'a> {
         }
     }
 
-    /// Checks that each constant of the author has the unit the catalog gives its metric
-    /// (CON-3.10).
+    /// Checks that each constant of the author has the unit the catalog gives its metric, the bounds
+    /// of a format rule on a value included (CON-3.9, CON-3.10). A constant without a `unit` was
+    /// typed when the catalog gave none.
     fn check_constant_units(
         &self,
         node: &Node,
         (part, base): (&Part, &JsonPointer),
         found: &mut Found,
     ) {
-        walk(node, base, "", &mut |node, pointer, name| {
-            let metric = member(node, "for").filter(|_| name == "constant");
-            let Some(metric) = metric.and_then(|metric| self.named(metric)) else {
-                return;
-            };
-            if text(node, "unit").is_some_and(|unit| metric.unit != Some(unit)) {
+        let mut check = |typed: &Node, metric: Option<&Node>, pointer: &JsonPointer| {
+            let metric = metric.and_then(|metric| self.named(metric));
+            if metric.is_some_and(|metric| metric.unit != text(typed, "unit")) {
                 found.add(rule::CONSTANT_UNIT, part, &pointer.property("unit"));
+            }
+        };
+        walk(node, base, "", &mut |node, pointer, name| {
+            if name == "constant" {
+                check(node, member(node, "for"), pointer);
+            }
+            let rules = items_at(node, &["look", "format_rules"]);
+            for (index, rule) in rules.iter().enumerate() {
+                if text(rule, "on") == Some("value") {
+                    let metric = member(rule, "item").and_then(|item| bounded_metric(node, item));
+                    let place = at(pointer, &["look", "format_rules"]).index(index);
+                    check(rule, metric, &place);
+                }
             }
         });
     }

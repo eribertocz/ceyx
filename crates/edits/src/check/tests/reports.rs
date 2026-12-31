@@ -105,6 +105,8 @@ fn con_36_8_a_type_named_by_a_choice_a_view_or_a_detail_window_blocks_too() {
 /// A dashboard of two tabs whose panels are placed and stored in other orders, one of them in a
 /// container and one nowhere, with a choice of no target.
 fn out_of_order() -> DashboardDocument {
+    let without_words = "\"type\":\"kpi\",\"data\":{\"places\":{\"value\":\
+                         [{\"metric\":{\"reference\":\"SALES\"}}]}}";
     let bare = "\"type\":\"kpi\",\"description\":\"D\",\"data\":{\"places\":{\"value\":\
                 [{\"metric\":{\"reference\":\"SALES\"}}]}}";
     let container = format!(
@@ -117,7 +119,7 @@ fn out_of_order() -> DashboardDocument {
         ("p_box", container.as_str()),
         ("p_in", bare),
         ("p_first", bare),
-        ("p_other", bare),
+        ("p_other", without_words),
     ];
     let bodies: Vec<String> = bodies.iter().map(|(id, body)| panel(id, body)).collect();
     let place = |id: &str, column: u8, row: u8| {
@@ -149,6 +151,7 @@ fn con_6_2_the_dashboards_own_come_first_then_each_tab_in_reading_order_then_wha
             "TITLE_MISSING p_in /panels/3/title",
             "TITLE_MISSING p_last /panels/0/title",
             "DETAIL_TAB_UNREACHED t_2 /tabs/1/detail",
+            "DESCRIPTION_MISSING p_other /panels/5/description",
             "TITLE_MISSING p_other /panels/5/title",
             "PANEL_UNPLACED p_none /panels/1",
             "TITLE_MISSING p_none /panels/1/title",
@@ -156,14 +159,14 @@ fn con_6_2_the_dashboards_own_come_first_then_each_tab_in_reading_order_then_wha
     );
     let tab_of = |line: usize| checked.findings[line].place.tab.clone();
     assert_eq!(tab_of(2), Some(id("t_1")), "in a container of the tab");
-    assert_eq!((tab_of(5), tab_of(6)), (Some(id("t_2")), None));
+    assert_eq!((tab_of(6), tab_of(7)), (Some(id("t_2")), None));
     let of_tab = report_with(
         LATER,
         &definition,
         CheckScope::Tab(&id("t_2")),
         Some(&catalog),
     );
-    assert_eq!(lines(&of_tab), lines(&checked)[4..6]);
+    assert_eq!(lines(&of_tab), lines(&checked)[4..7]);
     assert!(!of_tab.publishable, "case 23");
     assert_eq!(of_tab.scope.unwrap().tab, Some(id("t_2")));
     let of_panel = report_with(

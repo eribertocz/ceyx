@@ -64,7 +64,7 @@ impl<'a> Order<'a> {
                     let position = self.panels.get(panel).copied();
                     (self.tabs.len() + 1, position.unwrap_or(usize::MAX))
                 },
-                |spot| (spot.tab + 1, spot.order),
+                |spot| (spot.tab + 1, spot.order + 1),
             );
         }
         let tab = part.tab.as_ref().and_then(|tab| self.tabs.get(tab));
