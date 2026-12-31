@@ -1,6 +1,7 @@
 /**
- * The checks of a `ceyx.panel_result` that its schema cannot say: each row has one cell for each
- * column, and each calculated column one value for each row (CON-10.15, CON-1.27).
+ * The checks of a `ceyx.panel_result` that its schema cannot say: each row, those of the parts of a
+ * card included, has one cell for each column, and each calculated column one value for each row
+ * (CON-10.15, CON-10.19, CON-1.27).
  */
 
 import type { PanelResultDocument } from "../../../generated/contracts/panel_result";
@@ -30,9 +31,21 @@ export function rowFindings(
   const findings = [
     ...findingsOf(result.rows, columns, root.property("rows"), positionOf),
     ...findingsOf(result.then?.rows, columns, root.property("then").property("rows"), positionOf),
+    ...partFindings(result, root.property("parts"), positionOf),
     ...calculatedFindings(result, root.property("calculated"), positionOf),
   ];
   return findings.length === 0 ? undefined : findingsFrom(findings);
+}
+
+/** The findings at the rows of each part of a card, in the list at `place`. */
+function partFindings(
+  { parts }: PanelResultDocument,
+  place: JsonPointer,
+  positionOf: PositionOf,
+): Finding[] {
+  return (parts ?? []).flatMap(({ columns, rows }, index) =>
+    findingsOf(rows, columns.length, place.index(index).property("rows"), positionOf),
+  );
 }
 
 /** The findings at the values of each calculated column, in the list at `place`. */
