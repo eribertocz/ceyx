@@ -2,7 +2,7 @@
 
 Each test copies the real `contracts/` into a temporary git repository, commits it as the
 "release", changes one thing in the working tree and runs the comparison as a separate process
-with `--release` naming that commit.
+with `--release` naming that commit, or with the commit tagged as a release.
 """
 
 import json
@@ -257,7 +257,41 @@ class WideningTest(ComparisonTestCase):
 
 
 class ReleaseTest(ComparisonTestCase):
-    """Which release is compared, and what happens when there is none."""
+    """Which release is compared, and what happens when there is none or it is before 1.0.0."""
+
+    def tag_release(self, *names):
+        """Tags the commit of the temporary repository as each release of `names`."""
+        for name in names:
+            git(self.root, "-c", "tag.gpgsign=false", "tag", name)
+
+    def narrow(self):
+        """Removes a contract, and a value that an example of the release uses."""
+        (self.root / FOLDER_SCHEMA).unlink()
+        self.change_schema(END_SCHEMA, drop_reason_forgotten)
+
+    def test_con_1_15_rdm_8_14_before_1_0_0_nothing_is_compared(self):
+        self.tag_release("v0.4.0", "v0.10.2")
+        self.narrow()
+        result = run_comparison(self.root)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(
+            result.stdout,
+            "compatibility: nothing is compared before 1.0.0, the last release is v0.10.2 (CON-1.15)\n",
+        )
+
+    def test_con_1_15_from_1_0_0_the_schemas_and_the_examples_are_compared(self):
+        for name in ("v1.0.0", "v2.3.1"):
+            with self.subTest(release=name):
+                self.tag_release(name)
+                result = run_comparison(self.root)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertEqual(result.stdout, "compatibility: ok\n")
+        self.narrow()
+        result = run_comparison(self.root)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("CON-1.15: ceyx.folder: the schema of v2.3.1 is removed", result.stdout)
+        for name in ("v1.0.0", "v2.3.1"):
+            self.assertIn(f"contracts/examples/ceyx.end/forgotten.json of {name}: rejected", result.stdout)
 
     def test_con_1_15_no_release_fails(self):
         result = run_comparison(self.root)
