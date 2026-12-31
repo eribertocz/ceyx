@@ -69,13 +69,13 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 | `POST /search` | `ceyx.library_request` `search` (CON-65) | `ceyx.page` of `ceyx.entry`, and of `ceyx.search_entry` from 0.17.0 (CON-24) | `view` | 0.3.0 |
 | `POST /entries` | A way of CON-16.11: `ceyx.library_request` (CON-62), or the file of `import` (EXP-7.2) | `ceyx.entry`, 201 | Per way | 0.3.0 |
 | `GET /entries/{entry}` | — | `ceyx.entry` | `view` | 0.3.0 |
-| `POST /entries/{entry}/acts` | `ceyx.library_request`: an act of CON-16.12 (CON-62) | `ceyx.entry`, or `ceyx.access_preview` (CON-63) | Per act | 0.3.0 |
-| `GET /entries/{entry}/versions` | — | The history (CON-16.6) | `view`; summaries need `edit` | 0.5.0 |
+| `POST /entries/{entry}/acts` | `ceyx.library_request`: an act of CON-16.12 (CON-62) | `ceyx.entry`, `ceyx.access_preview` (CON-63), or the file of `download_definition` (EXP-7.11) | Per act | 0.3.0 |
+| `GET /entries/{entry}/versions` (`after`, `limit`) | — | `ceyx.page` of `ceyx.entry_version` (CON-68) | `view`; summaries need `edit` | 0.5.0 |
 | `GET /entries/{entry}/versions/{version}` | — | `ceyx.dashboard` or `ceyx.panel`, after Delivery | `view` | 0.5.0 |
-| `GET /entries/{entry}/draft` | — | The draft, after Delivery | `edit` | 0.5.0 |
+| `GET /entries/{entry}/draft` | — | The current draft (STO-6.2), after Delivery; the published version when there is no other | `edit` | 0.5.0 |
 | `POST /entries/{entry}/edits` | `ceyx.edit` | The answer of CON-5 | `edit` | 0.10.0 |
 | `POST /entries/{entry}/images` | The bytes of one image (PNG, JPEG or WebP), within the limits of CON-3.13 | `{ "id": … }`, the `id` that `add_image` names (CON-5); checked by the door `images/` | `edit` | 0.10.0 |
-| `POST /entries/{entry}/check` | The identity to check | `ceyx.check_report` | `edit` | 0.10.0 |
+| `POST /entries/{entry}/check` | `ceyx.library_request` `check` (CON-62) | `ceyx.check_report` | `edit` | 0.5.0 |
 | `POST /intents` | `ceyx.intent` | `ceyx.panel` | `edit` | 0.15.0 |
 | `GET /entries/{entry}/versions/{version}/images/{image}` | — | The image (CON-34.5) | `view` | 0.8.0 |
 | `GET /entries/{entry}/views`; `POST /entries/{entry}/views` | —; `name` and a `ceyx.view_state` | The person's views; `ceyx.entry`, 201 | `personal_views` | 0.9.0 |

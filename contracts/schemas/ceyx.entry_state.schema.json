@@ -83,6 +83,32 @@
         }
       }
     },
+    "draft": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "after",
+        "at",
+        "by",
+        "content"
+      ],
+      "properties": {
+        "content": {
+          "$ref": "#/$defs/content_name"
+        },
+        "at": {
+          "$ref": "common.schema.json#/$defs/instant"
+        },
+        "by": {
+          "$ref": "#/$defs/person"
+        },
+        "after": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 999999999999
+        }
+      }
+    },
     "trash": {
       "type": "object",
       "additionalProperties": false,

@@ -112,8 +112,8 @@ async fn is_past(
     }))
 }
 
-/// The content every step of the entry of `sequence` names: its first version and its
-/// published versions (CON-48.2).
+/// The content every step of the entry of `sequence` names: its first version, its published
+/// versions and its restored drafts (CON-48.2).
 ///
 /// # Errors
 ///
@@ -130,7 +130,9 @@ async fn contents_of(
             continue;
         };
         let published = state.published.as_ref().map(|published| &published.content);
-        for written in std::iter::once(&state.first_version).chain(published) {
+        let draft = state.draft.as_ref().map(|draft| &draft.content);
+        let first = std::iter::once(&state.first_version);
+        for written in first.chain(published).chain(draft) {
             if let Some(name) = content_object(written) {
                 named.insert(name);
             }

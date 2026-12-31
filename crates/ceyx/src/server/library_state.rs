@@ -9,6 +9,7 @@ use ceyx_contracts::document::canonical_bytes;
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::Identity;
 use ceyx_crypto::{JsonWebKeySet, SigningKey, public_key_set};
+use ceyx_edits::DefinitionCheck;
 use ceyx_index::condemned::CondemnedNames;
 use ceyx_index::library::{LibraryIndex, TextNameForm};
 use ceyx_index::snapshot::IndexStart;
@@ -84,6 +85,8 @@ pub(crate) struct LibraryState {
     pub(crate) published: JsonWebKeySet,
     /// The browser application, with the files of the other versions stored (ADM-11.1).
     pub(crate) application: Application,
+    /// The check of a version (CON-6).
+    pub(crate) check: DefinitionCheck,
     /// The settings.
     pub(crate) settings: LibrarySettings,
 }
@@ -146,6 +149,7 @@ impl LibraryState {
             published: JsonWebKeySet::read(&set).map_err(|_| Failure::internal())?,
             signing: keys.into_iter().next().ok_or_else(Failure::internal)?,
             application: application(),
+            check: DefinitionCheck::default(),
             settings,
         })
     }

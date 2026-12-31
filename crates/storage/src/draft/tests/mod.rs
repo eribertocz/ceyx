@@ -2,6 +2,7 @@
 //! part: saving, reading and keeping current, and finding a key.
 
 mod key;
+mod named;
 mod read;
 mod save;
 

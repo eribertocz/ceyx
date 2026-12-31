@@ -20,22 +20,23 @@ contracts = { lines = 100.0, regions = 99.78 }
 crypto = { lines = 100.0, regions = 97.8 }
 dates = { lines = 85.0, regions = 80.0 }
 delivery = { lines = 97.2, regions = 95.5 }
+edits = { lines = 99.08, regions = 99.04 }
 events = { lines = 94.88, regions = 92.05 }
 http_client = { lines = 96.41, regions = 96.46 }
-http_server = { lines = 97.79, regions = 96.56 }
+http_server = { lines = 97.9, regions = 96.69 }
 images = { lines = 95.84, regions = 92.07 }
 index = { lines = 94.89, regions = 91.89 }
-library = { lines = 97.04, regions = 92.75 }
+library = { lines = 97.3, regions = 93.7 }
 limits = { lines = 99.78, regions = 99.42 }
 maintenance = { lines = 87.48, regions = 79.12 }
 receipt_check = { lines = 99.06, regions = 96.03 }
-roles = { lines = 99.29, regions = 99.49 }
+roles = { lines = 99.33, regions = 99.52 }
 sign_in = { lines = 100.0, regions = 96.88 }
 storage = { lines = 96.11, regions = 91.59 }
 telemetry = { lines = 96.32, regions = 95.38 }
 text = { lines = 100.0, regions = 100.0 }
 viewing = { lines = 85.0, regions = 80.0 }
-web_door = { lines = 95.27, regions = 92.44 }
+web_door = { lines = 97.0, regions = 94.3 }
 
 [browser]
 administration = { lines = 100.0, branches = 100.0 }

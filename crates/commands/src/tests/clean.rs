@@ -81,6 +81,7 @@ fn trashed_entry(store: &TestStore) -> (Identifier, String) {
             by: person.clone(),
         },
         description: None,
+        draft: None,
         endorsed: None,
         first_version: EntryStateContentName {
             generation: SafeInteger::new(0).unwrap(),

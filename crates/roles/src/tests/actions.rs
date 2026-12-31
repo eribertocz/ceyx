@@ -1,4 +1,4 @@
-//! The closed list of actions and the actions of 0.3.0 (ROL-2.5, CON-12.12, RDM-4.1).
+//! The closed list of actions and the actions of 0.5.0 (ROL-2.5, CON-12.12, RDM-4.1).
 
 use crate::{Action, Role};
 
@@ -47,7 +47,7 @@ fn rol_2_5_the_actions_are_the_closed_list_in_the_order_of_the_table() {
 }
 
 #[test]
-fn rol_2_5_the_actions_of_0_3_0_are_the_row_may_of_the_capabilities() {
+fn rol_2_5_the_actions_of_0_5_0_are_the_row_may_of_the_capabilities() {
     let existing: Vec<&str> = Action::ALL
         .into_iter()
         .filter(|action| action.exists())
@@ -57,14 +57,18 @@ fn rol_2_5_the_actions_of_0_3_0_are_the_row_may_of_the_capabilities() {
         existing,
         [
             "view",
+            "receipt",
             "favorites",
             "own_activity",
             "create",
+            "edit",
+            "publish",
             "organize",
             "delete",
             "endorse",
             "folders",
             "grant",
+            "download_definition",
             "personal_folder",
             "library_admin",
             "activity",

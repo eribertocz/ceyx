@@ -42,11 +42,14 @@ pub use request::{EntryChange, EntryRequest};
 pub use state::{StoredEntry, entry_body, entry_sequence, identity_of, read_entry, state_of_body};
 pub use viewer::ListViewer;
 
-pub(crate) use change::destination;
+pub(crate) use act::{ActMade, record_kind, write_act};
+pub(crate) use change::{destination, object, person_in, plain};
+pub(crate) use check::Planned;
 pub(crate) use claim::EntryHolders;
+pub(crate) use document::content_identity;
 pub(crate) use folders::{store_personal_folder, touch_personal_folders};
 pub(crate) use read::received;
-pub(crate) use state::ENTRY_STATE_VERSION;
+pub(crate) use state::{ENTRY_STATE_VERSION, content_of};
 
 #[cfg(test)]
 pub(crate) mod tests;

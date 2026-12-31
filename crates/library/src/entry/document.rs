@@ -37,24 +37,30 @@ fn person(person: &EntryStatePerson) -> EntryPersonIdentity {
 }
 
 /// The identity of the content `name`: `sha256:` and its digest (CON-48.3).
-fn identity_of(name: &EntryStateContentName) -> Result<Identity, Failure> {
+///
+/// # Errors
+///
+/// [`Failure::internal`] when the digest is not one, which its contract excludes.
+pub(crate) fn content_identity(name: &EntryStateContentName) -> Result<Identity, Failure> {
     Identity::parse(&format!("sha256:{}", name.sha256)).ok_or_else(Failure::internal)
 }
 
-/// The draft of `state` with no edit saved: its first version, changed when it was created
-/// (CON-48.3, STO-6.2); absent when it is the published version.
+/// The draft of `state` with no edit saved: the version a restore made it, changed when it was
+/// restored, or its first version, changed when it was created (CON-48.3, CON-48.6, STO-6.2);
+/// absent when it is the published version.
 fn draft_of(state: &EntryStateDocument) -> Result<Option<EntryCurrentDraft>, Failure> {
-    if state
-        .published
-        .as_ref()
-        .is_some_and(|published| published.content.sha256 == state.first_version.sha256)
-    {
+    let (content, at, by) = match &state.draft {
+        Some(draft) => (&draft.content, &draft.at, &draft.by),
+        None => (&state.first_version, &state.created.at, &state.created.by),
+    };
+    let published = state.published.as_ref();
+    if published.is_some_and(|published| published.content.sha256 == content.sha256) {
         return Ok(None);
     }
     Ok(Some(EntryCurrentDraft {
-        by: person(&state.created.by),
-        changed_at: state.created.at.clone(),
-        identity: identity_of(&state.first_version)?,
+        by: person(by),
+        changed_at: at.clone(),
+        identity: content_identity(content)?,
     }))
 }
 
@@ -67,7 +73,7 @@ fn published_of(state: &EntryStateDocument) -> Result<Option<EntryPublishedVersi
             Ok(EntryPublishedVersion {
                 at: published.at.clone(),
                 by: person(&published.by),
-                identity: identity_of(&published.content)?,
+                identity: content_identity(&published.content)?,
                 note: published.note.clone(),
             })
         })

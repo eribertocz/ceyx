@@ -231,8 +231,7 @@ fn encoded(body: ReplyBody, accepted: AcceptedCodings) -> Result<Encoded, Failur
         }
         ReplyBody::EventStream(stream) => Ok(streamed(EVENT_STREAM_MEDIA_TYPE.to_owned(), stream)),
         ReplyBody::Download(download) => {
-            let name = format!("attachment; filename=\"{}\"", download.file_name);
-            let media_type = download.media_type.clone();
+            let (media_type, name) = (download.media_type.clone(), download.disposition.clone());
             let (stream, work) = download.into_course();
             Ok(Encoded {
                 work: Some(work),

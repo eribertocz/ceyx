@@ -314,6 +314,7 @@ and of the ones it consumes. The contracts themselves are in 11.2 to 11.10.
 | Library | `ceyx.library_request` (CON-62) | A request of the library: an act on a folder or an entry, a creation, a search | Browser, programs | Server | No |
 | Library | `ceyx.access_preview` (CON-63) | The answer of an act in `try` mode: who gains and who loses access to what | Server | Browser | No |
 | Library | `ceyx.page` (CON-64) | One page of a list: its items and the cursor of the next | Server | Browser, programs | No |
+| Library | `ceyx.entry_version` (CON-68) | One version of the history of an entry: which, when, who and the note | Server | Browser, programs | No |
 | Library | `ceyx.public_link` | A public link: dashboard, pinned version, expiry, limits; never the password itself | Administration | Server | Yes |
 | Library | `ceyx.person` | The minimum Ceyx keeps about a person, and what the person set for themselves | Server | Server, browser | Yes |
 | Library | `ceyx.sessions` (CON-44) | The sessions of the person who asks, as they see them | Server | Browser | No |

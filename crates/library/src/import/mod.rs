@@ -14,7 +14,6 @@ mod check;
 mod file;
 mod name;
 mod refusal;
-mod search;
 mod slots;
 
 use ceyx_contracts::document::Identifier;

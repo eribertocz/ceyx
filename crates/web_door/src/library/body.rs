@@ -108,7 +108,16 @@ impl LibraryRequest {
     ///
     /// `CYX_INTERNAL` when it is absent, which the schema excludes for every act that has it.
     pub(super) fn on(&self) -> Result<Identity, Failure> {
-        self.text("on")
+        self.identity("on")
+    }
+
+    /// The identity member `name`.
+    ///
+    /// # Errors
+    ///
+    /// `CYX_INTERNAL` when it is absent, which the schema excludes for every request that has it.
+    pub(super) fn identity(&self, name: &str) -> Result<Identity, Failure> {
+        self.text(name)
             .and_then(|text| Identity::parse(&text))
             .ok_or_else(Failure::internal)
     }

@@ -11,7 +11,7 @@ use ceyx_contracts::generated::{
 /// The most characters of the client name of a program (CON-15.7).
 const LONGEST_PROGRAM: usize = 200;
 
-/// An act of 0.3.0 that a module records (CON-15.17). The records of the log itself
+/// An act of 0.5.0 that a module records (CON-15.8, CON-15.17). The records of the log itself
 /// (`chain_opened`, `chain_closed`, `day_closed`, `records_removed`) and `refusals_summed` are
 /// written by this module, never given.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -56,11 +56,17 @@ pub enum RecordedAct {
     ReassignPersonalFolder,
     /// `delete_library_panel`: the act `delete` of a library panel (CON-15.17).
     DeleteLibraryPanel,
+    /// `publish`.
+    Publish,
+    /// `restore`.
+    Restore,
+    /// `download_definition`.
+    DownloadDefinition,
 }
 
 impl RecordedAct {
-    /// Every act of 0.3.0 a module records.
-    pub const ALL: [Self; 20] = [
+    /// Every act of 0.5.0 a module records.
+    pub const ALL: [Self; 23] = [
         Self::SignIn,
         Self::SignOut,
         Self::SessionsEnded,
@@ -81,6 +87,9 @@ impl RecordedAct {
         Self::SetGrants,
         Self::ReassignPersonalFolder,
         Self::DeleteLibraryPanel,
+        Self::Publish,
+        Self::Restore,
+        Self::DownloadDefinition,
     ];
 
     /// The name of the act in the record (CON-15.8).
@@ -107,15 +116,22 @@ impl RecordedAct {
             Self::SetGrants => ActivityRecordAct::SetGrants,
             Self::ReassignPersonalFolder => ActivityRecordAct::ReassignPersonalFolder,
             Self::DeleteLibraryPanel => ActivityRecordAct::DeleteLibraryPanel,
+            Self::Publish => ActivityRecordAct::Publish,
+            Self::Restore => ActivityRecordAct::Restore,
+            Self::DownloadDefinition => ActivityRecordAct::DownloadDefinition,
         }
     }
 
     /// Whether the act changes a stored item by a step that names its record, so that it is
-    /// recorded `attempted` before it is done (CON-15.4). `sign_in`, `sign_out` and
-    /// `sessions_ended` have no item step: they are written once with their final outcome.
+    /// recorded `attempted` before it is done (CON-15.4). `sign_in`, `sign_out`,
+    /// `sessions_ended` and `download_definition` have no item step: they are written once with
+    /// their final outcome.
     #[must_use]
     pub const fn has_item_step(self) -> bool {
-        !matches!(self, Self::SignIn | Self::SignOut | Self::SessionsEnded)
+        !matches!(
+            self,
+            Self::SignIn | Self::SignOut | Self::SessionsEnded | Self::DownloadDefinition
+        )
     }
 }
 

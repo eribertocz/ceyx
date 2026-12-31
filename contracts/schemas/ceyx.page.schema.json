@@ -24,7 +24,8 @@
             "ceyx.activity_record",
             "ceyx.search_entry",
             "ceyx.admin_person",
-            "ceyx.admin_personal_folder"
+            "ceyx.admin_personal_folder",
+            "ceyx.entry_version"
           ]
         }
       },
@@ -117,6 +118,21 @@
           },
           "then": {
             "$ref": "ceyx.admin_personal_folder.schema.json"
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "contract"
+            ],
+            "properties": {
+              "contract": {
+                "const": "ceyx.entry_version"
+              }
+            }
+          },
+          "then": {
+            "$ref": "ceyx.entry_version.schema.json"
           }
         }
       ]

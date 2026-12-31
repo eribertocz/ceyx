@@ -10,10 +10,12 @@ mod lists;
 mod model_names;
 mod panels;
 mod previews;
+mod publishing;
 mod refusals;
 mod refused;
 mod routes;
 mod store;
+mod versions;
 
 use std::net::{IpAddr, Ipv4Addr};
 use std::time::Duration;
@@ -21,6 +23,9 @@ use std::time::Duration;
 use ceyx_activity_log::record::Recorder;
 use ceyx_clock_and_randomness::{ManualClock, ScriptedRandomness, WallTime};
 use ceyx_configuration::{Configuration, Registry, read};
+use ceyx_contracts::document::{
+    DocumentLimits, MaxDepth, MaxDocumentBytes, Node, read_open_json_object,
+};
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::Uuid as ContractUuid;
 use ceyx_delivery::{CatalogFuture, CatalogOfPerson};
@@ -267,6 +272,8 @@ impl Server {
             metrics: kept(ceyx_telemetry::Metrics::disabled()),
             sessions: kept(AskedBy(person, self.acted)),
             catalogs: kept(NoCatalog),
+            check: kept(ceyx_edits::DefinitionCheck::default()),
+            edits: kept(ceyx_edits::NoEditYet),
         }
     }
 
@@ -350,11 +357,19 @@ fn code_of(reply: &Reply) -> Option<String> {
     Some(text[at..at + text[at..].find('"')?].to_owned())
 }
 
-/// The text member `name` of the JSON object `body`, at its first place.
+/// The text member `name` of the JSON object `body`, not one of an object inside it.
 fn member(body: &str, name: &str) -> Option<String> {
-    let key = format!("\"{name}\":\"");
-    let at = body.find(&key)? + key.len();
-    Some(body[at..at + body[at..].find('"')?].to_owned())
+    let limits = DocumentLimits {
+        bytes: MaxDocumentBytes::new(16_777_216).unwrap(),
+        depth: MaxDepth::new(32).unwrap(),
+    };
+    let Ok(Node::Object(members)) = read_open_json_object(body.as_bytes(), limits) else {
+        panic!("a JSON object: {body}");
+    };
+    members.into_iter().find_map(|(key, value)| match value {
+        Node::Text(text) if key == name => Some(text),
+        _ => None,
+    })
 }
 
 /// A `ceyx.library_request` of `request` with the members `more`.

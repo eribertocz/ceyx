@@ -34,21 +34,24 @@ pub(super) struct EntryInput<'a> {
 
 /// What a checked act writes and records.
 #[derive(Clone, Debug, PartialEq)]
-pub(super) struct Planned {
+pub(crate) struct Planned {
     /// The state of the entry after the act.
-    pub(super) state: EntryStateDocument,
+    pub(crate) state: EntryStateDocument,
+    /// The bytes of the version it publishes, when no content holds them yet: they are written as
+    /// content before its step, and the published version then names them (STO-3.4).
+    pub(crate) version: Option<Vec<u8>>,
     /// The name the act claims before its step (CON-16.14).
-    pub(super) claim: Option<ClaimName>,
+    pub(crate) claim: Option<ClaimName>,
     /// The name the entry leaves, released after its step (CON-16.14).
-    pub(super) release: Option<ClaimName>,
+    pub(crate) release: Option<ClaimName>,
     /// The person's own personal folder, stored by the act before its step (ROL-10.1).
-    pub(super) personal: Option<TreeChange>,
+    pub(crate) personal: Option<TreeChange>,
     /// The folders the act takes the entry out of or into, for the day of last use (CON-49.4).
-    pub(super) folders: Vec<Identifier>,
+    pub(crate) folders: Vec<Identifier>,
     /// What it changed, as CON-15.16 gives it.
-    pub(super) before: Option<Node>,
+    pub(crate) before: Option<Node>,
     /// The same, after.
-    pub(super) after: Option<Node>,
+    pub(crate) after: Option<Node>,
 }
 
 /// `code` as a failure.

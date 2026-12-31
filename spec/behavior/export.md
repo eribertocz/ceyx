@@ -224,14 +224,22 @@ exports), PVT-7 and RCT-5.3.
   name is the `name` of `dashboard.json`; when that name is taken in the folder (CON-16.3), the
   draft takes the name followed by a space and the smallest number from 2 in parentheses that
   is free (`Sales (2)`), so importing the same file twice gives two drafts (EXP-7.3).
-- **EXP-7.10.** **What an import checks before the check of CON-6 exists.** Until the stages of
-  that check enter, an import checks each document against its contract (CON-1.19) and its own
+- **EXP-7.10.** **What an import checks before the check of CON-6 exists.** Until the
+  complete check enters (0.10.0), an import checks each document against its contract (CON-1.19) and its own
   references: every library panel the dashboard links is in `panels/`, every image named is in
   `images/`, and every link between tabs and panels names one of the file. Nothing of the model
   is checked. A finding answers `CYX_EXP_IMPORT_INVALID` with `location.pointer` inside the
   member, prefixed by the member's name as one token of the pointer (`/panels~1p_a1.json/name`,
   RFC 6901), and nothing is written (EXP-7.4). An accepted import answers 201 with the
   `ceyx.entry` of the draft.
+- **EXP-7.11.** **How the file is given.** `download_definition` answers 200 with the ZIP of
+  EXP-7.7 as `application/zip`, with `Cache-Control: no-store` (EXP-6.6). Its name is that of the
+  entry and `.zip`, by the rule of EXP-6.5. Every document in it is in its canonical form
+  (CON-1.5) and has passed Delivery with the catalog of the person who asks (CON-1.25): the file
+  never tells what the screen would not. The same version, person and catalog give the same bytes.
+  Only a person whose catalog has every item gets the whole definition; imported, it gives a
+  dashboard equal to the one downloaded but for its new identifiers (EXP-7.3) and the `hash` of its
+  JPEG images, which an import writes again (EXP-7.4).
 
 ## Errors
 
@@ -292,6 +300,7 @@ exports), PVT-7 and RCT-5.3.
 | 37 | A body of 21 MB; a body sent as `application/json` | `CYX_EXP_IMPORT_TOO_LARGE` before reading further; `CYX_HTTP_BODY_INVALID` | EXP-7.8 |
 | 38 | The same file imported twice into one folder; once without `folder`; once into a folder where the person has View | `Sales` and `Sales (2)`; a draft in the personal folder; `CYX_LIB_NOT_ALLOWED` | EXP-7.9, EXP-7.3 |
 | 39 | A dashboard that links a panel missing from `panels/`; a panel whose `name` is empty; a metric the model does not have | `CYX_EXP_IMPORT_INVALID`; the same at `/panels~1p_a1.json/name`; accepted in 0.3.0 | EXP-7.10 |
+| 40 | A definition downloaded by a person whose catalog lacks one metric; by one who has them all, twice, then imported | The panel without its data (ROL-4.1), no name of the metric in any byte; the same bytes twice, and an equal dashboard but for its identifiers, its images PNG and WebP | EXP-7.11, EXP-7.3 |
 
 ## To verify
 

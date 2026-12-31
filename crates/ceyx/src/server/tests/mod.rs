@@ -18,6 +18,7 @@ mod maintenance;
 mod observability;
 mod overload;
 mod pki;
+mod publishing;
 mod read_only;
 mod read_only_streams;
 mod readiness;

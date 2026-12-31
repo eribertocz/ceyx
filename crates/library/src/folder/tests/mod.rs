@@ -2,7 +2,7 @@
 //! recorder and feed of a server, one file per part.
 
 mod acts;
-mod at_once;
+pub(crate) mod at_once;
 mod at_size;
 pub(crate) mod grants;
 mod outcomes;

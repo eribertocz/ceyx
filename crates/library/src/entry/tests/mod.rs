@@ -72,6 +72,7 @@ pub(crate) fn dashboard(
             },
         },
         description: None,
+        draft: None,
         endorsed: None,
         first_version: EntryStateContentName {
             generation: SafeInteger::new(0).unwrap(),

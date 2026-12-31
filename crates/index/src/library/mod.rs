@@ -28,6 +28,7 @@ mod folders;
 mod held_by;
 mod index;
 mod packed;
+mod packing;
 mod postings;
 mod read_out;
 mod rebuild;

@@ -149,6 +149,7 @@ pub(crate) fn state_of(
             by: by.clone(),
         },
         description: Some(texts.description),
+        draft: None,
         endorsed: None,
         first_version: content_name(draft)?,
         folder: folder.clone(),

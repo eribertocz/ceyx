@@ -160,7 +160,7 @@ Where every chapter and every rule lives.
 | CON-33 | The event stream | [`contracts/http.md`](contracts/http.md) | CON-33.1, CON-33.2, CON-33.3, CON-33.4, CON-33.5, CON-33.6 |
 | CON-34 | Downloads and files | [`contracts/http.md`](contracts/http.md) | CON-34.1, CON-34.2, CON-34.3, CON-34.4, CON-34.5, CON-34.6 |
 | CON-35 | The model through Ceyx | [`contracts/http.md`](contracts/http.md) | CON-35.1, CON-35.2, CON-35.3, CON-35.4 |
-| CON-36 | The rules of the check | [`contracts/check-rules.md`](contracts/check-rules.md) | CON-36.1, CON-36.2, CON-36.3, CON-36.4, CON-36.5, CON-36.6, CON-36.7 |
+| CON-36 | The rules of the check | [`contracts/check-rules.md`](contracts/check-rules.md) | CON-36.1, CON-36.2, CON-36.3, CON-36.4, CON-36.5, CON-36.6, CON-36.7, CON-36.8 |
 | CON-37 | `ceyx.step` | [`contracts/storage.md`](contracts/storage.md) | CON-37.1, CON-37.2, CON-37.3, CON-37.4, CON-37.5, CON-37.6 |
 | CON-38 | Options of each panel type | [`contracts/panel-options.md`](contracts/panel-options.md) | CON-38.1, CON-38.2, CON-38.3, CON-38.4, CON-38.5, CON-38.6, CON-38.7, CON-38.8, CON-38.9 |
 | CON-39 | `ceyx.feed_records` | [`contracts/storage.md`](contracts/storage.md) | CON-39.1, CON-39.2, CON-39.3 |
@@ -172,7 +172,7 @@ Where every chapter and every rule lives.
 | CON-45 | The routes of sign-in and sign-out | [`contracts/http.md`](contracts/http.md) | CON-45.1, CON-45.2, CON-45.3, CON-45.4, CON-45.5, CON-45.6, CON-45.7, CON-45.8, CON-45.9 |
 | CON-46 | `ceyx.person_change` | [`contracts/person.md`](contracts/person.md) | CON-46.1, CON-46.2, CON-46.3, CON-46.4, CON-46.5, CON-46.6, CON-46.7, CON-46.8 |
 | CON-47 | `ceyx.resources` | [`contracts/storage.md`](contracts/storage.md) | CON-47.1 |
-| CON-48 | `ceyx.entry_state` | [`contracts/library-storage.md`](contracts/library-storage.md) | CON-48.1, CON-48.2, CON-48.3, CON-48.4, CON-48.5 |
+| CON-48 | `ceyx.entry_state` | [`contracts/library-storage.md`](contracts/library-storage.md) | CON-48.1, CON-48.2, CON-48.3, CON-48.4, CON-48.5, CON-48.6 |
 | CON-49 | `ceyx.folder_tree` | [`contracts/library-storage.md`](contracts/library-storage.md) | CON-49.1, CON-49.2, CON-49.3, CON-49.4, CON-49.5 |
 | CON-50 | `ceyx.folder_tree_part` | [`contracts/library-storage.md`](contracts/library-storage.md) | CON-50.1, CON-50.2, CON-50.3, CON-50.4 |
 | CON-51 | `ceyx.grants` | [`contracts/library-storage.md`](contracts/library-storage.md) | CON-51.1, CON-51.2, CON-51.3 |
@@ -186,12 +186,13 @@ Where every chapter and every rule lives.
 | CON-59 | `ceyx.bundles` | [`contracts/library-storage.md`](contracts/library-storage.md) | CON-59.1, CON-59.2, CON-59.3 |
 | CON-60 | `ceyx.bundle_files` | [`contracts/library-storage.md`](contracts/library-storage.md) | CON-60.1, CON-60.2, CON-60.3 |
 | CON-61 | `ceyx.end` | [`contracts/library-storage.md`](contracts/library-storage.md) | CON-61.1, CON-61.2, CON-61.3 |
-| CON-62 | `ceyx.library_request` | [`contracts/library-requests.md`](contracts/library-requests.md) | CON-62.1, CON-62.2, CON-62.3, CON-62.4, CON-62.5, CON-62.6 |
+| CON-62 | `ceyx.library_request` | [`contracts/library-requests.md`](contracts/library-requests.md) | CON-62.1, CON-62.2, CON-62.3, CON-62.4, CON-62.5, CON-62.6, CON-62.7 |
 | CON-63 | `ceyx.access_preview` | [`contracts/library-requests.md`](contracts/library-requests.md) | CON-63.1, CON-63.2, CON-63.3, CON-63.4 |
 | CON-64 | `ceyx.page` and the parameters of a list | [`contracts/library-requests.md`](contracts/library-requests.md) | CON-64.1, CON-64.2, CON-64.3, CON-64.4, CON-64.5, CON-64.6 |
 | CON-65 | Search in 0.3.0 | [`contracts/library-requests.md`](contracts/library-requests.md) | CON-65.1, CON-65.2 |
 | CON-66 | A folder deleted with its content | [`contracts/library-requests.md`](contracts/library-requests.md) | CON-66.1, CON-66.2, CON-66.3, CON-66.4 |
 | CON-67 | The routes of Administration | [`contracts/administration-routes.md`](contracts/administration-routes.md) | CON-67.1, CON-67.2, CON-67.3, CON-67.4, CON-67.5, CON-67.6, CON-67.7, CON-67.8, CON-67.9, CON-67.10 |
+| CON-68 | `ceyx.entry_version` | [`contracts/library-requests.md`](contracts/library-requests.md) | CON-68.1, CON-68.2, CON-68.3, CON-68.4 |
 | DSG-1 | Layers of values | [`interface/design-system.md`](interface/design-system.md) | DSG-1.1, DSG-1.2, DSG-1.3, DSG-1.4, DSG-1.5, DSG-1.6, DSG-1.7, DSG-1.8, DSG-1.9 |
 | DSG-2 | Color | [`interface/design-system.md`](interface/design-system.md) | DSG-2.1, DSG-2.2, DSG-2.3, DSG-2.4, DSG-2.5, DSG-2.6 |
 | DSG-3 | Chart colors | [`interface/design-system.md`](interface/design-system.md) | DSG-3.1, DSG-3.2, DSG-3.3, DSG-3.4, DSG-3.5, DSG-3.6, DSG-3.7, DSG-3.8, DSG-3.9, DSG-3.10, DSG-3.11, DSG-3.12 |
@@ -264,7 +265,7 @@ Where every chapter and every rule lives.
 | EXP-4 | Excel | [`behavior/export.md`](behavior/export.md) | EXP-4.1, EXP-4.2, EXP-4.3, EXP-4.4, EXP-4.5, EXP-4.6 |
 | EXP-5 | Parquet | [`behavior/export.md`](behavior/export.md) | EXP-5.1, EXP-5.2, EXP-5.3, EXP-5.4 |
 | EXP-6 | Running an export | [`behavior/export.md`](behavior/export.md) | EXP-6.1, EXP-6.2, EXP-6.3, EXP-6.4, EXP-6.5, EXP-6.6, EXP-6.7, EXP-6.8, EXP-6.9, EXP-6.10 |
-| EXP-7 | A dashboard as a file | [`behavior/export.md`](behavior/export.md) | EXP-7.1, EXP-7.2, EXP-7.3, EXP-7.4, EXP-7.5, EXP-7.6, EXP-7.7, EXP-7.8, EXP-7.9, EXP-7.10 |
+| EXP-7 | A dashboard as a file | [`behavior/export.md`](behavior/export.md) | EXP-7.1, EXP-7.2, EXP-7.3, EXP-7.4, EXP-7.5, EXP-7.6, EXP-7.7, EXP-7.8, EXP-7.9, EXP-7.10, EXP-7.11 |
 | FLU-1 | Roles | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-1.0, FLU-1.1, FLU-1.2 |
 | FLU-2 | Who does what | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-2.1 |
 | FLU-3 | Repository rules | [`engineering/development-workflow.md`](engineering/development-workflow.md) | FLU-3.1, FLU-3.2, FLU-3.3, FLU-3.4, FLU-3.5, FLU-3.6 |

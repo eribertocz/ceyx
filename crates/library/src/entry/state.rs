@@ -1,16 +1,19 @@
 //! The state of an entry in storage: the sequence `entries/<id>`, whose every step holds the
 //! whole `ceyx.entry_state` (CON-48.1, CON-48.2, CON-48.5).
 
+use std::fmt::Write as _;
+
 use ceyx_contracts::document::{
     ContractName, ContractVersion, DocumentIdentity, DocumentLimits, Identifier, MaxDepth,
-    MaxDocumentBytes, ReadDocument, canonical_bytes, read_document,
+    MaxDocumentBytes, ReadDocument, SafeInteger, canonical_bytes, read_document,
 };
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_contracts::generated::{
-    EntryStateDocument, Identity, StepBody, read_entry_state, write_entry_state,
+    EntryStateContentName, EntryStateDocument, Identity, StepBody, read_entry_state,
+    write_entry_state,
 };
 use ceyx_storage::removal::{SequenceState, read_sequence};
-use ceyx_storage::sequence::{SequenceName, Step};
+use ceyx_storage::sequence::{ContentName, SequenceName, Step};
 use ceyx_storage::store::ObjectStore;
 use ceyx_text::normalization::is_nfc;
 
@@ -33,6 +36,22 @@ pub struct StoredEntry {
     pub state: EntryStateDocument,
     /// The identity of the body of its state (CON-48.3).
     pub identity: Identity,
+}
+
+/// The content `name` as the state names it (CON-48.2).
+///
+/// # Errors
+///
+/// [`Failure::internal`] when it has no form in the contract, which it has.
+pub(crate) fn content_of(name: &ContentName) -> Result<EntryStateContentName, Failure> {
+    let mut sha256 = String::with_capacity(64);
+    for byte in name.digest() {
+        write!(sha256, "{byte:02x}").map_err(|_| Failure::internal())?;
+    }
+    Ok(EntryStateContentName {
+        generation: SafeInteger::new(i64::from(name.generation())).ok_or_else(Failure::internal)?,
+        sha256,
+    })
 }
 
 /// The sequence of the entry `id`, `entries/<id>` (STO-2.3).

@@ -45,10 +45,12 @@ async fn con_48_1_con_48_3_case_3_one_identity_of_the_body_and_a_may_per_person(
     assert_eq!(by_reader.identity, stored.identity);
     assert_ne!(by_admin.may, by_reader.may);
     assert!(by_reader.draft.is_none());
-    assert!(
-        by_admin.draft.is_none(),
-        "`edit` comes with 0.10.0 (RDM-4.1)"
+    let draft = by_admin.draft.unwrap();
+    assert_eq!(
+        draft.identity.as_str(),
+        format!("sha256:{}", "ab".repeat(32))
     );
+    assert_eq!(draft.changed_at, by_admin.created.at);
     assert_eq!(stored.state.changed.as_str(), "2026-12-18T09:00:00.000Z");
 }
 

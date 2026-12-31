@@ -6,7 +6,7 @@ use ceyx_clock_and_randomness::Clock as _;
 use ceyx_contracts::document::{Identifier, SafeInteger};
 use ceyx_contracts::generated::{
     EntryStateContentName, EntryStateContract, EntryStateCreated, EntryStateDocument,
-    EntryStateKind, EntryStatePerson, EntryStateTrash, Instant,
+    EntryStateDraft, EntryStateKind, EntryStatePerson, EntryStateTrash, Instant,
 };
 use ceyx_library::entry::{entry_body, entry_sequence, read_entry};
 use ceyx_library::trash::trash_time;
@@ -47,6 +47,7 @@ pub(super) fn trashed_dashboard(id: &Identifier, digits: &str, until: &str) -> E
             by: person.clone(),
         },
         description: None,
+        draft: None,
         endorsed: None,
         first_version: EntryStateContentName {
             generation: SafeInteger::new(0).unwrap(),
@@ -78,7 +79,20 @@ async fn sto_9_10_sto_9_8_con_16_8_an_entry_past_its_time_ends_with_removed_and_
     server
         .store
         .put(&format!("content/{digits}/0"), b"version".to_vec());
-    let state = trashed_dashboard(&id, &digits, "2026-12-18T10:00:00.000Z");
+    let restored = "ce".repeat(32);
+    server
+        .store
+        .put(&format!("content/{restored}/0"), b"restored".to_vec());
+    let mut state = trashed_dashboard(&id, &digits, "2026-12-18T10:00:00.000Z");
+    state.draft = Some(EntryStateDraft {
+        after: SafeInteger::new(0).unwrap(),
+        at: state.changed.clone(),
+        by: state.created.by.clone(),
+        content: EntryStateContentName {
+            generation: SafeInteger::new(0).unwrap(),
+            sha256: restored.clone(),
+        },
+    });
     let step = NewStep {
         holding: StepHolding::State(entry_body(&state).unwrap()),
         record_id: None,
@@ -94,6 +108,12 @@ async fn sto_9_10_sto_9_8_con_16_8_an_entry_past_its_time_ends_with_removed_and_
     server.advance_hours(25);
     assert_eq!(turn(&server, &[]).await, Cleaned::Deleted(condemned));
     assert!(server.store.names(&format!("content/{digits}")).is_empty());
+    assert!(
+        server
+            .store
+            .names(&format!("content/{restored}"))
+            .is_empty()
+    );
     assert!(matches!(
         read_sequence(server.store, &sequence).await.unwrap(),
         SequenceState::Gone { .. }

@@ -2,8 +2,9 @@
 //!
 //! [`LibraryRoutes`] serves `GET /folders`, `GET /folders/{folder}`, `POST /folders`,
 //! `POST /folders/{folder}/acts`, `GET /entries`, `POST /search`, `POST /entries`,
-//! `GET /entries/{entry}` and `POST /entries/{entry}/acts` for the person of the session
-//! ([`LibrarySessions`]). Each act is made on the state its body names (`on`), and `try` is a
+//! `GET /entries/{entry}`, `POST /entries/{entry}/acts`, `GET /entries/{entry}/versions`,
+//! `GET /entries/{entry}/versions/{version}`, `GET /entries/{entry}/draft` and
+//! `POST /entries/{entry}/check` for the person of the session ([`LibrarySessions`]). Each act is made on the state its body names (`on`), and `try` is a
 //! boolean of the body, never a header (CON-26.6). Parameters are refused before any item is
 //! read (CON-64.3); a request of a later version answers `CYX_NOT_YET_AVAILABLE` after the
 //! session is checked and the body read, before the role (CON-62.5). What does not exist and
@@ -16,14 +17,17 @@
 //! name, a text or an identifier of a person.
 
 mod body;
+mod check;
 mod entries;
 mod folders;
 mod import;
 mod parameters;
 mod person;
+mod publishing;
 mod refusal;
 mod refused;
 mod routes;
+mod versions;
 
 pub use person::{ActedOn, LibraryPerson, LibrarySessions, OwnerFuture, PersonFuture};
 pub use routes::LibraryRoutes;

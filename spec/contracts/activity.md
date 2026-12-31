@@ -22,7 +22,7 @@ this file fixes what a record is, when it is written and how the log proves it i
   (STO-4.16). The outcome a reader of the log receives is derived: `done`
   when the item's sequence holds a step that names the record, `not_done` otherwise (the
   step lost a race or the server stopped). An act with no item step (`sign_in`, `sign_out`,
-  `sessions_ended`, `export_asked`, `receipt_failed`) is written once with its final outcome,
+  `sessions_ended`, `export_asked`, `receipt_failed`, `download_definition`) is written once with its final outcome,
   before it is answered; when that record cannot be written, the act is undone where it can be
   and answers `CYX_ACT_UNAVAILABLE`: a session just created by a sign-in is ended again and the
   sign-in shows "Could not sign in"; a session that a sign-out or `sessions_ended` ended stays
@@ -37,6 +37,7 @@ this file fixes what a record is, when it is written and how the log proves it i
   | The acts on folders, `reassign_personal_folder` | `folders` |
   | `set_grants` | `grants/<id>`, `<id>` the `object.id` |
   | `forget_person` | The record of the person `object.person` names (`people/<name>`), its step `forgotten` |
+  | From 0.5.0: `publish`, `restore` | `entries/<id>`, `<id>` the `object.id` |
 
   `sessions_ended` has `object` of kind `person` naming the person whose sessions ended, one
   record for every session ended by one act; ending one session by its handle gives `object`
@@ -148,7 +149,7 @@ this file fixes what a record is, when it is written and how the log proves it i
   (CON-31). Without `from`, the list starts with the newest record; without `to`, it reaches
   the oldest kept. A person with `own_activity` and without `activity` who names another
   person answers `CYX_ACT_NOT_ALLOWED`.
-- **CON-15.16.** **What `before` and `after` hold**, per act of 0.3.0; an act not listed has
+- **CON-15.16.** **What `before` and `after` hold**, per act; an act not listed has
   neither:
 
 | Act | `before` | `after` |
@@ -161,6 +162,11 @@ this file fixes what a record is, when it is written and how the log proves it i
 | `delete_folder` | `parent` and `name` | — |
 | `set_grants` | `grants` | `grants` |
 | `reassign_personal_folder` | `owner` | `owner` |
+| `publish` | `published`: the `identity` of the version, absent when there was none | `published`, the same; and `note` when given |
+| `restore` | `draft`: the `identity` of the draft | `draft`, the same |
+
+  The `object.version` of `publish` and `restore` is `on`, as for the other acts on an entry; that
+  of `download_definition` is the version or the draft downloaded.
 
 - **CON-15.17.** **The acts of 0.3.0** are `sign_in`, `sign_out`, `sessions_ended`,
   `forget_person`, `import`, `rename`, `set_tags`, `move`, `delete`, `recover`, `endorse`,
@@ -222,6 +228,7 @@ this file fixes what a record is, when it is written and how the log proves it i
 | 28 | A `create_folder`, a `rename` and an `import` | No field of the record holds a value of a dashboard, a filter value or a member; the import names the draft, never the content of the file | CON-15.2 |
 | 29 | From 0.5.0: storage refuses the record of a publish | Nothing is published; `CYX_ACT_UNAVAILABLE` | CON-15.4 |
 | 30 | From 0.5.0: two servers publish the same draft at once | Two records `attempted`; delivered as one `done` and one `not_done` | CON-15.4 |
+| 30a | From 0.5.0: a definition downloaded; one refused because the person lacks `download_definition` | One record `done` with the version downloaded, written before the file is answered; one `refused` | CON-15.4, CON-15.16, CON-15.18 |
 | 31 | From 0.14.0: `ceyx install` adds a map resource | A record with `actor.kind` `operator`, `command` `install` and `door` `command` | CON-15.7 |
 | 32 | 13 refused acts of one person in one minute, the first with `CYX_HTTP_ROUTE_NOT_FOUND` | 10 records `refused`; then one `refusals_summed` `refused` with that code and `count` 3, written with the next record of the server or when its chain closes | CON-15.9 |
 | 33 | `DELETE /me/sessions/{session}` with a handle of 64 lowercase hexadecimal digits that is not a live session of the person; with the handle `abc` | `sessions_ended` `refused` with `CYX_HTTP_ROUTE_NOT_FOUND` and `object` of kind `session`; no record | CON-15.9 |

@@ -1,4 +1,4 @@
-"""The check `silence` (TST-2.5 kind 5, ENG-5.9): every route of 0.3.0 that names an item answers
+"""The check `silence` (TST-2.5 kind 5, ENG-5.9): every route up to 0.5.0 that names an item answers
 a person who may not see it as if it did not exist. Each case asks twice, once with the `id` of
 an item of the other side and once with an `id` that names nothing, and compares the answers."""
 import unittest
@@ -112,6 +112,35 @@ class Silence(LibraryCase):
     def test_con_13_4_an_entry_read(self):
         def check(asker, hidden):
             self.assert_silent(lambda entry: asker.get(f"/entries/{entry}"), hidden["id"], ABSENT_ENTRY)
+
+        self.each(self.entries, check)
+
+    def test_con_62_7_the_versions_and_the_draft_of_an_entry(self):
+        def check(asker, hidden):
+            draft = hidden.get("draft", {}).get("identity", ANY_STATE)
+            for path in ("versions", "versions?limit=1", f"versions/{draft}", "draft"):
+                self.assert_silent(
+                    lambda entry: asker.get(f"/entries/{entry}/{path}"), hidden["id"], ABSENT_ENTRY
+                )
+            for fields in ({}, {"tab": "t_summary"}, {"panel": "p_region"}):
+                body = request_document("check", version=draft, **fields)
+                self.assert_silent(
+                    lambda entry: asker.post(f"/entries/{entry}/check", body), hidden["id"], ABSENT_ENTRY
+                )
+
+        self.each(self.entries, check)
+
+    def test_con_62_7_every_act_on_a_version_of_an_entry(self):
+        def check(asker, hidden):
+            draft = hidden.get("draft", {}).get("identity", ANY_STATE)
+            for request, fields in (
+                ("publish", {"draft": draft}), ("restore", {"version": draft}),
+                ("download_definition", {}), ("download_definition", {"version": draft}),
+            ):
+                body = request_document(request, on=hidden["identity"], **fields)
+                self.assert_silent(
+                    lambda entry: asker.post(f"/entries/{entry}/acts", body), hidden["id"], ABSENT_ENTRY
+                )
 
         self.each(self.entries, check)
 

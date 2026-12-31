@@ -2,7 +2,7 @@
 //! check, the repair, the backup and the restore share.
 //!
 //! A step names content only where its contract says so: `stored.snapshot` of `ceyx.edit`,
-//! `first_version` and `published.content` of `ceyx.entry_state`, `parts` of `ceyx.folder_tree`,
+//! `first_version`, `published.content` and `draft.content` of `ceyx.entry_state`, `parts` of `ceyx.folder_tree`,
 //! `snapshot` and `condemned` of `ceyx.work_step`, `parts` of `ceyx.activity_joined` and `files`
 //! of `ceyx.bundles`; and what the content it names names in turn: `parts` of `ceyx.snapshot`
 //! and `files` of `ceyx.bundle_files`. A body that does not read strictly names nothing: its
@@ -110,14 +110,17 @@ fn named_by_edit(read: &ReadDocument) -> Option<ContentName> {
     content_of(digits, snapshot.generation.get())
 }
 
-/// The first version and the published content the `ceyx.entry_state` `read` names (CON-48).
+/// The first version, the published content and the restored draft the `ceyx.entry_state` `read`
+/// names (CON-48).
 fn named_by_entry(read: &ReadDocument) -> Vec<ContentName> {
     let Ok(state) = read_entry_state(read) else {
         return Vec::new();
     };
     let published = state.published.as_ref().map(|published| &published.content);
+    let draft = state.draft.as_ref().map(|draft| &draft.content);
     std::iter::once(&state.first_version)
         .chain(published)
+        .chain(draft)
         .filter_map(|name| content_of(&name.sha256, name.generation.get()))
         .collect()
 }

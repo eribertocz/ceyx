@@ -107,13 +107,13 @@ async fn prf_5_7_a_read_is_retried_at_most_two_times() {
 }
 
 #[tokio::test]
-async fn prf_5_4_the_first_read_of_a_new_store_is_not_retried() {
+async fn prf_5_4_the_first_read_of_a_new_store_is_retried_too() {
     let mut neighbor = Neighbor::start(vec![status(503), found(&[1])]).await;
-    let rig = plain_rig(&neighbor);
-    let failure = rig.store.read(&name("a"), 16).await.err().unwrap();
-    assert_eq!(code_and_wait(&failure), ("CYX_STO_UNAVAILABLE", Some(5)));
-    yield_a_few_times().await;
-    assert_eq!(neighbor.received().len(), 1);
+    let mut rig = plain_rig(&neighbor);
+    let read = spawn_read(&rig);
+    neighbor.next_request().await;
+    pause_of(&mut neighbor, &mut rig, Duration::from_millis(200)).await;
+    assert_eq!(read.await.unwrap().unwrap(), ReadOutcome::Found(vec![1]));
 }
 
 #[tokio::test]

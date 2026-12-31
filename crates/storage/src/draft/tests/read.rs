@@ -8,9 +8,9 @@ use ceyx_text::normalization::is_nfc;
 
 use super::{Extra, NoteAsName, Ports, limits, new_draft, read, save, save_many, step, stored};
 use crate::draft::documents::{read_version, version_bytes};
-use crate::draft::{Draft, read_draft, refresh};
+use crate::draft::{Draft, read_draft, read_draft_after, refresh};
 use crate::sequence::tests::fake_store::FakeStore;
-use crate::sequence::{ContentName, StepNumber};
+use crate::sequence::{ContentName, StepNumber, write_content};
 use crate::store::ObjectStore;
 
 #[tokio::test]
@@ -192,4 +192,56 @@ fn digest_of(identity: &str) -> [u8; 32] {
         *byte = u8::from_str_radix(&hex[index * 2..index * 2 + 2], 16).unwrap();
     }
     digest
+}
+
+/// The draft `draft` restored to a version named `Restored`, after its step `after`, read again.
+async fn restored(store: &FakeStore, draft: &Draft, after: Option<u64>) -> (Draft, String) {
+    let mut version = read_version(store, &draft.first_version).await.unwrap();
+    version.name = "Restored".to_owned();
+    let content = write_content(store, version_bytes(&version), 0).await;
+    let restored = Draft {
+        sequence: draft.sequence.clone(),
+        first_version: content.unwrap(),
+    };
+    let after = after.map(|after| StepNumber::new(after).unwrap());
+    let held = read_draft_after(store, &restored, after, &NoteAsName).await;
+    let name = held.map(|held| held.version().name.clone());
+    (
+        restored,
+        name.unwrap_or_else(|failure| failure.code_text().to_owned()),
+    )
+}
+
+#[tokio::test]
+async fn con_48_6_sto_6_2_a_restored_draft_applies_only_the_steps_after_the_restore() {
+    let store = FakeStore::default();
+    let ports = Ports::new(1);
+    let draft = new_draft(&store).await;
+    assert_eq!(restored(&store, &draft, None).await.1, "Restored");
+    let held = save_many(&store, &ports, &draft, read(&store, &draft).await, 3).await;
+    let (again, name) = restored(&store, &draft, Some(3)).await;
+    assert_eq!(name, "Restored", "the three steps stay as history");
+    save_many(&store, &ports, &draft, held, 2).await;
+    let three = StepNumber::new(3);
+    let read = read_draft_after(&store, &again, three, &NoteAdded).await;
+    let read = read.unwrap();
+    assert_eq!(read.version().name, "Restored, edit 4, edit 5");
+    assert_eq!(read.last().map(|last| last.number().get()), Some(5));
+    assert_eq!(restored(&store, &draft, Some(9)).await.1, "CYX_STO_CORRUPT");
+}
+
+/// Applying an edit adds its note to the name of the version.
+struct NoteAdded;
+
+impl crate::draft::ApplyEdit for NoteAdded {
+    fn apply(
+        &self,
+        version: &ceyx_contracts::generated::DashboardDocument,
+        edit: &ceyx_contracts::generated::EditDocument,
+    ) -> Result<ceyx_contracts::generated::DashboardDocument, ceyx_contracts::error::Failure> {
+        let mut version = version.clone();
+        let note = edit.note.clone().unwrap_or_default();
+        version.name = format!("{}, {note}", version.name);
+        Ok(version)
+    }
 }

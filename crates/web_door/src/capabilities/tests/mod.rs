@@ -18,8 +18,8 @@ use ceyx_contracts::document::{
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_contracts::generated::{
     CapabilitiesAdministrationItem, CapabilitiesContractEntry, CapabilitiesContractEntryContract,
-    CapabilitiesDocument, CapabilitiesMayItem, CapabilitiesRole, read_capabilities,
-    write_capabilities,
+    CapabilitiesDocument, CapabilitiesMayItem, CapabilitiesPanelTypesItem, CapabilitiesRole,
+    read_capabilities, write_capabilities,
 };
 use ceyx_http_server::{
     ContractMajor, FoundRoute, Handler, InboundRequest, Reply, ReplyBody, RequestBody, RequestHead,
@@ -165,7 +165,7 @@ fn read_strictly(bytes: &[u8]) -> CapabilitiesDocument {
 }
 
 #[test]
-fn con_12_5_con_12_1_the_document_of_an_author_is_the_published_example_in_0_3_0() {
+fn con_12_5_con_12_1_the_document_of_an_author_is_the_published_example_in_0_5_0() {
     let clock = example_clock();
     let now = clock.wall_time();
     let held = expected(EXAMPLE_LANGUAGE, Role::Author, now);
@@ -176,7 +176,7 @@ fn con_12_5_con_12_1_the_document_of_an_author_is_the_published_example_in_0_3_0
     assert_eq!(reply, served(&held));
     let ours = read_strictly(&held.bytes);
     assert_eq!(ours.keep_until.as_str(), "2026-12-14T10:05:00.000Z");
-    let mut example = as_of_0_3_0(read_strictly(AUTHOR_EXAMPLE.as_bytes()), Role::Author);
+    let mut example = as_of_0_5_0(read_strictly(AUTHOR_EXAMPLE.as_bytes()), Role::Author);
     example.keep_until = ours.keep_until.clone();
     example.ceyx_version = ours.ceyx_version.clone();
     assert_eq!(canonical_bytes(&write_capabilities(&example)), held.bytes);
@@ -322,4 +322,4 @@ fn con_29_6_capabilities_asked_again_with_its_etag_answer_304_with_no_body() {
 
 mod fields;
 
-use fields::as_of_0_3_0;
+use fields::as_of_0_5_0;

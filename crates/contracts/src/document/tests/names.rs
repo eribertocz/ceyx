@@ -8,7 +8,7 @@ use crate::document::{
 use crate::error::ErrorCode;
 
 #[test]
-fn con_1_21_con_67_10_the_closed_list_has_the_55_contracts_of_the_table() {
+fn con_1_21_con_67_10_the_closed_list_has_the_56_contracts_of_the_table() {
     let expected = [
         (0, "ceyx.dashboard"),
         (13, "ceyx.event"),
@@ -18,41 +18,46 @@ fn con_1_21_con_67_10_the_closed_list_has_the_55_contracts_of_the_table() {
         (19, "ceyx.library_request"),
         (20, "ceyx.access_preview"),
         (21, "ceyx.page"),
-        (22, "ceyx.public_link"),
-        (23, "ceyx.person"),
-        (24, "ceyx.sessions"),
-        (25, "ceyx.person_change"),
-        (26, "ceyx.admin_person"),
-        (27, "ceyx.admin_personal_folder"),
-        (28, "ceyx.health"),
-        (29, "ceyx.activity_verification"),
-        (30, "ceyx.step"),
-        (31, "ceyx.feed_records"),
-        (32, "ceyx.server_registration"),
-        (33, "ceyx.activity_group"),
-        (34, "ceyx.resources"),
-        (35, "ceyx.layout"),
-        (36, "ceyx.entry_state"),
-        (37, "ceyx.folder_tree"),
-        (38, "ceyx.folder_tree_part"),
-        (39, "ceyx.grants"),
-        (40, "ceyx.name_claim"),
-        (41, "ceyx.work_step"),
-        (42, "ceyx.snapshot"),
-        (43, "ceyx.snapshot_part"),
-        (44, "ceyx.condemned"),
-        (45, "ceyx.activity_joined"),
-        (46, "ceyx.activity_day"),
-        (47, "ceyx.bundles"),
-        (48, "ceyx.bundle_files"),
-        (49, "ceyx.end"),
-        (50, "ceyx.ui_manifest"),
-        (54, "ceyx.reference"),
+        (22, "ceyx.entry_version"),
+        (23, "ceyx.public_link"),
+        (24, "ceyx.person"),
+        (25, "ceyx.sessions"),
+        (26, "ceyx.person_change"),
+        (27, "ceyx.admin_person"),
+        (28, "ceyx.admin_personal_folder"),
+        (29, "ceyx.health"),
+        (30, "ceyx.activity_verification"),
+        (31, "ceyx.step"),
+        (32, "ceyx.feed_records"),
+        (33, "ceyx.server_registration"),
+        (34, "ceyx.activity_group"),
+        (35, "ceyx.resources"),
+        (36, "ceyx.layout"),
+        (37, "ceyx.entry_state"),
+        (38, "ceyx.folder_tree"),
+        (39, "ceyx.folder_tree_part"),
+        (40, "ceyx.grants"),
+        (41, "ceyx.name_claim"),
+        (42, "ceyx.work_step"),
+        (43, "ceyx.snapshot"),
+        (44, "ceyx.snapshot_part"),
+        (45, "ceyx.condemned"),
+        (46, "ceyx.activity_joined"),
+        (47, "ceyx.activity_day"),
+        (48, "ceyx.bundles"),
+        (49, "ceyx.bundle_files"),
+        (50, "ceyx.end"),
+        (51, "ceyx.ui_manifest"),
+        (55, "ceyx.reference"),
     ];
-    assert_eq!(ContractName::ALL.len(), 55);
+    assert_eq!(ContractName::ALL.len(), 56);
     for (position, name) in expected {
         assert_eq!(ContractName::ALL[position].as_str(), name, "{position}");
     }
+}
+
+#[test]
+fn con_1_21_a_contract_is_read_back_from_its_exact_name_only() {
     for name in ContractName::ALL {
         assert_eq!(ContractName::from_name(name.as_str()), Some(name));
     }

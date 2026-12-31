@@ -11,8 +11,12 @@ use ceyx_contracts::error::Failure;
 /// The window the budget counts in (PRF-5.4).
 const WINDOW: Duration = Duration::from_secs(10);
 
-/// The retries may be at most one in this many requests of the window (PRF-5.4).
+/// The retries may be at most one in this many first requests of the window (PRF-5.4).
 const REQUESTS_PER_RETRY: usize = 10;
+
+/// The retries of the window that always fit, so that one person on a quiet server is served too
+/// (PRF-5.4).
+const ALWAYS_ALLOWED: usize = 10;
 
 /// The divisor of the random part: a `u16` over it is 0 to 50 % (PRF-5.7).
 const RANDOM_DIVISOR: u64 = 131_072;
@@ -40,12 +44,13 @@ impl RetryBudget {
         sent.push_back((now, Sent::First));
     }
 
-    /// Whether a retry at `now` fits: the retries of the window, plus this one, are at most a
-    /// tenth of the requests of the window. When it fits, it is counted.
+    /// Whether a retry at `now` fits: the retries of the window, plus this one, are at most ten, or
+    /// at most a tenth of the first requests of the window. When it fits, it is counted.
     pub(super) fn take_retry(&self, now: MonotonicInstant) -> bool {
         let mut sent = self.window(now);
         let retries = sent.iter().filter(|(_, kind)| *kind == Sent::Retry).count();
-        let fits = (retries + 1) * REQUESTS_PER_RETRY <= sent.len();
+        let first = sent.len() - retries;
+        let fits = retries < ALWAYS_ALLOWED || (retries + 1) * REQUESTS_PER_RETRY <= first;
         if fits {
             sent.push_back((now, Sent::Retry));
         }
@@ -78,4 +83,39 @@ pub(super) fn pause(base: Duration, randomness: &dyn Randomness) -> Result<Durat
     Ok(Duration::from_millis(
         base_milliseconds.saturating_add(extra),
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use ceyx_clock_and_randomness::{Clock as _, ManualClock, WallTime};
+
+    use super::RetryBudget;
+
+    /// How many of `asked` retries fit after `requests` first requests.
+    fn retried(requests: usize, asked: usize) -> usize {
+        let now = ManualClock::new(WallTime::from_unix_nanoseconds(0)).monotonic();
+        let budget = RetryBudget::default();
+        (0..requests).for_each(|_| budget.count_first(now));
+        (0..asked).filter(|_| budget.take_retry(now)).count()
+    }
+
+    #[test]
+    fn prf_5_4_case_25_a_tenth_of_the_requests_is_retried_and_ten_always() {
+        assert_eq!(retried(200, 100), 20);
+        assert_eq!(retried(20, 10), 10);
+        assert_eq!(retried(20, 11), 10);
+        assert_eq!(retried(1, 1), 1);
+    }
+
+    #[test]
+    fn prf_5_4_the_ten_are_of_the_last_10_seconds() {
+        let clock = ManualClock::new(WallTime::from_unix_nanoseconds(0));
+        let budget = RetryBudget::default();
+        assert!((0..10).all(|_| budget.take_retry(clock.monotonic())));
+        assert!(!budget.take_retry(clock.monotonic()));
+        clock.advance(Duration::from_secs(10));
+        assert!(budget.take_retry(clock.monotonic()));
+    }
 }

@@ -1,7 +1,9 @@
 //! The list of the S3 store and its XML reader (STO-4.8, STO-4.18).
 
+use std::sync::Arc;
+
 use super::code_and_wait;
-use super::s3_neighbor::{Neighbor, Script, found, plain_rig, status};
+use super::s3_neighbor::{Neighbor, Script, found, next_pause, plain_rig, status};
 use crate::store::{ObjectName, ObjectStore};
 
 /// A page of `ListObjectsV2` that holds `inside` in its root.
@@ -114,8 +116,19 @@ async fn sto_4_8_a_list_whose_second_page_fails_is_unavailable() {
         "<IsTruncated>true</IsTruncated><NextContinuationToken>t</NextContinuationToken>{}",
         contents("site/x/1")
     );
-    let (listed, _) = list_on(vec![found(&page(&first)), status(500)]).await;
-    assert_eq!(listed, Err(("CYX_STO_UNAVAILABLE", Some(5))));
+    // The page is asked again twice, whatever the few requests of the store (PRF-5.4, PRF-5.7).
+    let pages = vec![found(&page(&first)), status(500), status(500), status(500)];
+    let mut neighbor = Neighbor::start(pages).await;
+    let mut rig = plain_rig(&neighbor);
+    let store = Arc::clone(&rig.store);
+    let list = tokio::spawn(async move { store.list("x/").await });
+    for _ in 0..2 {
+        let pause = next_pause(&mut rig).await;
+        rig.clock.advance(pause);
+    }
+    let failure = list.await.unwrap().err().unwrap();
+    assert_eq!(code_and_wait(&failure), ("CYX_STO_UNAVAILABLE", Some(5)));
+    assert_eq!(neighbor.received().len(), 4);
 }
 
 #[tokio::test]

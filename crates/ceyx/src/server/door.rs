@@ -42,7 +42,7 @@ const PERSON_ROUTES: [(HttpMethod, &str); 4] = [
 ];
 
 /// The routes of folders, entries, lists and search (CON-62 to CON-66).
-const LIBRARY_ROUTES: [(HttpMethod, &str); 9] = [
+const LIBRARY_ROUTES: [(HttpMethod, &str); 13] = [
     (Get, "/api/v1/folders"),
     (Get, "/api/v1/folders/{folder}"),
     (Post, "/api/v1/folders"),
@@ -52,6 +52,10 @@ const LIBRARY_ROUTES: [(HttpMethod, &str); 9] = [
     (Post, "/api/v1/entries"),
     (Get, "/api/v1/entries/{entry}"),
     (Post, "/api/v1/entries/{entry}/acts"),
+    (Get, "/api/v1/entries/{entry}/versions"),
+    (Get, "/api/v1/entries/{entry}/versions/{version}"),
+    (Get, "/api/v1/entries/{entry}/draft"),
+    (Post, "/api/v1/entries/{entry}/check"),
 ];
 
 /// The routes of Administration (CON-67.1), each path one row of the table of routes.

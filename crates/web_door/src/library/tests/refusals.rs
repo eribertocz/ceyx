@@ -3,7 +3,9 @@
 
 use ceyx_http_server::{ReleaseVersion, Reply};
 
-use super::{Server, administrator, asked, code_of, create_folder, import};
+use ceyx_roles::Role;
+
+use super::{Server, administrator, asked, code_of, create_folder, import, someone};
 
 #[tokio::test]
 async fn con_16_22_con_64_3_case_10_a_parameter_outside_its_form_is_refused_by_name() {
@@ -99,20 +101,12 @@ async fn con_62_2_case_2_try_only_where_it_is_taken_and_at_most_20_tags() {
 #[tokio::test]
 async fn con_62_5_case_5_a_request_of_a_later_version_is_not_yet_available() {
     let server = Server::new().await;
-    let (folder, _) = create_folder(&server, "Sales").await;
-    let (entry, identity) = import(&server, &folder).await;
-    let target = format!("/api/v1/entries/{entry}/acts");
-    let publish = asked("publish", &format!(",\"on\":\"{identity}\""));
+    create_folder(&server, "Sales").await;
     let records = server.store.count("activity/");
     let create = asked("create_dashboard", ",\"way\":\"empty\"");
     let save = asked("save_library_panel", "");
+    let without_library = someone("rui", Role::Author, &["bi-readers"]);
     for (reply, version) in [
-        (
-            server
-                .json(administrator(), "POST", &target, &publish)
-                .await,
-            (0, 5),
-        ),
         (
             server
                 .json(administrator(), "POST", "/api/v1/entries", &create)
@@ -122,6 +116,12 @@ async fn con_62_5_case_5_a_request_of_a_later_version_is_not_yet_available() {
         (
             server
                 .json(administrator(), "POST", "/api/v1/entries", &save)
+                .await,
+            (0, 15),
+        ),
+        (
+            server
+                .json(without_library, "POST", "/api/v1/entries", &save)
                 .await,
             (0, 15),
         ),

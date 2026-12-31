@@ -34,5 +34,17 @@
   "grant_level_remove.json": {
     "code": "CYX_CON_VALUE_INVALID",
     "pointer": "/grants/0/level"
+  },
+  "publish_without_draft.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/draft"
+  },
+  "restore_with_note.json": {
+    "code": "CYX_CON_UNKNOWN_FIELD",
+    "pointer": "/note"
+  },
+  "publish_with_an_empty_note.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/note"
   }
 }

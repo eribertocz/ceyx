@@ -5,7 +5,7 @@ from conformance.security.library import LibraryCase
 
 CURSOR_INVALID = "CYX_HTTP_CURSOR_INVALID"
 WITHOUT_GRANT = ("grants", "effective")
-# A tab of the example dashboard: a text of the draft, which nobody may read before `edit`.
+# The title of a panel of the example dashboard: a text of the draft, which only who holds `edit` reads.
 TEXT_OF_THE_DRAFT = "Sales by region"
 
 
@@ -45,10 +45,18 @@ class Reading(LibraryCase):
         for answer in (administrator.get("/entries"), administrator.get("/admin/personal_folders")):
             self.assertNotIn(self.own["id"].encode("ascii"), answer.body)
 
-    def test_con_16_15_a_text_of_a_draft_finds_nothing(self):
+    def test_con_16_15_con_65_2_a_text_of_a_draft_finds_it_only_for_who_may_edit_it(self):
+        found_by = {
+            self.reader("north"): [],
+            self.author("north"): sorted([self.entry["id"], self.own["id"]]),
+            self.reader("south"): [],
+        }
+        for person, expected in found_by.items():
+            with self.subTest(person=person.name):
+                found = self.document(person.search(TEXT_OF_THE_DRAFT))["items"]
+                self.assertEqual(sorted(entry["id"] for entry in found), expected)
         for person in (self.reader("north"), self.author("north")):
             with self.subTest(person=person.name):
-                self.assertEqual(self.document(person.search(TEXT_OF_THE_DRAFT))["items"], [])
                 self.assertEqual(len(self.document(person.search("Plan"))["items"]), 1)
 
 

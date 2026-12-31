@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ceyx.invalid/contracts/ceyx.entry_version.schema.json",
+  "title": "`ceyx.entry_version` (CON-68)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "contract_version",
+    "number",
+    "identity",
+    "at",
+    "by"
+  ],
+  "$defs": {
+    "person_identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "issuer",
+        "subject"
+      ],
+      "properties": {
+        "issuer": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "subject": {
+          "type": "string",
+          "maxLength": 255
+        }
+      }
+    }
+  },
+  "properties": {
+    "contract": {
+      "const": "ceyx.entry_version"
+    },
+    "contract_version": {
+      "type": "string",
+      "maxLength": 32,
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "number": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000000
+    },
+    "identity": {
+      "$ref": "common.schema.json#/$defs/identity"
+    },
+    "at": {
+      "$ref": "common.schema.json#/$defs/instant"
+    },
+    "by": {
+      "$ref": "#/$defs/person_identity"
+    },
+    "note": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "summary": {
+      "$ref": "ceyx.change_summary.schema.json"
+    }
+  }
+}

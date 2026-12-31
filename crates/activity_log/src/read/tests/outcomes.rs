@@ -2,16 +2,19 @@
 //! (CON-15.4).
 
 use ceyx_contracts::document::canonical_bytes;
-use ceyx_contracts::generated::ActivityRecordActedOnKind;
+use ceyx_contracts::generated::{ActivityRecordAct, ActivityRecordActedOnKind};
 use ceyx_storage::sequence::{SequenceName, StepHolding, StepNumber, StepPlace};
 use ceyx_storage::store::ObjectStore;
 
 use super::{ENTRY, rename};
 use crate::chain::tests::{MemoryStore, Ports, identity_of_bytes_for_tests};
-use crate::day::tests::{body_holding, id_of, named_step, next_step};
-use crate::read::{Delivered, delivered};
+use crate::day::tests::{
+    NothingCondemned, OTHER_SERVER, body_holding, id_of, named_step, next_step, steps_of,
+};
+use crate::day::{close_open_chains, join_day};
+use crate::read::{Delivered, Filters, delivered, read_page};
 use crate::record::tests::{recorder, records};
-use crate::record::{ActedOn, Recorder};
+use crate::record::{ActedOn, RecordedAct, Recorder};
 
 /// The entry of the tests as a sequence.
 fn entry() -> String {
@@ -20,7 +23,12 @@ fn entry() -> String {
 
 /// Records with `recorder` an act made on the state `on`, and answers its `record_id`.
 async fn attempted_on(recorder: &Recorder<'_>, on: &str) -> String {
-    let mut act = rename(1);
+    attempted(recorder, RecordedAct::Rename, on).await
+}
+
+/// As [`attempted_on`], for the act `act`.
+async fn attempted(recorder: &Recorder<'_>, act: RecordedAct, on: &str) -> String {
+    let mut act = crate::record::Act { act, ..rename(1) };
     act.object = Some(ActedOn::Item {
         kind: ActivityRecordActedOnKind::Dashboard,
         id: ENTRY.to_owned(),
@@ -124,4 +132,44 @@ async fn con_15_4_sto_2_1_an_act_whose_version_was_removed_as_an_old_step_is_don
         .unwrap();
     store.delete(&first).await.unwrap();
     assert_eq!(outcome_of(&store, &act).await, Delivered::Done);
+}
+
+/// The outcomes a reader receives of the acts `act`, in the order of their names.
+async fn outcomes_of(store: &MemoryStore, act: ActivityRecordAct) -> Vec<&'static str> {
+    let filters = Filters {
+        act: Some(act),
+        ..Filters::default()
+    };
+    let page = read_page(store, &filters, 10).await.unwrap();
+    let outcomes = page.records.iter().map(|record| record.outcome.as_str());
+    let mut outcomes: Vec<_> = outcomes.collect();
+    outcomes.sort_unstable();
+    outcomes
+}
+
+#[tokio::test]
+async fn sto_8_2_case_41_con_15_4_case_30_two_servers_publish_one_draft_one_done_one_not_done() {
+    for (act, name) in [
+        (RecordedAct::Publish, ActivityRecordAct::Publish),
+        (RecordedAct::Restore, ActivityRecordAct::Restore),
+    ] {
+        let store = MemoryStore::default();
+        let (first, second) = (Ports::new(1), Ports::new(2));
+        let one = recorder(&first, &store);
+        let steps = steps_of(&second, &store, OTHER_SERVER);
+        let other = Recorder::new(steps, ceyx_telemetry::Metrics::disabled());
+        done(&store, (&first, &one), ("nothing", "a")).await;
+        let won = attempted(&one, act, "a").await;
+        attempted(&other, act, "a").await;
+        named_step(&store, &first, &entry(), "b", &won).await;
+        assert_eq!(outcomes_of(&store, name).await, ["done", "not_done"]);
+        let closer = Ports::new(3);
+        closer.to_july_1();
+        let steps = steps_of(&closer, &store, OTHER_SERVER);
+        close_open_chains(&steps, "2026-06-30").await.unwrap();
+        let joined = join_day(&steps, "2026-06-30", &NothingCondemned).await;
+        assert_eq!(joined.unwrap().parts.len(), 1);
+        let after = outcomes_of(&store, name).await;
+        assert_eq!(after, ["done", "not_done"], "after the join");
+    }
 }

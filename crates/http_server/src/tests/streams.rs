@@ -67,6 +67,31 @@ fn con_67_7_a_download_is_streamed_with_its_type_and_its_file_name_never_stored(
     }
 }
 
+#[test]
+fn exp_6_5_con_34_3_a_file_named_after_an_item_has_its_whole_name_and_an_ascii_one() {
+    for (name, ascii, whole) in [
+        ("Sales.zip", "Sales.zip", "Sales.zip"),
+        (
+            "Ventas año 1_2.zip",
+            "Ventas a_o 1_2.zip",
+            "Ventas%20a%C3%B1o%201_2.zip",
+        ),
+        ("売上.zip", "__.zip", "%E5%A3%B2%E4%B8%8A.zip"),
+    ] {
+        let download = Download::named("application/zip", name, |_| std::future::pending());
+        let reply = Reply::new(Status::Ok, ReplyBody::Download(download.unwrap()));
+        let answer = finished(reply);
+        let expected = format!("attachment; filename=\"{ascii}\"; filename*=UTF-8''{whole}");
+        assert_eq!(values_of(&answer, "Content-Disposition"), [expected]);
+        assert_eq!(values_of(&answer, "Content-Type"), ["application/zip"]);
+        assert_eq!(values_of(&answer, "Cache-Control"), ["no-store"]);
+    }
+    for name in ["", "a\"b", "a/b", "a\\b", "a;b", "a\r\nb", "a\u{202e}b"] {
+        let download = Download::named("application/zip", name, |_| async {});
+        assert!(download.is_none(), "{name:?}");
+    }
+}
+
 #[tokio::test]
 async fn con_33_6_the_bytes_of_a_stream_are_written_as_they_come_and_it_ends_when_the_sender_is_dropped()
  {
