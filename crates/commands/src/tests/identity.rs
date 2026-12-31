@@ -323,9 +323,10 @@ fn adm_2_3_adm_7_6_a_failed_configuration_skips_identity_discovery_and_asks_noth
         &calls(&provider),
     );
     assert!(
-        outcome
-            .output
-            .ends_with("skip storage.layout\nskip identity.discovery\nskip brand\nfailed\n"),
+        outcome.output.ends_with(
+            "skip storage.layout\nskip identity.discovery\nskip brand\n\
+                               skip accipiter.version\nskip accipiter.ready\nfailed\n"
+        ),
         "{}",
         outcome.output
     );

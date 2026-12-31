@@ -36,12 +36,12 @@ fn adm_7_2_adm_7_6_the_executable_check_of_a_file_that_is_not_toml_failed() {
         String::from_utf8(output.stdout).unwrap(),
         "FAIL configuration CYX_ADM_CONFIG_INVALID\nskip secrets\nskip storage.folder\n\
          skip storage.proof\nskip storage.clock\nskip storage.layout\nskip identity.discovery\n\
-         skip brand\nfailed\n"
+         skip brand\nskip accipiter.version\nskip accipiter.ready\nfailed\n"
     );
 }
 
 #[test]
-fn adm_2_3_adm_7_6_the_executable_check_of_a_valid_local_folder_fails_only_identity_discovery() {
+fn adm_2_3_adm_7_6_the_executable_check_of_a_valid_local_folder_fails_only_what_is_not_there() {
     let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("ceyx-check-folder");
     let _ = std::fs::remove_dir_all(&folder);
     std::fs::create_dir_all(&folder).unwrap();
@@ -53,7 +53,8 @@ fn adm_2_3_adm_7_6_the_executable_check_of_a_valid_local_folder_fails_only_ident
         String::from_utf8(output.stdout).unwrap(),
         "ok configuration\nok secrets\nok storage.folder\nok storage.proof\n\
          ok storage.layout\nFAIL identity.discovery CYX_SIGN_PROVIDER_UNAVAILABLE \
-         /identity/issuers/0/issuer\nfailed\n"
+         /identity/issuers/0/issuer\nFAIL accipiter.ready CYX_ADM_NEIGHBOR_UNAVAILABLE \
+         /accipiter/address\nfailed\n"
     );
 }
 

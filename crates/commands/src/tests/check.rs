@@ -10,7 +10,8 @@ use crate::{ExitStatus, run};
 
 /// The lines of every later step skipped after a failed step `configuration`.
 const STORAGE_SKIPPED: &str = "skip storage.folder\nskip storage.proof\nskip storage.clock\n\
-                               skip storage.layout\nskip identity.discovery\nskip brand\n";
+                               skip storage.layout\nskip identity.discovery\nskip brand\n\
+                               skip accipiter.version\nskip accipiter.ready\n";
 
 /// The lines of the storage steps of a local folder skipped after a failed step `secrets`.
 const FOLDER_SKIPPED: &str = "skip storage.folder\nskip storage.proof\nskip storage.layout\n";

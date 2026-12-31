@@ -1,9 +1,11 @@
 //! `ceyx check`: its steps `configuration` and `secrets`, then the storage steps, then the
-//! steps of 0.2.0, `identity.discovery` and `brand`, each needing only `configuration`
-//! (ADM-2.3, CFG-1.6).
+//! steps of 0.2.0, `identity.discovery` and `brand`, and those of 0.5.0, `accipiter.version` and
+//! `accipiter.ready`, each needing only `configuration` (ADM-2.3, CFG-1.6).
 
+mod accipiter;
 mod brand;
 mod client_key;
+mod compatibility;
 mod identity;
 
 use std::path::Path;
@@ -25,7 +27,7 @@ use crate::storage_commands::Inputs;
 use crate::storage_steps::{run_storage_steps, skip_storage_steps};
 
 /// The steps after `configuration`, each printing `skip` when `configuration` failed.
-const AFTER_CONFIGURATION: [Step; 7] = [
+const AFTER_CONFIGURATION: [Step; 9] = [
     Step::Secrets,
     Step::StorageFolder,
     Step::StorageProof,
@@ -33,6 +35,8 @@ const AFTER_CONFIGURATION: [Step; 7] = [
     Step::StorageLayout,
     Step::IdentityDiscovery,
     Step::Brand,
+    Step::AccipiterVersion,
+    Step::AccipiterReady,
 ];
 
 /// Runs `ceyx check` on the configuration at `path`, read, its store opened and its identity
@@ -81,7 +85,10 @@ pub(crate) fn check(
         identity::identity_discovery(&configuration, secrets.as_ref(), provider.as_deref(), lines)?;
     let identity_passed = identity == IdentityOutcome::Passed;
     let brand_passed = brand::brand(&configuration, lines)?;
-    let status = lines.verdict(storage_passed && identity_passed && brand_passed)?;
+    let version_passed = accipiter::version(&configuration, lines)?;
+    let accipiter_passed = accipiter::ready(&configuration, &reach, lines)? && version_passed;
+    let status =
+        lines.verdict(storage_passed && identity_passed && brand_passed && accipiter_passed)?;
     if print {
         lines.text(&effective_text(&configuration))?;
     }
@@ -136,4 +143,18 @@ pub(crate) fn brand_step(
     lines: &mut Lines<'_>,
 ) -> Result<bool, OutputBroken> {
     brand::brand(configuration, lines)
+}
+
+/// The step `accipiter.version` of `ceyx check`, for `ceyx serve` (ADM-7.13), which starts with
+/// Accipiter down and so never asks whether it is ready: runs when `configuration` writes the
+/// version and tells whether it passed.
+///
+/// # Errors
+///
+/// [`OutputBroken`] as soon as a line cannot be written.
+pub(crate) fn accipiter_version_step(
+    configuration: &Configuration,
+    lines: &mut Lines<'_>,
+) -> Result<bool, OutputBroken> {
+    accipiter::version(configuration, lines)
 }
