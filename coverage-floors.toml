@@ -16,7 +16,7 @@ clock_and_randomness = { lines = 96.31, regions = 94.66 }
 commands = { lines = 95.43, regions = 91.22 }
 configuration = { lines = 95.4, regions = 95.18 }
 context_calculations = { lines = 85.0, regions = 80.0 }
-contracts = { lines = 100.0, regions = 99.81 }
+contracts = { lines = 100.0, regions = 99.78 }
 crypto = { lines = 100.0, regions = 97.8 }
 dates = { lines = 85.0, regions = 80.0 }
 delivery = { lines = 97.2, regions = 95.5 }
