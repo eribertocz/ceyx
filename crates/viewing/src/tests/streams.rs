@@ -135,7 +135,7 @@ async fn con_32_3_prf_3_15_case_18_at_most_four_streams_of_an_opening_are_open_a
     let name = crate::CallName::new("c").unwrap();
     let open = opening.open.as_str();
     let mut open_asks = heads();
-    for (left, _) in [(1, ()), (2, ())] {
+    for left in [1, 2] {
         let cancelled = format!("l_{}", open_asks.remove(0) + 1);
         crate::Viewing::cancel(&world.viewing, &ana(), open, &name, &cancelled)
             .await

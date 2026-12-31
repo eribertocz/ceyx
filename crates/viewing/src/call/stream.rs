@@ -4,7 +4,7 @@
 use std::time::Duration;
 
 use ceyx_accipiter_client::{CallReport, RequestIdentifier, ResultStream};
-use ceyx_arrow::{ResultReader, StreamMessages};
+use ceyx_arrow::{ResultColumn, ResultReader, StreamMessages};
 use ceyx_context_calculations::MOST_ROWS;
 use ceyx_contracts::document::AccipiterValue;
 use ceyx_contracts::error::Failure;
@@ -85,7 +85,34 @@ impl Keeping {
     }
 }
 
+/// The bytes that came before the columns were known, which follow the `head` (CON-10.16); `None` once
+/// they left.
+struct Early(Option<Vec<u8>>);
+
 impl QueryTask {
+    /// Hands over `next`, the next checked bytes of a stream whose columns are `columns` once known, to the
+    /// asks that receive its rows: first the columns, with the `places` of the stream.
+    async fn hand_over(
+        &self,
+        next: Vec<u8>,
+        columns: Option<&[ResultColumn]>,
+        (early, places): (&mut Early, &mut Option<OwnedSemaphorePermit>),
+    ) -> Result<(), QueryFailure> {
+        let rows = if let Some(mut before) = early.0.take() {
+            before.extend_from_slice(&next);
+            let Some(columns) = columns else {
+                early.0 = Some(before);
+                return Ok(());
+            };
+            let columns = Step::Columns(self.position, columns.to_vec(), places.take());
+            self.tell(columns).await?;
+            before
+        } else {
+            next
+        };
+        self.tell(Step::Rows(self.position, rows)).await
+    }
+
     /// Hands over the rows of `stream` as they pass its check, and gives the verdict: that of the
     /// receipt `expected`, read once the stream ended. `place`, that of the query in Accipiter, is
     /// given back then, since the receipt is one more request of the person (RCT-2.7); `places`, those
@@ -104,8 +131,7 @@ impl QueryTask {
         } = stream;
         let mut check = self.context.ports.receipts.check_stream(expected);
         let mut keeping = self.r#use.keeps_rows.then(Keeping::new);
-        // The bytes that came before the columns were known, which follow the `head` (CON-10.16).
-        let mut early = Some(Vec::new());
+        let mut early = Early(Some(Vec::new()));
         let with_rows = |passed: Duration| CallReport {
             waited: report.waited.saturating_add(passed),
             ..report
@@ -126,23 +152,10 @@ impl QueryTask {
             if let Some(keeping) = &mut keeping {
                 keeping.take(&next);
             }
-            if self.r#use.streams == 0 {
-                continue;
+            if self.r#use.streams > 0 {
+                let left = (&mut early, &mut places);
+                self.hand_over(next, check.columns(), left).await?;
             }
-            let rows = match (early.take(), check.columns()) {
-                (None, _) => next,
-                (Some(mut before), columns) => {
-                    before.extend_from_slice(&next);
-                    let Some(columns) = columns else {
-                        early = Some(before);
-                        continue;
-                    };
-                    let columns = Step::Columns(self.position, columns.to_vec(), places.take());
-                    self.tell(columns).await?;
-                    before
-                }
-            };
-            self.tell(Step::Rows(self.position, rows)).await?;
         }
         drop(bytes);
         drop(place);

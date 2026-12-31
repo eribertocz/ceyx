@@ -185,7 +185,7 @@ async fn con_9_13_case_18_a_query_rejected_for_a_limit_waits_and_shows_no_error(
         let call = world.call(code, &opening.open, &asks(&["p_1"])).await;
         let (call, browser) = (call.unwrap(), Browser::default());
         let waits = async {
-            while world.records.ended.lock().unwrap().len() % 2 == 0 {
+            while world.records.ended.lock().unwrap().len().is_multiple_of(2) {
                 tokio::task::yield_now().await;
             }
             assert_eq!(world.laboratory.count("requests", "query").await, asked + 1);

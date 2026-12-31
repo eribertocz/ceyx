@@ -4,6 +4,7 @@
 
 use std::sync::Arc;
 
+use ceyx_accipiter_client::CallFailure;
 use ceyx_contracts::error::{ErrorClass, Failure};
 use ceyx_contracts::generated::{SessionsSessionKind, Uuid};
 use ceyx_delivery::{AskCatalog, Catalog, CatalogFuture, CatalogOfPerson};
@@ -12,7 +13,7 @@ use ceyx_index::session::SessionPerson;
 use ceyx_receipt_check::{KeysFuture, KeysUnavailable, ReceiptKeys};
 use ceyx_roles::Person;
 use ceyx_text::collation::InterfaceLanguage;
-use ceyx_viewing::{Reader, ViewingFailure};
+use ceyx_viewing::Reader;
 use ceyx_web_door::viewing::{ReaderFuture, Readers};
 
 use super::super::asker::name_and_language;
@@ -21,10 +22,10 @@ use super::sessions::person_of;
 use super::unavailable;
 
 /// `failure` for whoever asked for something else than the call that failed.
-fn of_neighbor(failure: ViewingFailure) -> Failure {
+fn of_neighbor(failure: &CallFailure) -> Failure {
     match failure {
-        ViewingFailure::Ceyx(failure) => failure,
-        ViewingFailure::Neighbor { .. } | ViewingFailure::NotYet(_) => unavailable(),
+        CallFailure::Call(failure) => *failure,
+        CallFailure::Neighbor(_) => unavailable(),
     }
 }
 
@@ -47,7 +48,7 @@ impl AskCatalog for ServerPorts {
                 match accipiter.catalog(&pass.caller, language).await.outcome {
                     Ok(catalog) => return Ok(Some(Arc::new(catalog))),
                     Err(failure) if failure.class() == ErrorClass::NotSignedIn => {}
-                    Err(failure) => return Err(of_neighbor(failure.into())),
+                    Err(failure) => return Err(of_neighbor(&failure)),
                 }
             }
             Ok(None)

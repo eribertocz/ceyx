@@ -51,7 +51,7 @@ use ceyx_commands::{ServerDoor, ServingFuture, StartedServer};
 use ceyx_configuration::{Configuration, Secrets};
 use ceyx_contracts::error::Failure;
 use ceyx_events::EventStreams;
-use ceyx_http_server::{Server, ServerParts};
+use ceyx_http_server::{Server, ServerParts, ServerSettings};
 use ceyx_index::session::SessionIndex;
 use ceyx_limits::ServersAlive;
 use ceyx_roles::RoleGrants;
@@ -66,7 +66,7 @@ use tokio::net::TcpListener;
 use tokio::sync::{Mutex as AsyncMutex, RwLock, watch};
 use tokio::task::JoinSet;
 
-use door::web_door;
+use door::{CountedDoor, web_door};
 use index_start::store_bundles;
 use issuer::KnownIssuers;
 use library_state::LibraryState;
@@ -79,7 +79,7 @@ use settings::ServerValues;
 use shared::Shared;
 use stop::Running;
 use turns::take_turns;
-use viewing::{ViewingState, ViewingValues, accipiter_of, keep_viewing, serve_viewing};
+use viewing::{ViewingState, accipiter_of, keep_viewing, serve_viewing};
 use watched_store::WatchedStore;
 
 pub(crate) use stop::signal_to_stop;
@@ -135,17 +135,7 @@ impl ServerDoor for WebServer {
         let door = web_door(shared, &configuration)?
             .with_activity(&secrets)?
             .with_key_set(&secrets)?;
-        let server = Server::new(
-            settings,
-            ServerParts {
-                table: route_table()?,
-                handler: Arc::new(door),
-                clock: Arc::clone(&self.clock),
-                randomness: Arc::clone(&self.randomness),
-                metrics: shared.metrics.clone(),
-                tracer: observability.tracer(),
-            },
-        );
+        let server = self.server_of(settings, door, (shared, &observability))?;
         Ok(Box::pin(serve(
             shared,
             server,
@@ -153,6 +143,31 @@ impl ServerDoor for WebServer {
             (self.signal)(),
             observability,
         )))
+    }
+}
+
+impl WebServer {
+    /// The HTTP server of `settings` whose requests `door` answers, with the metrics of `shared` and the
+    /// tracer of `observability`.
+    ///
+    /// # Errors
+    ///
+    /// `CYX_INTERNAL` when the table of routes is not one.
+    fn server_of(
+        &self,
+        settings: ServerSettings,
+        door: CountedDoor,
+        (shared, observability): (&Shared, &Observability),
+    ) -> Result<Server, Failure> {
+        let parts = ServerParts {
+            table: route_table()?,
+            handler: Arc::new(door),
+            clock: Arc::clone(&self.clock),
+            randomness: Arc::clone(&self.randomness),
+            metrics: shared.metrics.clone(),
+            tracer: observability.tracer(),
+        };
+        Ok(Server::new(settings, parts))
     }
 }
 
@@ -231,12 +246,7 @@ fn shared_state(
         recorder,
         load: server_load(values.maximums, &metrics),
         queues: Arc::new(person_queues(&clock, &alive, &metrics)),
-        viewing: ViewingState::new(
-            ViewingValues::read(configuration)?,
-            lasting.accipiter,
-            &alive,
-            &clock,
-        ),
+        viewing: ViewingState::read(configuration, lasting.accipiter, (&alive, &clock))?,
         metrics,
         alive,
         stopping: watch::Sender::new(false),

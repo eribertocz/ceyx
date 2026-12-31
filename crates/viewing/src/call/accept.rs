@@ -3,13 +3,13 @@
 
 use std::sync::Arc;
 
-use ceyx_accipiter_client::Caller;
 use ceyx_contracts::error::{ErrorCode, Failure, RetryAfterErrorCode, RetryAfterSeconds};
 use ceyx_contracts::frames::AskPosition;
 use ceyx_contracts::generated::{
     PanelRequestAskPart, PanelRequestDocument, PanelResultFallbackType,
 };
 use ceyx_limits::WorkClass;
+use ceyx_planner::Plan;
 use ceyx_sign_in::session::StoredOpening;
 
 use super::accepted::AcceptedCall;
@@ -17,9 +17,9 @@ use super::asks::{AskCourse, AskNames, Known, Progress, progress_of, with_stream
 use super::context::{CallContext, Planned};
 use crate::failure::ViewingFailure;
 use crate::opening::Registry;
-use crate::pass::as_reader;
 use crate::port::{CallName, Reader};
 use crate::ports::ViewingPorts;
+use crate::reading::ReadDashboard;
 use crate::view::{ShownPanels, applied};
 
 /// The version that brings "What changed" (CON-26.7).
@@ -99,6 +99,38 @@ fn refusal(
     ports.load.admit(class).err().map(ViewingFailure::from)
 }
 
+/// `CYX_ADM_NEIGHBOR_UNAVAILABLE`: without the catalog of the person nothing can be planned.
+fn unavailable() -> Failure {
+    let wait = RetryAfterSeconds::at_least_one(1);
+    Failure::retry_after(RetryAfterErrorCode::ADM_NEIGHBOR_UNAVAILABLE, wait)
+}
+
+/// The course of each ask of `planned`, those of `names`, on the panels `shown`: refused before any
+/// query, or as `plan` answers it.
+fn courses(
+    ports: &ViewingPorts,
+    shown: &ShownPanels,
+    planned: &Planned,
+    (names, plan): (Vec<AskNames>, &Plan),
+) -> Vec<AskCourse> {
+    let compares = planned.request.compare_to.is_some();
+    let mut plans = plan.asks.clone().into_iter();
+    let course = |(position, names): (u32, AskNames)| {
+        let known = |failure| Progress::Known(Known::Failed(failure));
+        let planned = plans.next().map(progress_of);
+        let progress = match (refusal(ports, shown, compares, &names), planned) {
+            (None, Some(progress)) => progress,
+            (Some(refusal), _) => known(refusal),
+            // A plan without this ask is not one.
+            (None, None) => known(Failure::internal().into()),
+        };
+        let r#type = names.panel.as_ref().and_then(|panel| shown.type_of(panel));
+        let r#type = r#type.and_then(PanelResultFallbackType::from_text);
+        AskCourse::new(AskPosition(position), names, progress, r#type)
+    };
+    (0..).zip(names).map(course).collect()
+}
+
 /// Accepts the call `name` that asks `request` for `reader`, and enters it in `registry`.
 ///
 /// # Errors
@@ -118,63 +150,28 @@ pub(crate) async fn accepted(
     if request.view.stored.is_some() {
         return Err(Failure::new(ErrorCode::VIEW_STORED_NOT_FOUND).into());
     }
-    let dashboards = &ports.dashboards;
-    let (dashboard, version) = (&opening.dashboard, Some(&opening.version));
-    let stored = dashboards.published(reader, dashboard, version).await?;
-    let capabilities =
-        |caller: Caller| async move { ports.capabilities.of(&reader.person, &caller).await };
-    let capabilities = as_reader(ports, &reader.session, capabilities).await?;
-    let catalog = ports
-        .catalogs
-        .catalog(&reader.person, reader.language)
-        .await?;
-    let unavailable = || {
-        Failure::retry_after(
-            RetryAfterErrorCode::ADM_NEIGHBOR_UNAVAILABLE,
-            RetryAfterSeconds::at_least_one(1),
-        )
-    };
-    let catalog = catalog.ok_or_else(unavailable)?;
-    let definition = stored.definition.as_ref().clone();
-    let definition = ports.delivery.dashboard(Some(&catalog), definition);
+    let of = (&opening.dashboard, Some(&opening.version));
+    let read = ReadDashboard::of(ports, reader, of).await?;
+    let catalog = read.catalog.ok_or_else(unavailable)?;
     let asked = request.view.state.as_deref();
     let as_of = asked.and_then(|view| view.as_of.clone());
-    let applied = applied(&definition, &stored.version, asked, as_of.as_ref())?;
-    let shown = ShownPanels::of(&definition, &applied.view, request.screen);
+    let applied = applied(&read.definition, &read.version, asked, as_of.as_ref())?;
+    let shown = ShownPanels::of(&read.definition, &applied.view, request.screen);
     let planned = Planned {
-        definition,
+        definition: read.definition,
         request,
         view: applied.view,
         catalog,
         session: opening.description,
     };
     let plan = with_streams_apart(ports.planner.plan(&planned.input()));
-    let compares = planned.request.compare_to.is_some();
-    let refused = |names: &AskNames| refusal(ports, &shown, compares, names);
-    let refusals: Vec<Option<ViewingFailure>> = names.iter().map(refused).collect();
-    let mut plans = plan.asks.clone().into_iter();
-    let asks = (0..)
-        .zip(names)
-        .zip(refusals)
-        .map(|((position, names), refusal)| {
-            let planned = plans.next().map(progress_of);
-            let progress = match (refusal, planned) {
-                (None, Some(progress)) => progress,
-                (Some(refusal), _) => Progress::Known(Known::Failed(refusal)),
-                // A plan without this ask is not one.
-                (None, None) => Progress::Known(Known::Failed(Failure::internal().into())),
-            };
-            let r#type = names.panel.as_ref().and_then(|panel| shown.type_of(panel));
-            let r#type = r#type.and_then(PanelResultFallbackType::from_text);
-            AskCourse::new(AskPosition(position), names, progress, r#type)
-        });
-    let asks = asks.collect();
+    let asks = courses(ports, &shown, &planned, (names, &plan));
     let context = CallContext {
         ports: ports.clone(),
         reader: reader.clone(),
         open: opening.open,
         live: entered.opening,
-        capabilities,
+        capabilities: read.capabilities,
         planned,
         plan,
         received,

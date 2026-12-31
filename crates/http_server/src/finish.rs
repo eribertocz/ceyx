@@ -10,10 +10,10 @@ use crate::answer::{
     AnswerFrame, CACHE_CONTROL_HEADER, CONTENT_TYPE_HEADER, CONTRACT_VERSION_HEADER, ErrorDetail,
     REQUEST_ID_HEADER, document_answer, error_answer, error_answer_with_status,
 };
-use crate::download::DownloadWork;
+use crate::download::{Download, DownloadWork};
 use crate::encoding::{AcceptedCodings, ContentCoding, json_body};
 use crate::event_stream::EventStream;
-use crate::frames::FRAMES_MEDIA_TYPE;
+use crate::frames::{FRAMES_MEDIA_TYPE, Frames};
 use crate::reply::{Caching, EntityTag, FailureDetail, Reply, ReplyBody, Status};
 use crate::request::{Answer, ContractMajor};
 use crate::security::{ContentPolicy, security_headers};
@@ -237,23 +237,29 @@ fn encoded(body: ReplyBody, accepted: AcceptedCodings) -> Result<Encoded, Failur
             ))
         }
         ReplyBody::EventStream(stream) => Ok(streamed(EVENT_STREAM_MEDIA_TYPE.to_owned(), stream)),
-        ReplyBody::Download(download) => {
-            let name = format!("attachment; filename=\"{}\"", download.file_name);
-            let media_type = download.media_type.clone();
-            let (stream, work) = download.into_course();
-            Ok(Encoded {
-                work: Some(work),
-                attachment: Some(name),
-                ..streamed(media_type, stream)
-            })
-        }
-        ReplyBody::Frames(frames) => {
-            let (stream, work) = frames.into_course();
-            Ok(Encoded {
-                work: Some(work),
-                ..streamed(FRAMES_MEDIA_TYPE.to_owned(), stream)
-            })
-        }
+        ReplyBody::Download(download) => Ok(downloaded(download)),
+        ReplyBody::Frames(frames) => Ok(framed(frames)),
+    }
+}
+
+/// The file `download` as it is sent, with the name it is saved as.
+fn downloaded(download: Download) -> Encoded {
+    let name = format!("attachment; filename=\"{}\"", download.file_name);
+    let media_type = download.media_type.clone();
+    let (stream, work) = download.into_course();
+    Encoded {
+        work: Some(work),
+        attachment: Some(name),
+        ..streamed(media_type, stream)
+    }
+}
+
+/// The frames `frames` of a panel call as they are sent.
+fn framed(frames: Frames) -> Encoded {
+    let (stream, work) = frames.into_course();
+    Encoded {
+        work: Some(work),
+        ..streamed(FRAMES_MEDIA_TYPE.to_owned(), stream)
     }
 }
 

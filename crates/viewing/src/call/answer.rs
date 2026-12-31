@@ -56,7 +56,7 @@ pub(super) type Ends = BTreeMap<QueryPosition, Arc<QueryEnd>>;
 pub(super) fn timing_of(total: Duration, waited: Duration) -> PanelResultTiming {
     let waited = waited.min(total);
     PanelResultTiming {
-        ceyx_ms: milliseconds(total - waited),
+        ceyx_ms: milliseconds(total.saturating_sub(waited)),
         waited_ms: milliseconds(waited),
     }
 }

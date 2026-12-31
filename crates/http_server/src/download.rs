@@ -29,13 +29,13 @@ impl DownloadWork {
     {
         let (sender, stream) = EventStream::holding(waiting);
         let answer = sender.again();
-        let writing = write(sender);
+        let bytes = write(sender);
         let work = async move {
             // The answer is looked at first, so that nothing begins once it is closed.
             tokio::select! {
                 biased;
                 () = answer.closed() => {}
-                () = writing => {}
+                () = bytes => {}
             }
         };
         (stream, Self(Box::pin(work)))

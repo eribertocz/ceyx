@@ -61,7 +61,7 @@ async fn con_9_11_an_opening_made_on_one_server_is_read_by_another() {
         .change_named(&mut feed, &mut memory, &sequence, &change)
         .await
         .unwrap();
-    assert_eq!(written.openings, [kept.clone()]);
+    assert_eq!(written.openings, std::slice::from_ref(&kept));
     // STO-7.9: the other server holds the session, and reads it again before it says "not found".
     let held = sessions.live_named(&mut elsewhere, &sequence).await;
     assert_eq!(held.unwrap().openings, []);

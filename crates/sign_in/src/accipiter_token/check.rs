@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use ceyx_accipiter_client::{
-    AccessToken, Accipiter, BrakeShare, CallFailure, Caller, TokenStanding,
+    AccessToken, Accipiter, BrakeShare, CallFailure, Caller, PersonCapabilities, TokenStanding,
 };
 use ceyx_clock_and_randomness::Clock;
 use ceyx_contracts::error::{ErrorCode, Failure};
@@ -21,6 +21,9 @@ const TOO_MANY_FAILURES: &str = "ACC_IDN_TOO_MANY_FAILURES";
 /// What gives the share of this server of the brake now (ADM-5.3).
 type ShareNow = Box<dyn Fn() -> BrakeShare + Send + Sync>;
 
+/// What hears the capabilities a check read.
+type HearCapabilities = Box<dyn Fn(&PersonCapabilities) + Send + Sync>;
+
 /// The check of new tokens by the Accipiter of the installation (SGN-5.2).
 pub struct TokenCheck {
     /// The Accipiter.
@@ -31,6 +34,8 @@ pub struct TokenCheck {
     clock: Arc<dyn Clock>,
     /// The share of the brake.
     share: ShareNow,
+    /// What hears the capabilities read.
+    hear: HearCapabilities,
 }
 
 impl TokenCheck {
@@ -48,7 +53,16 @@ impl TokenCheck {
             resource,
             clock,
             share: Box::new(share),
+            hear: Box::new(|_| {}),
         }
+    }
+
+    /// The same check, which tells `hear` the capabilities it reads: they state the version of Accipiter
+    /// (ADM-4.1).
+    #[must_use]
+    pub fn telling(mut self, hear: impl Fn(&PersonCapabilities) + Send + Sync + 'static) -> Self {
+        self.hear = Box::new(hear);
+        self
     }
 
     /// What Accipiter says of `token`, asked once for its capabilities with it.
@@ -63,7 +77,10 @@ impl TokenCheck {
             refusal: None,
         };
         match self.accipiter.capabilities(&caller).await.outcome {
-            Ok(_) => Ok(accepted),
+            Ok(capabilities) => {
+                (self.hear)(&capabilities);
+                Ok(accepted)
+            }
             Err(CallFailure::Neighbor(error)) => Ok(match error.upstream.class {
                 _ if error.upstream.code == TOO_MANY_FAILURES => CheckedToken::default(),
                 ErrorUpstreamClass::Unauthenticated => {

@@ -102,24 +102,21 @@ pub(crate) async fn open_session(
         time_zone: None,
         life: Some(capabilities.longest_session),
     };
-    let opening = match as_of {
-        Some(as_of) => {
-            let today = as_of.reference_time.clone();
-            SessionOpening::At {
-                at: as_of.instant.clone(),
-                moment: moment(today.unwrap_or_else(|| as_of.instant.clone())),
-            }
+    let opening = if let Some(as_of) = as_of {
+        let today = as_of.reference_time.clone();
+        SessionOpening::At {
+            at: as_of.instant.clone(),
+            moment: moment(today.unwrap_or_else(|| as_of.instant.clone())),
         }
-        None => {
-            let now = whole_step(ports.clock.wall_time()).rfc3339();
-            let now = now.and_then(|text| Instant::parse(&text));
-            SessionOpening::Current(moment(
-                now.ok_or_else(|| CallFailure::Call(Failure::internal()))?,
-            ))
-        }
+    } else {
+        let now = whole_step(ports.clock.wall_time()).rfc3339();
+        let now = now.and_then(|text| Instant::parse(&text));
+        SessionOpening::Current(moment(
+            now.ok_or_else(|| CallFailure::Call(Failure::internal()))?,
+        ))
     };
-    let called = ports.accipiter.open_session(caller, &opening).await;
-    called.outcome
+    let opened = ports.accipiter.open_session(caller, &opening).await;
+    opened.outcome
 }
 
 /// Opens the session of `opening` again for `caller`, on the same publication, "today" and time zone.

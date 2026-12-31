@@ -77,7 +77,7 @@ fn prf_6_19_con_14_7_test_case_34_one_request_of_news_a_round_tells_every_openin
         let mut refused = BTreeSet::new();
         // Without a stream nobody would be told, and nothing is asked.
         tell_news(shared, &mut refused).await.unwrap();
-        assert!(accipiter.told.lock().unwrap().is_empty());
+        assert!(accipiter.tickets.lock().unwrap().is_empty());
         let (sink, stream) = EventStream::channel();
         let steps = shared.sealed_steps();
         let opened = shared
@@ -86,13 +86,13 @@ fn prf_6_19_con_14_7_test_case_34_one_request_of_news_a_round_tells_every_openin
         opened.await.unwrap();
         tokio::spawn(keep_viewing(shared));
         passes(&site, Duration::from_secs(16)).await;
-        assert_eq!(accipiter.told.lock().unwrap().len(), 1);
+        assert_eq!(accipiter.tickets.lock().unwrap().len(), 1);
         *accipiter.news.lock().unwrap() = Some(Changed {
             data: true,
             model: false,
         });
         passes(&site, Duration::from_secs(45)).await;
-        let told = accipiter.told.lock().unwrap().clone();
+        let told = accipiter.tickets.lock().unwrap().clone();
         assert_eq!(told.len(), 4, "{told:?}");
         assert!(
             told.iter()

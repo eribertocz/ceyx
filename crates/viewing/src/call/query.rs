@@ -210,10 +210,10 @@ impl QueryTask {
                 CallReport::default(),
             ),
             Some(PlannedRequest::Values(values)) => {
-                let called = accipiter.values(caller, ticket, capabilities, values).await;
-                let outcome = called.outcome;
+                let ended = accipiter.values(caller, ticket, capabilities, values).await;
+                let outcome = ended.outcome;
                 let arrived = outcome.map(|it| Arrived::Whole(it.result, it.may_have_more));
-                (arrived, called.report)
+                (arrived, ended.report)
             }
             Some(PlannedRequest::Query(query)) => {
                 let format = if in_arrow {
@@ -225,12 +225,12 @@ impl QueryTask {
                     body: query.body.clone(),
                     format,
                 };
-                let called = accipiter.query(caller, ticket, capabilities, &query).await;
-                let arrived = called.outcome.map(|answer| match answer {
+                let ended = accipiter.query(caller, ticket, capabilities, &query).await;
+                let arrived = ended.outcome.map(|answer| match answer {
                     QueryAnswer::Json(result) => Arrived::Whole(result, false),
                     QueryAnswer::Arrow(stream) => Arrived::Stream(stream),
                 });
-                (arrived, called.report)
+                (arrived, ended.report)
             }
         }
     }

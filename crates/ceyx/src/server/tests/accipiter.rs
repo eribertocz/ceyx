@@ -21,7 +21,7 @@ pub(in crate::server) struct Told {
     /// The news it gives; none fails.
     pub(in crate::server) news: Mutex<Option<Changed>>,
     /// The ticket of each request of news.
-    pub(in crate::server) told: Mutex<Vec<String>>,
+    pub(in crate::server) tickets: Mutex<Vec<String>>,
 }
 
 /// One that answers nothing.
@@ -68,7 +68,10 @@ impl Accipiter for Told {
     }
 
     fn news<'a>(&'a self, _: &'a Caller, ticket: &'a SessionTicket) -> CallFuture<'a, News> {
-        self.told.lock().unwrap().push(ticket.expose().to_owned());
+        self.tickets
+            .lock()
+            .unwrap()
+            .push(ticket.expose().to_owned());
         let changed = *self.news.lock().unwrap();
         ended(changed.map(|changed| News {
             changed,

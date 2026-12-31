@@ -283,7 +283,7 @@ async fn con_10_19_case_30_a_part_that_failed_is_only_in_partial_with_its_item()
 }
 
 #[tokio::test]
-async fn pri_1_criterion_11_a_part_with_a_row_more_than_it_may_have_was_cut_and_failed() {
+async fn con_10_19_a_part_with_a_row_more_than_it_may_have_was_cut_and_failed() {
     let world = World::new();
     let queries = |trend| {
         vec![
@@ -344,7 +344,7 @@ async fn kpi_1_2_criterion_11_nothing_is_calculated_while_the_period_is_in_progr
 }
 
 #[tokio::test]
-async fn pri_15_nothing_an_answer_is_made_with_shows_a_token_or_a_ticket() {
+async fn eng_3_10_nothing_an_answer_is_made_with_shows_a_token_or_a_ticket() {
     let world = World::new();
     let opening = world.opened(&ana()).await;
     let stored = world.sessions.opening_now(&ana().session, &opening.open);

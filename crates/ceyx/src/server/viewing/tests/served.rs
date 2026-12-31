@@ -4,6 +4,7 @@
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use ceyx_clock_and_randomness::{SystemClock, within};
 use ceyx_contracts::document::{
     ContractName, ContractVersion, DocumentLimits, MaxDepth, MaxDocumentBytes, read_document,
 };
@@ -140,10 +141,9 @@ fn con_14_6_the_end_of_a_session_ends_its_calls_and_cancels_in_accipiter() {
                 .unwrap();
             end_calls(shared).await;
         };
+        let limit = Duration::from_secs(20);
         let work = async { tokio::join!(accepted.run(&received), ending) };
-        tokio::time::timeout(Duration::from_secs(20), work)
-            .await
-            .expect("the call ends");
+        within(&SystemClock, limit, work).await.expect("it ends");
         let viewing = shared.viewing.viewing().unwrap();
         assert!(viewing.sessions_in_course().is_empty());
         // Accipiter sees that nobody waits for them.

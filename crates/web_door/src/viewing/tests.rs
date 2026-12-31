@@ -197,14 +197,13 @@ async fn con_27_1_opening_reads_what_is_opened_and_a_neighbor_keeps_its_code() {
     let (reply, told) = asked("POST", "/api/v1/opens", &[], &whole).await;
     let shown = format!("{reply:?}");
     assert!(shown.contains("ACC_AUT_SCOPE_MISSING"), "{shown}");
-    let opened = told.opened.lock().unwrap();
+    let opened = std::mem::take(&mut *told.opened.lock().unwrap());
     let [request] = opened.as_slice() else {
         panic!("one opening");
     };
     assert_eq!(request.version.as_ref().unwrap().as_str(), VERSION);
     assert_eq!(request.screen, PanelRequestScreen::Tablet);
     assert!(request.view.as_ref().unwrap().full_screen.is_some());
-    drop(opened);
     let past =
         r#"{"dashboard":"d_a","screen":"computer","as_of":{"instant":"2026-05-01T09:30:15Z"}}"#;
     let (_, told) = asked("POST", "/api/v1/opens", &[], past).await;

@@ -44,7 +44,7 @@ use dashboards::PublishedVersions;
 use openings::UnwrittenOpenings;
 use sessions::RightsSeen;
 
-pub(super) use values::ViewingValues;
+use values::ViewingValues;
 pub(super) use works::keep_viewing;
 
 /// The version stated for an Accipiter whose version nobody knows (REL-3.7).
@@ -117,41 +117,42 @@ pub(crate) struct ViewingState {
 }
 
 impl ViewingState {
-    /// The state of a server of `values` that calls `accipiter`, among the servers `alive`, on
+    /// The state of a server of `configuration` that calls `accipiter`, among the servers `alive`, on
     /// `clock`.
-    pub(super) fn new(
-        values: ViewingValues,
+    ///
+    /// # Errors
+    ///
+    /// Those of [`ViewingValues::read`].
+    pub(super) fn read(
+        configuration: &Configuration,
         accipiter: Arc<dyn Accipiter>,
-        alive: &Arc<ServersAlive<Uuid>>,
-        clock: &Arc<dyn Clock>,
-    ) -> Self {
+        (alive, clock): (&Arc<ServersAlive<Uuid>>, &Arc<dyn Clock>),
+    ) -> Result<Self, Failure> {
+        let values = ViewingValues::read(configuration)?;
+        let capabilities = HeldCapabilities::new(Arc::clone(&accipiter), Arc::clone(clock));
+        let capabilities = Arc::new(capabilities);
         let tokens: Box<dyn AccipiterTokens> = match (&values.address, &values.resource) {
             (Some(_), Some(resource)) => {
                 let (alive, now, limit) = (Arc::clone(alive), Arc::clone(clock), values.brake);
                 let share = move || brake_share(limit, &alive, &*now);
-                Box::new(TokenCheck::new(
-                    Arc::clone(&accipiter),
-                    resource.clone(),
-                    Arc::clone(clock),
-                    share,
-                ))
+                let (accipiter, clock) = (Arc::clone(&accipiter), Arc::clone(clock));
+                let check = TokenCheck::new(accipiter, resource.clone(), clock, share);
+                let heard = Arc::clone(&capabilities);
+                Box::new(check.telling(move |read| heard.stated(read)))
             }
             _ => Box::new(NoAccipiter),
         };
-        Self {
+        Ok(Self {
             values,
             tokens,
-            capabilities: Arc::new(HeldCapabilities::new(
-                Arc::clone(&accipiter),
-                Arc::clone(clock),
-            )),
+            capabilities,
             accipiter,
             is_reached: AtomicBool::new(false),
             rights: RightsSeen::default(),
             unwritten: UnwrittenOpenings::default(),
             versions: PublishedVersions::default(),
             served: OnceLock::new(),
-        }
+        })
     }
 
     /// Accipiter.

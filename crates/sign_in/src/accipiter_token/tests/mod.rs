@@ -25,7 +25,7 @@ pub(crate) const RESOURCE: &str = "https://accipiter.example";
 /// A token of the claims `claims`, whose signature nobody verified.
 pub(crate) fn token(claims: &str) -> SecretText {
     let part = |text: &str| crate::attempt::base64url(text.as_bytes());
-    let text = format!(r#"{}.{}.c2ln"#, part(r#"{"alg":"EdDSA"}"#), part(claims));
+    let text = format!("{}.{}.c2ln", part(r#"{"alg":"EdDSA"}"#), part(claims));
     SecretText::new(text)
 }
 

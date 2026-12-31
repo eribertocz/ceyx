@@ -70,11 +70,14 @@ fn state(form: &str, more: &str) -> ViewStateDocument {
     read_view_state(&read(&text, ContractName::ViewState)).unwrap()
 }
 
+/// What was dropped: its kind and its `id`.
+type Dropped = Vec<(String, String)>;
+
 /// `asked` applied to `definition`: the state, and what was dropped.
 fn on(
     definition: &DashboardDocument,
     asked: Option<&ViewStateDocument>,
-) -> Result<(Node, Vec<(String, String)>), &'static str> {
+) -> Result<(Node, Dropped), &'static str> {
     let version = Identity::parse(VERSION).unwrap();
     let applied = applied(definition, &version, asked, None).map_err(|it| it.code_text())?;
     let dropped = applied.dropped.iter();
@@ -236,54 +239,44 @@ fn texts(count: usize) -> String {
     texts.join(",")
 }
 
+/// The member `filters` whose one filter has `values`.
+fn of_filter(values: &str) -> String {
+    format!(r#","filters":{{"f_region":{{"form":"values","values":[{values}]}}}}"#)
+}
+
+/// The member `drill` of a panel at `steps` steps.
+fn drill(steps: usize) -> String {
+    let steps = vec![r#"{"field":{"reference":"a.b"},"member":"x"}"#; steps].join(",");
+    format!(r#","drill":{{"p_always":{{"path":[{steps}]}}}}"#)
+}
+
+/// The member `selections` with `count` selections of `values` values each.
+fn selections(count: usize, values: usize) -> String {
+    let values = texts(values);
+    let selection = format!(
+        r#"{{"panel":"p_always","mode":"filter","kind":"members","field":{{"reference":"a.b"}},"values":[{values}]}}"#
+    );
+    format!(r#","selections":[{}]"#, vec![selection; count].join(","))
+}
+
+/// A text of `characters` characters, in JSON.
+fn text_of(characters: usize) -> String {
+    format!(r#""{}""#, "é".repeat(characters))
+}
+
 #[test]
 fn con_8_18_cases_11_and_35_each_limit_says_its_name_and_its_value() {
-    let step = r#"{"field":{"reference":"a.b"},"member":"x"}"#;
-    let drill = |steps| {
-        let steps = vec![step; steps].join(",");
-        format!(r#","drill":{{"p_always":{{"path":[{steps}]}}}}"#)
-    };
-    let of_filter = |values: String| {
-        format!(r#","filters":{{"f_region":{{"form":"values","values":[{values}]}}}}"#)
-    };
-    let selection = |values: usize| {
-        let values = texts(values);
-        format!(
-            r#"{{"panel":"p_always","mode":"filter","kind":"members","field":{{"reference":"a.b"}},"values":[{values}]}}"#
-        )
-    };
-    let selections = |of: Vec<String>| format!(r#","selections":[{}]"#, of.join(","));
     let large = "CYX_VIEW_TOO_LARGE";
+    let selection = "CYX_VIEW_SELECTION_TOO_LARGE";
+    let values = "/filters/f_region/values";
+    let first = "/filters/f_region/values/0";
+    #[rustfmt::skip]
     let cases = [
         (drill(13), large, "/drill/p_always/path", "path_items", 12),
-        (
-            of_filter(texts(1_001)),
-            large,
-            "/filters/f_region/values",
-            "values_items",
-            1_000,
-        ),
-        (
-            of_filter(format!(r#""{}""#, "é".repeat(501))),
-            large,
-            "/filters/f_region/values/0",
-            "text_length",
-            500,
-        ),
-        (
-            selections(vec![selection(1_001)]),
-            "CYX_VIEW_SELECTION_TOO_LARGE",
-            "/selections/0/values",
-            "values_items",
-            1_000,
-        ),
-        (
-            selections(vec![selection(1); 21]),
-            large,
-            "/selections",
-            "selections_items",
-            20,
-        ),
+        (of_filter(&texts(1_001)), large, values, "values_items", 1_000),
+        (of_filter(&text_of(501)), large, first, "text_length", 500),
+        (selections(1, 1_001), selection, "/selections/0/values", "values_items", 1_000),
+        (selections(21, 1), large, "/selections", "selections_items", 20),
     ];
     for (more, code, place, name, accepted) in cases {
         let place = format!("/view/state{place}");
@@ -292,15 +285,15 @@ fn con_8_18_cases_11_and_35_each_limit_says_its_name_and_its_value() {
     }
     let accepted = [
         drill(12),
-        of_filter(texts(1_000)),
-        of_filter(format!(r#""{}""#, "é".repeat(500))),
-        selections(vec![selection(1_000)]),
-        selections(vec![selection(1); 20]),
+        of_filter(&texts(1_000)),
+        of_filter(&text_of(500)),
+        selections(1, 1_000),
+        selections(20, 1),
     ];
     for more in accepted {
         assert_eq!(limit(&more), None);
     }
-    let whole = of_filter(vec![format!(r#""{}""#, "x".repeat(500)); 200].join(","));
+    let whole = of_filter(&vec![format!(r#""{}""#, "x".repeat(500)); 200].join(","));
     let (code, place, name, most) = limit(&whole).unwrap();
     assert_eq!((code.as_str(), place.as_str()), (large, "/view/state"));
     assert_eq!((name.as_str(), most), ("document_bytes", 65_536));

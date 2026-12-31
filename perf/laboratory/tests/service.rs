@@ -168,7 +168,8 @@ async fn prf_2_12_a_session_is_opened_told_the_news_renewed_and_closed() {
 async fn prf_2_12_a_session_is_opened_on_a_publication_or_at_an_instant() {
     let laboratory = Laboratory::start(&[]);
     let open = async |body: Value| {
-        let answer = laboratory.ask("POST", "/v1/sessions", &[], &body.to_string());
+        let body = body.to_string();
+        let answer = laboratory.ask("POST", "/v1/sessions", &[], &body);
         answer.await.unwrap().json()
     };
     let first = open(json!({"time_zone": "America/La_Paz"})).await;

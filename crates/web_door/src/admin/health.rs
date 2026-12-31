@@ -192,6 +192,17 @@ fn providers_items(providers: Vec<ProviderObserved>) -> Vec<HealthIdentityProvid
         .collect()
 }
 
+impl From<AccipiterObserved> for HealthAccipiter {
+    fn from(observed: AccipiterObserved) -> Self {
+        Self {
+            checked_at: observed.checked_at,
+            state: observed.state,
+            supported: observed.supported,
+            version: observed.version,
+        }
+    }
+}
+
 /// `ceyx.health` of `observed`, the index of `index` (entries, bytes) and the count `damaged` of
 /// the last finished verification.
 ///
@@ -216,12 +227,7 @@ pub(super) fn health_document(
         .ok_or_else(Failure::internal)?;
     let (storage_state, last_proof_at, offset) = observed.storage;
     Ok(HealthDocument {
-        accipiter: observed.accipiter.map(|accipiter| HealthAccipiter {
-            checked_at: accipiter.checked_at,
-            state: accipiter.state,
-            supported: accipiter.supported,
-            version: accipiter.version,
-        }),
+        accipiter: observed.accipiter.map(HealthAccipiter::from),
         configurations_differ: configurations_differ(&servers),
         contract: HealthContract::CeyxHealth,
         contract_version: HEALTH_VERSION.to_owned(),

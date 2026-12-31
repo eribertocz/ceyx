@@ -334,38 +334,42 @@ pub(super) struct World {
     pub(super) viewing: ServedViewing,
 }
 
+/// When a test starts: 2026-06-30T12:00:30.25Z.
+const START: WallTime = WallTime::from_unix_nanoseconds(1_782_820_830_250_000_000);
+
+/// What calls `laboratory`, on the clock of the system.
+fn client_of(laboratory: &Laboratory) -> Arc<dyn Accipiter> {
+    let clock: Arc<dyn Clock> = Arc::new(SystemClock);
+    let http = HttpClient::new(Arc::clone(&clock)).unwrap();
+    let randomness = Arc::new(SystemRandomness);
+    let client = AccipiterClient::new(&laboratory.address, http, clock, randomness);
+    Arc::new(client)
+}
+
+/// The maximums of a server that holds ten requests.
+fn of_ten_requests() -> Maximums {
+    Maximums {
+        requests: 10,
+        ..Maximums::default()
+    }
+}
+
 impl World {
     /// A server over a new laboratory, at 30.25 seconds of a minute.
     pub(super) fn new() -> Self {
         let laboratory = Laboratory::start();
-        let system: Arc<dyn Clock> = Arc::new(SystemClock);
-        let http = HttpClient::new(Arc::clone(&system)).unwrap();
-        let randomness = Arc::new(SystemRandomness);
-        let client = AccipiterClient::new(&laboratory.address, http, system, randomness.clone());
-        let accipiter: Arc<dyn Accipiter> = Arc::new(client);
-        // 2026-06-30T12:00:30.25Z
-        let start = WallTime::from_unix_nanoseconds(1_782_820_830_250_000_000);
-        let clock = Arc::new(ManualClock::new(start));
+        let accipiter = client_of(&laboratory);
+        let clock = Arc::new(ManualClock::new(START));
         let port: Arc<dyn Clock> = clock.clone();
         let sessions = Arc::new(Sessions::default());
-        let of_laboratory = || {
-            OfLaboratory(
-                Arc::clone(&accipiter),
-                Arc::clone(&sessions),
-                OnceCell::new(),
-            )
-        };
+        let given = (Arc::clone(&accipiter), Arc::clone(&sessions));
+        let of_laboratory = || OfLaboratory(given.0.clone(), given.1.clone(), OnceCell::new());
         let keyring = ReceiptKeyring::new(Arc::new(of_laboratory()), Arc::clone(&port));
         let workers = FingerprintWorkers::half_of_the_cores();
-        let one = |_| NonZeroU32::MIN;
-        let queues = PersonQueues::new(Arc::clone(&port), one, |_| {});
-        let maximums = Maximums {
-            requests: 10,
-            ..Maximums::default()
-        };
+        let queues = PersonQueues::new(Arc::clone(&port), |_| NonZeroU32::MIN, |_| {});
         let (planner, records) = (Arc::new(ToldPlanner::default()), Arc::<Records>::default());
         let (visits, is_withdrawn) = (Arc::<Visited>::default(), Arc::<Mutex<bool>>::default());
-        let load = Arc::new(ServerLoad::new(maximums, |_| {}));
+        let load = Arc::new(ServerLoad::new(of_ten_requests(), |_| {}));
         let capabilities = HeldCapabilities::new(Arc::clone(&accipiter), Arc::clone(&port));
         let capabilities = Arc::new(capabilities);
         let ports = ViewingPorts {
@@ -387,7 +391,7 @@ impl World {
             // Over what a test of something else asks at once.
             panel_calls: 100,
             clock: port,
-            randomness,
+            randomness: Arc::new(SystemRandomness),
             accipiter,
         };
         Self {

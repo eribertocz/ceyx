@@ -91,6 +91,11 @@ impl HeldCapabilities {
         Ok(capabilities)
     }
 
+    /// Notes the version that `capabilities`, read by another, state.
+    pub fn stated(&self, capabilities: &PersonCapabilities) {
+        self.memory().version = Some(capabilities.version.clone());
+    }
+
     /// The version of Accipiter that the last capabilities read state, `None` before the first
     /// (CON-67.5).
     #[must_use]

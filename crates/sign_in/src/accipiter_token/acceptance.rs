@@ -74,9 +74,10 @@ impl TokenRefusal {
     pub fn log(self, request_id: Option<uuid::Uuid>) {
         let event = self.event();
         let code = Failure::new(ErrorCode::SIGN_ACCIPITER_AUDIENCE).code_text();
-        match request_id {
-            Some(request_id) => tracing::warn!(event, code, %request_id),
-            None => tracing::warn!(event, code),
+        if let Some(request_id) = request_id {
+            tracing::warn!(event, code, %request_id);
+        } else {
+            tracing::warn!(event, code);
         }
     }
 }

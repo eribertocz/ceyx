@@ -134,9 +134,9 @@ impl MeRoutes<'_, '_> {
         received.pinned = non_empty(self.split(seer, record.pinned.as_ref()).await?.0);
         let recent = record.recent.as_ref();
         let ids = recent.map(|recent| recent.iter().map(|it| it.id.clone()).collect());
-        let seen = self.split(seer, ids.as_ref()).await?.0;
+        let visible = self.split(seer, ids.as_ref()).await?.0;
         received.recent = received.recent.map(|mut recent| {
-            recent.retain(|it| seen.contains(&it.id));
+            recent.retain(|it| visible.contains(&it.id));
             recent
         });
         received.recent = received.recent.filter(|recent| !recent.is_empty());

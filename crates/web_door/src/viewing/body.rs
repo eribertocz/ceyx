@@ -54,7 +54,9 @@ async fn text_of(request: InboundRequest) -> Result<String, Reply> {
 }
 
 /// The panel request `bytes` hold.
-fn panel_request(bytes: &[u8]) -> Result<PanelRequestDocument, Reply> {
+fn panel_request(bytes: &[u8]) -> Result<PanelRequestDocument, Box<Reply>> {
+    let internal = || Box::new(internal());
+    let refused = |rejection| Box::new(Reply::rejection(rejection));
     let versions = [ContractVersion::parse(VERSION).ok_or_else(internal)?];
     let limits = limits().ok_or_else(internal)?;
     let read = read_document(
@@ -64,7 +66,7 @@ fn panel_request(bytes: &[u8]) -> Result<PanelRequestDocument, Reply> {
         limits,
         &is_nfc,
     );
-    read_panel_request(&read.map_err(Reply::rejection)?).map_err(Reply::rejection)
+    read_panel_request(&read.map_err(refused)?).map_err(refused)
 }
 
 /// Reads the body of a panel call, with the limits of CON-9.16 and CON-8.18.
@@ -75,7 +77,7 @@ fn panel_request(bytes: &[u8]) -> Result<PanelRequestDocument, Reply> {
 /// of its contract, or a limit it passes.
 pub(super) async fn read_call(request: InboundRequest) -> Result<PanelRequestDocument, Reply> {
     let text = text_of(request).await?;
-    let request = panel_request(text.as_bytes())?;
+    let request = panel_request(text.as_bytes()).map_err(|refusal| *refusal)?;
     check_request(&request).map_err(Reply::rejection)?;
     Ok(request)
 }
@@ -105,7 +107,8 @@ pub(super) async fn read_open(request: InboundRequest) -> Result<OpenRequest, Re
     let (as_of, members): (Vec<_>, Vec<_>) =
         members.into_iter().partition(|(name, _)| name == "as_of");
     // The members it shares with a panel request are read as one that asks for nothing real.
-    let read = panel_request(&canonical_bytes(&as_a_call(members, has_version, has_view)))?;
+    let members = as_a_call(members, has_version, has_view);
+    let read = panel_request(&canonical_bytes(&members)).map_err(|refusal| *refusal)?;
     if has_view && read.view.stored.is_some() {
         return Err(Reply::failure(Failure::new(
             ErrorCode::VIEW_STORED_NOT_FOUND,
@@ -121,7 +124,8 @@ pub(super) async fn read_open(request: InboundRequest) -> Result<OpenRequest, Re
         let place = JsonPointer::root().property("as_of");
         return Err(refused_at(ErrorCode::CON_VALUE_INVALID, place));
     }
-    let as_of = as_of.first().map(|(_, node)| as_of_in(node)).transpose()?;
+    let as_of = as_of.first().map(|(_, node)| as_of_in(node)).transpose();
+    let as_of = as_of.map_err(|refusal| *refusal)?;
     Ok(OpenRequest {
         dashboard: read.dashboard,
         version: read.version,
@@ -159,7 +163,8 @@ fn as_a_call(mut members: Vec<(String, Node)>, has_version: bool, has_view: bool
 
 /// The past moment `node`, the member `as_of`, names (CON-8.9): `instant`, and `reference_time` when
 /// "today" is pinned.
-fn as_of_in(node: &Node) -> Result<ViewStateAsOf, Reply> {
+fn as_of_in(node: &Node) -> Result<ViewStateAsOf, Box<Reply>> {
+    let refused_at = |code, place| Box::new(refused_at(code, place));
     let place = JsonPointer::root().property("as_of");
     let Node::Object(members) = node else {
         return Err(refused_at(ErrorCode::CON_VALUE_INVALID, place));

@@ -28,7 +28,7 @@ async fn adm_4_1_con_12_10_capabilities_are_asked_again_after_5_minutes_or_a_cha
     assert_eq!(asked().await, 3);
     world
         .clock
-        .advance(CAPABILITIES_REFRESH - Duration::from_nanos(1));
+        .advance(CAPABILITIES_REFRESH.saturating_sub(Duration::from_nanos(1)));
     read(&person).await;
     assert_eq!(asked().await, 3);
     world.clock.advance(Duration::from_nanos(1));

@@ -13,6 +13,7 @@ use crate::opening::{Registry, open_session};
 use crate::pass::as_reader;
 use crate::port::{CallName, OpenRequest, Reader, Viewing, ViewingFuture};
 use crate::ports::ViewingPorts;
+use crate::reading::ReadDashboard;
 use crate::view::applied;
 
 /// The version of `ceyx.opening` written.
@@ -54,24 +55,12 @@ impl ServedViewing {
         request: OpenRequest,
     ) -> Result<OpeningDocument, ViewingFailure> {
         let ports = &self.ports;
-        let dashboards = &ports.dashboards;
-        let version = request.version.as_ref();
-        let stored = dashboards
-            .published(reader, &request.dashboard, version)
-            .await?;
-        let capabilities =
-            |caller: Caller| async move { ports.capabilities.of(&reader.person, &caller).await };
-        let capabilities = as_reader(ports, &reader.session, capabilities).await?;
-        let capabilities = &capabilities;
-        let catalog = ports
-            .catalogs
-            .catalog(&reader.person, reader.language)
-            .await?;
-        let definition = stored.definition.as_ref().clone();
-        let definition = ports.delivery.dashboard(catalog.as_deref(), definition);
+        let of = (&request.dashboard, request.version.as_ref());
+        let read = ReadDashboard::of(ports, reader, of).await?;
+        let capabilities = &read.capabilities;
         let (asked, as_of) = (request.view.as_ref(), request.as_of.as_ref());
         let as_of = as_of.or_else(|| asked.and_then(|view| view.as_of.as_ref()));
-        let applied = applied(&definition, &stored.version, asked, as_of)?;
+        let applied = applied(&read.definition, &read.version, asked, as_of)?;
         let session = |caller: Caller| async move {
             open_session(ports, (&caller, capabilities), as_of).await
         };
@@ -79,7 +68,7 @@ impl ServedViewing {
         let opening = StoredOpening {
             open: new_open(&*ports.randomness)?,
             dashboard: request.dashboard,
-            version: stored.version,
+            version: read.version,
             ticket: session.ticket,
             session: session.identifier,
             model: session.model,

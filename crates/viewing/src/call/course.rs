@@ -219,22 +219,21 @@ impl Course<'_> {
                 .parts
                 .first()
                 .map_or(&[][..], |part| &part.columns);
-            let head = match (
+            let known = (
                 columns_of(columns, found),
                 ask.names.panel.clone(),
                 ask.names.stream_part(),
-            ) {
-                (Some(columns), Some(panel), Some(part)) => ResultHead {
-                    ask: ask.names.ask.clone(),
-                    panel,
-                    part,
-                    sequence: ask.names.sequence,
-                    columns,
-                },
-                _ => {
-                    self.fail(index, &Failure::internal().into()).await?;
-                    continue;
-                }
+            );
+            let (Some(columns), Some(panel), Some(part)) = known else {
+                self.fail(index, &Failure::internal().into()).await?;
+                continue;
+            };
+            let head = ResultHead {
+                ask: ask.names.ask.clone(),
+                panel,
+                part,
+                sequence: ask.names.sequence,
+                columns,
             };
             let made = self.writing.frames.head(ask.position, &head);
             ask.is_open = true;
