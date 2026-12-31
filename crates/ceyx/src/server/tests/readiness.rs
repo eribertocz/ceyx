@@ -85,10 +85,7 @@ fn request(route: ceyx_http_server::Route) -> InboundRequest {
 
 /// The routes of 0.5.0 that wait for their handler. The issue that brings one takes it away from
 /// here; none is left when 0.5.0 is released.
-const WAITING: [(&str, &str); 8] = [
-    ("GET", "/api/v1/entries/{entry}/versions"),
-    ("GET", "/api/v1/entries/{entry}/versions/{version}"),
-    ("GET", "/api/v1/entries/{entry}/draft"),
+const WAITING: [(&str, &str); 5] = [
     ("POST", "/api/v1/opens"),
     ("DELETE", "/api/v1/opens/{open}"),
     ("POST", "/api/v1/opens/{open}/panels"),
@@ -119,7 +116,7 @@ fn adm_7_13_con_26_7_every_route_of_this_version_has_its_handler_but_those_that_
         .filter(|route| route.from <= CURRENT_VERSION)
         .cloned()
         .collect();
-    assert_eq!(served.len(), 32 + WAITING.len());
+    assert_eq!(served.len(), 36 + WAITING.len());
     for route in served {
         let label = route.label();
         let waits = WAITING.contains(&(route.method.as_str(), route.pattern.as_str()));

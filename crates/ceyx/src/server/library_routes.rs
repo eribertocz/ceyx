@@ -1,10 +1,12 @@
 //! The replies of the routes of the library and of Administration, over the state the server
 //! shares (CON-26.7, CON-27.1, CON-67.1).
 
+use ceyx_delivery::CatalogOfPerson;
+use ceyx_edits::NoEditYet;
 use ceyx_http_server::{Handler, InboundRequest, Reply};
 use ceyx_storage::feed::FeedWriter;
 use ceyx_web_door::admin::AdminRoutes;
-use ceyx_web_door::library::LibraryRoutes;
+use ceyx_web_door::library::{LibraryRoutes, LibrarySessions};
 use tokio::sync::Mutex;
 
 use super::handlers::ServerPorts;
@@ -14,6 +16,16 @@ use super::library_events::tell_own_acts;
 pub(super) async fn library_reply(
     ports: &'static ServerPorts,
     feed: &'static Mutex<FeedWriter<'static>>,
+    request: InboundRequest,
+) -> Reply {
+    library_reply_for(ports, feed, (ports, ports), request).await
+}
+
+/// As [`library_reply`], who asks and their catalog given by `people`.
+pub(super) async fn library_reply_for(
+    ports: &'static ServerPorts,
+    feed: &'static Mutex<FeedWriter<'static>>,
+    people: (&'static dyn LibrarySessions, &'static dyn CatalogOfPerson),
     request: InboundRequest,
 ) -> Reply {
     let shared = ports.0;
@@ -33,8 +45,10 @@ pub(super) async fn library_reply(
         slots: &library.slots,
         cursors: &library.cursors,
         metrics: &shared.metrics,
-        sessions: ports,
-        catalogs: ports,
+        sessions: people.0,
+        catalogs: people.1,
+        check: &library.check,
+        edits: &NoEditYet,
     };
     let reply = routes.handle(request).await;
     tell_own_acts(shared).await;
