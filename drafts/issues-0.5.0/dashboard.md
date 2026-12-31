@@ -27,6 +27,8 @@ A person opens a dashboard and sees its figures: the panels in view first, each 
 - `spec/interface/identity.md`: IDY-3
 - `spec/engineering/performance.md`: PRF-1, PRF-3, PRF-7
 - `spec/contracts/viewing.md`: CON-9
+- `spec/contracts/results.md`: CON-10
+- `spec/contracts/service.md`: CON-14
 - `spec/contracts/http.md`: CON-32
 - `spec/engineering/standards.md`
 
@@ -78,6 +80,9 @@ The sketch the maintainer approved on 2026-12-25 as the least it must be: https:
 8. Every press answers within 100 ms while 40 panels arrive; no task lasts more than 50 ms on the phone of PRF-2.
 9. After the build, the real screens in Chromium, computer and phone, light and dark, in Spanish, on a page the maintainer opens (FLU-6.7). The merge waits for their own yes, which the approval of the sketch does not give.
 10. The scale of the trends is, without the option `trend_scale`, that of KPI-1.11: shared by the members of one metric, its own for each metric of a grid. The sheet of the KPI card shows both.
+11. A card is drawn from its answer and its `parts` (CON-10.19): the column `date_range` is never shown, and a part in `partial` shows its reason while the rest shows its figures.
+12. The events `version_published` and `data_published` (CON-14.14) are read: the one who has the dashboard open is told, and nothing on the screen changes until that person presses.
+13. The logo that says "wait" (`browser/src/shell/notices/waiting.ts`) is tested with a clock of the test and never with real time: its coverage is the same in every run, on a busy machine too (found in #913, TST-1.3).
 
 ## Must not do
 
