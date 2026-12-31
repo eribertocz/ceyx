@@ -101,3 +101,25 @@ fn con_13_5_con_30_1_the_error_of_a_neighbor_keeps_its_code_and_has_the_status_o
     }
     assert_eq!(text("status").unwrap().1, Node::Integer(403.into()));
 }
+
+#[tokio::test]
+async fn prf_6_2_the_place_of_a_panel_call_is_held_until_its_frames_end_or_the_browser_leaves() {
+    for is_left in [false, true] {
+        let place = Arc::new(());
+        let frames = Frames::new(|sender| async move {
+            let calls = CallFrames::new(1).unwrap();
+            sender.send(calls.beat().unwrap()).await;
+        });
+        let reply = Reply::new(Status::Ok, ReplyBody::Frames(frames)).holding(Arc::clone(&place));
+        let mut answer = finished(reply);
+        assert_eq!(Arc::strong_count(&place), 2);
+        let mut stream = answer.stream.take().unwrap();
+        if !is_left {
+            answer.work.take().unwrap().run().await;
+            assert!(stream.next().await.is_some());
+            assert!(stream.next().await.is_none());
+        }
+        drop(stream);
+        assert_eq!(Arc::strong_count(&place), 1, "left: {is_left}");
+    }
+}

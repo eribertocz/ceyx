@@ -3,6 +3,7 @@
 
 mod dashboards;
 mod laboratory;
+mod records;
 mod served;
 mod sessions;
 mod visits;

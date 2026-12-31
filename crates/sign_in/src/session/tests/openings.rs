@@ -5,7 +5,7 @@ use std::time::Duration;
 use ceyx_accipiter_client::{SessionIdentifier, SessionTicket};
 use ceyx_contracts::document::{Identifier, Node};
 use ceyx_contracts::generated::{Identity, Instant, OpeningSession, OpeningSessionKind};
-use ceyx_storage::sequence::StepHolding;
+use ceyx_storage::sequence::{SequenceName, StepHolding};
 use ceyx_storage::session::HeldSessions;
 
 use super::{Setup, after_now, read_only_refusal};
@@ -199,12 +199,77 @@ async fn sgn_5_6_the_ticket_is_kept_as_a_token_is() {
         panic!("a state step");
     };
     assert_eq!(SessionRecord::read(&body), Some(record));
-    let mut broken = body;
-    let Node::Object(fields) = &mut broken.as_read else {
+    let broken = body;
+    let Node::Object(fields) = &broken.as_read else {
         panic!("an object");
     };
-    for field in fields.iter_mut().filter(|field| field.0 == "openings") {
-        field.1 = Node::List(vec![Node::Text("no opening".to_owned())]);
+    let place = fields.iter().position(|field| field.0 == "openings");
+    let place = place.unwrap();
+    let Node::List(openings) = fields[place].1.clone() else {
+        panic!("a list");
+    };
+    let with = |name: &str| {
+        let mut opening = openings[0].clone();
+        let Node::Object(members) = &mut opening else {
+            panic!("an object");
+        };
+        for member in members.iter_mut().filter(|member| member.0 == name) {
+            member.1 = Node::List(Vec::new());
+        }
+        Node::List(vec![opening])
+    };
+    let no_opening = Node::List(vec![Node::Text("no opening".to_owned())]);
+    // The name of a member, and whether it is a truth value: neither is taken from another type.
+    for openings in [
+        no_opening,
+        Node::Text("no list".to_owned()),
+        with("open"),
+        with("expiry_shortened"),
+    ] {
+        let mut broken = broken.clone();
+        if let Node::Object(fields) = &mut broken.as_read {
+            fields[place].1 = openings;
+        }
+        assert_eq!(SessionRecord::read(&broken), None);
     }
-    assert_eq!(SessionRecord::read(&broken), None);
+}
+
+#[tokio::test]
+async fn con_9_11_a_session_that_is_not_there_or_does_not_open_takes_no_change() {
+    let setup = Setup::new(1);
+    let mut feed = setup.feed_on(&setup.store).await;
+    let mut memory = HeldSessions::new();
+    let created = setup.create(&mut feed, &mut memory).await;
+    let sequence = created.session.sequence().unwrap();
+    let sessions = setup.sessions();
+    let nobody = SequenceName::new("sessions/none").unwrap();
+    let change = |record: &mut SessionRecord| {
+        keep_opening(&mut record.openings, opening("o-1", 0), after_now(0));
+        true
+    };
+    let missing = sessions
+        .change_named(&mut feed, &mut memory, &nobody, &change)
+        .await;
+    assert_eq!(missing.unwrap_err().code_text(), "CYX_SIGN_SESSION_ENDED");
+    // Another server takes the next step with one that does not open.
+    let before = setup.store.objects();
+    let mut elsewhere = HeldSessions::new();
+    sessions
+        .live_named(&mut elsewhere, &sequence)
+        .await
+        .unwrap();
+    sessions
+        .change_named(&mut feed, &mut memory, &sequence, &change)
+        .await
+        .unwrap();
+    let after = setup.store.objects();
+    let mut written = after.keys().filter(|name| !before.contains_key(*name));
+    let step = written.find(|name| name.starts_with(sequence.as_str()));
+    let step = step.unwrap();
+    setup.store.take(step);
+    setup.store.taken_first(step, b"not a sealed step".to_vec());
+    let refused = sessions
+        .change_named(&mut feed, &mut elsewhere, &sequence, &change)
+        .await;
+    assert_eq!(refused.unwrap_err().code_text(), "CYX_SIGN_SESSION_ENDED");
 }
