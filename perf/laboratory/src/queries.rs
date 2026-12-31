@@ -17,8 +17,9 @@ use crate::problem::Problem;
 use crate::receipts::Delivery;
 use crate::sessions::{Session, TIME_ZONE};
 
-/// The body of a request that says no session and no instant: what it asks depends on nothing else,
-/// so that it is read once (PRF-2.12).
+/// The body of a request that says no session, no instant and no time zone but that of the business:
+/// what it asks depends on nothing else, in a session or without one, so that it is read once
+/// (PRF-2.12).
 #[derive(Clone)]
 pub(crate) struct ReadBody {
     /// The result of its query.
@@ -92,7 +93,10 @@ pub(crate) fn asked(laboratory: &Laboratory, call: &Call) -> Result<Asked, Probl
         wants_json,
         time_zone: time_zone.to_owned(),
     };
-    if !members.contains_key("session") && reference_time.is_none() {
+    // In another time zone it conflicts with a session, whose ticket may come in the header.
+    let says_the_same =
+        !members.contains_key("session") && reference_time.is_none() && time_zone == TIME_ZONE;
+    if says_the_same {
         laboratory.bodies.keep(&call.body, &read);
     }
     Ok(read.asked(session, reference_time))

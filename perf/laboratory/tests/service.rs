@@ -338,3 +338,25 @@ async fn prf_2_12_it_serves_https_with_the_certificate_it_is_given() {
             .is_none()
     );
 }
+
+#[tokio::test]
+async fn prf_2_12_a_body_already_read_conflicts_with_a_session_as_the_first_time() {
+    let laboratory = Laboratory::start(&[]);
+    let opened = laboratory.ask("POST", "/v1/sessions", &[], "{}").await;
+    let opened = opened.unwrap().json();
+    let ticket = opened["ticket"].as_str().unwrap();
+    let mut asked: Value = serde_json::from_str(&request(&a_query(), "json")).unwrap();
+    for (time_zone, status) in [("UTC", 400), ("America/La_Paz", 200)] {
+        asked["time_zone"] = json!(time_zone);
+        let body = asked.to_string();
+        // The same bytes without the session, and then with it.
+        for (headers, expected) in [(vec![], 200), (vec![("accipiter-session", ticket)], status)] {
+            let answer = laboratory.ask("POST", "/v1/query", &headers, &body).await;
+            let answer = answer.unwrap();
+            assert_eq!(answer.status, expected, "{time_zone}");
+            if expected != 200 {
+                assert_eq!(answer.json()["code"], "ACC_REC_SESSION_CONFLICT");
+            }
+        }
+    }
+}
