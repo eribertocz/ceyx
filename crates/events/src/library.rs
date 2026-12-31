@@ -3,7 +3,8 @@
 //! some folder, and of every administrator, when the act changes who may see or do what; and
 //! `library_changed` with the folder in `about.folder` to every stream of a session that may
 //! view that folder before or after the act, one event per folder. Within one second a stream
-//! receives each of these events at most once per folder.
+//! receives each of these events at most once per folder. After `publish`, `version_published` goes to
+//! every stream of a session that may view the dashboard (CON-14.14).
 //!
 //! Their carrier is the feed record "done" of the act, which every server reads (CON-14.4):
 //! [`EventStreams`] notes each one as a [`FeedSink`] and reads what it changed through
@@ -17,7 +18,7 @@ use std::time::Duration;
 
 use ceyx_contracts::document::Identifier;
 use ceyx_contracts::error::Failure;
-use ceyx_contracts::generated::EventEvent;
+use ceyx_contracts::generated::{EventEvent, Identity};
 use ceyx_roles::Role;
 use ceyx_storage::sequence::StepPlace;
 
@@ -46,6 +47,19 @@ pub struct LibraryAct {
     /// Whether it changed who may see or do what: `set_grants`, or an act on the tree that
     /// does.
     pub grants_changed: bool,
+    /// The version it published, when it was a `publish` of a dashboard (CON-14.14).
+    pub published: Option<PublishedVersion>,
+}
+
+/// A version of a dashboard published now (CON-14.14).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PublishedVersion {
+    /// The dashboard.
+    pub dashboard: Identifier,
+    /// The folder it is in, which decides who may view it.
+    pub folder: Identifier,
+    /// The version.
+    pub version: Identity,
 }
 
 /// Who may view what, before and after one act, as the composition root reads it.
@@ -115,8 +129,16 @@ impl EventStreams {
                 }
             }
             for event in events {
-                for sender in streams.streams.values() {
-                    let _closed = sender.send(StreamNote::Event(event.clone()));
+                for stream in streams.streams.values() {
+                    let _closed = stream.sender.send(StreamNote::Event(event.clone()));
+                }
+            }
+            if let Some(published) = &act.published
+                && views.may_view(session, &published.folder)
+            {
+                for stream in streams.streams.values() {
+                    let note = StreamNote::Published(published.clone(), cursor);
+                    let _closed = stream.sender.send(note);
                 }
             }
         }

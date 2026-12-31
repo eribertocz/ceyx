@@ -53,6 +53,8 @@ fn con_14_5_the_fields_of_an_event_and_the_detail_of_session_ending() {
         detail: Some(detail.clone()),
         folder: None,
         read_only: None,
+        published: None,
+        newer: None,
     };
     let (document, id, name) = event_of(&event.message(at(30)).unwrap());
     assert_eq!(id, "s0000000000000005");
@@ -74,12 +76,14 @@ fn con_14_10_the_longest_event_is_within_2_kib() {
         detail: Some(detail),
         folder: None,
         read_only: None,
+        published: None,
+        newer: None,
     };
     assert!(event.message(at(0)).unwrap().len() <= MOST_EVENT_BYTES);
 }
 
 #[test]
-fn con_14_11_the_events_are_the_four_of_0_2_0_and_one_of_each_version_after() {
+fn con_14_11_the_events_are_those_that_have_what_causes_them() {
     let names: Vec<&str> = EventEvent::ALL.iter().map(|event| event.as_str()).collect();
     assert_eq!(
         names,
@@ -89,7 +93,9 @@ fn con_14_11_the_events_are_the_four_of_0_2_0_and_one_of_each_version_after() {
             "session_ended",
             "resync",
             "library_changed",
-            "read_only_changed"
+            "read_only_changed",
+            "version_published",
+            "data_published",
         ]
     );
 }
