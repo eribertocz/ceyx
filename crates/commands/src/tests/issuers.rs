@@ -9,7 +9,7 @@ use ceyx_configuration::Registry;
 use ceyx_contracts::error::Failure;
 use ceyx_sign_in::attempt::{ProviderCalls, ProviderFuture, ProviderReply, ProviderRequest};
 
-use super::serve::{configuration_text, secrets};
+use super::serve::{ACCIPITER_DOWN, configuration_text, secrets};
 use super::{MemorySource, file, messages, ports, store_folder};
 use crate::{ExitStatus, ServerDoor, ServingFuture, StartedServer, run};
 
@@ -138,8 +138,9 @@ fn rel_5_7_every_entry_is_read_and_the_step_passes_once() {
         more: "",
     };
     let (output, status) = run_on("check", &path, all());
-    assert_eq!(output, "ok identity.discovery\npassed\n");
-    assert_eq!(status, ExitStatus::Passed);
+    let expected = format!("ok identity.discovery\n{ACCIPITER_DOWN}failed\n");
+    assert_eq!(output, expected);
+    assert_eq!(status, ExitStatus::Failed);
 }
 
 #[test]
@@ -151,7 +152,7 @@ fn rel_5_7_test_case_28_check_fails_and_serve_goes_on_while_one_entry_passes() {
             more: "",
         };
         let (output, status) = run_on("check", &configuration(name), providers());
-        assert_eq!(output, format!("{lines}failed\n"));
+        assert_eq!(output, format!("{lines}{ACCIPITER_DOWN}failed\n"));
         assert_eq!(status, ExitStatus::Failed);
         let (output, status) = run_on("serve", &configuration(name), providers());
         assert_eq!(

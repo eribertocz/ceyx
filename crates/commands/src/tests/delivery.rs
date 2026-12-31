@@ -8,7 +8,7 @@ use ceyx_configuration::{Registry, SecretSource};
 use ceyx_sign_in::attempt::ProviderCalls;
 
 use super::identity::FakeProvider;
-use super::serve::{configuration_text, secrets};
+use super::serve::{ACCIPITER_DOWN, configuration_text, secrets};
 use super::{file, messages, ports, store_folder, words};
 use crate::{ExitStatus, run};
 
@@ -72,11 +72,11 @@ fn no_file() -> Files {
 fn rel_2_4_a_file_with_only_the_keys_an_installer_binds_passes_the_check() {
     let path = changed("delivery-minimal", "[storage]", "[storage]");
     let (output, status) = run_on("check", &path, &[], &no_file());
-    assert!(
-        output.ends_with("ok identity.discovery\npassed\n"),
-        "{output}"
-    );
-    assert_eq!(status, ExitStatus::Passed);
+    // Only the Accipiter of the file, which does not exist, is missing.
+    let end = format!("ok identity.discovery\n{ACCIPITER_DOWN}failed\n");
+    assert!(output.ends_with(&end), "{output}");
+    assert_eq!(output.matches("FAIL").count(), 1, "{output}");
+    assert_eq!(status, ExitStatus::Failed);
 }
 
 #[test]
@@ -107,9 +107,10 @@ fn rel_3_2_the_effective_configuration_shows_a_path_as_the_file_of_a_secret() {
     );
     let tls_key = secrets().read_variable("TLS_KEY").unwrap();
     let files = Files(BTreeMap::from([(key.clone(), tls_key)]));
-    let (output, status) = run_on("check", &path, &["--print"], &files);
-    assert_eq!(status, ExitStatus::Passed, "{output}");
-    let (_, effective) = output.split_once("passed\n").unwrap();
+    let (output, _) = run_on("check", &path, &["--print"], &files);
+    let end = format!("{ACCIPITER_DOWN}failed\n");
+    let (steps, effective) = output.split_once(&end).unwrap();
+    assert!(!steps.contains("FAIL"), "{output}");
     let line = effective
         .lines()
         .find(|line| line.starts_with("tls_key = "))
@@ -172,15 +173,19 @@ fn rel_3_3_the_trusted_authorities_are_checked_in_the_step_secrets() {
         let refused = format!("ok configuration\nFAIL secrets {code} {place}\n");
         let (output, _) = run_on("check", &path, &[], &files());
         assert!(output.starts_with(&refused), "{output}");
-        assert!(output.ends_with("skip storage.layout\nok identity.discovery\nfailed\n"));
+        let end = format!("skip storage.layout\nok identity.discovery\n{ACCIPITER_DOWN}failed\n");
+        assert!(output.ends_with(&end), "{output}");
         let (output, status) = run_on("serve", &path, &[], &files());
         assert_eq!(output, format!("{refused}not run\n"));
         assert_eq!(status, ExitStatus::CouldNotRun);
     }
     let certificate = secrets().read_variable("TLS_CERTIFICATE").unwrap();
     let files = Files(BTreeMap::from([(authorities, certificate)]));
-    let (output, status) = run_on("check", &path, &[], &files);
-    assert_eq!(status, ExitStatus::Passed, "{output}");
+    let (output, _) = run_on("check", &path, &[], &files);
+    assert!(
+        output.starts_with("ok configuration\nok secrets\n"),
+        "{output}"
+    );
 }
 
 #[test]

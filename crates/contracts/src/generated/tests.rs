@@ -1,6 +1,7 @@
 //! The paths of the schema check and of the conversions that no schema of `contracts/schemas/`
 //! and no test schema takes, on schemas written here (CON-1.26).
 
+mod cells;
 mod forms;
 mod results;
 mod viewing;

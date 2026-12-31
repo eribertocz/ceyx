@@ -29,6 +29,13 @@ const SESSION_KEY: &str = "202122232425262728292a2b2c2d2e2f303132333435363738393
 /// (REL-3.6).
 const INSTALLED_KEY: &str = "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60";
 
+/// An address of this machine where nothing listens: that of an Accipiter that is down.
+pub(super) const NO_ACCIPITER: &str = "https://127.0.0.1:1";
+
+/// The line of `ceyx check` for [`NO_ACCIPITER`].
+pub(super) const ACCIPITER_DOWN: &str =
+    "FAIL accipiter.ready CYX_ADM_NEIGHBOR_UNAVAILABLE /accipiter/address\n";
+
 /// The lines of the steps of `ceyx check` that pass on a local folder with an issuer.
 const CHECK_PASSES: &str = "ok configuration\nok secrets\nok storage.folder\nok storage.proof\n\
                             ok storage.layout\nok identity.discovery\n";
@@ -111,7 +118,7 @@ pub(super) fn configuration_text(folder: &Path, more: &str) -> String {
          client_secret = {{ env = \"CLIENT_SECRET\" }}\n\n\
          [keys]\nsessions = {{ env = \"SESSION_KEY\" }}\n\
          signing = {{ env = \"SIGNING_KEY\" }}\n\n\
-         [accipiter]\naddress = \"https://accipiter.example\"\n{more}",
+         [accipiter]\naddress = \"{NO_ACCIPITER}\"\n{more}",
         folder.display(),
         free_port()
     )
