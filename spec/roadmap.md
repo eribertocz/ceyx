@@ -101,7 +101,7 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 | Idempotency key (0.11.0) | A request whose answer was lost is asked again as a new request |
 
 - **RDM-4.4.** From Ceyx 0.5.0, the first version that shows a figure, Ceyx needs Accipiter
-  0.8.0 or later: sessions, the cache, the catalog, values, freshness and capabilities all
+  0.9.0 or later, the first with the query form of Menura 1.7.0, the only one Ceyx writes: sessions, the cache, the catalog, values, freshness and capabilities all
   exist, so Delivery, the session and the receipt are never applied in a looser form. Ceyx
   0.2.0 calls no Accipiter: it asks the identity provider for tokens whose audience names
   Accipiter (SGN-5.1), and they are first checked against Accipiter in 0.5.0 (SGN-5.2). Ceyx
@@ -165,6 +165,7 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 | RDM-5.45 | Menura | The document `menura.permissions` (Menura 1.9.0, planned for 2026-12-31): when it is loaded, the model carries no permissions; a person in several groups sees what each group alone would show, added over the whole query and not table by table; a group that is not in it adds nothing; a restricted column is seen only by who has it in all the groups that give them rows of that table; and a function that takes the permissions out of a model into the document, with a report of what changes for a person in several groups | The window "Who sees what" (RDM-9.5) | Not offered: the permissions are written in the model |
 | RDM-5.46 | Accipiter | The version that adopts RDM-5.45, with its date (its roadmap says after its 1.0.0, without one): it keeps, versions and activates the document as a model is, only from the active one and with its second approval; activates a model without permissions and its document in one step; applies a change to the sessions already open, in some 5 seconds; and writes `permissions_hash` in every receipt | The same window; a dashboard asked again whole when the hash changes (PRI-10) | The same |
 | RDM-5.47 | `ornis` | The list of groups of C6 1.3: always whole, with a number that only grows, a restore included; for each group its code, its name and its state, `active` or `removed`, and one missing from the list counts as removed; brought by an order to the running service (its DLV-7.9). The code is the one the claim `groups` carries, for Ceyx and for Accipiter. With a provider that gives no list, a group is added by hand in `ornis` | The groups a folder is shared with (ROL-1.5), from 0.17.0; the window of RDM-9.5 | The groups declared in the configuration (ROL-1.5, CFG-1.5) |
+| RDM-5.48 | Accipiter | In `accipiter.catalog`, whether a `derived` metric is made from one of another period: Menura refuses it as the figure of a card without its dates, and the catalog says only `derived` | Ceyx 0.10.0, whose editor would not offer it | The figure fails with its reason, and the other figures of the card are shown |
 
 A need that is not met when its version starts does not stop the version: the function that
 depends on it stays out, named in the release notes, and the rule for it stays in the
@@ -270,7 +271,7 @@ ships only when its gates pass (RDM-1.2), and only the maintainer tags (CIN-4.1)
 
 | Neighbor | Last release read | Read on | What Ceyx uses of it |
 |---|---|---|---|
-| Accipiter | 0.9.0 | 2026-12-28 | Ceyx 0.5.0 needs Accipiter 0.8.0 or later (RDM-4.4) and is tested with 0.8.0 and 0.9.0. What 0.9.0 adds needs no new rule: `usage` and the daily quota in capabilities, used from 0.9.0 of Ceyx (CON-12.8), and the refusals of its queues, of its overload and of its circuit breaker, given their class by ERR-3.4. Ceyx 0.11.0 waits for Accipiter 0.11.0, "Jobs", estimated for 2027-01-20 (its roadmap) |
+| Accipiter | 0.9.0 | 2026-12-28 | Ceyx 0.5.0 needs Accipiter 0.9.0 or later (RDM-4.4) and is tested with it: 0.8.0 carries Menura 1.6.2, which refuses the member `filters` and the extension `MENURA` of a query. What 0.9.0 adds needs no new rule: `usage` and the daily quota in capabilities, used from 0.9.0 of Ceyx (CON-12.8), and the refusals of its queues, of its overload and of its circuit breaker, given their class by ERR-3.4. Ceyx 0.11.0 waits for Accipiter 0.11.0, "Jobs", estimated for 2027-01-20 (its roadmap) |
 | Menura | 1.8.0 | 2026-12-28 | Nothing directly. What it gives reaches Ceyx in the Accipiter version that adopts it (RDM-5). The ontology of Apache Ossie is tentative there, for 1.13.0 to 1.15.0 |
 | Mergus | 0.9.1, "Write step by step" | 2026-12-28 | Nothing before the Host (0.17.0, RDM-5.11), which its 1.1 answers, planned before 2027-03-04 |
 | `ornis` | 0.2.3 | 2026-12-28 | Ceyx delivers under C6 1.0 and checks its release with `ornis-delivery` (RDM-5.42). Its 0.3.0 waits for Ceyx 0.5.0 |

@@ -163,7 +163,8 @@ fn adm_7_5_ceyx_config_is_read_without_config_and_options_take_any_order() {
 fn adm_7_5_an_empty_path_is_a_path_whose_configuration_fails() {
     let expected = "FAIL configuration CYX_ADM_CONFIG_INVALID\nskip secrets\n\
                     skip storage.folder\nskip storage.proof\nskip storage.clock\n\
-                    skip storage.layout\nskip identity.discovery\nskip brand\nfailed\n";
+                    skip storage.layout\nskip identity.discovery\nskip brand\n\
+                               skip accipiter.version\nskip accipiter.ready\nfailed\n";
     let outcome = run_with(
         &words(&["check", "--config", ""]),
         &registry(),

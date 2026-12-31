@@ -454,8 +454,11 @@ several servers sends traffic only to a server whose `/readyz` answers 200 (ADM-
 
 `ceyx check` validates a configuration without starting, one line per check and the detail
 only of what fails (ADM-2.3). From 0.2.0 it also reaches the issuer and checks its discovery
-document (`identity.discovery`, SGN-2.2, SGN-2.12), that of every entry (REL-5.7). Run it after each change of the
-configuration, then start the server with `ceyx serve` (ADM-7.13).
+document (`identity.discovery`, SGN-2.2, SGN-2.12), that of every entry (REL-5.7). From 0.5.0 it
+also compares `accipiter.version`, when the file writes it, with the versions of Accipiter this Ceyx
+was tested with (`accipiter.version`, CIN-5.1), and asks Accipiter whether it is ready
+(`accipiter.ready`, ADM-2.3). A server starts with Accipiter down (ADM-7.13). Run `ceyx check` after
+each change of the configuration, then start the server with `ceyx serve` (ADM-7.13).
 
 ### Upgrading from 0.3.0
 

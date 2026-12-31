@@ -11,6 +11,8 @@ pub enum OutboundFailure {
     TimedOut,
     /// The connection was made and then failed, before or while the answer was read.
     Broken,
+    /// No byte of an open answer came for the 30 s of PRF-4.5.
+    Silent,
     /// The answer body passed the maximum the request allows.
     AnswerTooLarge,
 }

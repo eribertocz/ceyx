@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from conformance.identity import providers, sign_in
+from conformance.identity import cases, providers, sign_in
 from conformance.identity.agent import Agent
 from conformance.identity.cases import NO_ROLE, SESSION_COOKIE, SIGNED_OUT
 from conformance.identity.server import Server
@@ -50,8 +50,7 @@ class BothTest(unittest.TestCase):
         return agent.cookies.get(providers.SERVER_ADDRESS, {}).get(SESSION_COOKIE)
 
     def test_rel_5_7_ceyx_check_reads_both_providers(self):
-        checked = self.server.check()
-        self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
+        cases.check_passes(self, self)
 
     def test_rel_5_1_rel_5_6_a_person_of_each_provider_signs_in_and_out_side_by_side(self):
         agents = {}
