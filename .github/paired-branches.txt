@@ -56,3 +56,5 @@
 884 spec/identity-last
 898 spec/health-accipiter
 904 spec/publishing-contracts
+909 spec/publishing-rules
+910 spec/panel-parts

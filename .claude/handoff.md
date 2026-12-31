@@ -7,8 +7,8 @@ of **0.5.0 "First figure"**. The version is specified: review it, fix the gaps, 
 
 1. Read `AGENTS.md`, this page, `.claude/lessons.md` and `spec/status.md` ("Plan of 0.5.0").
 2. Read the neighbors (below), #614 and eribertocz/ornis#28.
-3. Follow the sessions of #880, #907 and #904, and review each pull request.
-4. Wave 3 is created and approved, #897 to #900; each starts when what it waits for is on `main` (`spec/status.md`).
+3. Follow the sessions of #880, #907, #909 and #910, and review each pull request.
+4. Wave 3 is created and approved, #898, #900, #909 and #910; each starts when what it waits for is on `main` (`spec/status.md`).
 
 ## Where everything is
 
@@ -30,7 +30,7 @@ of **0.5.0 "First figure"**. The version is specified: review it, fix the gaps, 
 |---|---|
 | 1 | Merged: #858, #861, #868, #872 and #884 |
 | 2 | Merged: #881, #887, #895 and #901. #907 client (in the place of #888): built, #906. #880 KPI card: built (#893), waits for a new sketch the maintainer asked for on 2026-12-30 |
-| 3 | #897 planner, #898 viewing, #904 publishing (in the place of #899), #900 the folder trees: approved; #904 started |
+| 3 | #910 planner (in the place of #897) and #909 publishing (of #904): being built; #898 viewing waits for #906, #900 the folder trees for #893 |
 | 4 | Drafts `dashboard`, `library-screens`; #864 "One form", created and not approved |
 | 5 | Drafts `simple`, `whole-path` |
 
@@ -38,7 +38,7 @@ For each wave: read its drafts against `main`, create the issues, delete the dra
 one pull request (`.github/approved-issues.txt`, and `.github/paired-branches.txt` for a paired one).
 
 **Paired branches, written, never with a pull request of their own** (CIN-3.11): `spec/identity-wait`
-(#868, listed) and `spec/identity-last` (#884, listed: the frames of a panel on top of it); `spec/health-accipiter` (#898, listed); `spec/publishing-contracts` (#904, listed); `spec/one-form` (#864). Before its wave each merges
+(#868, listed) and `spec/identity-last` (#884, listed: the frames of a panel on top of it); `spec/health-accipiter` (#898, listed); `spec/publishing-rules` (#909, listed); `spec/panel-parts` (#910, listed); `spec/one-form` (#864). Before its wave each merges
 `main` and runs `build_index.py`: a conflict in `spec/coverage/README.md` is only the generated file.
 
 ## Waiting for the maintainer
@@ -57,7 +57,7 @@ whole on 2026-12-25; since then their `main` moved to the numbers in brackets, w
 
 | Repository | Read | What is between us |
 |---|---|---|
-| `accipiter` | 0.8.0 (0.9.0) | Gives every figure and its receipt. 0.5.0 needs 0.8.0, released: nothing holds it back |
+| `accipiter` | 0.8.0 (0.9.0) | Gives every figure and its receipt. 0.5.0 needs 0.9.0, released: nothing holds it back |
 | `menura` | 1.7.0 (1.8.0) | The model, reached only through Accipiter. Look whether the ontology of Apache Ossie (6.7) is released |
 | `mergus` | 0.8.0 (0.9.1) | We owe signed statements in the test kit and 12 icons (`spec/contracts/host.md`) before our 0.17.0, and a field for the tree before 0.19.0. It owes its trial in Firefox and WebKit, and its size |
 | `ornis` | 0.2.2 (0.2.3) | Installs Ceyx. Its requests are #614; the board of the platform is its #28. It waits for the sign-in that explains itself (#881), and is told on #614 when `spec/one-form` changes the release sheet (REL-2.2) |

@@ -101,7 +101,7 @@ and each issue before work starts) and D-27 (hosting is part of 1.0).
 | Idempotency key (0.11.0) | A request whose answer was lost is asked again as a new request |
 
 - **RDM-4.4.** From Ceyx 0.5.0, the first version that shows a figure, Ceyx needs Accipiter
-  0.8.0 or later: sessions, the cache, the catalog, values, freshness and capabilities all
+  0.9.0 or later, the first with the query form of Menura 1.7.0, the only one Ceyx writes: sessions, the cache, the catalog, values, freshness and capabilities all
   exist, so Delivery, the session and the receipt are never applied in a looser form. Ceyx
   0.2.0 calls no Accipiter: it asks the identity provider for tokens whose audience names
   Accipiter (SGN-5.1), and they are first checked against Accipiter in 0.5.0 (SGN-5.2). Ceyx
@@ -270,7 +270,7 @@ ships only when its gates pass (RDM-1.2), and only the maintainer tags (CIN-4.1)
 
 | Neighbor | Last release read | Read on | What Ceyx uses of it |
 |---|---|---|---|
-| Accipiter | 0.9.0 | 2026-12-28 | Ceyx 0.5.0 needs Accipiter 0.8.0 or later (RDM-4.4) and is tested with 0.8.0 and 0.9.0. What 0.9.0 adds needs no new rule: `usage` and the daily quota in capabilities, used from 0.9.0 of Ceyx (CON-12.8), and the refusals of its queues, of its overload and of its circuit breaker, given their class by ERR-3.4. Ceyx 0.11.0 waits for Accipiter 0.11.0, "Jobs", estimated for 2027-01-20 (its roadmap) |
+| Accipiter | 0.9.0 | 2026-12-28 | Ceyx 0.5.0 needs Accipiter 0.9.0 or later (RDM-4.4) and is tested with it: 0.8.0 carries Menura 1.6.2, which refuses the member `filters` and the extension `MENURA` of a query. What 0.9.0 adds needs no new rule: `usage` and the daily quota in capabilities, used from 0.9.0 of Ceyx (CON-12.8), and the refusals of its queues, of its overload and of its circuit breaker, given their class by ERR-3.4. Ceyx 0.11.0 waits for Accipiter 0.11.0, "Jobs", estimated for 2027-01-20 (its roadmap) |
 | Menura | 1.8.0 | 2026-12-28 | Nothing directly. What it gives reaches Ceyx in the Accipiter version that adopts it (RDM-5). The ontology of Apache Ossie is tentative there, for 1.13.0 to 1.15.0 |
 | Mergus | 0.9.1, "Write step by step" | 2026-12-28 | Nothing before the Host (0.17.0, RDM-5.11), which its 1.1 answers, planned before 2027-03-04 |
 | `ornis` | 0.2.3 | 2026-12-28 | Ceyx delivers under C6 1.0 and checks its release with `ornis-delivery` (RDM-5.42). Its 0.3.0 waits for Ceyx 0.5.0 |
