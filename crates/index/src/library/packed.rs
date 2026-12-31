@@ -186,6 +186,16 @@ fn pack_search(packer: &mut Packer, search: &EntryStateSearch) {
     });
 }
 
+/// The `draft` `unpacker` gives.
+fn unpack_draft(unpacker: &mut Unpacker<'_>) -> Result<EntryStateDraft, Failure> {
+    Ok(EntryStateDraft {
+        after: unpacker.parsed(|after| after.parse().ok().and_then(SafeInteger::new))?,
+        at: unpacker.parsed(Instant::parse)?,
+        by: unpacker.person()?,
+        content: unpacker.content()?,
+    })
+}
+
 /// The document `unpacker` gives, its `search` left packed.
 fn unpack_all_but_search(unpacker: &mut Unpacker<'_>) -> Result<EntryStateDocument, Failure> {
     Ok(EntryStateDocument {
@@ -217,14 +227,7 @@ fn unpack_all_but_search(unpacker: &mut Unpacker<'_>) -> Result<EntryStateDocume
                 note: unpacker.optional_text()?.map(str::to_owned),
             })
         })?,
-        draft: unpacker.object(|unpacker| {
-            Ok(EntryStateDraft {
-                after: unpacker.parsed(|after| after.parse().ok().and_then(SafeInteger::new))?,
-                at: unpacker.parsed(Instant::parse)?,
-                by: unpacker.person()?,
-                content: unpacker.content()?,
-            })
-        })?,
+        draft: unpacker.object(unpack_draft)?,
         trash: unpacker.object(|unpacker| {
             Ok(EntryStateTrash {
                 by: unpacker.person()?,
