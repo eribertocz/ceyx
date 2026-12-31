@@ -22,8 +22,28 @@ pub async fn read_draft(
     draft: &Draft,
     apply: &dyn ApplyEdit,
 ) -> Result<HeldDraft, Failure> {
+    read_draft_after(store, draft, None, apply).await
+}
+
+/// The current draft after a restore (STO-6.2, CON-48.6): the first version of `draft`, which is then
+/// the version restored, followed by the edits of the steps after `after`, applied in order. The
+/// steps up to it stay as history and are not applied. With no `after`, the draft had no step when
+/// it was restored, and every step is applied.
+///
+/// # Errors
+///
+/// As [`read_draft`]; `CYX_STO_CORRUPT` when the draft has not the step `after`.
+pub async fn read_draft_after(
+    store: &dyn ObjectStore,
+    draft: &Draft,
+    after: Option<StepNumber>,
+    apply: &dyn ApplyEdit,
+) -> Result<HeldDraft, Failure> {
     let last = end_of(store, &draft.sequence).await?;
-    let version = version_at(store, draft, last.as_ref(), apply).await?;
+    if last.as_ref().map(Step::number) < after {
+        return Err(corrupt());
+    }
+    let version = version_at(store, draft, (after, last.as_ref()), apply).await?;
     Ok(HeldDraft::new(last, version))
 }
 
@@ -76,7 +96,7 @@ pub async fn find_key(
                 None => None,
                 Some(number) => Some(found_step(store, draft, number).await?),
             };
-            let mut version_before = version_at(store, draft, base.as_ref(), apply).await?;
+            let mut version_before = version_at(store, draft, (None, base.as_ref()), apply).await?;
             for earlier_edit in &earlier {
                 version_before = apply.apply(&version_before, earlier_edit)?;
             }
@@ -137,21 +157,21 @@ async fn found_step(
     }
 }
 
-/// The version of `draft` after `last`, or its first version when `last` is `None` (STO-6.2):
-/// read back from `last` to the nearest step that names a snapshot, then its edit and every
-/// later one applied in order.
+/// The version of `draft` after `last`, or its first version when `last` is not after `after`
+/// (STO-6.2, CON-48.6): read back from `last` to the nearest step that names a snapshot, or to the
+/// first one after `after`, then its edit and every later one applied in order.
 async fn version_at(
     store: &dyn ObjectStore,
     draft: &Draft,
-    last: Option<&Step>,
+    (after, last): (Option<StepNumber>, Option<&Step>),
     apply: &dyn ApplyEdit,
 ) -> Result<DashboardDocument, Failure> {
-    let Some(last) = last else {
+    let Some(last) = last.filter(|last| Some(last.number()) > after) else {
         return read_version(store, &draft.first_version).await;
     };
     let mut edits = Vec::new();
     let mut current = last.clone();
-    let snapshot = loop {
+    let mut version = loop {
         let edit = stored_edit_of(&current)?;
         let snapshot = edit
             .stored
@@ -159,12 +179,15 @@ async fn version_at(
             .and_then(|stored| stored.snapshot.clone());
         edits.push(edit);
         if let Some(snapshot) = snapshot {
-            break snapshot;
+            break read_snapshot(store, &snapshot).await?;
         }
-        let previous = current.number().previous().ok_or_else(corrupt)?;
+        let previous = current.number().previous();
+        if after.is_some() && previous == after {
+            break read_version(store, &draft.first_version).await?;
+        }
+        let previous = previous.ok_or_else(corrupt)?;
         current = found_step(store, draft, previous).await?;
     };
-    let mut version = read_snapshot(store, &snapshot).await?;
     for edit in edits.iter().rev() {
         version = apply.apply(&version, edit)?;
     }

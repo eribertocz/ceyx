@@ -28,6 +28,11 @@ const SNAPSHOTS: &str =
 const CONDEMN: &str =
     include_str!("../../../../../contracts/examples/ceyx.work_step/cleaning_condemn.json");
 
+/// The state of an entry whose draft was restored: its first version `5…5`, its published version
+/// `1…1`.
+const RESTORED: &str =
+    include_str!("../../../../../contracts/examples/ceyx.entry_state/restored_draft.json");
+
 /// Nothing is condemned.
 struct NoneCondemned;
 
@@ -164,4 +169,25 @@ async fn sto_11_13_only_the_sequences_cleaning_shortens_start_after_step_1() {
         panic!("the step was taken");
     };
     assert_eq!(first_gap(&draft, &numbers, Some(&open)), Some(number(1)));
+}
+
+#[tokio::test]
+async fn sto_11_13_con_48_6_a_state_names_its_first_version_its_published_one_and_its_draft() {
+    let folder = TestFolder::new(44);
+    let (store, ports) = (folder.store(), Ports::new(1));
+    let draft = format!(
+        "\"generation\": 2,\n      \"sha256\": \"{}\"",
+        "8".repeat(64)
+    );
+    let (before, after) = RESTORED.split_once("\"draft\"").unwrap();
+    let same = format!(
+        "\"generation\": 0,\n      \"sha256\": \"{}\"",
+        "5".repeat(64)
+    );
+    let text = format!("{before}\"draft\"{}", after.replacen(&same, &draft, 1));
+    let entry = "entries/d_sales_overview";
+    let step = step_of(&store, &ports, entry, "ceyx.entry_state", &text).await;
+    let two = |pair: &str, generation| (pair.to_owned(), generation);
+    let expected = [two("55", 0), two("11", 0), two("88", 2)];
+    assert_eq!(named(&store, &step).await, expected);
 }

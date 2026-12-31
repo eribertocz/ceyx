@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use ceyx_contracts::document::{ContractName, Node, SafeInteger, canonical_bytes};
 use ceyx_contracts::generated::{
-    EntryStateDocument, EntryStateTrash, Instant, StepBody, write_entry_state,
+    EntryStateDocument, EntryStateDraft, EntryStateTrash, Instant, StepBody, write_entry_state,
 };
 
 use super::super::body::{StoredBody, read_body};
@@ -98,6 +98,13 @@ fn sto_5_7_con_54_3_a_state_comes_back_byte_for_byte() {
         with: Some(identifier("f_finance")),
     });
     trashed.first_version.generation = SafeInteger::new(999_999).unwrap();
+    let mut restored = whole.clone();
+    restored.draft = Some(EntryStateDraft {
+        after: SafeInteger::new(999_999_999_999).unwrap(),
+        at: whole.changed.clone(),
+        by: whole.created.by.clone(),
+        content: whole.first_version.clone(),
+    });
     let mut empty = entry("d_a", "ñandú 🙂", "f_sales", &[]);
     empty.tags = Some(Vec::new());
     empty.uses = Some(Vec::new());
@@ -107,7 +114,7 @@ fn sto_5_7_con_54_3_a_state_comes_back_byte_for_byte() {
     least.tags = None;
     least.uses = None;
     least.search = None;
-    for document in [whole, trashed, empty, least] {
+    for document in [whole, trashed, restored, empty, least] {
         let back = given_back(&document);
         assert_eq!(
             canonical_bytes(&write_entry_state(&back)),
