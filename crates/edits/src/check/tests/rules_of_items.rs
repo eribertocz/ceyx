@@ -139,7 +139,9 @@ fn con_36_3_con_3_9_case_17_a_bound_of_a_format_rule_in_another_unit() {
     let data = ",\"comparisons\":[{\"id\":\"k_1\",\"kind\":\"target\",\"metric\":{\"reference\":\
                 \"TARGET\"}}],\"calculations\":[{\"id\":\"q_1\",\"kind\":\"difference\",\"of\":{\"place\":\
                 \"value\"},\"against\":{\"id\":\"k_1\"}},{\"id\":\"q_2\",\"kind\":\"percent_of\",\"of\":\
-                {\"place\":\"value\"},\"against\":{\"id\":\"k_1\"}}]";
+                {\"place\":\"value\"},\"against\":{\"id\":\"k_1\"}}],\"reference_values\":[{\"id\":\"r_1\",\"metric\":{\"reference\":\
+                \"COST\"}},{\"id\":\"r_2\",\"constant\":{\"value\":\"1\",\"unit\":\"EUR\",\"for\":{\"reference\":\
+                \"SALES\"}}}]";
     let ruled = |on: &str, item: &str, unit: &str| {
         let body = format!(
             "{},\"look\":{{\"format_rules\":[{{\"on\":\"{on}\",\"item\":{{{item}}},\"from\":\"10\",\
@@ -150,7 +152,14 @@ fn con_36_3_con_3_9_case_17_a_bound_of_a_format_rule_in_another_unit() {
     };
     let (euros, dollars) = (",\"unit\":\"EUR\"", ",\"unit\":\"USD\"");
     let place = "/panels/0/look/format_rules/0/unit";
-    for item in ["\"place\":\"value\"", "\"id\":\"k_1\"", "\"id\":\"q_1\""] {
+    for item in [
+        "\"place\":\"value\"",
+        "\"place\":\"value\",\"position\":0",
+        "\"id\":\"k_1\"",
+        "\"id\":\"q_1\"",
+        "\"id\":\"r_1\"",
+        "\"id\":\"r_2\"",
+    ] {
         let same = ruled("value", item, euros);
         check(
             rule::CONSTANT_UNIT,

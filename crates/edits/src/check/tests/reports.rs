@@ -111,7 +111,7 @@ fn out_of_order() -> DashboardDocument {
                 [{\"metric\":{\"reference\":\"SALES\"}}]}}";
     let container = format!(
         "\"type\":\"container_tabs\",\"parts\":[{{\"id\":\"s_1\",\"name\":\"A\",\"placements\":[{}]}}]",
-        super::placement("p_in", 1)
+        [super::placement("p_in", 2), super::placement("p_up", 1)].join(",")
     );
     let bodies = [
         ("p_last", bare),
@@ -120,6 +120,7 @@ fn out_of_order() -> DashboardDocument {
         ("p_in", bare),
         ("p_first", bare),
         ("p_other", without_words),
+        ("p_up", bare),
     ];
     let bodies: Vec<String> = bodies.iter().map(|(id, body)| panel(id, body)).collect();
     let place = |id: &str, column: u8, row: u8| {
@@ -148,6 +149,7 @@ fn con_6_2_the_dashboards_own_come_first_then_each_tab_in_reading_order_then_wha
         [
             "CHOICE_NO_EFFECT  /choices/0/targets",
             "TITLE_MISSING p_first /panels/4/title",
+            "TITLE_MISSING p_up /panels/6/title",
             "TITLE_MISSING p_in /panels/3/title",
             "TITLE_MISSING p_last /panels/0/title",
             "DETAIL_TAB_UNREACHED t_2 /tabs/1/detail",
@@ -159,14 +161,14 @@ fn con_6_2_the_dashboards_own_come_first_then_each_tab_in_reading_order_then_wha
     );
     let tab_of = |line: usize| checked.findings[line].place.tab.clone();
     assert_eq!(tab_of(2), Some(id("t_1")), "in a container of the tab");
-    assert_eq!((tab_of(6), tab_of(7)), (Some(id("t_2")), None));
+    assert_eq!((tab_of(7), tab_of(8)), (Some(id("t_2")), None));
     let of_tab = report_with(
         LATER,
         &definition,
         CheckScope::Tab(&id("t_2")),
         Some(&catalog),
     );
-    assert_eq!(lines(&of_tab), lines(&checked)[4..7]);
+    assert_eq!(lines(&of_tab), lines(&checked)[5..8]);
     assert!(!of_tab.publishable, "case 23");
     assert_eq!(of_tab.scope.unwrap().tab, Some(id("t_2")));
     let of_panel = report_with(
@@ -175,7 +177,7 @@ fn con_6_2_the_dashboards_own_come_first_then_each_tab_in_reading_order_then_wha
         CheckScope::Panel(&id("p_in")),
         Some(&catalog),
     );
-    assert_eq!(lines(&of_panel), lines(&checked)[2..3]);
+    assert_eq!(lines(&of_panel), lines(&checked)[3..4]);
 }
 
 #[test]
