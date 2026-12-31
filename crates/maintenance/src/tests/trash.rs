@@ -47,6 +47,7 @@ pub(super) fn trashed_dashboard(id: &Identifier, digits: &str, until: &str) -> E
             by: person.clone(),
         },
         description: None,
+        draft: None,
         endorsed: None,
         first_version: EntryStateContentName {
             generation: SafeInteger::new(0).unwrap(),

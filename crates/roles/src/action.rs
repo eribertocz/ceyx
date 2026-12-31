@@ -147,7 +147,7 @@ impl Action {
         Self::ALL.into_iter().find(|action| action.name() == name)
     }
 
-    /// Whether the function of the action exists in 0.3.0: exactly the names of the row `may`
+    /// Whether the function of the action exists in 0.5.0: exactly the names of the row `may`
     /// of CON-12.12. No other name is ever in a `may` of this version (RDM-4.1).
     ///
     /// ```
@@ -162,13 +162,17 @@ impl Action {
             self,
             Self::OwnActivity
                 | Self::View
+                | Self::Receipt
                 | Self::Favorites
                 | Self::Create
+                | Self::Edit
+                | Self::Publish
                 | Self::Organize
                 | Self::Delete
                 | Self::Endorse
                 | Self::Folders
                 | Self::Grant
+                | Self::DownloadDefinition
                 | Self::PersonalFolder
                 | Self::LibraryAdmin
                 | Self::Activity

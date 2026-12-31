@@ -26,6 +26,7 @@ export const ALL_CONTRACT_NAMES = [
   "ceyx.library_request",
   "ceyx.access_preview",
   "ceyx.page",
+  "ceyx.entry_version",
   "ceyx.public_link",
   "ceyx.person",
   "ceyx.sessions",

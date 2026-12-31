@@ -109,6 +109,7 @@ impl ImportPlan<'_> {
                 by: self.by.clone(),
             },
             description: None,
+            draft: None,
             endorsed: None,
             first_version: first,
             folder: entry.folder.clone(),

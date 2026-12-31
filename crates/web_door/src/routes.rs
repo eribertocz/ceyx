@@ -68,7 +68,7 @@ macro_rules! web_door_routes {
             (Get, concat!($prefix, "/entries/{entry}/draft"), V0_5),
             (Post, concat!($prefix, "/entries/{entry}/edits"), V0_10),
             (Post, concat!($prefix, "/entries/{entry}/images"), V0_10),
-            (Post, concat!($prefix, "/entries/{entry}/check"), V0_10),
+            (Post, concat!($prefix, "/entries/{entry}/check"), V0_5),
             (Post, concat!($prefix, "/intents"), V0_15),
             (
                 Get,

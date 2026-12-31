@@ -1,4 +1,4 @@
-//! The document `ceyx.capabilities` of 0.3.0 for a role (CON-12.5, CON-12.12), in canonical
+//! The document `ceyx.capabilities` of 0.5.0 for a role (CON-12.5, CON-12.12), in canonical
 //! form within the limits of the document (CON-12.9): `may` holds the actions of this version
 //! the role allows, an administrator receives the areas of Administration of 0.3.0, and
 //! `contracts` names every contract the HTTP door sends or receives.
@@ -11,8 +11,8 @@ use ceyx_contracts::generated::{
     CapabilitiesAccipiter, CapabilitiesAdministrationItem, CapabilitiesContract,
     CapabilitiesContractEntry, CapabilitiesContractEntryContract, CapabilitiesDesignDefaults,
     CapabilitiesDocument, CapabilitiesLanguages, CapabilitiesLanguagesInterfaceItem,
-    CapabilitiesLimits, CapabilitiesMayItem, CapabilitiesRole, CapabilitiesThemesItem, Instant,
-    Language, write_capabilities,
+    CapabilitiesLimits, CapabilitiesMayItem, CapabilitiesPanelTypesItem, CapabilitiesRole,
+    CapabilitiesThemesItem, Instant, Language, write_capabilities,
 };
 use ceyx_http_server::{CURRENT_VERSION, ContractMajor};
 use ceyx_roles::{Action, Role};
@@ -27,17 +27,21 @@ pub(super) const MOST_COMMANDS: usize = 200;
 /// The most panel types of the document (CON-12.9).
 pub(super) const MOST_PANEL_TYPES: usize = 100;
 
-/// The contracts the HTTP door of 0.3.0 sends or receives (CON-27), in the order of their
-/// names; never a stored form (CON-48 to CON-61, CON-12.12).
-pub(super) const SERVED_CONTRACTS: [CapabilitiesContractEntryContract; 19] = [
+/// The contracts the HTTP door of 0.5.0 sends or receives (CON-27), in the order of their names;
+/// never a stored form (CON-48 to CON-61). Each enters with the first route that carries it
+/// (CON-12.12).
+pub(super) const SERVED_CONTRACTS: [CapabilitiesContractEntryContract; 22] = [
     CapabilitiesContractEntryContract::CeyxAccessPreview,
     CapabilitiesContractEntryContract::CeyxActivityRecord,
     CapabilitiesContractEntryContract::CeyxActivityVerification,
     CapabilitiesContractEntryContract::CeyxAdminPerson,
     CapabilitiesContractEntryContract::CeyxAdminPersonalFolder,
     CapabilitiesContractEntryContract::CeyxCapabilities,
+    CapabilitiesContractEntryContract::CeyxCheckReport,
+    CapabilitiesContractEntryContract::CeyxDashboard,
     CapabilitiesContractEntryContract::CeyxDesignTokens,
     CapabilitiesContractEntryContract::CeyxEntry,
+    CapabilitiesContractEntryContract::CeyxEntryVersion,
     CapabilitiesContractEntryContract::CeyxError,
     CapabilitiesContractEntryContract::CeyxEvent,
     CapabilitiesContractEntryContract::CeyxFolder,
@@ -56,7 +60,7 @@ const LOCALES: [&str; 10] = [
     "es-ES", "es-MX", "es-AR", "es-BO", "es-CL", "es-CO", "es-PE", "es-US", "en-US", "en-GB",
 ];
 
-/// The document of 0.3.0 for `role`, in the version of `major`, that may be kept until
+/// The document of 0.5.0 for `role`, in the version of `major`, that may be kept until
 /// `keep_until` (CON-12.12).
 ///
 /// # Errors
@@ -88,7 +92,7 @@ pub(super) fn capabilities_document(
         },
         role: role_of(role),
         may: may_of(role),
-        panel_types: Vec::new(),
+        panel_types: CapabilitiesPanelTypesItem::ALL.to_vec(),
         size_classes: Vec::new(),
         operators: Vec::new(),
         design_defaults: CapabilitiesDesignDefaults { sets: Vec::new() },

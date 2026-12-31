@@ -9,8 +9,9 @@ use ceyx_contracts::document::{Identifier, SafeInteger};
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{
     EntryStateContentName, EntryStateContract, EntryStateCreated, EntryStateDocument,
-    EntryStateEndorsed, EntryStateKind, EntryStatePerson, EntryStatePublished, EntryStateSearch,
-    EntryStateSearchCatalogItem, EntryStateTrash, EntryStateUsesItem, Identity, Instant,
+    EntryStateDraft, EntryStateEndorsed, EntryStateKind, EntryStatePerson, EntryStatePublished,
+    EntryStateSearch, EntryStateSearchCatalogItem, EntryStateTrash, EntryStateUsesItem, Identity,
+    Instant,
 };
 
 /// The number of an absent text, list or object: no text ends there.
@@ -211,6 +212,7 @@ impl PackedEntry {
             });
         });
         packer.optional(document.published.as_ref(), pack_published);
+        packer.optional(document.draft.as_ref(), pack_draft);
         packer.optional(document.trash.as_ref(), pack_trash);
         packer.optional(document.endorsed.as_ref(), |packer, endorsed| {
             packer.shape.push(PRESENT);
@@ -295,6 +297,16 @@ fn pack_published(packer: &mut Packer, published: &EntryStatePublished) {
     packer.optional(published.note.as_ref(), |packer, note| packer.text(note));
 }
 
+/// Packs `draft`. The number of the step it comes after is larger than the numbers of `shape`, so
+/// it is packed as a text.
+fn pack_draft(packer: &mut Packer, draft: &EntryStateDraft) {
+    packer.shape.push(PRESENT);
+    packer.text(&draft.after.get().to_string());
+    packer.text(draft.at.as_str());
+    packer.person(&draft.by);
+    packer.content(&draft.content);
+}
+
 /// Packs `trash`.
 fn pack_trash(packer: &mut Packer, trash: &EntryStateTrash) {
     packer.shape.push(PRESENT);
@@ -350,6 +362,14 @@ fn unpack_all_but_search(unpacker: &mut Unpacker<'_>) -> Result<EntryStateDocume
                 by: unpacker.person()?,
                 content: unpacker.content()?,
                 note: unpacker.optional_text()?.map(str::to_owned),
+            })
+        })?,
+        draft: unpacker.object(|unpacker| {
+            Ok(EntryStateDraft {
+                after: unpacker.parsed(|after| after.parse().ok().and_then(SafeInteger::new))?,
+                at: unpacker.parsed(Instant::parse)?,
+                by: unpacker.person()?,
+                content: unpacker.content()?,
             })
         })?,
         trash: unpacker.object(|unpacker| {

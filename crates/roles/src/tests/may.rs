@@ -11,7 +11,7 @@ fn names(actions: &Actions) -> Vec<&'static str> {
     actions.names().collect()
 }
 
-/// Every action of 0.3.0, in the order of ROL-2.5.
+/// Every action of 0.5.0, in the order of ROL-2.5.
 fn every_action_of_the_version() -> Vec<&'static str> {
     Action::ALL
         .into_iter()
@@ -48,11 +48,20 @@ fn rol_9_1_rol_9_2_case_1_view_on_a_and_edit_on_its_subfolder_b() {
     let (author, author_groups) = (person("ana"), groups(&["bi-authors"]));
     let session = asker(&author, Role::Author, &author_groups);
     let entry_of_a = may(&session, Item::Entry, Place::Shared(&on_a));
-    assert_eq!(names(&entry_of_a), ["view", "favorites"]);
+    assert_eq!(names(&entry_of_a), ["view", "receipt", "favorites"]);
     let entry_of_b = may(&session, Item::Entry, Place::Shared(&on_b));
     assert_eq!(
         names(&entry_of_b),
-        ["view", "favorites", "create", "organize"]
+        [
+            "view",
+            "receipt",
+            "favorites",
+            "create",
+            "edit",
+            "publish",
+            "organize",
+            "download_definition"
+        ]
     );
     let folder_b_may = may(&session, Item::Folder, Place::Shared(&on_b));
     assert_eq!(names(&folder_b_may), ["view", "create", "organize"]);
@@ -73,11 +82,15 @@ fn rol_9_2_manage_gives_delete_endorse_folders_and_grant() {
         names(&may(&session, Item::Entry, Place::Shared(&on))),
         [
             "view",
+            "receipt",
             "favorites",
             "create",
+            "edit",
+            "publish",
             "organize",
             "delete",
-            "endorse"
+            "endorse",
+            "download_definition"
         ]
     );
 }
@@ -96,7 +109,7 @@ fn rol_9_1_rol_3_4_case_2_a_reader_with_manage_holds_nothing_above_view() {
     let session = asker(&reader, Role::Reader, &reader_groups);
     assert_eq!(
         names(&may(&session, Item::Entry, Place::Shared(&on))),
-        ["view", "favorites"]
+        ["view", "receipt", "favorites"]
     );
     assert_eq!(
         names(&may(&session, Item::Folder, Place::Shared(&on))),
@@ -157,7 +170,17 @@ fn rol_9_1_the_owner_holds_manage_without_grant_and_endorse_in_their_personal_fo
     );
     assert_eq!(
         names(&may(&session, Item::Entry, Place::Personal(&author))),
-        ["view", "favorites", "create", "organize", "delete"]
+        [
+            "view",
+            "receipt",
+            "favorites",
+            "create",
+            "edit",
+            "publish",
+            "organize",
+            "delete",
+            "download_definition"
+        ]
     );
     assert_eq!(
         names(&may(&session, Item::Folder, Place::InsidePersonal(&author))),
@@ -252,7 +275,7 @@ fn rol_2_6_a_wall_display_has_the_actions_of_a_reader() {
     };
     assert_eq!(
         names(&may(&screen, Item::Entry, Place::Shared(&on))),
-        ["view", "favorites"]
+        ["view", "receipt", "favorites"]
     );
 }
 

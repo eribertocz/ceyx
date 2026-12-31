@@ -150,7 +150,7 @@ async fn con_65_1_a_search_reads_every_page_of_the_index_and_texts_need_edit() {
     assert_eq!(found.len(), ceyx_index::library::SEARCH_PAGE + 1);
     let query = SearchQuery::new("summary").unwrap();
     let found = searched(&index, &viewer, &query);
-    assert!(found.is_empty(), "`edit` comes with 0.10.0 (RDM-4.1)");
+    assert_eq!(found.len(), 1, "the draft is of whoever holds `edit`");
 }
 
 #[tokio::test]
