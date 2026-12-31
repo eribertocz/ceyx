@@ -23,8 +23,9 @@ pub(super) fn may_of_0_3_0(role: Role) -> Vec<&'static str> {
     }
 }
 
-/// The contracts the door of 0.3.0 sends or receives (CON-12.12, CON-27).
-const CONTRACTS_OF_0_3_0: [&str; 19] = [
+/// The contracts the door sends or receives (CON-12.12, CON-27): the 19 of 0.3.0, and those of an
+/// opening and its calls from 0.5.0.
+const CONTRACTS: [&str; 23] = [
     "ceyx.access_preview",
     "ceyx.activity_record",
     "ceyx.activity_verification",
@@ -39,11 +40,15 @@ const CONTRACTS_OF_0_3_0: [&str; 19] = [
     "ceyx.health",
     "ceyx.installation",
     "ceyx.library_request",
+    "ceyx.opening",
     "ceyx.page",
+    "ceyx.panel_request",
+    "ceyx.panel_result",
     "ceyx.person",
     "ceyx.person_change",
     "ceyx.sessions",
     "ceyx.sign_out",
+    "ceyx.view_state",
 ];
 
 /// `example` with the fields of 0.3.0 for `role`: `may`, `administration` and `contracts`
@@ -59,7 +64,7 @@ pub(super) fn as_of_0_3_0(mut example: CapabilitiesDocument, role: Role) -> Capa
             .map(|name| CapabilitiesAdministrationItem::from_text(name).unwrap())
             .collect()
     });
-    example.contracts = CONTRACTS_OF_0_3_0
+    example.contracts = CONTRACTS
         .into_iter()
         .map(|name| CapabilitiesContractEntry {
             contract: CapabilitiesContractEntryContract::from_text(name).unwrap(),
