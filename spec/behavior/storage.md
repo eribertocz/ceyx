@@ -329,7 +329,8 @@ the measurement (STO-8 to STO-12).
 - **STO-6.4.** The `key` of an edit (CON-5) is stored in its step. When an edit arrives on a
   `base` that has moved, the server looks for the key in the steps after `base`: when found,
   it returns the answer of that step again, computed by applying its edit to the version
-  before it, and writes nothing. A key is kept as long as its step.
+  before it, and writes nothing. A key is kept as long as its step. After a restore the version
+  before a step is counted from the draft restored (CON-48.6), never from the first version.
 - **STO-6.5.** A draft kept in memory is used to answer only when its last step is still the
   last in storage (one read, STO-3.5), or when the "create" of the next step succeeds. Otherwise
   the server reads the missing steps first.
