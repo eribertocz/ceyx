@@ -257,6 +257,7 @@ fn result(ask: String) -> Option<(PanelResultDocument, String)> {
         panel: Some(Identifier::parse("sales")?),
         part: PanelResultPart::Values,
         partial: None,
+        parts: None,
         receipts: None,
         rows: None,
         sequence: SafeInteger::new(7)?,

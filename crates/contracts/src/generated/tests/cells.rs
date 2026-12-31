@@ -218,6 +218,30 @@ fn con_1_27_test_case_44_the_members_have_one_column_and_the_rows_of_then_those_
 }
 
 #[test]
+fn con_10_19_con_1_27_the_rows_of_a_part_have_the_values_of_the_columns_of_that_part() {
+    let of_parts = |rows: [&str; 2]| {
+        let texts = column(r#""type":"text""#, false);
+        let dates = column(r#""type":"date""#, false);
+        let part = |columns: &str, rows: &str| {
+            format!(r#"{{"role":"trend","receipt":0,"columns":[{columns}],"rows":{rows}}}"#)
+        };
+        let two = format!("{texts},{dates}");
+        let parts = [part(&dates, rows[0]), part(&two, rows[1])].join(",");
+        let rest = format!(
+            r#""rows":[["North"]],"parts":[{parts}],{}"#,
+            receipts("values")
+        );
+        refused(&[texts], r#""panel":"sales","part":"values""#, &rest)
+    };
+    let day = r#"[["2026-01-01"]]"#;
+    assert_eq!(of_parts([day, r#"[["a","2026-01-01"]]"#]), [""; 0]);
+    assert_eq!(
+        of_parts([r#"[["North"]]"#, r#"[["a","2026-01-01"],["a"],["a",null]]"#]),
+        ["/parts/0/rows/0/0", "/parts/1/rows/1", "/parts/1/rows/2/1"]
+    );
+}
+
+#[test]
 fn con_1_27_the_values_of_every_other_type() {
     check(
         r#""type":"boolean""#,

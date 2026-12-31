@@ -47,6 +47,26 @@ test("con_10_12_con_10_15_each_row_of_then_has_one_cell_for_each_column", () => 
   ]);
 });
 
+test("con_10_19_each_row_of_a_part_has_one_cell_for_each_column_of_that_part", () => {
+  const [region] = HEAD.columns;
+  const parts = (...ofParts: (string | number)[][][]) => ({
+    rows: [["North"]],
+    parts: ofParts.map((rows) => ({
+      role: "trend",
+      receipt: 0,
+      columns: [region, { ...region, name: "region_1" }],
+      rows,
+    })),
+  });
+  expect(findingsOf(parts([["North", "1"]], []))).toEqual([]);
+  expect(findingsOf(parts([["North", "1"]], [["North", "1"], ["South"]]))).toEqual([
+    ["CYX_CON_VALUE_INVALID", "/parts/1/rows/1"],
+  ]);
+  expect(findingsOf(parts([], [["North", 1]]))).toEqual([
+    ["CYX_CON_VALUE_INVALID", "/parts/1/rows/0/1"],
+  ]);
+});
+
 test("con_10_15_each_calculated_column_has_one_value_for_each_row", () => {
   const column = { name: "rank", kind: "rank", of: ["region"], label: "Rank" };
   const calculated = (count: number) => ({

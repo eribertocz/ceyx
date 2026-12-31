@@ -170,6 +170,26 @@ pub(super) fn is_answer(tail: &ResultTail) -> bool {
     }
 }
 
+/// Whether every row of `document` has one cell for each of its columns, those of its parts and of
+/// `then` included, and every calculated column one value for each row (CON-10.15, CON-10.19).
+pub(super) fn has_whole_rows(document: &PanelResultDocument) -> bool {
+    let columns = document.columns.as_ref().map_or(0, Vec::len);
+    let of_then = document.then.as_ref().and_then(|then| then.rows.as_ref());
+    let parts = document.parts.iter().flatten();
+    let calculated = document.calculated.iter().flatten();
+    [document.rows.as_ref(), of_then]
+        .into_iter()
+        .flatten()
+        .map(|rows| (rows, columns))
+        .chain(parts.map(|part| (&part.rows, part.columns.len())))
+        .all(|(rows, columns)| rows.iter().all(|row| row.len() == columns))
+        && document.rows.as_ref().is_none_or(|rows| {
+            calculated
+                .into_iter()
+                .all(|column| column.values.len() == rows.len())
+        })
+}
+
 /// The payload of `head`.
 pub(super) fn head_payload(head: &ResultHead) -> Vec<u8> {
     let document = PanelResultDocument {
@@ -255,6 +275,7 @@ fn only_required(integer: SafeInteger) -> PanelResultDocument {
         panel: None,
         part: PanelResultPart::Values,
         partial: None,
+        parts: None,
         receipts: None,
         rows: None,
         sequence: integer,
