@@ -233,26 +233,29 @@ class Viewing(LibraryCase):
         reader = self.person("counted", group("north", "readers"), server=server)
         opened = self.document(self.opening(reader), 201)
         self.assertEqual(self.answer_of(self.ask(reader, opened))["state"], "ready")
+        # Only the comparison fails: once the value of a card fails, its other queries are stopped.
+        comparison = {"operation": "query", "question": "p_kpi_01/comparison"}
         defect = {"refusal": {"code": "EQRY-04", "class": "invalid_query", "status": 400}}
-        self.laboratory.case(failures=[{"operation": "query", "fault": defect}])
+        self.laboratory.case(failures=[{**comparison, "fault": defect}])
         asked = self.ask(reader, opened)
-        error = self.answer_of(asked)["error"]
+        [failed] = self.answer_of(asked)["partial"]
+        error = failed["error"]
         self.assertEqual((error["code"], error["class"], error["source"]), ("EQRY-04", "internal", "menura"))
-        self.laboratory.case(failures=[{"operation": "query", "fault": "changed_value"}])
-        self.assertEqual(self.answer_of(self.ask(reader, opened))["state"], "error")
+        self.laboratory.case(failures=[{**comparison, "fault": "changed_value"}])
+        [failed] = self.answer_of(self.ask(reader, opened))["partial"]
+        self.assertEqual(failed["error"]["code"], "CYX_RCT_INVALID")
         server.ask_to_stop()
         self.assertEqual(server.process.wait(STOP_WITHIN_SECONDS), 0, server.printed())
         lines = [record for record in server.records() if record["message"] == "accipiter_query_defective"]
-        request = asked.header("Ceyx-Request-Id")
-        self.assertEqual([line["request_id"] for line in lines], [request] * QUERIES_OF_A_CARD)
-        self.assertEqual(len({line["neighbor_request_id"] for line in lines}), QUERIES_OF_A_CARD)
+        self.assertEqual([line["request_id"] for line in lines], [asked.header("Ceyx-Request-Id")])
+        self.assertTrue(lines[0]["neighbor_request_id"])
         found = receiver.last_metrics()
         self.assertEqual(found["ceyx_accipiter_queries_total"].points, {
-            (("outcome", "ok"),): 2 * QUERIES_OF_A_CARD, (("outcome", "internal"),): QUERIES_OF_A_CARD})
+            (("outcome", "ok"),): 3 * QUERIES_OF_A_CARD - 1, (("outcome", "internal"),): 1})
         times = found["ceyx_accipiter_query_duration_seconds"].points[()]
         self.assertEqual(times["count"], 3 * QUERIES_OF_A_CARD)
-        self.assertEqual(found["ceyx_accipiter_queries_defective_total"].points, {(): QUERIES_OF_A_CARD})
-        self.assertEqual(found["ceyx_receipts_refused_total"].points, {(): QUERIES_OF_A_CARD})
+        self.assertEqual(found["ceyx_accipiter_queries_defective_total"].points, {(): 1})
+        self.assertEqual(found["ceyx_receipts_refused_total"].points, {(): 1})
         self.assertNotIn("invented-counted", str(found))
 
     def test_adm_3_12_health_says_the_accipiter_it_asks(self):
