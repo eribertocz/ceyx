@@ -43,10 +43,11 @@ The answer to a panel request and the request for an export. This file continues
 | `state` | enum | Yes | CON-10.8 |
 | `columns` | array | With rows | Each: `name`; `item` (the item of the panel it answers: place and position); `type`, `nullable` and the parameters of the type (`bits`, `signed`, `precision`, `scale`, `with_time_zone`, `element`), unchanged from the column of Accipiter's result (Accipiter `contracts/result.md`); `label` (that of the item in the catalog of the person, in the language of their interface, DSG-9.4; the `reference` of the item when the catalog gives none); `unit` (from the catalog, absent when the model gives none). The model gives no format: decimals shown come from `scale` and DSG-4.5 |
 | `rows` | array of arrays, or Arrow | With rows | The values exactly as Accipiter writes them (decimals as strings, CON-1.27); never rounded, converted or reordered by the server |
+| `parts` | array | No | The other queries of a card, each with its own columns and rows (CON-10.19) |
 | `calculated` | array | No | CON-10.11 |
-| `receipts` | array | Yes, except `waiting_for_filter`, `not_current`, `error` | One per query that fed the answer: `role` (`values`, `totals`, `comparison`, `reference`, `series_limit`, `axis_periods`, `headers`, `count`, `members`, `has_data`, `then`), `receipt` (the signed receipt as Accipiter gave it) and `id` (the `Accipiter-Request-Id` of the response that delivered the result) |
+| `receipts` | array | Yes, except `waiting_for_filter`, `not_current`, `error` | One per query that fed the answer: `role` (`values`, `totals`, `comparison`, `reference`, `series_limit`, `axis_periods`, `headers`, `count`, `members`, `has_data`, `then`, `trend`, `secondary`, `ranking`), `receipt` (the signed receipt as Accipiter gave it) and `id` (the `Accipiter-Request-Id` of the response that delivered the result) |
 | `data_as_of`, `confidence`, `notices` | instant; enum; array | With receipts | Taken from the receipts: the oldest `data_as_of`, the weakest `confidence`, the union of `notices` (`live_tables`, `past_session`…), unchanged from Accipiter's values |
-| `partial` | array | With `partial` | Which of the panel's queries have not answered or failed: `role` and a `ceyx.error`. Every query that did answer is complete: `partial` never means rows cut by a limit (PRI-1) |
+| `partial` | array | With `partial` | Which of the panel's queries have not answered or failed: `role`, the `item` it would answer when the role has several, and a `ceyx.error`. Every query that did answer is complete: `partial` never means rows cut by a limit (PRI-1) |
 | `more` | object | For `headers`, `block`, `members` | `remain` (boolean), `after` (the cursor of the next answer, CON-31; absent for `members`), and `total` only when a query delivered it |
 | `members` | array | For `members` | Each: `value` (a value of Accipiter, CON-1.27, of the only column of `columns`), `label`, `has_data` (only when asked) |
 | `waiting_for` | array of ids | With `waiting_for_filter` | CON-10.4 |
@@ -116,12 +117,13 @@ The answer to a panel request and the request for an export. This file continues
 | `sequence` | integer 0..2^53 − 1 | Yes | As asked |
 | `columns` | list ≤ 200 | With rows | Each: `name` text(200), at least 1 character; `item` (`place` text(64) and `position` integer 0..199, the place of the panel and the position in it); `type` (enum `boolean`, `integer`, `decimal`, `float`, `text`, `binary`, `uuid`, `date`, `time`, `timestamp`, `interval`, `list`); `nullable` boolean; the parameters of the type, required with their type and absent with any other: `bits` integer 1..256 and `signed` boolean (`integer`), `precision` integer 1..76 and `scale` integer 0..76 (`decimal`), `bits` (`float`), `precision` enum `s`, `ms`, `us`, `ns` and `with_time_zone` boolean (`timestamp`), `element` (`list`: a type of the same form without `name`, `item`, `nullable`, `label` and `unit`); `label` text(2000); `unit` text(200), optional |
 | `rows` | list ≤ 10 000 of lists ≤ 200 | With rows | Each cell a value of Accipiter (CON-1.27); each row has one cell per column, checked by the reader of this contract |
+| `parts` | list of 1 to 10 | No | Each, all required: `role` (`comparison`, `reference`, `trend`, `secondary` or `ranking`); `receipt` (integer 0..10, the position of its receipt in `receipts`); `columns`, 1 to 200, and `rows`, at most 1 000, with the forms above |
 | `calculated` | list ≤ 200 | No | Each: `name` text(200); `kind`; `of`, a list of 1 or 2 column names; `label` text(500); `values`, a list ≤ 10 000, one per row, each exactly one of `value` (decimal) and `not_computed` (enum `no_basis`, `negative_base`, `overflow`) |
 | `receipts` | list of 1 to 11 | With receipts | Each: `role` (enum of CON-10.7); `receipt` text(1 048 576), the JWS exactly as Accipiter gave it (RCT-1.2); `id` text(64), the `Accipiter-Request-Id`; `from_cache` boolean, the receipt's `cache` (the per-receipt part of `timing`) |
 | `data_as_of` | instant | No | Absent when a receipt has none (live data) |
 | `confidence` | enum | With receipts | `verifiable`, `verifiable_with_warnings`, `not_reproducible` (Accipiter RCP-2.4) |
 | `notices` | list ≤ 4 of enum | With receipts | `data_stale`, `engine_untested_version`, `past_session`, `live_tables` (Accipiter RCP-2.5) |
-| `partial` | list of 1 to 11 | With `partial` | Each: `role` and `error` (a `ceyx.error`) |
+| `partial` | list of 1 to 11 | With `partial` | Each: `role` and `error` (a `ceyx.error`), and `item` with the form of that of `columns`, optional |
 | `more` | object | No | `remain` boolean; `after` text(2000), optional; `total` integer 0..2^53 − 1, optional |
 | `members` | list ≤ 1 000 | No | Each: `value` (a value of Accipiter); `label` text(2000); `has_data` boolean, optional |
 | `waiting_for` | list of 1 to 50 ids | With `waiting_for_filter` | — |
@@ -133,7 +135,7 @@ The answer to a panel request and the request for an export. This file continues
 
   By `state`: `ready` requires `columns`, `rows`, `receipts`, `confidence`, `notices` and has no
   `partial`, `waiting_for`, `not_current`, `error`; `no_results` requires the three receipt
-  fields and has no `rows`; `partial` requires those of `ready` and `partial`;
+  fields and has no `rows` nor `parts`; `partial` requires those of `ready` and `partial`;
   `waiting_for_filter`, `not_current` and `error` require their own field and have none of the
   others but `timing`. Any other combination is `CYX_CON_FIELD_MISSING` at the missing field or
   `CYX_CON_VALUE_INVALID` at the field present.
@@ -154,6 +156,21 @@ The answer to a panel request and the request for an export. This file continues
   last, which is shorter, and empty when nothing is left. The whole is at most 16 MiB; one byte more
   is a wrong length (CON-32.4). An answer is complete with its last frame. No other frame, of any ask or
   kind, goes between those of one payload, so the browser holds one such payload at a time.
+- **CON-10.19.** **The answer of a card.** A card asks several queries (KPI-1.25) and has one
+  answer, in JSON. `columns` and `rows` are those of the value. Every other query is one of `parts`,
+  exactly as Accipiter gave it: nothing is joined, reordered or filled with empty cells, so "no
+  value" stays distinct from "no row" (KPI-1.7). The parts go in this order: the comparisons, the
+  target (`reference`), the trend, the secondary values and the ranking, each kind in the order of
+  its place; the `item` of its columns says which it is, by the place of CON-3.21, or by
+  `comparisons` and the position in it, the target too (with several metrics, one column each, in
+  their order). Two parts, or a part and the value, that one query answers name the same receipt,
+  whose `role` is that of the first of them, the value before all. The names of the columns are
+  different in the whole answer, so `of` in `calculated` may name a column of a part: it has one of
+  its `values` per row of the value, made with the only row of the part or, in a card repeated per
+  member, with the row of the same member, and `no_basis` when there is none. A part that failed is
+  in `partial` and not in `parts`; when the value failed the whole answer is `error`. It is
+  `no_results` when no query found a row, and then it has no `parts`; with a row in any it is
+  `ready` or `partial`, and the `rows` of the others are `[]`. Only `values` of a `kpi` has `parts`.
 
 ## CON-11 `ceyx.export_request`
 
@@ -258,6 +275,9 @@ The codes of exports are those of EXP (`CYX_EXP_NOT_ALLOWED`, `CYX_EXP_TOO_LARGE
 | 27 | A calculated value with both `value` and `not_computed`; a `fallback` `over_limit` without `count` | `CYX_CON_VALUE_INVALID` at its `not_computed`; `CYX_CON_FIELD_MISSING` at `/fallback/count` | CON-10.15 |
 | 28 | A pair `new` with `then`; a notice `cache_hit` | `CYX_CON_VALUE_INVALID` at its `then`; at `/notices/0` | CON-10.15 |
 | 29 | `null` in a cell of `rows`; `null` as a column's `label` | Accepted (CON-1.27); `CYX_CON_VALUE_INVALID` at the `label` | CON-10.15, CON-1.27 |
+| 30 | A card with a comparison, a trend and two secondary values, one without rows and one that failed | `partial`; three `parts`, each with its receipt, one with `rows` `[]`; the failed one only in `partial`, with its `item` | CON-10.19 |
+| 31 | A part with the role `values`; a part without `receipt`; `no_results` with `parts` | `CYX_CON_VALUE_INVALID` at its `role`; `CYX_CON_FIELD_MISSING` at its `receipt`; `CYX_CON_VALUE_INVALID` at `/parts` | CON-10.19, CON-10.15 |
+| 32 | A card repeated per member whose comparison lacks one member | Its difference is `no_basis`; the others are of their own member, whatever the order of the rows | CON-10.19 |
 
 ## Verification
 
