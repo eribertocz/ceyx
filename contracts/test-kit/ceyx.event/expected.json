@@ -34,5 +34,21 @@
   "read_only_on_another_event.json": {
     "code": "CYX_CON_VALUE_INVALID",
     "pointer": "/read_only"
+  },
+  "version_published_without_published.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/published"
+  },
+  "data_published_without_newer.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/newer"
+  },
+  "newer_on_another_event.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/newer"
+  },
+  "published_on_another_event.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/published"
   }
 }
