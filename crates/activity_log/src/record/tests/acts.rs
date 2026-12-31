@@ -1,4 +1,4 @@
-//! Recording the acts of 0.3.0: first, once, within the limits, holding no business data
+//! Recording the acts of 0.5.0: first, once, within the limits, holding no business data
 //! (STO-8.1, CON-15.1, CON-15.2, CON-15.4, CON-15.7, CON-15.8, CON-15.14, CON-15.16,
 //! CON-15.17).
 
@@ -19,7 +19,7 @@ fn member(name: &str, value: &str) -> Node {
 }
 
 #[tokio::test]
-async fn con_15_1_con_15_8_con_15_17_each_act_of_0_3_0_through_the_browser_gives_one_record() {
+async fn con_15_1_con_15_8_con_15_17_each_act_of_0_5_0_through_the_browser_gives_one_record() {
     let store = MemoryStore::default();
     let ports = Ports::new(1);
     let recorder = recorder(&ports, &store);
@@ -267,4 +267,33 @@ async fn con_15_7_adm_7_16_the_records_a_command_removed_have_the_operator_and_t
     assert_eq!(removed.door, ActivityRecordDoor::Command);
     assert_eq!(removed.outcome, ActivityRecordOutcome::Done);
     assert_eq!(removed.count.map(SafeInteger::get), Some(7));
+}
+
+#[tokio::test]
+async fn con_15_4_con_15_17_a_download_is_written_done_and_a_publish_and_a_restore_attempted() {
+    let store = MemoryStore::default();
+    let ports = Ports::new(1);
+    let recorder = recorder(&ports, &store);
+    let download = act_of(RecordedAct::DownloadDefinition, Some("e_sales"));
+    recorder.ended(&download, Ended::Done).await.unwrap();
+    assert_eq!(
+        recorder.attempted(&download).await.unwrap_err(),
+        Failure::internal()
+    );
+    for act in [RecordedAct::Publish, RecordedAct::Restore] {
+        let act = act_of(act, Some("e_sales"));
+        recorder.attempted(&act).await.unwrap();
+        let ended = recorder.ended(&act, Ended::Done).await;
+        assert_eq!(ended.unwrap_err(), Failure::internal());
+    }
+    let written = records(&store).await;
+    let outcomes: Vec<_> = written[1..].iter().map(|record| record.outcome).collect();
+    assert_eq!(
+        outcomes,
+        [
+            ActivityRecordOutcome::Done,
+            ActivityRecordOutcome::Attempted,
+            ActivityRecordOutcome::Attempted
+        ]
+    );
 }

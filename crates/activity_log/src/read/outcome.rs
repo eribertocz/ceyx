@@ -222,7 +222,9 @@ fn decided_by(record: &ActivityRecordDocument) -> Result<Decided, Failure> {
         | ActivityRecordAct::Recover
         | ActivityRecordAct::Endorse
         | ActivityRecordAct::RemoveEndorsement
-        | ActivityRecordAct::DeleteLibraryPanel => named("entries/"),
+        | ActivityRecordAct::DeleteLibraryPanel
+        | ActivityRecordAct::Publish
+        | ActivityRecordAct::Restore => named("entries/"),
         ActivityRecordAct::CreateFolder
         | ActivityRecordAct::RenameFolder
         | ActivityRecordAct::MoveFolder
