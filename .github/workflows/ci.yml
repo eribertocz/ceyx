@@ -853,7 +853,9 @@ jobs:
     # list conformance/smoke.txt. The selection of the cases of the rules an issue names comes
     # with the check rule-coverage. From 0.2.0 the check also runs against the real identity
     # providers of TST-3.2: Keycloak and Ory Hydra at pinned versions, in containers
-    # (conformance/identity/), with the server built from the commit (CIN-1.1).
+    # (conformance/identity/), with the server built from the commit (CIN-1.1). From 0.5.0 the
+    # released Menura that Accipiter uses also reads every query the planner writes
+    # (conformance/planner/).
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -896,6 +898,12 @@ jobs:
       - name: Against Keycloak and Ory Hydra
         if: ${{ !cancelled() && steps.packages.outcome == 'success' }}
         run: python -m unittest discover -s conformance/identity -t .
+      - name: Every query of the planner against the released Menura
+        # Its archive is compared and its signature verified before it runs (ENG-7.5).
+        if: ${{ !cancelled() && steps.packages.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -m unittest discover -s conformance/planner -t .
   security:
     name: security
     needs: changes

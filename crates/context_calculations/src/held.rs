@@ -5,6 +5,8 @@ use std::fmt;
 use ceyx_arrow::ResultColumn;
 use ceyx_contracts::document::AccipiterValue;
 
+use crate::calculate::CalculationRefusal;
+
 /// The most rows of a result Ceyx calculates on (PRF-3.4).
 pub const MOST_ROWS: usize = 10_000;
 
@@ -35,6 +37,19 @@ impl<'a> HeldResult<'a> {
     #[must_use]
     pub const fn rows(&self) -> &'a [Vec<AccipiterValue>] {
         self.rows
+    }
+
+    /// The position of the column `name`.
+    pub(crate) fn place_of(&self, name: &str) -> Result<usize, CalculationRefusal> {
+        self.columns
+            .iter()
+            .position(|column| column.name == name)
+            .ok_or(CalculationRefusal::ColumnMissing)
+    }
+
+    /// The positions of the columns `names`.
+    pub(crate) fn places_of(&self, names: &[String]) -> Result<Vec<usize>, CalculationRefusal> {
+        names.iter().map(|name| self.place_of(name)).collect()
     }
 }
 

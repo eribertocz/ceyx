@@ -77,6 +77,11 @@ COUNTS = (
           "counted_canonical_form"),
     Count("canonical_form.dashboard_b", "canonical_form", "dashboard_b.json",
           "counted_canonical_form"),
+    Count("planner.dashboard_a", "planner", "dashboard_a.json", "counted_plan"),
+    Count("planner.dashboard_b", "planner", "dashboard_b.json", "counted_plan"),
+    # Over 10 000 rows, the most of PRF-3.4: the definition has no part in it.
+    Count("context_calculations.most_rows", "context_calculations", "dashboard_a.json",
+          "counted_calculations"),
 )
 
 # PRF-7.3: what is judged on a reference machine. The issue that builds what a row of PRF-1.2

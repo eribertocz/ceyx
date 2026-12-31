@@ -80,6 +80,14 @@
         }
       }
     },
+    "parts": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "$ref": "#/$defs/card_part"
+      },
+      "minItems": 1
+    },
     "calculated": {
       "type": "array",
       "maxItems": 200,
@@ -361,6 +369,25 @@
       "then": {
         "not": {
           "required": [
+            "parts"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "no_results"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
             "partial"
           ]
         }
@@ -553,6 +580,25 @@
         "not": {
           "required": [
             "rows"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "waiting_for_filter"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "parts"
           ]
         }
       }
@@ -854,6 +900,25 @@
       "then": {
         "not": {
           "required": [
+            "parts"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "not_current"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
             "calculated"
           ]
         }
@@ -1119,6 +1184,25 @@
         "not": {
           "required": [
             "rows"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "error"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "parts"
           ]
         }
       }
@@ -4157,7 +4241,10 @@
             "count",
             "members",
             "has_data",
-            "then"
+            "then",
+            "trend",
+            "secondary",
+            "ranking"
           ]
         },
         "receipt": {
@@ -4172,6 +4259,52 @@
         },
         "from_cache": {
           "type": "boolean"
+        }
+      }
+    },
+    "card_part": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "role",
+        "receipt",
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": [
+            "comparison",
+            "reference",
+            "trend",
+            "secondary",
+            "ranking"
+          ]
+        },
+        "receipt": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "columns": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "$ref": "#/$defs/column"
+          },
+          "minItems": 1
+        },
+        "rows": {
+          "type": "array",
+          "maxItems": 1000,
+          "items": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "x-ceyx-values": "accipiter"
+            }
+          }
         }
       }
     },
@@ -4282,8 +4415,14 @@
             "count",
             "members",
             "has_data",
-            "then"
+            "then",
+            "trend",
+            "secondary",
+            "ranking"
           ]
+        },
+        "item": {
+          "$ref": "#/$defs/item"
         },
         "error": {
           "$ref": "ceyx.error.schema.json"

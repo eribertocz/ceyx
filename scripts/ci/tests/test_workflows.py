@@ -1304,6 +1304,10 @@ class WorkflowsTest(unittest.TestCase):
             for command in commands:
                 with self.subTest(job=job, command=command):
                     self.assertIn(f"{also}        run: {command}\n", found[job])
+        # The released Menura is verified by `gh`, which asks for the automatic token (ENG-7.5).
+        self.assertIn(f"{also}        env:\n          GH_TOKEN: ${{{{ github.token }}}}\n"
+                      "        run: python -m unittest discover -s conformance/planner -t .\n",
+                      found["conformance"])
 
     def test_tst_1_8_every_pull_request_runs_the_tests_of_the_release_scripts(self):
         body = jobs(workflow("ci.yml"))["ci-scripts"]

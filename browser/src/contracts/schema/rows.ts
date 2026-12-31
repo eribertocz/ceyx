@@ -1,7 +1,7 @@
 /**
- * The checks of a `ceyx.panel_result` that its schema cannot say: each row has one cell for each
- * column, each cell and each member is of its column, and each calculated column has one value for
- * each row (CON-10.15, CON-1.27).
+ * The checks of a `ceyx.panel_result` that its schema cannot say: each row, those of the parts of a
+ * card included, has one cell for each column, each cell and each member is of its column, and each
+ * calculated column has one value for each row (CON-10.15, CON-10.19, CON-1.27).
  */
 
 import type { PanelResultDocument } from "../../../generated/contracts/panel_result";
@@ -37,6 +37,7 @@ export function rowFindings(
   const refused = [
     ...refusedRows(result.rows, columns, root.property("rows")),
     ...refusedRows(result.then?.rows, columns, root.property("then").property("rows")),
+    ...refusedParts(result.parts, root.property("parts")),
     ...refusedMembers(result.members, columns, root.property("members")),
     ...refusedCalculated(result, root.property("calculated")),
   ];
@@ -47,6 +48,16 @@ export function rowFindings(
     accepted: [],
   }));
   return findings.length === 0 ? undefined : findingsFrom(findings);
+}
+
+/** The places refused in the rows of each of `parts`, the list at `place`, against its own columns. */
+function refusedParts(
+  parts: PanelResultDocument["parts"],
+  place: JsonPointer,
+): readonly JsonPointer[] {
+  return (parts ?? []).flatMap(({ columns, rows }, index) =>
+    refusedRows(rows, columns, place.index(index).property("rows")),
+  );
 }
 
 /** The places of the values of each calculated column that are not one for each row, in the list at `place`. */

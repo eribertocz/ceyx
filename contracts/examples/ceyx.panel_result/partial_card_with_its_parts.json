@@ -1,0 +1,187 @@
+{
+  "contract": "ceyx.panel_result",
+  "contract_version": "1.0.0",
+  "ask": "a1",
+  "panel": "p_net_sales",
+  "part": "values",
+  "sequence": 1,
+  "state": "partial",
+  "columns": [
+    {
+      "name": "net_amount",
+      "item": {
+        "place": "value",
+        "position": 0
+      },
+      "type": "decimal",
+      "nullable": true,
+      "precision": 18,
+      "scale": 2,
+      "label": "Net sales",
+      "unit": "USD"
+    }
+  ],
+  "rows": [
+    [
+      "1250000.50"
+    ]
+  ],
+  "parts": [
+    {
+      "role": "comparison",
+      "receipt": 1,
+      "columns": [
+        {
+          "name": "net_amount_1",
+          "item": {
+            "place": "comparisons",
+            "position": 0
+          },
+          "type": "decimal",
+          "nullable": true,
+          "precision": 18,
+          "scale": 2,
+          "label": "Net sales",
+          "unit": "USD"
+        }
+      ],
+      "rows": [
+        [
+          "1000000.40"
+        ]
+      ]
+    },
+    {
+      "role": "trend",
+      "receipt": 2,
+      "columns": [
+        {
+          "name": "order_month",
+          "item": {
+            "place": "trend_by",
+            "position": 0
+          },
+          "type": "date",
+          "nullable": false,
+          "label": "Order month"
+        },
+        {
+          "name": "net_amount_2",
+          "item": {
+            "place": "value",
+            "position": 0
+          },
+          "type": "decimal",
+          "nullable": true,
+          "precision": 18,
+          "scale": 2,
+          "label": "Net sales",
+          "unit": "USD"
+        }
+      ],
+      "rows": [
+        [
+          "2026-10-01",
+          "1000000.40"
+        ],
+        [
+          "2026-11-01",
+          "1250000.50"
+        ]
+      ]
+    },
+    {
+      "role": "secondary",
+      "receipt": 3,
+      "columns": [
+        {
+          "name": "margin",
+          "item": {
+            "place": "secondary",
+            "position": 0
+          },
+          "type": "decimal",
+          "nullable": true,
+          "precision": 18,
+          "scale": 2,
+          "label": "Margin",
+          "unit": "USD"
+        }
+      ],
+      "rows": []
+    }
+  ],
+  "calculated": [
+    {
+      "name": "change",
+      "kind": "percentage_difference",
+      "of": [
+        "net_amount",
+        "net_amount_1"
+      ],
+      "label": "Change on the previous period",
+      "values": [
+        {
+          "value": "25.00"
+        }
+      ]
+    }
+  ],
+  "receipts": [
+    {
+      "role": "values",
+      "receipt": "eyJhbGciOiJFZERTQSIsImtpZCI6ImFjYy0yMDI2LTExIn0.eyJjb250cmFjdCI6ImFjY2lwaXRlci5yZWNlaXB0In0.c2lnbmF0dXJlLW9mLXRoZS1leGFtcGxl",
+      "id": "0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0a1b",
+      "from_cache": false
+    },
+    {
+      "role": "comparison",
+      "receipt": "eyJhbGciOiJFZERTQSIsImtpZCI6ImFjYy0yMDI2LTExIn0.eyJjb250cmFjdCI6ImFjY2lwaXRlci5yZWNlaXB0In0.c2lnbmF0dXJlLW9mLXRoZS1leGFtcGxl",
+      "id": "0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0a1c",
+      "from_cache": false
+    },
+    {
+      "role": "trend",
+      "receipt": "eyJhbGciOiJFZERTQSIsImtpZCI6ImFjYy0yMDI2LTExIn0.eyJjb250cmFjdCI6ImFjY2lwaXRlci5yZWNlaXB0In0.c2lnbmF0dXJlLW9mLXRoZS1leGFtcGxl",
+      "id": "0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0a1d",
+      "from_cache": false
+    },
+    {
+      "role": "secondary",
+      "receipt": "eyJhbGciOiJFZERTQSIsImtpZCI6ImFjYy0yMDI2LTExIn0.eyJjb250cmFjdCI6ImFjY2lwaXRlci5yZWNlaXB0In0.c2lnbmF0dXJlLW9mLXRoZS1leGFtcGxl",
+      "id": "0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0a1e",
+      "from_cache": false
+    }
+  ],
+  "data_as_of": "2026-11-28T05:40:00Z",
+  "confidence": "verifiable",
+  "notices": [],
+  "partial": [
+    {
+      "role": "secondary",
+      "item": {
+        "place": "secondary",
+        "position": 1
+      },
+      "error": {
+        "contract": "ceyx.error",
+        "contract_version": "1.0.0",
+        "code": "CYX_CON_LIMIT",
+        "class": "limit",
+        "source": "ceyx",
+        "message": "The document is over a limit of the contract.",
+        "request_id": "01938f2b-0a1b-7c2d-8e3f-405162738495",
+        "location": {
+          "pointer": "/panels/3/title"
+        },
+        "accepted": [
+          200
+        ]
+      }
+    }
+  ],
+  "timing": {
+    "ceyx_ms": 12,
+    "waited_ms": 240
+  }
+}
