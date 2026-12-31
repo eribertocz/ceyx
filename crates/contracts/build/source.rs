@@ -21,6 +21,9 @@ const PATH_DOCUMENT: &str = "crate::document";
 /// The type of the places a schema marks as values of Accipiter (CON-1.27).
 const MARKED_PLACES: &str = "crate::document::MarkedPlaces";
 
+/// The contract whose values are checked against their columns after its schema (CON-1.27).
+const CONTRACT_OF_VALUES: &str = "ceyx.panel_result";
+
 /// The static of the marked places of the contract `contract`.
 fn contract_marks(contract: &str) -> String {
     format!(
@@ -327,9 +330,14 @@ pub fn write_contract(
         root,
     } = write_schema(contract, &base, upper, schema, forms)?;
     let root_snake = snake_case(&root);
+    let then = if contract == CONTRACT_OF_VALUES {
+        ".and_then(|read| result_cells::check(document).map(|()| read))"
+    } else {
+        ""
+    };
     let _ = write!(
         source,
-        "/// Reads a document of `{contract}` with its schema: the schema part of strict reading\n/// (CON-1.2, CON-1.26), on a document [`{PATH_DOCUMENT}::read_document`] accepted.\n///\n/// # Errors\n///\n/// The rejection holds every finding of the schema, sorted and capped (CON-1.19).\npub fn read_{snake}(document: &{PATH_DOCUMENT}::ReadDocument) -> Result<{root}, {PATH_DOCUMENT}::Rejection> {{\n    check::read_contract(document, &{own}, read_{root_snake})\n}}\n\n/// Writes a document of `{contract}`: the tree whose canonical form is the document (CON-1.5,\n/// CON-1.18).\n#[must_use]\npub fn write_{snake}(document: &{root}) -> {PATH_DOCUMENT}::Node {{\n    write_{root_snake}(document)\n}}\n"
+        "/// Reads a document of `{contract}` with its schema: the schema part of strict reading\n/// (CON-1.2, CON-1.26), on a document [`{PATH_DOCUMENT}::read_document`] accepted.\n///\n/// # Errors\n///\n/// The rejection holds every finding of the schema, sorted and capped (CON-1.19).\npub fn read_{snake}(document: &{PATH_DOCUMENT}::ReadDocument) -> Result<{root}, {PATH_DOCUMENT}::Rejection> {{\n    check::read_contract(document, &{own}, read_{root_snake}){then}\n}}\n\n/// Writes a document of `{contract}`: the tree whose canonical form is the document (CON-1.5,\n/// CON-1.18).\n#[must_use]\npub fn write_{snake}(document: &{root}) -> {PATH_DOCUMENT}::Node {{\n    write_{root_snake}(document)\n}}\n"
     );
     Ok(source)
 }

@@ -16,9 +16,10 @@ use hyper_util::client::legacy::connect::HttpConnector;
 use hyper_util::rt::TokioExecutor;
 use rustls::ClientConfig;
 
-use crate::answer::OutboundAnswer;
+use crate::answer::{Headers, OutboundAnswer};
 use crate::body::RequestBody;
 use crate::call::OutboundCall;
+use crate::open_answer::{OpenAnswer, Reading, before};
 use crate::outcome::OutboundFailure;
 use crate::request::OutboundRequest;
 use crate::trust::{ClientRefusal, tls_settings};
@@ -98,6 +99,16 @@ impl HttpClient {
         request: Request<RequestBody>,
         maximum_answer_bytes: u64,
     ) -> Result<OutboundAnswer, OutboundFailure> {
+        let (status, headers, body) = self.head(request).await?;
+        let body = read_body(body, maximum_answer_bytes).await?;
+        Ok(OutboundAnswer::new(status, headers, body))
+    }
+
+    /// Sends `request` and reads the status and the headers of its answer.
+    async fn head(
+        &self,
+        request: Request<RequestBody>,
+    ) -> Result<(u16, Headers, Incoming), OutboundFailure> {
         let response = self.client.request(request).await.map_err(|error| {
             if error.is_connect() {
                 OutboundFailure::Unreachable
@@ -111,8 +122,28 @@ impl HttpClient {
             .iter()
             .map(|(name, value)| (name.as_str().to_owned(), value.as_bytes().to_vec()))
             .collect();
-        let body = read_body(response.into_body(), maximum_answer_bytes).await?;
-        Ok(OutboundAnswer::new(status, headers, body))
+        Ok((status, headers, response.into_body()))
+    }
+
+    /// Sends `request` as `call` and gives its answer as soon as its headers came: its body is read
+    /// from [`OpenAnswer`], within what is left of the limit of `call`. Dropping the future, or the
+    /// answer before its end, closes the call: its neighbor sees that nobody waits for it.
+    ///
+    /// # Errors
+    ///
+    /// The [`OutboundFailure`] that ended the call before the headers of its answer.
+    pub async fn open(
+        &self,
+        call: OutboundCall,
+        request: OutboundRequest,
+    ) -> Result<OpenAnswer, OutboundFailure> {
+        let maximum_answer_bytes = request.maximum_answer_bytes();
+        let mut limit = self.clock.sleep(call.time_limit());
+        let head = before(&mut limit, self.head(request.into_hyper())).await;
+        let (status, headers, body) = head.unwrap_or(Err(OutboundFailure::TimedOut))?;
+        let clock = Arc::clone(&self.clock);
+        let reading = Reading::new(body, maximum_answer_bytes, clock, limit);
+        Ok(OpenAnswer::new(status, headers, reading))
     }
 }
 

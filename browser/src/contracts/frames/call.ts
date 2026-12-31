@@ -44,8 +44,10 @@ export type CallEvent =
       readonly unanswered: readonly number[];
     };
 
-/** How far an ask is: its stream open, with the number of its columns, or answered. */
-type Progress = { readonly kind: "open"; readonly columns: number } | { readonly kind: "answered" };
+/** How far an ask is: its stream open, with its columns, or answered. */
+type Progress =
+  | { readonly kind: "open"; readonly columns: StreamHead["columns"] }
+  | { readonly kind: "answered" };
 
 /** The most asks whose stream is open at once (CON-32.3). */
 const MOST_OPEN_STREAMS = 4;
@@ -169,7 +171,7 @@ export class CallReader {
     const isHead = event.kind === "head";
     this.#progress.set(
       ask,
-      isHead ? { kind: "open", columns: event.head.columns.length } : { kind: "answered" },
+      isHead ? { kind: "open", columns: event.head.columns } : { kind: "answered" },
     );
     this.#take(event);
   }
@@ -188,7 +190,7 @@ export class CallReader {
       return head === undefined ? undefined : { kind, ask, head };
     }
     const progress = this.#progress.get(ask);
-    const columns = progress?.kind === "open" ? progress.columns : 0;
+    const columns = progress?.kind === "open" ? progress.columns : [];
     const tail = readTail(payload, columns, this.#isNfc);
     return tail === undefined ? undefined : { kind: "tail", ask, tail };
   }
