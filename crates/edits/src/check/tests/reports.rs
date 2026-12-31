@@ -327,3 +327,23 @@ fn con_16_7_a_library_panel_is_checked_as_a_panel_of_its_own() {
     assert_eq!(none.needs[0].place.pointer, "/data/places/value/0/metric");
     assert!(!none.publishable);
 }
+
+#[test]
+fn con_5_1_sto_6_2_a_stored_edit_is_never_taken_as_one_that_changes_nothing() {
+    use ceyx_contracts::document::{ContractName, ContractVersion, read_document};
+    use ceyx_storage::draft::ApplyEdit;
+
+    let edit =
+        include_str!("../../../../../contracts/examples/ceyx.edit/stored_in_a_draft_step.json");
+    let versions = [ContractVersion::parse("1.0.0").unwrap()];
+    let read = read_document(
+        edit.as_bytes(),
+        ContractName::Edit,
+        &versions,
+        super::limits(),
+        &|_| true,
+    );
+    let edit = ceyx_contracts::generated::read_edit(&read.unwrap()).unwrap();
+    let applied = crate::NoEditYet.apply(&of_panels(&[("p_1", &card(""))], ""), &edit);
+    assert_eq!(applied.unwrap_err().code_text(), "CYX_INTERNAL");
+}
