@@ -8,6 +8,7 @@ mod cookies;
 mod counting;
 mod downloads;
 mod encoding;
+mod frames;
 mod import_body;
 mod left;
 mod limits;

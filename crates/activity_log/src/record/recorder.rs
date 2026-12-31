@@ -4,10 +4,10 @@
 use std::sync::Mutex;
 
 use ceyx_clock_and_randomness::{Clock, Randomness};
-use ceyx_contracts::error::Failure;
+use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_contracts::generated::{
     ActivityRecordAct, ActivityRecordActingCommand, ActivityRecordDocument, ActivityRecordOutcome,
-    Uuid,
+    ActivityRecordPersonIdentity, Uuid,
 };
 use ceyx_storage::sequence::StepWriter;
 use ceyx_telemetry::Metrics;
@@ -165,6 +165,34 @@ impl<'a> Recorder<'a> {
             count,
         )?;
         self.write(record).await
+    }
+
+    /// Records that the receipts `receipts`, each the `Accipiter-Request-Id` of the answer it is of, did
+    /// not verify in the request `request_id` of `person` (RCT-2.5): `receipt_failed`, through the
+    /// browser. It holds no figure.
+    ///
+    /// # Errors
+    ///
+    /// `CYX_ACT_UNAVAILABLE` when the record cannot be written; [`Failure::internal`] for a record over
+    /// its limits.
+    pub async fn receipt_failed(
+        &self,
+        person: ActivityRecordPersonIdentity,
+        request_id: &Uuid,
+        receipts: Vec<Uuid>,
+    ) -> Result<(), Failure> {
+        let act = ActivityRecordAct::ReceiptFailed;
+        let door = super::act::Door::Browser;
+        let record = self.counted_record(act, &Actor::Person(person), &door, 0)?;
+        self.write(ActivityRecordDocument {
+            count: None,
+            error: Some(ErrorCode::RCT_INVALID.as_str().to_owned()),
+            outcome: ActivityRecordOutcome::Failed,
+            receipts: Some(receipts),
+            request_id: request_id.clone(),
+            ..record
+        })
+        .await
     }
 
     /// Closes the chain of the server (STO-8.3, ADM-8.6), after writing every sum of refusals
