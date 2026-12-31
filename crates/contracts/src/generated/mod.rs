@@ -12,10 +12,15 @@
 //! The places a schema marks with `x-ceyx-values` (CON-1.27) are written for each contract
 //! whose schema holds the keyword; [`read_document`] finds them by contract.
 //!
+//! The reader of `ceyx.panel_result` then checks each of those values against its column, which no
+//! schema can say (CON-1.27).
+//!
 //! [`read_document`]: crate::document::read_document
 
+mod cell_form;
 mod check;
 mod convert;
+mod result_cells;
 mod schema;
 #[cfg(test)]
 mod tests;

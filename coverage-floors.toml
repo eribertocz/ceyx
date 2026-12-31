@@ -7,21 +7,21 @@
 # that, and the issue that brings the code raises it.
 
 [server]
-accipiter_client = { lines = 85.0, regions = 80.0 }
+accipiter_client = { lines = 99.68, regions = 95.77 }
 activity_log = { lines = 89.11, regions = 84.97 }
 archive = { lines = 92.78, regions = 91.71 }
 arrow = { lines = 99.38, regions = 96.04 }
 ceyx = { lines = 94.73, regions = 90.9 }
 clock_and_randomness = { lines = 96.31, regions = 94.66 }
-commands = { lines = 94.4, regions = 90.25 }
+commands = { lines = 95.43, regions = 91.22 }
 configuration = { lines = 95.4, regions = 95.18 }
 context_calculations = { lines = 85.0, regions = 80.0 }
-contracts = { lines = 100.0, regions = 99.77 }
+contracts = { lines = 100.0, regions = 99.78 }
 crypto = { lines = 100.0, regions = 97.8 }
 dates = { lines = 85.0, regions = 80.0 }
 delivery = { lines = 97.2, regions = 95.5 }
 events = { lines = 94.88, regions = 92.05 }
-http_client = { lines = 94.89, regions = 94.96 }
+http_client = { lines = 96.41, regions = 96.46 }
 http_server = { lines = 97.79, regions = 96.56 }
 images = { lines = 95.84, regions = 92.07 }
 index = { lines = 94.89, regions = 91.89 }

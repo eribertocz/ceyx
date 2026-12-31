@@ -2,19 +2,22 @@
 
 use std::fmt;
 
+/// The headers of an answer: each name in lowercase, with its value bytes.
+pub(crate) type Headers = Vec<(String, Vec<u8>)>;
+
 /// The answer of a neighbor: its status, its headers and its whole body.
 pub struct OutboundAnswer {
     /// The status code.
     status: u16,
     /// Each header name in lowercase, with its value bytes.
-    headers: Vec<(String, Vec<u8>)>,
+    headers: Headers,
     /// The body, read to its end.
     body: Vec<u8>,
 }
 
 impl OutboundAnswer {
     /// The answer of these parts.
-    pub(crate) fn new(status: u16, headers: Vec<(String, Vec<u8>)>, body: Vec<u8>) -> Self {
+    pub(crate) fn new(status: u16, headers: Headers, body: Vec<u8>) -> Self {
         Self {
             status,
             headers,

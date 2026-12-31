@@ -1,0 +1,16 @@
+{
+  "ceyx": "0.5.0",
+  "accipiter": { "lowest": "0.8.0", "highest": "0.9.0" },
+  "identity_providers": [
+    { "name": "Keycloak", "version": "26.4.7" },
+    { "name": "Ory Hydra", "version": "2.3.0" }
+  ],
+  "object_stores": [{ "name": "SeaweedFS", "version": "4.57" }],
+  "browsers": [
+    { "name": "Chromium", "tested": "160.0.8195.19", "oldest": "160.0.8195.19" },
+    { "name": "Firefox", "tested": "162.0", "oldest": "162.0" },
+    { "name": "WebKit", "tested": "27.2", "oldest": "27.2" }
+  ],
+  "screen_readers": [],
+  "unicode": "18.0.0"
+}

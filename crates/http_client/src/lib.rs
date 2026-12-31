@@ -7,6 +7,9 @@
 //! start of the call to the last byte of its answer (ENG-4.2); only the 2 s of connecting
 //! (PRF-4.2) is the connection timer of `hyper`.
 //!
+//! [`HttpClient::send`] gives a whole answer; [`HttpClient::open`] gives one as it arrives, which
+//! also ends when no byte comes for 30 s (PRF-4.5).
+//!
 //! A client trusts the authorities of the platform and, besides, those of
 //! `server.trusted_authorities` ([`HttpClient::trusting`], REL-3.3).
 //!
@@ -20,6 +23,7 @@ mod answer;
 mod body;
 mod call;
 mod client;
+mod open_answer;
 mod outcome;
 mod probe;
 mod request;
@@ -27,8 +31,9 @@ mod telemetry_export;
 mod trust;
 
 pub use answer::OutboundAnswer;
-pub use call::OutboundCall;
+pub use call::{OutboundCall, ResultTimeLimit};
 pub use client::HttpClient;
+pub use open_answer::OpenAnswer;
 pub use outcome::OutboundFailure;
 pub use probe::ProbeClient;
 pub use request::{Method, OutboundRequest};
