@@ -222,7 +222,7 @@ fn con_10_12_con_10_15_a_row_of_then_has_one_cell_for_each_column_of_the_value()
     let result = |cells: usize| {
         let mut document = whole("a1");
         let columns = document.columns.as_ref().map_or(0, Vec::len);
-        let cell = AccipiterValue::Text("1.00".to_owned());
+        let value = AccipiterValue::Text("1.00".to_owned());
         document.then = Some(PanelResultThen {
             confidence: None,
             data_as_of: None,
@@ -230,7 +230,7 @@ fn con_10_12_con_10_15_a_row_of_then_has_one_cell_for_each_column_of_the_value()
             pairs: None,
             publication: None,
             receipts: None,
-            rows: Some(vec![vec![cell; columns + cells]]),
+            rows: Some(vec![vec![value; columns + cells]]),
             status: PanelResultThenStatus::Paired,
         });
         let mut call = CallFrames::new(1).unwrap();
