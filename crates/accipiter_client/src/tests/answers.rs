@@ -240,15 +240,18 @@ async fn con_9_14_the_values_of_a_field_are_a_result_in_json() {
         item.kind == CatalogItemKind::Field && kind == Some("text")
     };
     let field = &catalog.items.iter().find(is_text).unwrap().reference;
-    let body = format!(r#"{{"field":"{field}","limit":2}}"#);
-    let values = ValuesRequest {
-        body: object(body.as_bytes()).unwrap(),
-    };
-    let called = client.values(&ana(), &ticket, &capabilities, &values).await;
-    let offered = called.outcome.unwrap();
-    let (columns, rows) = (&offered.result.columns, &offered.result.rows);
-    assert_eq!((columns.len(), rows.len()), (1, 2));
-    assert!(!offered.may_have_more, "every value is here");
+    // As many as were asked for may be cut; fewer are all there are.
+    for (limit, is_cut) in [(2, true), (1_000, false)] {
+        let body = format!(r#"{{"field":"{field}","limit":{limit}}}"#);
+        let values = ValuesRequest {
+            body: object(body.as_bytes()).unwrap(),
+        };
+        let called = client.values(&ana(), &ticket, &capabilities, &values).await;
+        let offered = called.outcome.unwrap();
+        let (columns, rows) = (&offered.result.columns, &offered.result.rows);
+        assert_eq!((columns.len(), rows.len() == limit), (1, is_cut));
+        assert_eq!(offered.may_have_more, is_cut);
+    }
 }
 
 #[tokio::test]
