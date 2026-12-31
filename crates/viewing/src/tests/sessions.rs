@@ -42,9 +42,15 @@ async fn con_9_15_case_24_a_session_that_ended_is_opened_again_on_the_same_publi
         let before = world.sessions.opening_now(&ana().session, &opening.open);
         let before = before.unwrap();
         let figures = answered(&world, &opening.open, &["p_1"]).await.answer(0);
-        // Every query of the call finds it ended at once.
+        // Each query of the call finds it ended once, and all of them before it is open again.
         let refusal = refusal(code);
-        world.laboratory.fails(&[("query", 3, &refusal)]).await;
+        let failures = [
+            ("query:p_kpi_01/value", 1, &*refusal),
+            ("query:p_kpi_02/value", 1, &*refusal),
+            ("query:p_kpi_03/value", 1, &*refusal),
+            ("openSession", 1, r#"{"slow":500}"#),
+        ];
+        world.laboratory.fails(&failures).await;
         let panels = ["p_1", "p_2", "p_3"];
         let browser = answered(&world, &opening.open, &panels).await;
         assert!(browser.states().values().all(|state| state == "ready"));
