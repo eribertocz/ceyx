@@ -40,6 +40,8 @@ mod record;
 mod validation;
 
 pub use check::{IdTokenCheck, IdTokenRefusal};
+pub(crate) use claim_times::seconds_of;
+pub(crate) use claims::{Claim, Claims};
 pub use logout::{CheckedLogoutToken, LogoutTokenExpectations, check_logout_token, stated_issuer};
 pub(crate) use person::is_list_of_texts;
 pub use person::{

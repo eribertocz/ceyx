@@ -1,0 +1,173 @@
+//! The openings kept with a session (CON-9.10, CON-9.11, STO-7.9, SGN-5.6).
+
+use std::time::Duration;
+
+use ceyx_accipiter_client::{SessionIdentifier, SessionTicket};
+use ceyx_contracts::document::{Identifier, Node};
+use ceyx_contracts::generated::{Identity, Instant, OpeningSession, OpeningSessionKind};
+use ceyx_storage::sequence::StepHolding;
+use ceyx_storage::session::HeldSessions;
+
+use super::{Setup, after_now, read_only_refusal};
+use crate::accipiter_token::TokenAcceptance;
+use crate::session::{MOST_OPENINGS, SessionRecord, StoredOpening, keep_opening};
+
+/// The opening `open`, last used `seconds` after the sign-in.
+fn opening(open: &str, seconds: i64) -> StoredOpening {
+    let instant = |text: &str| Instant::parse(text).unwrap();
+    StoredOpening {
+        open: open.to_owned(),
+        dashboard: Identifier::parse("d_sales").unwrap(),
+        version: Identity::parse(&format!("sha256:{}", "3f".repeat(32))).unwrap(),
+        ticket: SessionTicket::new("ticket-that-must-not-show".to_owned()),
+        session: SessionIdentifier("s-1".to_owned()),
+        model: "sales@7".to_owned(),
+        description: OpeningSession {
+            ends_at: instant("2027-01-15T16:00:00Z"),
+            expiry_shortened: false,
+            has_live_tables: true,
+            kind: OpeningSessionKind::Current,
+            publication: "m_1".to_owned(),
+            published_at: instant("2027-01-15T05:00:00Z"),
+            reference_time: instant("2027-01-15T08:00:00Z"),
+            time_zone: "America/La_Paz".to_owned(),
+        },
+        last_used: after_now(seconds),
+    }
+}
+
+/// The `open` of each of `openings`.
+fn opens(openings: &[StoredOpening]) -> Vec<&str> {
+    openings.iter().map(|held| held.open.as_str()).collect()
+}
+
+#[tokio::test]
+async fn con_9_11_an_opening_made_on_one_server_is_read_by_another() {
+    let setup = Setup::new(1);
+    let mut feed = setup.feed_on(&setup.store).await;
+    let mut memory = HeldSessions::new();
+    let created = setup.create(&mut feed, &mut memory).await;
+    let sequence = created.session.sequence().unwrap();
+    let mut elsewhere = HeldSessions::new();
+    let sessions = setup.sessions();
+    let before = sessions.live_named(&mut elsewhere, &sequence).await;
+    assert_eq!(before.unwrap().openings, []);
+    let kept = opening("o-1", 0);
+    let change = |record: &mut SessionRecord| {
+        keep_opening(&mut record.openings, opening("o-1", 0), after_now(0));
+        true
+    };
+    let written = sessions
+        .change_named(&mut feed, &mut memory, &sequence, &change)
+        .await
+        .unwrap();
+    assert_eq!(written.openings, [kept.clone()]);
+    // STO-7.9: the other server holds the session, and reads it again before it says "not found".
+    let held = sessions.live_named(&mut elsewhere, &sequence).await;
+    assert_eq!(held.unwrap().openings, []);
+    elsewhere.read_again_named(&sequence);
+    let read = sessions.live_named(&mut elsewhere, &sequence).await;
+    assert_eq!(read.unwrap().openings, [kept]);
+}
+
+#[tokio::test]
+async fn con_9_11_a_change_is_made_again_on_the_step_another_server_took() {
+    let setup = Setup::new(1);
+    let mut feed = setup.feed_on(&setup.store).await;
+    let mut memory = HeldSessions::new();
+    let created = setup.create(&mut feed, &mut memory).await;
+    let sequence = created.session.sequence().unwrap();
+    let (sessions, mut elsewhere) = (setup.sessions(), HeldSessions::new());
+    sessions
+        .live_named(&mut elsewhere, &sequence)
+        .await
+        .unwrap();
+    for (memory, open) in [(&mut memory, "o-1"), (&mut elsewhere, "o-2")] {
+        let change = |record: &mut SessionRecord| {
+            keep_opening(&mut record.openings, opening(open, 0), after_now(0));
+            true
+        };
+        sessions
+            .change_named(&mut feed, memory, &sequence, &change)
+            .await
+            .unwrap();
+    }
+    let record = sessions.live_named(&mut elsewhere, &sequence).await;
+    assert_eq!(opens(&record.unwrap().openings), ["o-1", "o-2"]);
+}
+
+#[tokio::test]
+async fn con_9_10_a_session_that_ended_has_no_opening_and_takes_none() {
+    let setup = Setup::new(1);
+    let mut feed = setup.feed_on(&setup.store).await;
+    let mut memory = HeldSessions::new();
+    let created = setup.create(&mut feed, &mut memory).await;
+    let sequence = created.session.sequence().unwrap();
+    let sessions = setup.sessions();
+    let nothing = |_: &mut SessionRecord| false;
+    let steps = setup.store.0.lock().unwrap().objects.len();
+    sessions
+        .change_named(&mut feed, &mut memory, &sequence, &nothing)
+        .await
+        .unwrap();
+    assert_eq!(setup.store.0.lock().unwrap().objects.len(), steps);
+    setup.clock.advance(Duration::from_hours(2));
+    let idle = sessions.live_named(&mut memory, &sequence).await;
+    assert_eq!(idle.unwrap_err().code_text(), "CYX_SIGN_SESSION_ENDED");
+    sessions
+        .end_named(&mut feed, &mut memory, &sequence)
+        .await
+        .unwrap();
+    let ended = sessions
+        .change_named(&mut feed, &mut memory, &sequence, &|_| true)
+        .await;
+    assert_eq!(ended.unwrap_err().code_text(), "CYX_SIGN_SESSION_ENDED");
+    assert_ne!(read_only_refusal().code_text(), "CYX_SIGN_SESSION_ENDED");
+}
+
+#[test]
+fn con_9_10_an_opening_ends_30_minutes_after_its_last_use_and_the_oldest_makes_room() {
+    let held = opening("o-1", 0);
+    assert!(!held.has_ended(after_now(1_799)));
+    assert!(held.has_ended(after_now(1_800)));
+    assert!(!held.writes_use(after_now(299)));
+    assert!(held.writes_use(after_now(300)));
+    let mut openings = vec![opening("ended", 0), opening("again", 1_000)];
+    keep_opening(&mut openings, opening("again", 1_800), after_now(1_800));
+    assert_eq!(opens(&openings), ["again"]);
+    for index in 1..MOST_OPENINGS {
+        let next = opening(&format!("o-{index}"), 1_801);
+        keep_opening(&mut openings, next, after_now(1_801));
+    }
+    assert_eq!(openings.len(), MOST_OPENINGS);
+    keep_opening(&mut openings, opening("last", 1_802), after_now(1_802));
+    assert_eq!(openings.len(), MOST_OPENINGS);
+    assert!(!opens(&openings).contains(&"again"), "used longest ago");
+}
+
+#[tokio::test]
+async fn sgn_5_6_the_ticket_is_kept_as_a_token_is() {
+    let setup = Setup::new(1);
+    let mut feed = setup.feed_on(&setup.store).await;
+    let created = setup.create(&mut feed, &mut HeldSessions::new()).await;
+    let mut record = created.session.record().clone();
+    record.openings = vec![opening("o-1", 0)];
+    record.tokens.acceptance = TokenAcceptance::Accepted;
+    let shown = format!("{record:?}");
+    assert!(
+        shown.contains("o-1") && !shown.contains("ticket-that"),
+        "{shown}"
+    );
+    let StepHolding::State(body) = record.step().unwrap().holding else {
+        panic!("a state step");
+    };
+    assert_eq!(SessionRecord::read(&body), Some(record));
+    let mut broken = body;
+    let Node::Object(fields) = &mut broken.as_read else {
+        panic!("an object");
+    };
+    for field in fields.iter_mut().filter(|field| field.0 == "openings") {
+        field.1 = Node::List(vec![Node::Text("no opening".to_owned())]);
+    }
+    assert_eq!(SessionRecord::read(&broken), None);
+}

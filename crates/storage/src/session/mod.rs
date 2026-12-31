@@ -33,7 +33,7 @@ pub use last_used::{LAST_USED_PERIOD, SessionUse, idle_end, writes_last_used};
 pub use names::{AttemptState, SessionIdentifier, TokenGeneration, claim_sequence, is_sealed};
 pub use seal::{LONGEST_SEALED_STEP, SHORTEST_SEALED_STEP, associated_data, open_step, seal_step};
 pub use sealed::{SealedRead, SealedSteps};
-pub use session_step::{SessionWrite, write_session_step};
+pub use session_step::{SessionWrite, write_named_session_step, write_session_step};
 
 #[cfg(test)]
 mod tests;

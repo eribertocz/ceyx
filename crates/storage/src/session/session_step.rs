@@ -5,7 +5,7 @@ use ceyx_contracts::error::Failure;
 use super::names::SessionIdentifier;
 use super::sealed::{SealedRead, SealedSteps};
 use crate::feed::{FeedRecord, FeedReport, FeedWriter, Notice};
-use crate::sequence::{NewStep, Step, StepNumber, WriteOutcome};
+use crate::sequence::{NewStep, SequenceName, Step, StepNumber, WriteOutcome};
 
 /// The answer of [`write_session_step`].
 #[derive(Debug, PartialEq, Eq)]
@@ -34,12 +34,27 @@ pub async fn write_session_step(
     after: Option<&Step>,
     step: NewStep,
 ) -> Result<SessionWrite, Failure> {
-    let sequence = session.sequence()?;
-    let outcome = steps.write(&sequence, after, step).await?;
+    write_named_session_step(steps, feed, &session.sequence()?, after, step).await
+}
+
+/// Writes `step` in `sequence`, that of a session known by its name alone, as
+/// [`write_session_step`] does.
+///
+/// # Errors
+///
+/// Those of [`SealedSteps::write`].
+pub async fn write_named_session_step(
+    steps: &SealedSteps<'_>,
+    feed: &mut FeedWriter<'_>,
+    sequence: &SequenceName,
+    after: Option<&Step>,
+    step: NewStep,
+) -> Result<SessionWrite, Failure> {
+    let outcome = steps.write(sequence, after, step).await?;
     let notice = match &outcome {
         Ok(WriteOutcome::Written(written)) if written.number() > StepNumber::FIRST => {
             let record = FeedRecord::Notice(Notice::SessionStep {
-                sequence,
+                sequence: sequence.clone(),
                 number: written.number(),
             });
             Some(feed.write(vec![record]).await)

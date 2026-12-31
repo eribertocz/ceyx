@@ -66,20 +66,33 @@ impl HeldSessions {
         steps: &SealedSteps<'_>,
         session: &SessionIdentifier,
     ) -> Result<SealedRead, Failure> {
-        let sequence = session.sequence()?;
+        self.session_named(steps, &session.sequence()?).await
+    }
+
+    /// The last step of `sequence`, that of a session known by its name alone, as
+    /// [`HeldSessions::session`] gives it.
+    ///
+    /// # Errors
+    ///
+    /// Those of [`SealedSteps::end`]. The session held stays as it was.
+    pub async fn session_named(
+        &mut self,
+        steps: &SealedSteps<'_>,
+        sequence: &SequenceName,
+    ) -> Result<SealedRead, Failure> {
         let now = steps.clock.monotonic();
-        let known = match self.held.get(&sequence) {
+        let known = match self.held.get(sequence) {
             Some(held) if !self.read_every_time && !held.stale && is_recent(held.since, now) => {
                 return Ok(SealedRead::Found(held.step.clone()));
             }
             Some(held) => Some(held.step.clone()),
             None => None,
         };
-        let read = steps.end(&sequence, known).await?;
+        let read = steps.end(sequence, known).await?;
         match &read {
             SealedRead::Found(step) => self.hold(step.clone(), now),
             SealedRead::Absent | SealedRead::NotOpened => {
-                self.held.remove(&sequence);
+                self.held.remove(sequence);
             }
         }
         Ok(read)
@@ -120,8 +133,7 @@ impl HeldSessions {
     ///
     /// Those of [`HeldSessions::keep_use`].
     pub fn kept_use(&self, session: &SessionIdentifier) -> Result<Option<WallTime>, Failure> {
-        let held = self.held.get(&session.sequence()?);
-        Ok(held.and_then(|held| held.unwritten_use))
+        Ok(self.kept_use_named(&session.sequence()?))
     }
 
     /// Takes in a record of a feed (STO-7.7): a notice `session_step` makes the session it
@@ -142,10 +154,23 @@ impl HeldSessions {
     /// [`Failure::internal`] when the session's name is not a sequence name, which its form
     /// excludes.
     pub fn read_again(&mut self, session: &SessionIdentifier) -> Result<(), Failure> {
-        if let Some(held) = self.held.get_mut(&session.sequence()?) {
+        self.read_again_named(&session.sequence()?);
+        Ok(())
+    }
+
+    /// Makes the session of `sequence` read again at its next request: a server that does not know
+    /// an `open` of it reads the session before it answers `not_found` (STO-7.9).
+    pub fn read_again_named(&mut self, sequence: &SequenceName) {
+        if let Some(held) = self.held.get_mut(sequence) {
             held.stale = true;
         }
-        Ok(())
+    }
+
+    /// The last use of the session of `sequence` this server kept in memory, as
+    /// [`HeldSessions::kept_use`] gives it.
+    #[must_use]
+    pub fn kept_use_named(&self, sequence: &SequenceName) -> Option<WallTime> {
+        self.held.get(sequence).and_then(|held| held.unwritten_use)
     }
 
     /// Stops holding `session`, an ended one.

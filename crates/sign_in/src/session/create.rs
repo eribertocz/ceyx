@@ -16,6 +16,7 @@ use ceyx_storage::session::{HeldSessions, SessionIdentifier, TokenGeneration};
 
 use super::record::{SessionRecord, SessionTokens};
 use super::sessions::{Sessions, ValidSession};
+use crate::accipiter_token::TokenAcceptance;
 use crate::attempt::ExchangedTokens;
 use crate::id_token::{SignedInPerson, ValidatedIdToken};
 
@@ -40,6 +41,8 @@ pub struct NewSession {
     device: SessionsSessionDevice,
     /// The tokens of the sign-in.
     tokens: ExchangedTokens,
+    /// Whether Accipiter takes the access token (SGN-5.2).
+    acceptance: TokenAcceptance,
 }
 
 impl NewSession {
@@ -67,7 +70,15 @@ impl NewSession {
             kind,
             device,
             tokens,
+            acceptance: TokenAcceptance::Unknown,
         }
+    }
+
+    /// The session, whose access token Accipiter takes or not as `acceptance` says (SGN-5.2).
+    #[must_use]
+    pub const fn with_acceptance(mut self, acceptance: TokenAcceptance) -> Self {
+        self.acceptance = acceptance;
+        self
     }
 }
 
@@ -147,7 +158,9 @@ fn record_of(new: NewSession, now: WallTime) -> SessionRecord {
             refresh_token: new.tokens.refresh_token,
             access_expires: access_expires.map(whole_milliseconds),
             generation: TokenGeneration::FIRST,
+            acceptance: new.acceptance,
         },
+        openings: Vec::new(),
     }
 }
 
