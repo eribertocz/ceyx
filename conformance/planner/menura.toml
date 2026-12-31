@@ -1,0 +1,4 @@
+# The Menura that reads every query of the planner: the release that Accipiter 0.9.0 uses, by its
+# version and the SHA-256 of its archive for Linux (ENG-7.5).
+version = "1.7.0"
+sha256 = ""

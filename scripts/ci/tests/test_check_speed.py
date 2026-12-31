@@ -357,7 +357,8 @@ class LaboratoryTest(unittest.TestCase):
         self.assertEqual(status, 0)
         measured = check_speed.read_measurements(output.getvalue())
         self.assertEqual(measured, {count.name: (4321.0, "instructions") for count in COUNTS})
-        self.assertIn("--collect-atstart=no --toggle-collect=*counted_canonical_form*", asked)
+        for work in ("canonical_form", "plan", "calculations"):
+            self.assertIn(f"--collect-atstart=no --toggle-collect=*counted_{work}*", asked)
 
 
 if __name__ == "__main__":
