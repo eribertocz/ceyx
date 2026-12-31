@@ -14,6 +14,7 @@ use ceyx_crypto::SystemRandomness;
 use ceyx_http_server::RequestHead;
 use ceyx_index::session::{SessionEntry, SessionPerson};
 use ceyx_roles::{Groups, Role};
+use ceyx_sign_in::accipiter_token::TokenAcceptance;
 use ceyx_sign_in::attempt::{
     ProviderCalls, ProviderFuture, ProviderReply, ProviderRequest, SecretText,
 };
@@ -115,7 +116,9 @@ fn due_record(now: WallTime) -> SessionRecord {
             refresh_token: Some(SecretText::new("invented-refresh-token-0001".to_owned())),
             access_expires: now + Duration::from_secs(30),
             generation: TokenGeneration::FIRST,
+            acceptance: TokenAcceptance::Accepted,
         },
+        openings: Vec::new(),
     }
 }
 

@@ -41,7 +41,7 @@ const PROOF: &str = "proof/";
 const SESSIONS: &str = "sessions/";
 
 /// The store of a test, whose faults the test turns on, and its clock's distance.
-pub(super) struct Faulty {
+pub(in crate::server) struct Faulty {
     /// The store behind it.
     inner: Arc<dyn ObjectStore>,
     /// The clock of the server.
@@ -52,7 +52,7 @@ pub(super) struct Faulty {
     unreachable: AtomicBool,
     /// Whether the steps of sessions are refused, as by a mode that began after a renewal was
     /// claimed.
-    refuses_sessions: AtomicBool,
+    pub(in crate::server) refuses_sessions: AtomicBool,
     /// How many seconds the clock of the server is from the store's.
     seconds_apart: AtomicU64,
     /// The names created or deleted, in order.
@@ -162,7 +162,10 @@ impl StoreProof for FaultyProof {
 }
 
 /// A server on a [`Faulty`] store in `folder`, signed in, and that store.
-pub(super) fn faulty_server(folder: &Path, tables: &str) -> (Running, String, Arc<Faulty>) {
+pub(in crate::server) fn faulty_server(
+    folder: &Path,
+    tables: &str,
+) -> (Running, String, Arc<Faulty>) {
     let mut kept = None;
     let (server, cookie) = server_on(folder, tables, true, |(inner, _), clock| -> ProvedStore {
         let store = Arc::new(Faulty {
@@ -236,6 +239,7 @@ pub(super) async fn work(server: &Running) {
     server.round().await;
     tokio::spawn(take_turns(server.shared));
     server.shared.refresh_issuer(0).await.unwrap();
+    server.shared.viewing.note_reached();
 }
 
 /// The answer of `server` to the creation of the folder `name`.

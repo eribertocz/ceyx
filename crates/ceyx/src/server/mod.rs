@@ -1,7 +1,7 @@
 //! The server of `ceyx serve` (ADM-7.13, ADM-7.14, ADM-8.6): what the commands hand over once
-//! `server.listen` opened its address, made into the web door with every handler of 0.4.0, the
-//! index and the rounds of the feeds, the turns of Maintenance, the proofs of the store, the
-//! issuers and the renewal of the sessions' tokens, served until the signal to stop, then stopped.
+//! `server.listen` opened its address, made into the web door with every handler of this
+//! version, the index and the rounds of the feeds, the turns of Maintenance, the proofs of the store,
+//! the issuers, the renewal of the sessions' tokens and what Viewing does by itself, served until the signal to stop, then stopped.
 
 mod application;
 mod asker;
@@ -33,6 +33,7 @@ mod shared;
 mod sign_of_life;
 mod stop;
 mod turns;
+mod viewing;
 mod watched_store;
 
 #[cfg(test)]
@@ -43,6 +44,7 @@ use std::pin::{Pin, pin};
 use std::sync::Arc;
 use std::sync::atomic::AtomicUsize;
 
+use ceyx_accipiter_client::Accipiter;
 use ceyx_activity_log::record::Recorder;
 use ceyx_clock_and_randomness::{Clock, Randomness};
 use ceyx_commands::{ServerDoor, ServingFuture, StartedServer};
@@ -77,6 +79,7 @@ use settings::ServerValues;
 use shared::Shared;
 use stop::Running;
 use turns::take_turns;
+use viewing::{ViewingState, ViewingValues, accipiter_of, keep_viewing, serve_viewing};
 use watched_store::WatchedStore;
 
 pub(crate) use stop::signal_to_stop;
@@ -111,10 +114,12 @@ impl ServerDoor for WebServer {
             feed,
             clock_offset,
         } = started;
+        let accipiter = accipiter_of(&configuration, &secrets, &self.clock, &self.randomness)?;
         let lasting = Lasting {
             store,
             proof,
             calls,
+            accipiter,
             clock,
             randomness,
             feed,
@@ -159,6 +164,8 @@ struct Lasting {
     proof: Arc<dyn StoreProof>,
     /// The calls to the identity provider (SGN-2.2).
     calls: Arc<dyn ProviderCalls>,
+    /// The calls to Accipiter (CFG-4.1).
+    accipiter: Arc<dyn Accipiter>,
     /// The clock port.
     clock: &'static dyn Clock,
     /// The randomness port.
@@ -223,7 +230,13 @@ fn shared_state(
         library,
         recorder,
         load: server_load(values.maximums, &metrics),
-        queues: person_queues(&clock, &alive, &metrics),
+        queues: Arc::new(person_queues(&clock, &alive, &metrics)),
+        viewing: ViewingState::new(
+            ViewingValues::read(configuration)?,
+            lasting.accipiter,
+            &alive,
+            &clock,
+        ),
         metrics,
         alive,
         stopping: watch::Sender::new(false),
@@ -231,6 +244,7 @@ fn shared_state(
         values,
     };
     let shared: &'static Shared = Box::leak(Box::new(shared));
+    serve_viewing(shared, &door.randomness);
     observability.read_gauges(|metrics| gauges::record_gauges(shared, metrics));
     Ok(shared)
 }
@@ -266,6 +280,7 @@ async fn serve(
     works.spawn(keep_issuers(shared));
     works.spawn(keep_renewing(shared));
     works.spawn(forget_idle_people(shared));
+    works.spawn(keep_viewing(shared));
     let connections = server.serve(listener, signal).await;
     let running = Running { connections, works };
     stop::stop(shared, &observability, running).await;

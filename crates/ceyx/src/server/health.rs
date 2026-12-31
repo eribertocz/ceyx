@@ -1,5 +1,5 @@
 //! What Health reads of the server (CON-67.5, ADM-3.12), each part when the route is asked: the
-//! last read of each identity provider, the state of storage and its last proof, the servers alive, the age of the
+//! last read of each identity provider, whether Accipiter is ready now, the state of storage and its last proof, the servers alive, the age of the
 //! last round of the feeds, the damage the reads of this server found and its limits. No figure,
 //! token or value is among them (PRI-14, PRI-15).
 
@@ -8,13 +8,14 @@ use std::time::Duration;
 use ceyx_clock_and_randomness::{MonotonicInstant, WallTime};
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_contracts::generated::{
-    HealthIdentityProviderState, HealthStorageState, Identity, Instant,
+    HealthAccipiterState, HealthIdentityProviderState, HealthStorageState, Identity, Instant,
 };
 use ceyx_http_server::CURRENT_VERSION;
 use ceyx_storage::feed::Version;
 use ceyx_storage::sequence::{SequenceName, StepNumber, read_step};
 use ceyx_web_door::admin::{
-    DamageFound, HealthFuture, HealthPorts, Observed, ProviderObserved, ServerAlive,
+    AccipiterObserved, DamageFound, HealthFuture, HealthPorts, Observed, ProviderObserved,
+    ServerAlive,
 };
 
 use super::fail_closed::object_of;
@@ -48,6 +49,7 @@ async fn observed(shared: &Shared) -> Result<Observed, Failure> {
         .unwrap_or_default();
     Ok(Observed {
         identity_providers: identity_providers(shared, proved.at)?,
+        accipiter: accipiter(shared).await?,
         storage: (
             storage_state(shared).await?,
             instant(proved.at)?,
@@ -62,6 +64,30 @@ async fn observed(shared: &Shared) -> Result<Observed, Failure> {
             u64::from(shared.alive.count(now).get()),
         ),
     })
+}
+
+/// Accipiter, asked now whether it is ready; `None` when the configuration names none.
+///
+/// # Errors
+///
+/// [`Failure::internal`] for an instant outside the years Ceyx writes.
+async fn accipiter(shared: &Shared) -> Result<Option<AccipiterObserved>, Failure> {
+    let state = &shared.viewing;
+    if !state.has_accipiter() {
+        return Ok(None);
+    }
+    let is_ready = state.accipiter().ready().await.outcome.is_ok();
+    let version = state.version();
+    Ok(Some(AccipiterObserved {
+        state: if is_ready {
+            HealthAccipiterState::Reachable
+        } else {
+            HealthAccipiterState::Unreachable
+        },
+        checked_at: instant(shared.clock.wall_time())?,
+        supported: is_accipiter_supported(&version),
+        version,
+    }))
 }
 
 /// The identity provider of each issuer entry, in their order (REL-5.8): the last read of its
@@ -194,4 +220,9 @@ fn instant(time: WallTime) -> Result<Instant, Failure> {
 fn rounded_seconds(offset: Duration) -> i64 {
     let half = Duration::from_millis(500);
     i64::try_from(offset.saturating_add(half).as_secs()).unwrap_or(i64::MAX)
+}
+
+/// TEMPORARY until the matrix is exported.
+fn is_accipiter_supported(version: &str) -> bool {
+    version.starts_with("0.9.")
 }

@@ -1,4 +1,4 @@
-//! The web door of the server with a handler for every route up to 0.4.0 that another module
+//! The web door of the server with a handler for every route of this version that another module
 //! serves (CON-27, CON-26.7), the limit of the requests of each person (ADM-5.1, ADM-5.6), the
 //! key set of `keys.signing` (SGN-11.1), and around it the count of the requests in course
 //! (ADM-8.6) and the maximums of the server (PRF-6).
@@ -20,11 +20,12 @@ use ceyx_web_door::events::EventsHandler;
 use ceyx_web_door::health::{HealthHandler, Readiness};
 use ceyx_web_door::published::KeySet;
 use ceyx_web_door::sign_out::{BackChannelHandler, SignOutHandler};
+use ceyx_web_door::viewing::{VIEWING_ROUTES, ViewingRoutes};
 use ceyx_web_door::{Brand, DoorLimit, InstallationValues, WebDoor};
 
 use super::handlers::{FeedRoutes, FeedRoutesKind, ServerPorts, valid_session};
 use super::library_state::signing_keys;
-use super::overload::answered_within;
+use super::overload::{answered_within, is_panel_call};
 use super::shared::Shared;
 
 use HttpMethod::{Delete, Get, Patch, Post};
@@ -77,7 +78,7 @@ const HEALTH_ROUTES: [(HttpMethod, &str); 2] = [(Get, "/healthz"), (Get, "/ready
 
 /// "Ready" of ADM-6.1, from what the server shares. The configuration, the proof of storage and
 /// the layout passed before the server served (ADM-7.13). A server that holds too much work is not
-/// ready (PRF-6.13, ADM-6.16).
+/// ready (PRF-6.13, ADM-6.16), nor one whose Accipiter never answered.
 pub(super) struct ServerReadiness(pub(super) &'static Shared);
 
 impl Readiness for ServerReadiness {
@@ -87,7 +88,8 @@ impl Readiness for ServerReadiness {
         let index_current = library.start.readiness() == Ok(IndexReadiness::Ready)
             && library.following.behind(shared.clock.monotonic()).is_ok();
         let has_room = !shared.load.is_crowded();
-        index_current && shared.issuers.is_loaded() && has_room && !shared.is_stopping()
+        let is_current = index_current && has_room && !shared.is_stopping();
+        is_current && shared.issuers.is_loaded() && shared.viewing.is_reached()
     }
 }
 
@@ -120,15 +122,21 @@ impl Drop for InCourse {
 impl Handler for CountedDoor {
     fn handle(&self, request: InboundRequest) -> ReplyFuture<'_> {
         let in_course = InCourse::start(self.shared);
+        let is_call = is_panel_call(&request.route);
         Box::pin(async move {
             let reply = answered_within(&self.shared.load, &self.door, request).await;
-            drop(in_course);
-            reply
+            // The answer of a panel call is written while its asks are answered (CON-32.1).
+            if is_call {
+                reply.holding(in_course)
+            } else {
+                drop(in_course);
+                reply
+            }
         })
     }
 }
 
-/// The door of `shared` and `configuration`, with every handler up to 0.4.0.
+/// The door of `shared` and `configuration`, with every handler of this version.
 ///
 /// # Errors
 ///
@@ -148,6 +156,10 @@ pub(crate) fn web_door(
     let health: Arc<dyn Handler> = Arc::new(HealthHandler::new(Arc::new(ServerReadiness(shared))));
     let installation = InstallationValues::read(configuration)?;
     let limit = door_limit(shared, configuration, Arc::clone(&ports))?;
+    let viewing: Arc<dyn Handler> = Arc::new(ViewingRoutes::new(
+        Arc::clone(shared.viewing.viewing()?) as _,
+        Arc::clone(&ports) as _,
+    ));
     let door = WebDoor::new(
         shared.library.application.clone(),
         brand(configuration)?,
@@ -171,13 +183,13 @@ pub(crate) fn web_door(
         Arc::new(BackChannelHandler::new(ports)),
     )?;
     Ok(CountedDoor {
-        door: with_feed_routes(door, shared, &health)?,
+        door: with_feed_routes(door, shared, [&health, &viewing])?,
         shared,
     })
 }
 
-/// `door` with the handlers of the routes that borrow the feed of `shared`, and `health` for
-/// the health checks.
+/// `door` with the handlers of the routes that borrow the feed of `shared`, `health` for
+/// the health checks and `viewing` for the openings.
 ///
 /// # Errors
 ///
@@ -185,7 +197,7 @@ pub(crate) fn web_door(
 fn with_feed_routes(
     mut door: WebDoor,
     shared: &'static Shared,
-    health: &Arc<dyn Handler>,
+    [health, viewing]: [&Arc<dyn Handler>; 2],
 ) -> Result<WebDoor, Failure> {
     let lasting: &'static ServerPorts = Box::leak(Box::new(ServerPorts(shared)));
     let routes_of = |kind| -> Arc<dyn Handler> {
@@ -204,6 +216,7 @@ fn with_feed_routes(
             &ADMINISTRATION_ROUTES[..],
         ),
         (health, &HEALTH_ROUTES[..]),
+        (viewing, &VIEWING_ROUTES[..]),
     ] {
         for (method, pattern) in routes {
             door = door.with_handler(*method, pattern, Arc::clone(handler))?;
@@ -304,7 +317,7 @@ fn capabilities(
     ports: Arc<ServerPorts>,
 ) -> Result<CapabilitiesHandler, Failure> {
     let versions = NeighborVersions {
-        accipiter: ACCIPITER_VERSION.to_owned(),
+        accipiter: shared.viewing.configured_version().to_owned(),
         unicode: ceyx_text::UNICODE_VERSION.to_owned(),
     };
     Ok(CapabilitiesHandler::new(
@@ -313,9 +326,6 @@ fn capabilities(
         ports,
     ))
 }
-
-/// The version of Accipiter that `ceyx.capabilities` states (CON-12.12).
-const ACCIPITER_VERSION: &str = "0.0.0";
 
 /// The brand of `configuration`, read at start (ADM-10.1): each logo read again and written
 /// again by Images, and the color the configuration accepted.

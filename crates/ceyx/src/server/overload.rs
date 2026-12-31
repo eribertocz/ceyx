@@ -59,6 +59,12 @@ enum Counted {
     AsEventStream,
 }
 
+/// Whether `route` is that of a panel call, whose answer is written while its asks are answered.
+pub(super) fn is_panel_call(route: &FoundRoute) -> bool {
+    matches!(route, FoundRoute::Route(route)
+        if (route.method, route.pattern.as_str()) == PANEL_CALL)
+}
+
 impl Counted {
     /// How a request of `route` counts.
     fn of(route: &FoundRoute) -> Self {

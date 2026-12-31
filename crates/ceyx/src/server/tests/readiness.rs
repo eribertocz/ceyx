@@ -41,7 +41,7 @@ fn manual_clock() -> Arc<ManualClock> {
 }
 
 #[test]
-fn adm_6_1_test_case_9_not_ready_while_loading_behind_without_keys_or_stopping() {
+fn adm_6_1_adm_6_16_test_cases_9_and_34_not_ready_while_something_it_needs_lacks() {
     let clock = manual_clock();
     let (shared, _) = state("readiness", &clock);
     let readiness = ServerReadiness(shared);
@@ -55,6 +55,8 @@ fn adm_6_1_test_case_9_not_ready_while_loading_behind_without_keys_or_stopping()
         .unwrap()
         .block_on(shared.refresh_issuer(0))
         .unwrap();
+    assert!(!readiness.is_ready(), "Accipiter never answered");
+    shared.viewing.note_reached();
     assert!(readiness.is_ready());
     clock.advance(Duration::from_secs(10));
     assert!(readiness.is_ready(), "behind by 10 seconds is not behind");
@@ -85,15 +87,10 @@ fn request(route: ceyx_http_server::Route) -> InboundRequest {
 
 /// The routes of 0.5.0 that wait for their handler. The issue that brings one takes it away from
 /// here; none is left when 0.5.0 is released.
-const WAITING: [(&str, &str); 8] = [
+const WAITING: [(&str, &str); 3] = [
     ("GET", "/api/v1/entries/{entry}/versions"),
     ("GET", "/api/v1/entries/{entry}/versions/{version}"),
     ("GET", "/api/v1/entries/{entry}/draft"),
-    ("POST", "/api/v1/opens"),
-    ("DELETE", "/api/v1/opens/{open}"),
-    ("POST", "/api/v1/opens/{open}/panels"),
-    ("DELETE", "/api/v1/opens/{open}/calls/{call}/asks/{ask}"),
-    ("GET", "/api/v1/opens/{open}/receipt"),
 ];
 
 #[test]
@@ -119,7 +116,7 @@ fn adm_7_13_con_26_7_every_route_of_this_version_has_its_handler_but_those_that_
         .filter(|route| route.from <= CURRENT_VERSION)
         .cloned()
         .collect();
-    assert_eq!(served.len(), 32 + WAITING.len());
+    assert_eq!(served.len(), 37 + WAITING.len());
     for route in served {
         let label = route.label();
         let waits = WAITING.contains(&(route.method.as_str(), route.pattern.as_str()));
@@ -158,6 +155,8 @@ fn adm_6_1_alive_and_ready_answer_200_and_not_ready_503_with_no_body() {
     shared.library.start.loaded().unwrap();
     shared.library.following.completed_at(clock.monotonic());
     runtime.block_on(shared.refresh_issuer(0)).unwrap();
+    assert_eq!(ask("/readyz"), not_ready);
+    shared.viewing.note_reached();
     assert_eq!(ask("/readyz"), ok());
     shared.begin_stopping();
     assert_eq!(ask("/readyz"), not_ready);
