@@ -54,7 +54,7 @@ async fn told(received: &mut UnboundedReceiver<Vec<u8>>) -> Vec<(String, String)
 }
 
 #[tokio::test]
-async fn con_14_14_case_37_two_versions_in_a_second_are_one_event_with_the_last() {
+async fn con_14_14_con_14_3_case_37_two_versions_in_a_second_are_one_event_with_the_last() {
     let setup = Setup::new();
     let streams = setup.streams();
     let (_reader, mut reader) = streaming(&setup, &streams, 71, Role::Reader, &["sales"]).await;

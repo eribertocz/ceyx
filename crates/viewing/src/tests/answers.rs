@@ -83,7 +83,7 @@ async fn con_10_4_a_filter_without_value_asks_nothing_and_no_rows_have_a_receipt
 }
 
 #[tokio::test]
-async fn con_10_8_con_10_13_part_of_the_queries_failed_and_the_errors_keep_their_code() {
+async fn con_10_8_con_10_13_err_3_3_part_of_the_queries_failed_and_the_errors_keep_their_code() {
     let world = World::new();
     let two = |request| {
         Asks::Queries(vec![
@@ -110,6 +110,7 @@ async fn con_10_8_con_10_13_part_of_the_queries_failed_and_the_errors_keep_their
     assert_eq!(text(error, "class"), Some("not_allowed"));
     let upstream = member(error, "upstream").unwrap();
     assert!(member(upstream, "location").is_none());
+    assert!(member(upstream, "diagnostics").is_none(), "no name");
     // The query of the values failed: nothing can be shown, and the place is of the definition.
     let refused = browser.answer(1);
     assert_eq!(text(&refused, "state"), Some("error"));

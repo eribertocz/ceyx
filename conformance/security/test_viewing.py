@@ -137,12 +137,15 @@ class Viewing(LibraryCase):
         self.assertEqual(len(frames), 2)
         return json.loads(frames[0][2])
 
-    def test_con_9_10_con_10_1_con_10_3_a_reader_sees_the_figure_and_nothing_keeps_it(self):
+    def test_con_10_1_con_10_3_con_10_5_a_reader_sees_the_figure_alone_and_nothing_keeps_it(self):
         reader = self.reader("north")
         opened = self.document(self.opening(reader), 201)
         self.assertNotIn("ticket", json.dumps(opened))
-        answer = self.answer_of(self.ask(reader, opened))
+        asked = self.ask(reader, opened)
+        answer = self.answer_of(asked)
         self.assertEqual(answer["state"], "ready", answer)
+        for of_the_query in (b"accipiter.request", b'"query"', b'"sql"', b"select ", b"SELECT "):
+            self.assertNotIn(of_the_query, asked.body)
         self.assertTrue(answer["receipts"])
         figure = json.dumps(answer["rows"][0][0]).strip('"').encode("utf-8")
         self.assertGreater(len(figure), 4)
@@ -186,9 +189,13 @@ class Viewing(LibraryCase):
         for name in ("", "c" * 65):
             self.assert_refused(self.ask(reader, opened, Ceyx_Call=name), "CYX_HTTP_HEADER_MISSING")
 
-    def test_rct_2_5_a_changed_figure_is_never_shown_and_leaves_a_record_and_a_line(self):
+    def test_rct_2_5_con_15_6_con_30_4_a_changed_figure_is_never_shown_and_leaves_a_record_and_a_line(self):
         reader = self.reader("north")
         opened = self.document(self.opening(reader), 201)
+        # A query that answers is of the log of Accipiter alone.
+        before = self.document(self.administrator().get("/activity"))["items"]
+        self.assertEqual(self.answer_of(self.ask(reader, opened))["state"], "ready")
+        self.assertEqual(self.document(self.administrator().get("/activity"))["items"], before)
         self.laboratory.case(failures=[{"operation": "query", "fault": "changed_value"}])
         asked = self.ask(reader, opened)
         answer = self.answer_of(asked)
@@ -197,11 +204,14 @@ class Viewing(LibraryCase):
         self.assertNotIn("rows", answer)
         request = asked.header("Ceyx-Request-Id")
         lines = [record for record in self.server.records() if record["message"] == "receipt_refused"]
-        self.assertIn(request, [line["request_id"] for line in lines])
         self.assertTrue(all(line["neighbor_request_id"] and line["code"] == "CYX_RCT_INVALID" for line in lines))
         activity = self.document(self.administrator().get("/activity"))
         records = [record for record in activity["items"] if record["act"] == "receipt_failed"]
-        self.assertIn(request, [record["request_id"] for record in records])
+        receipts = [record["receipts"] for record in records if record["request_id"] == request]
+        # One for each query of the card; the identifier of the receipt joins the two logs.
+        named = [[line["neighbor_request_id"]] for line in lines if line["request_id"] == request]
+        self.assertEqual(sorted(receipts), sorted(named))
+        self.assertTrue(receipts)
 
     def test_con_16_15_case_3_a_search_finds_no_name_of_the_model_the_person_may_not_see(self):
         self.laboratory.case(people={"invented-lead-north": {"hidden": ["amount_01"]}})

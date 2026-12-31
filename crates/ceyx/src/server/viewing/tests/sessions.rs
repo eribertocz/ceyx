@@ -1,20 +1,23 @@
 //! The token and the openings of a session.
 
+use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use ceyx_accipiter_client::{SessionIdentifier, SessionTicket, TokenStanding};
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_contracts::generated::{Identity, Instant, OpeningSession, OpeningSessionKind};
+use ceyx_delivery::CatalogOfPerson;
 use ceyx_index::session::SessionPerson;
 use ceyx_sign_in::accipiter_token::TokenAcceptance;
 use ceyx_sign_in::session::{SessionRecord, StoredOpening};
 use ceyx_storage::sequence::SequenceName;
 use ceyx_storage::session::SessionIdentifier as SessionKey;
+use ceyx_text::collation::InterfaceLanguage;
 use ceyx_viewing::SessionsOfReaders;
 
 use super::{Site, sales};
-use crate::server::tests::accipiter::silent;
+use crate::server::tests::accipiter::{Told, silent};
 use crate::server::tests::folder;
 use crate::server::tests::library::block_on;
 
@@ -186,5 +189,26 @@ fn adm_6_6_a_read_only_server_goes_on_showing_what_it_opens() {
         ports.keep(&session, during.clone()).await.unwrap();
         let record = ports.live(&session).await.unwrap();
         assert!(record.openings.contains(&during));
+    });
+}
+
+#[test]
+fn con_29_9_the_catalog_is_asked_in_the_language_the_person_reads_with_a_token_of_theirs() {
+    block_on(async {
+        let accipiter = Arc::new(Told::default());
+        let site = Site::with(&folder("viewing-language"), Arc::clone(&accipiter) as _).await;
+        let (ports, person) = (site.ports(), site.reader().person);
+        // Without a token Accipiter takes there is no catalog, and nothing is asked.
+        let none = ports.catalog(&person, InterfaceLanguage::Spanish).await;
+        assert_eq!(none, Ok(None));
+        site.token(TokenAcceptance::Accepted).await;
+        for language in [InterfaceLanguage::Spanish, InterfaceLanguage::English] {
+            assert!(ports.catalog(&person, language).await.is_err());
+        }
+        let asked = accipiter.languages.lock().unwrap().clone();
+        assert_eq!(
+            asked,
+            [InterfaceLanguage::Spanish, InterfaceLanguage::English]
+        );
     });
 }

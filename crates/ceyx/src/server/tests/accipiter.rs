@@ -22,6 +22,8 @@ pub(in crate::server) struct Told {
     pub(in crate::server) news: Mutex<Option<Changed>>,
     /// The ticket of each request of news.
     pub(in crate::server) tickets: Mutex<Vec<String>>,
+    /// The language of each catalog asked for.
+    pub(in crate::server) languages: Mutex<Vec<InterfaceLanguage>>,
 }
 
 /// One that answers nothing.
@@ -55,7 +57,12 @@ impl Accipiter for Told {
         ended(None)
     }
 
-    fn catalog<'a>(&'a self, _: &'a Caller, _: InterfaceLanguage) -> CallFuture<'a, Catalog> {
+    fn catalog<'a>(
+        &'a self,
+        _: &'a Caller,
+        language: InterfaceLanguage,
+    ) -> CallFuture<'a, Catalog> {
+        self.languages.lock().unwrap().push(language);
         ended(None)
     }
 
