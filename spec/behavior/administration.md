@@ -292,8 +292,8 @@ It builds on ROL, 6.5, 6.6, SC-12, CON-15 to CON-19, SGN, STO and PRF.
   (ADM-6.2). Times come from the clock port. Nothing else enters a span (ADM-6.3), and the calls
   of OTLP itself are never traced.
 - **ADM-6.16.** From 0.5.0 "ready" also needs Accipiter reached at least once, and the server not
-  over PRF-6.13 (ADM-6.1).
-
+  over PRF-6.13 (ADM-6.1). Without `accipiter.address` (REL-3.9) there is no Accipiter to reach: the
+  server is ready without it, `ceyx.health` has no `accipiter`, and an opening is `CYX_ADM_NEIGHBOR_UNAVAILABLE`.
 
 ## ADM-8 Deployment
 

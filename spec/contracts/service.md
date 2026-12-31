@@ -208,7 +208,7 @@ asked. The activity record (CON-15) is in [`activity.md`](activity.md).
 | `draft_changed` | The draft the person has open was changed by another session | Feed notice (STO-5.11) | Yes | Offers to bring the changes; an edit made meanwhile follows CON-5.6 |
 | `draft_opened`, `draft_left` | Another author opened or left the same draft | Presence notices (STO-7.3) | No | Shows who is there (EDT-20.4) |
 | `proposal_ready` | A program left a proposal on the draft | Feed notice (STO-5.11) | Yes | Shows the changes one by one |
-| `data_published` | Accipiter has a newer publication, of data or of the model, than the one of an opening | News of Accipiter (CON-14.7) | No | Raises the new data notice (DSH-7.5); figures stay as they are until the person updates |
+| `data_published` | Accipiter has a newer publication, of data or of the model, than the one of an opening of the current data; one of a past moment (DSH-7.7) gets none | News of Accipiter (CON-14.7) | No | Raises the new data notice (DSH-7.5); figures stay as they are until the person updates |
 | `export_ready`, `export_failed` | A long export finished | The server that polls the job (EXP-6.7); feed notice (STO-5.11) | Yes | Offers the download or shows the error |
 | `capabilities_changed` | Capabilities, permissions or the person's catalog changed | Feed | Yes | Asks for them again |
 | `library_changed` | What a folder the person may view holds, or the folder itself, changed (CON-14.13) | Feed | Yes | The list of that folder says that it changed and offers to show it (NAV-21.17), and the tree reads it at the next opening of a folder (NAV-18.1); nothing on the screen changes by itself |

@@ -145,7 +145,8 @@ onward).
   version added takes that version's default, and the reader is told which were added.
 - **CON-8.17.** A locked filter (CON-2.6) keeps the value of `default_view`. A state that sets
   another value for it is refused with `CYX_VIEW_NOT_ALLOWED`; so is a required filter set to
-  `all`.
+  `all` when the author gave it a value (without one it is `all` until the reader chooses, DSH-2.16),
+  and a state whose `dashboard` is not the one it is asked for.
 - **CON-8.18.** Limits of a view state (constants): 64 KiB of canonical bytes; depth 8; 1 000
   values per filter or selection; 20 selections; 12 drill steps per panel; 500 expanded
   nodes per panel; 500 characters per text value. Over a limit: `CYX_VIEW_TOO_LARGE`, or
@@ -225,7 +226,12 @@ onward).
   128 random bits from the randomness port, valid only for the Ceyx session, the program
   token subject or the public link that created it; with any other caller the answer is
   `CYX_VIEW_OPEN_NOT_FOUND`, as CON-13.4. It ends with that session, token subject or link,
-  or 30 minutes after its last use [Default].
+  or 30 minutes after its last use [Default]. A session keeps at most 200 openings [Default]: one
+  more ends the one used longest ago. An `open` used with another dashboard or version than its own
+  is `CYX_VIEW_OPEN_NOT_FOUND` too. The body of `POST /opens`: `dashboard` and `screen` (as in
+  CON-9.8), both required; `version`, an identity (absent: the published one); `view`, as in CON-9.8
+  (absent: the author's); and `as_of`, as in CON-8.9, only when `view` is absent or `stored`: a state
+  holds its own.
 - **CON-9.11.** An opening is stored with the person's session (STO-7), the Accipiter ticket
   sealed as SGN-4.2 says. A server that does not hold an `open` in memory reads it from
   storage before answering `CYX_VIEW_OPEN_NOT_FOUND`; a server that holds one re-reads it as
@@ -266,7 +272,9 @@ onward).
   the longest life capabilities allow. If the new session is `past`, the model is no longer
   compatible (`ACC_SES_MODEL_INCOMPATIBLE`) or the publication is no longer kept
   (`ACC_SES_PUBLICATION_NOT_AVAILABLE`, or withdrawn), the asks are answered `not_current`
-  (CON-10.9): the server never answers an opening with data of another moment.
+  (CON-10.9): the server never answers an opening with data of another moment. When that is known
+  only after the head of a stream was sent, its tail is `failed` with the code of Accipiter, or
+  `CYX_ADM_NEIGHBOR_UNAVAILABLE` when there is none; the next ask answers `not_current`.
 - **CON-9.16.** Limits of a panel request (constants): 256 KiB; 120 asks per call; at most 4
   calls in progress per opening, a fifth is refused with `CYX_VIEW_TOO_MANY_ASKS`; a repeated
   `ask` in one call is `CYX_VIEW_ASK_REPEATED`. The server checks the number of asks and

@@ -278,7 +278,7 @@ Units: 1 KB is 1 000 bytes and 1 MB is 1 000 KB (sizes on the wire and in the br
 | `CYX_ADM_OVERLOADED` | The server is over a maximum of PRF-6.1, or the class of the request is being refused (PRF-6.5) | `unavailable` | Ceyx has too much work right now. Try again in a moment. | PRF-6.4 |
 | `CYX_ADM_CALL_TIMEOUT` | A call to a neighbor, or a whole panel call, took longer than its limit | `timeout` | This took longer than allowed. | PRF-4.1 |
 | `CYX_ADM_NEIGHBOR_UNAVAILABLE` | A neighbor could not be reached or stopped answering, and it has no code of its own | `unavailable` | A service Ceyx needs is not available now. | PRF-4.1 |
-| `CYX_ADM_CALL_TOO_LARGE` | A request needed more memory than PRF-3.2 allows | `limit` | This request is too large. | PRF-3.2 |
+| `CYX_ADM_CALL_TOO_LARGE` | A request needed more memory than PRF-3.2 allows, or a part of a card has more rows than CON-10.19 allows | `limit` | This request is too large. | PRF-3.2 |
 
 ## Test cases
 
