@@ -151,6 +151,25 @@ fn cht_4_9_reference_values_are_a_line_or_a_mark_for_each_category() {
 }
 
 #[test]
+fn cht_4_8_kpi_1_5_a_chart_is_compared_with_a_constant_without_another_query() {
+    let target = |unit: &str| {
+        let comparisons = format!(
+            r#","comparisons":[{{"id":"c1","kind":"target","constant":{{"value":"5","for":{{"reference":"NET"}},"unit":"{unit}"}}}}]"#
+        );
+        let plan = chart("bar", BY_REGION, &comparisons).plan();
+        assert_eq!(plan.queries.len(), 1);
+        calculated(answered(&plan, 0).1)
+    };
+    let expected = [
+        "c1_difference = difference(NET)",
+        "c1_percentage_difference = percentage_difference(NET)",
+        "c1_percentage_of = percentage_of(NET)",
+    ];
+    assert_eq!(target("EUR"), expected);
+    assert!(target("USD").is_empty());
+}
+
+#[test]
 fn con_10_11_the_author_calculates_between_items_and_comparisons() {
     let rest = r#","comparisons":[{"id":"c1","kind":"metric","metric":{"reference":"COST"}}],"calculations":[{"id":"k1","kind":"percent_difference","of":{"place":"value","position":0},"against":{"id":"c1"}},{"id":"k2","kind":"difference","of":{"place":"value"},"against":{"place":"value","position":1}},{"id":"k3","kind":"difference","of":{"id":"c1"},"against":{"place":"value"}},{"id":"k4","kind":"percent_difference","of":{"place":"value","position":2},"against":{"place":"value","position":2}}]"#;
     let data = format!(

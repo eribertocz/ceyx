@@ -41,7 +41,7 @@ fn dsh_2_28_a_filter_reaches_the_panels_of_its_scope_and_no_other() {
         .each_ref()
         .map(|(id, kind, data)| (*id, *kind, data.as_str()));
     let mut call = call(&panels);
-    let tabs = r#","structure":[{"tab_group":{"id":"gg","name":"G","children":[{"tab":"t1"}],"own_tab":"t2"}},{"tab":"t3"}],"tabs":[{"id":"t1","name":"1","placements":[{"panel":"pa","column":1,"columns":1,"row":1,"rows":1}]},{"id":"t2","name":"2","placements":[{"panel":"pb","column":1,"columns":1,"row":1,"rows":1}]},{"id":"t3","name":"3","placements":[{"panel":"pc","column":1,"columns":1,"row":1,"rows":1}]}]"#;
+    let tabs = r#","structure":[{"tab_group":{"id":"gg","name":"G","children":[{"tab_group":{"id":"g2","name":"I","children":[{"tab":"t1"}]}}],"own_tab":"t2"}},{"tab":"t3"}],"tabs":[{"id":"t1","name":"1","placements":[{"panel":"pa","column":1,"columns":1,"row":1,"rows":1}]},{"id":"t2","name":"2","placements":[{"panel":"pb","column":1,"columns":1,"row":1,"rows":1}]},{"id":"t3","name":"3","placements":[{"panel":"pc","column":1,"columns":1,"row":1,"rows":1}]}]"#;
     let reached = |call: &mut Call, scope: &str| {
         filtered(
             call,
@@ -63,6 +63,7 @@ fn dsh_2_28_a_filter_reaches_the_panels_of_its_scope_and_no_other() {
             [true, false, true],
         ),
         (r#""level":"tab_group","target":"gg""#, [true, true, false]),
+        (r#""level":"tab_group","target":"g2""#, [true, false, false]),
         (r#""level":"tab","target":"t3""#, [false, false, true]),
         (
             r#""level":"tab","target":"t3","add":["pa"]"#,
