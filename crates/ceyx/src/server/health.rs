@@ -9,14 +9,14 @@ use ceyx_clock_and_randomness::{MonotonicInstant, WallTime};
 use ceyx_commands::is_accipiter_supported;
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_contracts::generated::{
-    HealthAccipiterState, HealthIdentityProviderState, HealthStorageState, Identity, Instant,
+    HealthAccipiter, HealthAccipiterState, HealthIdentityProviderState, HealthStorageState,
+    Identity, Instant,
 };
 use ceyx_http_server::CURRENT_VERSION;
 use ceyx_storage::feed::Version;
 use ceyx_storage::sequence::{SequenceName, StepNumber, read_step};
 use ceyx_web_door::admin::{
-    AccipiterObserved, DamageFound, HealthFuture, HealthPorts, Observed, ProviderObserved,
-    ServerAlive,
+    DamageFound, HealthFuture, HealthPorts, Observed, ProviderObserved, ServerAlive,
 };
 
 use super::fail_closed::object_of;
@@ -72,14 +72,14 @@ async fn observed(shared: &Shared) -> Result<Observed, Failure> {
 /// # Errors
 ///
 /// [`Failure::internal`] for an instant outside the years Ceyx writes.
-async fn accipiter(shared: &Shared) -> Result<Option<AccipiterObserved>, Failure> {
+async fn accipiter(shared: &Shared) -> Result<Option<HealthAccipiter>, Failure> {
     let state = &shared.viewing;
     if !state.has_accipiter() {
         return Ok(None);
     }
     let is_ready = state.accipiter().ready().await.outcome.is_ok();
     let version = state.version();
-    Ok(Some(AccipiterObserved {
+    Ok(Some(HealthAccipiter {
         state: if is_ready {
             HealthAccipiterState::Reachable
         } else {

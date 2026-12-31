@@ -5,8 +5,8 @@ use ceyx_activity_log::record::{Act, Door, Ended, RecordedAct};
 use ceyx_activity_log::verify::{Finding, FindingKind};
 use ceyx_contracts::document::Identifier;
 use ceyx_contracts::generated::{
-    ActivityVerificationFirstProblemWhat, ActivityVerificationOutcome, HealthAccipiterState,
-    HealthIdentityProviderState, HealthStorageState, Instant, Uuid,
+    ActivityVerificationFirstProblemWhat, ActivityVerificationOutcome, HealthAccipiter,
+    HealthAccipiterState, HealthIdentityProviderState, HealthStorageState, Instant, Uuid,
 };
 use ceyx_storage::act::run_act;
 use ceyx_storage::sequence::SequenceName;
@@ -15,7 +15,7 @@ use ceyx_storage::tree::{FolderOwner, TreeAct, TreeChange};
 use super::super::health::{ServerAlive, configurations_differ, health_document};
 use super::super::verify::verification_document;
 use super::{ISSUER, Server, administrator, body_of, code_of, kept, members};
-use crate::admin::{AccipiterObserved, DamageFound, Observed, ProviderObserved};
+use crate::admin::{DamageFound, Observed, ProviderObserved};
 
 /// The instant `text`.
 fn instant(text: &str) -> Instant {
@@ -71,7 +71,7 @@ fn con_67_5_adm_4_3_case_9a_health_says_the_state_the_version_and_the_matrix_of_
     let document = health_document(observed(), (0, 0), None).unwrap();
     assert_eq!(document.accipiter, None);
     let mut seen = observed();
-    seen.accipiter = Some(AccipiterObserved {
+    seen.accipiter = Some(HealthAccipiter {
         state: HealthAccipiterState::Reachable,
         checked_at: instant("2026-12-18T08:59:58Z"),
         version: "9.9.9".to_owned(),

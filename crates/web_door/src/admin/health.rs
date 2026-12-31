@@ -14,10 +14,10 @@ use std::pin::Pin;
 use ceyx_contracts::document::{Identifier, SafeInteger, canonical_bytes};
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{
-    HealthAccipiter, HealthAccipiterState, HealthContract, HealthDamageItem, HealthDocument,
-    HealthIdentityProvider, HealthIdentityProviderState, HealthIdentityProvidersItem,
-    HealthIdentityProvidersItemState, HealthIndex, HealthLimits, HealthServersItem, HealthStorage,
-    HealthStorageState, Instant, write_health,
+    HealthAccipiter, HealthContract, HealthDamageItem, HealthDocument, HealthIdentityProvider,
+    HealthIdentityProviderState, HealthIdentityProvidersItem, HealthIdentityProvidersItemState,
+    HealthIndex, HealthLimits, HealthServersItem, HealthStorage, HealthStorageState, Instant,
+    write_health,
 };
 use ceyx_http_server::{Reply, ReplyBody, Status};
 
@@ -69,26 +69,15 @@ pub struct ProviderObserved {
     pub checked_at: Instant,
 }
 
-/// Accipiter, as Health shows it (CON-67.5, ADM-4.3).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct AccipiterObserved {
-    /// Whether its `/readyz` said it is ready (ADM-4.1).
-    pub state: HealthAccipiterState,
-    /// When it was asked.
-    pub checked_at: Instant,
-    /// Its version: the one its capabilities state, or the configured one until they are read.
-    pub version: String,
-    /// Whether that version is inside the compatibility matrix.
-    pub supported: bool,
-}
-
 /// What the server tells Health, read when the route is asked.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Observed {
     /// The identity provider of each issuer entry, in the order of the configuration (REL-5.8).
     pub identity_providers: Vec<ProviderObserved>,
-    /// Accipiter; `None` when the configuration has no table `accipiter`.
-    pub accipiter: Option<AccipiterObserved>,
+    /// Whether Accipiter said it is ready when it was asked now (ADM-4.1), and its version: the one its
+    /// capabilities state, or the configured one until they are read (CON-67.5); `None` when the
+    /// configuration names no Accipiter.
+    pub accipiter: Option<HealthAccipiter>,
     /// The state of storage, the last proof (STO-4.2) and the offset of the clock in whole
     /// seconds (STO-4.5).
     pub storage: (HealthStorageState, Instant, i64),
@@ -192,17 +181,6 @@ fn providers_items(providers: Vec<ProviderObserved>) -> Vec<HealthIdentityProvid
         .collect()
 }
 
-impl From<AccipiterObserved> for HealthAccipiter {
-    fn from(observed: AccipiterObserved) -> Self {
-        Self {
-            checked_at: observed.checked_at,
-            state: observed.state,
-            supported: observed.supported,
-            version: observed.version,
-        }
-    }
-}
-
 /// `ceyx.health` of `observed`, the index of `index` (entries, bytes) and the count `damaged` of
 /// the last finished verification.
 ///
@@ -227,7 +205,7 @@ pub(super) fn health_document(
         .ok_or_else(Failure::internal)?;
     let (storage_state, last_proof_at, offset) = observed.storage;
     Ok(HealthDocument {
-        accipiter: observed.accipiter.map(HealthAccipiter::from),
+        accipiter: observed.accipiter,
         configurations_differ: configurations_differ(&servers),
         contract: HealthContract::CeyxHealth,
         contract_version: HEALTH_VERSION.to_owned(),
