@@ -197,13 +197,13 @@ fn con_6_6_a_tab_or_a_panel_the_version_does_not_have_is_refused() {
 #[test]
 fn con_6_5_an_accepted_warning_carries_its_reason_and_one_that_blocks_never_does() {
     let accepted =
-        |code: &str| format!("{{\"code\":\"CYX_CHECK_{code}\",\"reason\":\"Known by its place\"}}");
+        |code: &str| format!("{{\"code\":\"{code}\",\"reason\":\"Known by its place\"}}");
     let body = format!(
         "{},\"accepted_findings\":[{},{}]",
         card(",\"filters\":[{\"field\":{\"reference\":\"PAY.TEAM\"},\"operator\":\"is_empty\"}]")
             .replace("\"title\":\"Sales\",", ""),
-        accepted("TITLE_MISSING"),
-        accepted("REFERENCE_BROKEN"),
+        accepted("CYX_CHECK_TITLE_MISSING"),
+        accepted("CYX_CHECK_REFERENCE_BROKEN"),
     );
     let checked = report(&of_panels(&[("p_1", &body)], ""));
     let expected = [

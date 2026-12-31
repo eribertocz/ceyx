@@ -30,7 +30,7 @@ fn numbered(versions: &[EntryVersionDocument]) -> Vec<(i64, Option<&str>)> {
 }
 
 #[tokio::test]
-async fn con_68_1_con_68_2_rol_5_2_case_25_only_what_was_published_is_a_version() {
+async fn con_68_1_con_68_2_con_68_4_rol_5_2_case_25_only_what_was_published_is_a_version() {
     let world = World::new().await;
     let (_, entry) = imported(&world).await;
     assert_eq!(versions(&world, &entry).await, []);

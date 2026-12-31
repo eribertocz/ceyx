@@ -438,12 +438,14 @@ fn con_36_2_case_17_what_this_ceyx_does_not_have() {
 fn con_36_2_case_17_an_acceptance_of_nothing() {
     let accepted = |code: &str| {
         let card = named_card("", "The sales.", "");
-        let accepted = format!(
-            "{card},\"accepted_findings\":[{{\"code\":\"CYX_CHECK_{code}\",\"reason\":\"Known\"}}]"
-        );
+        let accepted =
+            format!("{card},\"accepted_findings\":[{{\"code\":\"{code}\",\"reason\":\"Known\"}}]");
         of_one(&accepted, "")
     };
-    let (unused, used) = (accepted("COLOR_ONLY"), accepted("TITLE_MISSING"));
+    let (unused, used) = (
+        accepted("CYX_CHECK_COLOR_ONLY"),
+        accepted("CYX_CHECK_TITLE_MISSING"),
+    );
     check(
         rule::ACCEPTANCE_UNUSED,
         "/panels/0/accepted_findings/0",

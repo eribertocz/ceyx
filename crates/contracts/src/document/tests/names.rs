@@ -54,6 +54,10 @@ fn con_1_21_con_67_10_the_closed_list_has_the_56_contracts_of_the_table() {
     for (position, name) in expected {
         assert_eq!(ContractName::ALL[position].as_str(), name, "{position}");
     }
+}
+
+#[test]
+fn con_1_21_a_contract_is_read_back_from_its_exact_name_only() {
     for name in ContractName::ALL {
         assert_eq!(ContractName::from_name(name.as_str()), Some(name));
     }

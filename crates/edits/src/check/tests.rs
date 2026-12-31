@@ -158,7 +158,7 @@ fn told(report: &CheckReportDocument) -> Vec<(String, String, String)> {
             let place = &finding.place;
             let of = place.panel.as_ref().or(place.tab.as_ref());
             (
-                finding.code.replace("CYX_CHECK_", ""),
+                finding.code.splitn(3, '_').nth(2).unwrap().to_owned(),
                 of.map_or_else(String::new, |of| of.as_str().to_owned()),
                 place.pointer.clone(),
             )
