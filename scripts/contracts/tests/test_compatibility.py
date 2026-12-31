@@ -279,7 +279,7 @@ class ReleaseTest(ComparisonTestCase):
             "compatibility: nothing is compared before 1.0.0, the last release is v0.10.2 (CON-1.15)\n",
         )
 
-    def test_con_1_15_from_1_0_0_the_schemas_and_the_examples_are_compared(self):
+    def test_con_1_15_from_version_one_the_schemas_and_the_examples_are_compared(self):
         for name in ("v1.0.0", "v2.3.1"):
             with self.subTest(release=name):
                 self.tag_release(name)
