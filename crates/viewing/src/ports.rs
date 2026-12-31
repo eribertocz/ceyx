@@ -48,6 +48,8 @@ pub struct ViewingPorts {
     pub queues: Arc<PersonQueues>,
     /// The work the server holds at once (PRF-6.5).
     pub load: Arc<ServerLoad>,
+    /// The most calls of a person in course at once on this server (ADM-5.1).
+    pub panel_calls: usize,
     /// The clock port.
     pub clock: Arc<dyn Clock>,
     /// The randomness port.

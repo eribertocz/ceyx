@@ -6,6 +6,7 @@
 use std::time::Duration;
 
 use ceyx_clock_and_randomness::{MonotonicInstant, WallTime};
+use ceyx_commands::is_accipiter_supported;
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_contracts::generated::{
     HealthAccipiterState, HealthIdentityProviderState, HealthStorageState, Identity, Instant,
@@ -220,9 +221,4 @@ fn instant(time: WallTime) -> Result<Instant, Failure> {
 fn rounded_seconds(offset: Duration) -> i64 {
     let half = Duration::from_millis(500);
     i64::try_from(offset.saturating_add(half).as_secs()).unwrap_or(i64::MAX)
-}
-
-/// TEMPORARY until the matrix is exported.
-fn is_accipiter_supported(version: &str) -> bool {
-    version.starts_with("0.9.")
 }

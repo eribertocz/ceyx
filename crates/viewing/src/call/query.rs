@@ -66,6 +66,17 @@ enum Sending {
     InArrow,
 }
 
+/// Why an opening whose session, opened again, ended at once with `failure` cannot go on.
+fn gone_again(failure: &CallFailure) -> NotCurrent {
+    NotCurrent {
+        reason: PanelResultNotCurrentReason::PublicationGone,
+        error: match failure {
+            CallFailure::Neighbor(error) => Some(error.clone()),
+            CallFailure::Call(_) => None,
+        },
+    }
+}
+
 impl QueryTask {
     /// The query.
     fn query(&self) -> Option<&PlannedQuery> {
@@ -154,8 +165,7 @@ impl QueryTask {
             }
             let is_ended = ends_a_session(&failure) || is_code(&failure, TICKET_INVALID);
             let handled = if is_ended && is_reopened {
-                let gone = PanelResultNotCurrentReason::PublicationGone;
-                Err(QueryFailure::NotCurrent(NotCurrent(gone)))
+                Err(QueryFailure::NotCurrent(gone_again(&failure)))
             } else if is_ended {
                 is_reopened = true;
                 self.reopen(&pass, &opening).await
@@ -324,7 +334,7 @@ impl QueryTask {
         }
         if let Some((_, not_current)) = found.as_ref().filter(|(ticket, _)| *ticket == used.ticket)
         {
-            return Err(QueryFailure::NotCurrent(*not_current));
+            return Err(QueryFailure::NotCurrent(not_current.clone()));
         }
         let who = (&pass.caller, &*context.capabilities);
         match reopened(&context.ports, who, used).await {
@@ -333,7 +343,7 @@ impl QueryTask {
                 Ok(context.ports.sessions.keep(session, *opening).await?)
             }
             Ok(Reopened::NotCurrent(not_current)) => {
-                *found = Some((used.ticket.clone(), not_current));
+                *found = Some((used.ticket.clone(), not_current.clone()));
                 Err(QueryFailure::NotCurrent(not_current))
             }
             Err(failure) => Err(self.failed(failure, CallReport::default())),

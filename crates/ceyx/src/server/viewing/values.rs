@@ -1,5 +1,5 @@
-//! What the configuration says of Accipiter and of the visits of a person (CFG-3.18, CFG-4,
-//! CFG-7.15), read once at start.
+//! What the configuration says of Accipiter, of the visits of a person and of their panel calls
+//! (CFG-3.18, CFG-4, CFG-7.3, CFG-7.15), read once at start.
 
 use ceyx_configuration::{Configuration, KeyPath};
 use ceyx_contracts::error::Failure;
@@ -10,10 +10,10 @@ const DEFAULT_BRAKE: u32 = 10;
 /// The recent dashboards when the configuration does not hold their key (CFG-7.15).
 const DEFAULT_RECENTS: usize = 50;
 
-/// The most recent dashboards the record of a person holds (`ceyx.person`).
-const MOST_RECENTS: usize = 50;
+/// The panel calls of a person at once when the configuration does not hold their key (CFG-7.3).
+const DEFAULT_PANEL_CALLS: usize = 2;
 
-/// The settings of Accipiter and of the visits.
+/// The settings of Accipiter, of the visits and of the panel calls.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct ViewingValues {
     /// The address of Accipiter, `None` for an installation that names none (REL-3.9).
@@ -26,6 +26,8 @@ pub(crate) struct ViewingValues {
     pub(crate) brake: u32,
     /// The most dashboards kept as recent for a person (CON-19.7).
     pub(crate) recents: usize,
+    /// The most panel calls of a person in course at once on this server (ADM-5.1).
+    pub(crate) panel_calls: usize,
 }
 
 /// The key `table.name`.
@@ -52,7 +54,12 @@ impl ViewingValues {
                 .map(str::to_owned))
         };
         let brake = configuration.integer(&key("accipiter", "invalid_token_brake")?);
-        let recents = configuration.integer(&key("limits", "recent_dashboards")?);
+        let count = |name, default| -> Result<usize, Failure> {
+            let given = configuration.integer(&key("limits", name)?);
+            given.map_or(Ok(default), |count| {
+                usize::try_from(count).map_err(|_| Failure::internal())
+            })
+        };
         Ok(Self {
             address: address.map(str::to_owned),
             resource: text("resource")?,
@@ -60,11 +67,8 @@ impl ViewingValues {
             brake: brake.map_or(Ok(DEFAULT_BRAKE), |brake| {
                 u32::try_from(brake).map_err(|_| Failure::internal())
             })?,
-            recents: recents
-                .map_or(Ok(DEFAULT_RECENTS), |recents| {
-                    usize::try_from(recents).map_err(|_| Failure::internal())
-                })?
-                .min(MOST_RECENTS),
+            recents: count("recent_dashboards", DEFAULT_RECENTS)?,
+            panel_calls: count("panel_calls", DEFAULT_PANEL_CALLS)?,
         })
     }
 }

@@ -3,7 +3,7 @@
 use std::net::{IpAddr, Ipv4Addr};
 use std::sync::{Arc, Mutex};
 
-use ceyx_accipiter_client::{CompactReceipt, NeighborError};
+use ceyx_accipiter_client::NeighborError;
 use ceyx_contracts::error::{ErrorClass, ErrorCode, Failure};
 use ceyx_contracts::generated::{
     ErrorUpstream, ErrorUpstreamClass, OpeningDocument, PanelRequestDocument, PanelRequestScreen,
@@ -91,11 +91,6 @@ impl Viewing for Told {
     ) -> ViewingFuture<'a, AcceptedCall> {
         self.note(format!("call {} {}", call.as_str(), request.asks.len()));
         ready(Err(Failure::new(ErrorCode::VIEW_TOO_MANY_ASKS).into()))
-    }
-
-    fn summary<'a>(&'a self, _: &'a Reader, open: &'a str) -> ViewingFuture<'a, CompactReceipt> {
-        self.note(format!("summary {open}"));
-        ready(Ok(CompactReceipt("a.b.c".to_owned())))
     }
 
     fn cancel<'a>(
@@ -196,7 +191,7 @@ fn ask(name: &str) -> String {
 #[tokio::test]
 async fn con_27_1_opening_reads_what_is_opened_and_a_neighbor_keeps_its_code() {
     let whole = format!(
-        r#"{{"dashboard":"d_a","version":"{VERSION}","view":{{"state":{}}},"screen":"tablet","as_of":{{"instant":"2026-05-01T09:30:15Z"}}}}"#,
+        r#"{{"dashboard":"d_a","version":"{VERSION}","view":{{"state":{}}},"screen":"tablet"}}"#,
         state(r#","full_screen":"p_1""#)
     );
     let (reply, told) = asked("POST", "/api/v1/opens", &[], &whole).await;
@@ -209,9 +204,12 @@ async fn con_27_1_opening_reads_what_is_opened_and_a_neighbor_keeps_its_code() {
     assert_eq!(request.version.as_ref().unwrap().as_str(), VERSION);
     assert_eq!(request.screen, PanelRequestScreen::Tablet);
     assert!(request.view.as_ref().unwrap().full_screen.is_some());
-    let as_of = request.as_of.as_ref().unwrap();
-    assert_eq!(as_of.instant.as_str(), "2026-05-01T09:30:15Z");
     drop(opened);
+    let past =
+        r#"{"dashboard":"d_a","screen":"computer","as_of":{"instant":"2026-05-01T09:30:15Z"}}"#;
+    let (_, told) = asked("POST", "/api/v1/opens", &[], past).await;
+    let as_of = told.opened.lock().unwrap()[0].as_of.clone().unwrap();
+    assert_eq!(as_of.instant.as_str(), "2026-05-01T09:30:15Z");
     let least = r#"{"dashboard":"d_a","screen":"computer"}"#;
     let (_, told) = asked("POST", "/api/v1/opens", &[], least).await;
     let opened = told.opened.lock().unwrap();
@@ -235,6 +233,15 @@ async fn con_1_2_a_wrong_body_that_opens_is_refused_at_its_place() {
             "/as_of/instant",
         ),
         (with(r#","as_of":{"at":"x"}"#), unknown, "/as_of/at"),
+        // A view state holds its own.
+        (
+            with(&format!(
+                r#","view":{{"state":{}}},"as_of":{{"instant":"2026-05-01T09:30:15Z"}}"#,
+                state("")
+            )),
+            invalid,
+            "/as_of",
+        ),
         (r#"{"dashboard":"d_a"}"#.to_owned(), missing, "/screen"),
         (r#"{"screen":"phone"}"#.to_owned(), missing, "/dashboard"),
     ];
@@ -310,7 +317,7 @@ async fn con_9_16_con_9_1_a_call_over_a_limit_or_with_a_query_is_refused_whole()
 }
 
 #[tokio::test]
-async fn con_9_5_con_27_1_closing_cancelling_and_the_receipt_name_what_the_address_says() {
+async fn con_9_5_con_27_1_closing_and_cancelling_name_what_the_address_says() {
     let done = Reply::new(Status::NoContent, ReplyBody::Empty);
     let (reply, told) = asked("DELETE", "/api/v1/opens/o-1", &[], "").await;
     assert_eq!(reply, done);
@@ -319,10 +326,6 @@ async fn con_9_5_con_27_1_closing_cancelling_and_the_receipt_name_what_the_addre
     let (reply, told) = asked("DELETE", path, &[], "").await;
     assert_eq!(reply, done);
     assert_eq!(*told.asked.lock().unwrap(), ["cancel o-1 c 1 p/1"]);
-    let (reply, told) = asked("GET", "/api/v1/opens/o-1/receipt", &[], "").await;
-    assert_eq!(*told.asked.lock().unwrap(), ["summary o-1"]);
-    let shown = format!("{reply:?}");
-    assert!(shown.contains("application/jose") && shown.contains("caching: NoStore"));
 }
 
 #[tokio::test]
@@ -335,7 +338,6 @@ async fn sgn_4_5_no_route_of_an_opening_answers_without_a_session() {
         "/opens/o",
         "/opens/o/panels",
         "/opens/o/calls/c/asks/a",
-        "/opens/o/receipt",
     ];
     for ((method, _), target) in VIEWING_ROUTES.into_iter().zip(targets) {
         let method = method.as_str();

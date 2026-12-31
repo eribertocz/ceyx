@@ -7,8 +7,8 @@ use ceyx_contracts::document::canonical_bytes;
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_contracts::generated::{Uuid, write_opening};
 use ceyx_http_server::{
-    ContentPolicy, Delivery, FoundRoute, FrameSender, Frames, Handler, HttpMethod, InboundRequest,
-    Reply, ReplyBody, ReplyFuture, RequestHead, StaticFile, Status,
+    Delivery, FoundRoute, FrameSender, Frames, Handler, HttpMethod, InboundRequest, Reply,
+    ReplyBody, ReplyFuture, RequestHead, Status,
 };
 use ceyx_viewing::{
     AcceptedCall, CallName, FrameSink, Reader, Sent, SinkFuture, Viewing, ViewingFailure,
@@ -18,7 +18,7 @@ use super::body::{read_call, read_open};
 use crate::sign_in::query::percent_decoded;
 
 /// The routes of an opening, by their method and their pattern (CON-27.1).
-pub const VIEWING_ROUTES: [(HttpMethod, &str); 5] = [
+pub const VIEWING_ROUTES: [(HttpMethod, &str); 4] = [
     (HttpMethod::Post, "/api/v1/opens"),
     (HttpMethod::Delete, "/api/v1/opens/{open}"),
     (HttpMethod::Post, "/api/v1/opens/{open}/panels"),
@@ -26,14 +26,10 @@ pub const VIEWING_ROUTES: [(HttpMethod, &str); 5] = [
         HttpMethod::Delete,
         "/api/v1/opens/{open}/calls/{call}/asks/{ask}",
     ),
-    (HttpMethod::Get, "/api/v1/opens/{open}/receipt"),
 ];
 
 /// The header in which the browser names a call (CON-32.1).
 const CALL_HEADER: &str = "Ceyx-Call";
-
-/// The media type of a signed text, a compact JWS (RFC 7515, 9.2.1).
-const SIGNED_MEDIA_TYPE: &str = "application/jose";
 
 /// The future of the reader of a request.
 pub type ReaderFuture<'request> =
@@ -139,10 +135,6 @@ impl ViewingRoutes {
                 }
                 Ok(done)
             }
-            (HttpMethod::Get, "/{open}/receipt") => {
-                let summary = self.viewing.summary(&reader, &segment(&target, 1)).await;
-                Ok(signed(summary.map_err(refused)?.0))
-            }
             _ => Err(internal()),
         }
     }
@@ -163,17 +155,6 @@ impl ViewingRoutes {
         call.map(framed)
             .map_err(|failure| refused(failure, &reader.request_id))
     }
-}
-
-/// The signed text `jws`, as it is (RCT-4.4).
-fn signed(jws: String) -> Reply {
-    let file = StaticFile {
-        media_type: SIGNED_MEDIA_TYPE.to_owned(),
-        policy: ContentPolicy::Application,
-        bytes: jws.into_bytes(),
-        compressed: Vec::new(),
-    };
-    Reply::new(Status::Ok, ReplyBody::File(file))
 }
 
 impl Handler for ViewingRoutes {

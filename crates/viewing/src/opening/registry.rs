@@ -4,17 +4,21 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use ceyx_accipiter_client::SessionTicket;
-use ceyx_contracts::error::{ErrorCode, Failure};
+use ceyx_contracts::error::{ErrorCode, Failure, RetryAfterErrorCode, RetryAfterSeconds};
 use ceyx_contracts::frames::MOST_OPEN_STREAMS;
+use ceyx_roles::Person;
 use ceyx_storage::sequence::SequenceName;
 use tokio::sync::Semaphore;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 
 use super::session::NotCurrent;
-use crate::port::CallName;
+use crate::port::{CallName, Reader};
 
 /// The most calls in progress of an opening (CON-9.16).
 const MOST_CALLS: usize = 4;
+
+/// How long a person over their calls at once waits before the next try (ADM-5.2).
+const NEXT_TRY_SECONDS: u32 = 1;
 
 /// What a call in course is told.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -44,6 +48,8 @@ struct HeldCall {
     opening: OpeningKey,
     /// Its name.
     name: CallName,
+    /// Whose it is.
+    person: Person,
     /// What tells it.
     control: UnboundedSender<Control>,
 }
@@ -79,19 +85,30 @@ impl Registry {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// Enters the call `name` of the opening `open` of `session`.
+    /// Enters the call `name` of the opening `open` of `reader`, who may have `most` in course on this
+    /// server, whatever the opening and the session (ADM-5.1, ADM-5.3).
     ///
     /// # Errors
     ///
-    /// `CYX_VIEW_TOO_MANY_ASKS` when 4 calls of the opening are in progress (CON-9.16).
+    /// `CYX_ADM_TOO_MANY_REQUESTS` over `most`; `CYX_VIEW_TOO_MANY_ASKS` when 4 calls of the opening are
+    /// in progress (CON-9.16).
     pub(crate) fn enter(
         self: &Arc<Self>,
-        session: &SequenceName,
+        reader: &Reader,
         open: &str,
         name: CallName,
+        most: usize,
     ) -> Result<EnteredCall, Failure> {
         let mut held = self.held();
-        let key = (session.clone(), open.to_owned());
+        let of_person = held.calls.values();
+        let of_person = of_person.filter(|call| call.person == reader.person);
+        if of_person.count() >= most {
+            return Err(Failure::retry_after(
+                RetryAfterErrorCode::ADM_TOO_MANY_REQUESTS,
+                RetryAfterSeconds::at_least_one(NEXT_TRY_SECONDS),
+            ));
+        }
+        let key = (reader.session.clone(), open.to_owned());
         let in_progress = held.calls.values().filter(|call| call.opening == key);
         if in_progress.count() >= MOST_CALLS {
             return Err(Failure::new(ErrorCode::VIEW_TOO_MANY_ASKS));
@@ -109,6 +126,7 @@ impl Registry {
         let call = HeldCall {
             opening: key,
             name,
+            person: reader.person.clone(),
             control: sender,
         };
         held.calls.insert(number, call);

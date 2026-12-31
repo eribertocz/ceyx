@@ -15,10 +15,10 @@ use ceyx_text::collation::InterfaceLanguage;
 use ceyx_viewing::{Reader, ViewingFailure};
 use ceyx_web_door::viewing::{ReaderFuture, Readers};
 
+use super::super::asker::name_and_language;
+use super::super::handlers::{ServerPorts, valid_session};
 use super::sessions::person_of;
 use super::unavailable;
-use crate::server::asker::name_and_language;
-use crate::server::handlers::{ServerPorts, valid_session};
 
 /// `failure` for whoever asked for something else than the call that failed.
 fn of_neighbor(failure: ViewingFailure) -> Failure {

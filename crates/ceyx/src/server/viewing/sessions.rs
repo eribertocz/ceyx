@@ -1,7 +1,7 @@
 //! The sessions of the readers for Viewing: the token each asks Accipiter with, and its openings
 //! (SGN-5.2, SGN-5.3, SGN-5.6, CON-9.11, STO-7.9).
 //!
-//! The renewal of a token is of [`renewing`](crate::server::renewing), which looks at every session
+//! The renewal of a token is of [`renewing`](super::super::renewing), which looks at every session
 //! this server met: who needs the next token marks the refused one and waits for it here.
 
 use std::collections::BTreeMap;
@@ -21,9 +21,9 @@ use ceyx_storage::session::TokenGeneration;
 use ceyx_storage::store::is_read_only;
 use ceyx_viewing::{AccipiterPass, CAPABILITIES_REFRESH, ServerFuture, SessionsOfReaders};
 
+use super::super::handlers::ServerPorts;
+use super::super::shared::feed_left;
 use super::{brake_share, unavailable};
-use crate::server::handlers::ServerPorts;
-use crate::server::shared::feed_left;
 
 /// How long a call waits for the token that takes the place of one that expired or was refused: that
 /// of a call to the provider, so that a renewal in course is not missed (SGN-5.4).

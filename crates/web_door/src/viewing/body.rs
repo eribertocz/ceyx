@@ -81,7 +81,8 @@ pub(super) async fn read_call(request: InboundRequest) -> Result<PanelRequestDoc
 }
 
 /// Reads the body that opens a dashboard: `dashboard` and `screen` are required; without `version` it
-/// is the published one, without `view` the author's, and without `as_of` the current data.
+/// is the published one, without `view` the author's, and without `as_of` the current data. A view state holds its own
+/// `as_of`.
 ///
 /// # Errors
 ///
@@ -114,6 +115,11 @@ pub(super) async fn read_open(request: InboundRequest) -> Result<OpenRequest, Re
     if let Some(view) = &view {
         let place = JsonPointer::root().property("view").property("state");
         check_view_limits(view, &place).map_err(Reply::rejection)?;
+    }
+    if view.is_some() && !as_of.is_empty() {
+        // A state holds its own (CON-9.10).
+        let place = JsonPointer::root().property("as_of");
+        return Err(refused_at(ErrorCode::CON_VALUE_INVALID, place));
     }
     let as_of = as_of.first().map(|(_, node)| as_of_in(node)).transpose()?;
     Ok(OpenRequest {

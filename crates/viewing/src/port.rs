@@ -3,7 +3,6 @@
 use std::future::Future;
 use std::pin::Pin;
 
-use ceyx_accipiter_client::CompactReceipt;
 use ceyx_contracts::document::Identifier;
 use ceyx_contracts::generated::{
     Identity, OpeningDocument, PanelRequestDocument, PanelRequestScreen, Uuid, ViewStateAsOf,
@@ -107,6 +106,7 @@ pub trait Viewing: Send + Sync {
     /// # Errors
     ///
     /// The refusal of the whole call, before any frame: `CYX_VIEW_OPEN_NOT_FOUND`,
+    /// `CYX_ADM_TOO_MANY_REQUESTS`,
     /// `CYX_VIEW_TOO_MANY_ASKS`, `CYX_VIEW_ASK_REPEATED`, `CYX_VIEW_STORED_NOT_FOUND` or
     /// `CYX_VIEW_NOT_ALLOWED`; the failure of storage, or of what Accipiter says of the person. The
     /// door says the limits of the request before, with their place ([`check_request`]).
@@ -118,19 +118,6 @@ pub trait Viewing: Send + Sync {
         call: CallName,
         request: PanelRequestDocument,
     ) -> ViewingFuture<'a, AcceptedCall>;
-
-    /// The signed summary Accipiter gives of the session of the opening `open`, as it is
-    /// (RCT-4.4).
-    ///
-    /// # Errors
-    ///
-    /// `CYX_VIEW_OPEN_NOT_FOUND` when `reader` has no such opening;
-    /// `CYX_RCT_SUMMARY_UNAVAILABLE` once its session ended.
-    fn summary<'a>(
-        &'a self,
-        reader: &'a Reader,
-        open: &'a str,
-    ) -> ViewingFuture<'a, CompactReceipt>;
 
     /// Cancels the ask `ask` of the call `call`; a server that does not carry the call does
     /// nothing (CON-9.5).

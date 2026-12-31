@@ -77,7 +77,7 @@ impl From<&QueryFailure> for NoAnswer {
     fn from(failure: &QueryFailure) -> Self {
         match failure {
             QueryFailure::Failed(failure) => Self::Failed(failure.clone()),
-            QueryFailure::NotCurrent(not_current) => Self::NotCurrent(*not_current),
+            QueryFailure::NotCurrent(not_current) => Self::NotCurrent(not_current.clone()),
         }
     }
 }

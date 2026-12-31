@@ -116,7 +116,7 @@ fn adm_7_13_con_26_7_every_route_of_this_version_has_its_handler_but_those_that_
         .filter(|route| route.from <= CURRENT_VERSION)
         .cloned()
         .collect();
-    assert_eq!(served.len(), 37 + WAITING.len());
+    assert_eq!(served.len(), 36 + WAITING.len());
     for route in served {
         let label = route.label();
         let waits = WAITING.contains(&(route.method.as_str(), route.pattern.as_str()));

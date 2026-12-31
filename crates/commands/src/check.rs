@@ -17,6 +17,7 @@ use ceyx_configuration::{
 use ceyx_sign_in::attempt::ProviderCalls;
 use ceyx_storage::store::{FolderUse, named_store};
 
+pub use compatibility::is_accipiter_supported;
 pub(crate) use identity::IdentityOutcome;
 
 use crate::lines::{LastLine, Lines, OutputBroken, Step};

@@ -27,9 +27,9 @@ pub(super) const MOST_COMMANDS: usize = 200;
 /// The most panel types of the document (CON-12.9).
 pub(super) const MOST_PANEL_TYPES: usize = 100;
 
-/// The contracts the HTTP door of this version sends or receives (CON-27), in the order of their
+/// The contracts the HTTP door of 0.3.0 sends or receives (CON-27), in the order of their
 /// names; never a stored form (CON-48 to CON-61, CON-12.12).
-pub(super) const SERVED_CONTRACTS: [CapabilitiesContractEntryContract; 23] = [
+pub(super) const SERVED_CONTRACTS: [CapabilitiesContractEntryContract; 19] = [
     CapabilitiesContractEntryContract::CeyxAccessPreview,
     CapabilitiesContractEntryContract::CeyxActivityRecord,
     CapabilitiesContractEntryContract::CeyxActivityVerification,
@@ -44,15 +44,11 @@ pub(super) const SERVED_CONTRACTS: [CapabilitiesContractEntryContract; 23] = [
     CapabilitiesContractEntryContract::CeyxHealth,
     CapabilitiesContractEntryContract::CeyxInstallation,
     CapabilitiesContractEntryContract::CeyxLibraryRequest,
-    CapabilitiesContractEntryContract::CeyxOpening,
     CapabilitiesContractEntryContract::CeyxPage,
-    CapabilitiesContractEntryContract::CeyxPanelRequest,
-    CapabilitiesContractEntryContract::CeyxPanelResult,
     CapabilitiesContractEntryContract::CeyxPerson,
     CapabilitiesContractEntryContract::CeyxPersonChange,
     CapabilitiesContractEntryContract::CeyxSessions,
     CapabilitiesContractEntryContract::CeyxSignOut,
-    CapabilitiesContractEntryContract::CeyxViewState,
 ];
 
 /// The closed list of `formats` locales, in its order (DSG-4.12).

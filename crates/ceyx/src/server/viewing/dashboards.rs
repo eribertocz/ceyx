@@ -26,8 +26,8 @@ use ceyx_storage::tree::read_tree;
 use ceyx_text::normalization::is_nfc;
 use ceyx_viewing::{Dashboards, Reader, ServerFuture, StoredDashboard};
 
-use crate::server::handlers::ServerPorts;
-use crate::server::watched_store::hexadecimal;
+use super::super::handlers::ServerPorts;
+use super::super::watched_store::hexadecimal;
 
 /// The kind of an entry that is a dashboard.
 const DASHBOARD: &str = "dashboard";

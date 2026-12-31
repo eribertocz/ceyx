@@ -128,7 +128,7 @@ impl Making<'_> {
         match made {
             Ok(document) => document,
             Err(NoAnswer::Failed(failure)) => self.failed(&failure),
-            Err(NoAnswer::NotCurrent(NotCurrent(reason))) => PanelResultDocument {
+            Err(NoAnswer::NotCurrent(NotCurrent { reason, .. })) => PanelResultDocument {
                 not_current: Some(PanelResultNotCurrent { reason }),
                 ..self.document(PanelResultState::NotCurrent)
             },
@@ -266,7 +266,7 @@ impl Making<'_> {
         let gathered = match gathered(answering, ends, self.request_id) {
             Ok(gathered) => gathered,
             Err(NoAnswer::Failed(failure)) => return Err(failed(failure)),
-            Err(NoAnswer::NotCurrent(_)) => return Err(internal()),
+            Err(NoAnswer::NotCurrent(why)) => return Err(failed(why.failure())),
         };
         let trust = Trust::of(&gathered.receipts).ok_or_else(internal)?;
         let calculated = self.calculated(answering, &gathered);

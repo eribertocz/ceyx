@@ -9,7 +9,7 @@ use ceyx_roles::Person;
 use ceyx_telemetry::{Outcome, RetryDecision};
 use ceyx_viewing::{QueryOutcome, RecordFuture, ViewingRecords};
 
-use crate::server::handlers::ServerPorts;
+use super::super::handlers::ServerPorts;
 
 impl ViewingRecords for ServerPorts {
     fn receipt_refused<'a>(

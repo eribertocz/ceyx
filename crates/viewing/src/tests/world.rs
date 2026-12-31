@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use ceyx_accipiter_client::{
-    AccessToken, Accipiter, AccipiterClient, BrakeShare, CallFailure, CallReport, Caller, Catalog,
+    AccessToken, Accipiter, AccipiterClient, BrakeShare, CallReport, Caller, Catalog,
     RequestIdentifier, TokenStanding,
 };
 use ceyx_clock_and_randomness::{Clock, ManualClock, SystemClock, WallTime};
@@ -39,7 +39,6 @@ use tokio::sync::OnceCell;
 
 use super::laboratory::Laboratory;
 use super::planner::ToldPlanner;
-use super::summaries::WithSummaries;
 use crate::{
     AcceptedCall, AccipiterPass, CallName, Dashboards, HeldCapabilities, OpenRequest, QueryOutcome,
     Reader, RecordFuture, ServedViewing, ServerFuture, SessionsOfReaders, StoredDashboard, Viewing,
@@ -331,7 +330,6 @@ pub(super) struct World {
     pub(super) load: Arc<ServerLoad>,
     pub(super) is_withdrawn: Arc<Mutex<bool>>,
     pub(super) capabilities: Arc<HeldCapabilities>,
-    pub(super) ended: Arc<Mutex<Option<CallFailure>>>,
     ports: ViewingPorts,
     pub(super) viewing: ServedViewing,
 }
@@ -344,11 +342,7 @@ impl World {
         let http = HttpClient::new(Arc::clone(&system)).unwrap();
         let randomness = Arc::new(SystemRandomness);
         let client = AccipiterClient::new(&laboratory.address, http, system, randomness.clone());
-        let ended = Arc::<Mutex<Option<CallFailure>>>::default();
-        let accipiter: Arc<dyn Accipiter> = Arc::new(WithSummaries {
-            inner: Arc::new(client),
-            ended: Arc::clone(&ended),
-        });
+        let accipiter: Arc<dyn Accipiter> = Arc::new(client);
         // 2026-06-30T12:00:30.25Z
         let start = WallTime::from_unix_nanoseconds(1_782_820_830_250_000_000);
         let clock = Arc::new(ManualClock::new(start));
@@ -390,6 +384,8 @@ impl World {
             visits: visits.clone(),
             queues: Arc::new(queues),
             load: Arc::clone(&load),
+            // Over what a test of something else asks at once.
+            panel_calls: 100,
             clock: port,
             randomness,
             accipiter,
@@ -404,10 +400,15 @@ impl World {
             load,
             is_withdrawn,
             capabilities,
-            ended,
             viewing: ServedViewing::new(ports.clone()),
             ports,
         }
+    }
+
+    /// Lets each person have `most` calls at once.
+    pub(super) fn most_calls(&mut self, most: usize) {
+        self.ports.panel_calls = most;
+        self.viewing = self.another_server();
     }
 
     /// Another server of the same installation: nothing in memory in common.

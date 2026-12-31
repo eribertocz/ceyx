@@ -35,7 +35,7 @@ fn con_19_7_test_cases_8_and_9_a_visit_is_an_opening_half_an_hour_after_the_last
         let site = Site::new("viewing-visits").await;
         assert_eq!(visit(&site, &sales(), 0).await, None);
         let first = recents(&site).await[0].current_visit.clone();
-        assert!(first.publication.as_str().starts_with("sha256:"));
+        assert_eq!(first.publication, "manifest-1");
         assert_eq!(visit(&site, &sales(), 10).await, None);
         let now = recents(&site).await;
         assert_eq!(now.len(), 1);

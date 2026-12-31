@@ -3,15 +3,13 @@
 
 use std::sync::atomic::Ordering;
 
-use ceyx_accipiter_client::{CallFailure, NeighborError, ResultFormat};
-use ceyx_contracts::error::ErrorClass;
+use ceyx_accipiter_client::ResultFormat;
 use ceyx_contracts::frames::FrameKind;
-use ceyx_contracts::generated::{ErrorUpstream, ErrorUpstreamClass};
+use ceyx_contracts::generated::PanelResultReceiptRole;
 
-use super::planner::{months, one, value};
-use super::sink::Browser;
+use super::planner::{Asks, comparison, months, one, value};
+use super::sink::{Browser, code};
 use super::world::{World, ana, asks};
-use crate::Viewing;
 use crate::view::node::{items, member, text};
 
 /// A failure that refuses `times` requests of `operation` with `code`.
@@ -148,29 +146,27 @@ async fn con_9_15_a_stream_whose_session_ended_starts_once_in_the_new_one() {
 }
 
 #[tokio::test]
-async fn rct_4_4_case_23_the_summary_is_the_one_accipiter_signs_and_ends_with_the_session() {
+async fn con_9_15_a_stream_whose_head_was_sent_ends_failed_with_the_code_of_accipiter() {
     let world = World::new();
+    let queries = vec![
+        (
+            PanelResultReceiptRole::Values,
+            months(5, ResultFormat::Arrow),
+        ),
+        (PanelResultReceiptRole::Comparison, comparison(1)),
+    ];
+    world.planner.tell("l_1", Asks::Queries(queries));
     let opening = world.opened(&ana()).await;
-    let ana = ana();
-    let summary = async || world.viewing.summary(&ana, &opening.open).await;
-    let ticket = world.sessions.opening_now(&ana.session, &opening.open);
-    let expected = format!("summary.of.{}", ticket.unwrap().ticket.expose().len());
-    assert_eq!(summary().await.unwrap().0, expected);
-    let expired = NeighborError {
-        class: ErrorClass::NotFound,
-        upstream: ErrorUpstream {
-            class: ErrorUpstreamClass::NotFound,
-            code: "ACC_SES_EXPIRED".to_owned(),
-            diagnostics: None,
-            location: None,
-            request_id: "0193a1b2-7c3d-7e4f-8a5b-6c7d8e9f0a1b".to_owned(),
-        },
-        message: String::new(),
-        retry_after: None,
-        defective_query: false,
-    };
-    let expired = CallFailure::Neighbor(Box::new(expired));
-    *world.ended.lock().unwrap() = Some(expired);
-    let refused = summary().await.unwrap_err().document(&ana.request_id);
-    assert_eq!(refused.code, "CYX_RCT_SUMMARY_UNAVAILABLE");
+    let expired = refusal("ACC_SES_EXPIRED");
+    // The session takes its time to open again, and the rows pass meanwhile.
+    let failures = [
+        ("query:p_kpi_01/comparison", 0, &*expired),
+        ("openSession", 1, r#"{"slow":500}"#),
+    ];
+    world.laboratory.fails(&failures).await;
+    let browser = answered(&world, &opening.open, &["l_1"]).await;
+    assert_eq!(browser.kinds(0).first(), Some(&FrameKind::Head));
+    assert_eq!(browser.states()[&0], "failed");
+    let tail = browser.document(FrameKind::Tail, 0).unwrap();
+    assert_eq!(code(&tail), "ACC_SES_EXPIRED");
 }

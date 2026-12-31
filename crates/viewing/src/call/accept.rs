@@ -114,7 +114,7 @@ pub(crate) async fn accepted(
     let names: Option<Vec<AskNames>> = request.asks.iter().map(AskNames::of).collect();
     let names = names.ok_or_else(Failure::internal)?;
     let opening = used(ports, reader, &request).await?;
-    let entered = registry.enter(&reader.session, &request.open, name)?;
+    let entered = registry.enter(reader, &request.open, name, ports.panel_calls)?;
     if request.view.stored.is_some() {
         return Err(Failure::new(ErrorCode::VIEW_STORED_NOT_FOUND).into());
     }

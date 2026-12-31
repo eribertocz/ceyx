@@ -5,12 +5,13 @@ use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use ceyx_contracts::frames::FrameKind;
+use ceyx_storage::sequence::SequenceName;
 
 use super::planner::{one, value};
 use super::sink::{Browser, code};
 use super::world::{World, ana, ask, asks, berto, request, sales};
 use crate::view::node::{integer, member, text};
-use crate::{CallName, Viewing, ViewingFailure, check_request};
+use crate::{CallName, Reader, Viewing, ViewingFailure, check_request};
 
 /// A fault that lasts longer than any test.
 const NEVER: &str = r#"{"slow":3600000}"#;
@@ -249,6 +250,41 @@ async fn con_9_13_case_28_the_ask_after_500_waiting_queries_is_told_the_queue_is
 }
 
 #[tokio::test]
+async fn adm_5_1_adm_5_3_case_17_the_calls_at_once_of_a_person_are_counted_on_each_server() {
+    let mut world = World::new();
+    world.most_calls(2);
+    let (first, second) = (world.opened(&ana()).await, world.opened(&ana()).await);
+    let ask = asks(&["p_1"]);
+    let one = world.call("1", &first.open, &ask).await.unwrap();
+    let _two = world.call("2", &second.open, &ask).await.unwrap();
+    // Another session of the same person counts with them, and another person does not.
+    let elsewhere = Reader {
+        session: SequenceName::new("session/ana-at-home").unwrap(),
+        ..ana()
+    };
+    let at_home = world.opened(&elsewhere).await;
+    for (reader, open) in [(&ana(), &first), (&elsewhere, &at_home)] {
+        let asked = request(&open.open, "computer", &ask, "");
+        let name = CallName::new("3").unwrap();
+        let third = world.viewing.call(reader, name, asked).await;
+        let refused = third.err().unwrap().document(&ana().request_id);
+        assert_eq!(refused.code, "CYX_ADM_TOO_MANY_REQUESTS");
+        assert!(refused.retry_after_seconds.is_some());
+    }
+    let other = world.opened(&berto()).await;
+    let asked = request(&other.open, "computer", &ask, "");
+    let name = CallName::new("1").unwrap();
+    assert!(world.viewing.call(&berto(), name, asked).await.is_ok());
+    // It is not divided: another server counts its own.
+    let asked = request(&first.open, "computer", &ask, "");
+    let name = CallName::new("3").unwrap();
+    let server = world.another_server();
+    assert!(server.call(&ana(), name, asked).await.is_ok());
+    drop(one);
+    assert!(world.call("3", &first.open, &ask).await.is_ok());
+}
+
+#[tokio::test]
 async fn con_9_16_a_fifth_call_of_an_opening_is_refused_until_one_ends() {
     let world = World::new();
     let opening = world.opened(&ana()).await;
@@ -304,11 +340,8 @@ async fn con_9_10_case_15_the_opening_of_another_and_a_random_one_answer_the_sam
         ));
         let cancelled = world.viewing.cancel(&berto, open, &name, "p_1").await;
         codes.push(code_of(cancelled.unwrap_err()));
-        codes.push(code_of(
-            world.viewing.summary(&berto, open).await.unwrap_err(),
-        ));
     }
-    assert_eq!(codes, ["CYX_VIEW_OPEN_NOT_FOUND"; 8]);
+    assert_eq!(codes, ["CYX_VIEW_OPEN_NOT_FOUND"; 6]);
 }
 
 #[tokio::test]

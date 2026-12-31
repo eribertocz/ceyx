@@ -2,15 +2,14 @@
 
 use std::sync::Arc;
 
-use ceyx_accipiter_client::{Caller, CompactReceipt};
-use ceyx_contracts::error::{ErrorCode, Failure};
+use ceyx_accipiter_client::Caller;
 use ceyx_contracts::generated::{OpeningContract, OpeningDocument, PanelRequestDocument};
 use ceyx_sign_in::session::{StoredOpening, new_open};
 use ceyx_storage::sequence::SequenceName;
 
 use crate::call::{AcceptedCall, accepted, opening_of};
 use crate::failure::ViewingFailure;
-use crate::opening::{Registry, ends_a_session, open_session};
+use crate::opening::{Registry, open_session};
 use crate::pass::as_reader;
 use crate::port::{CallName, OpenRequest, Reader, Viewing, ViewingFuture};
 use crate::ports::ViewingPorts;
@@ -108,26 +107,6 @@ impl ServedViewing {
             view: Box::new(applied.view),
         })
     }
-
-    /// The signed summary of the session behind the opening `open` of `reader`.
-    async fn summary_of(
-        &self,
-        reader: &Reader,
-        open: &str,
-    ) -> Result<CompactReceipt, ViewingFailure> {
-        let ports = &self.ports;
-        let opening = opening_of(ports, reader, open).await?;
-        let ticket = &opening.ticket;
-        let summary = |caller: Caller| async move {
-            let called = ports.accipiter.session_summary(&caller, ticket);
-            match called.await.outcome {
-                Err(failure) if ends_a_session(&failure) => Ok(None),
-                outcome => outcome.map(Some),
-            }
-        };
-        let summary = as_reader(ports, &reader.session, summary).await?;
-        summary.ok_or_else(|| Failure::new(ErrorCode::RCT_SUMMARY_UNAVAILABLE).into())
-    }
 }
 
 impl Viewing for ServedViewing {
@@ -160,14 +139,6 @@ impl Viewing for ServedViewing {
             (reader, call),
             request,
         ))
-    }
-
-    fn summary<'a>(
-        &'a self,
-        reader: &'a Reader,
-        open: &'a str,
-    ) -> ViewingFuture<'a, CompactReceipt> {
-        Box::pin(self.summary_of(reader, open))
     }
 
     fn cancel<'a>(

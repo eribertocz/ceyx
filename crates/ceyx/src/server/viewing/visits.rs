@@ -3,40 +3,21 @@
 use ceyx_clock_and_randomness::WallTime;
 use ceyx_contracts::document::Identifier;
 use ceyx_contracts::error::{ErrorCode, Failure};
-use ceyx_contracts::generated::{
-    Identity, Instant, PersonDocument, PersonRecentDashboard, PersonVisit,
-};
+use ceyx_contracts::generated::{Instant, PersonDocument, PersonRecentDashboard, PersonVisit};
 use ceyx_roles::Person;
 use ceyx_storage::person::{change_person, read_person};
 use ceyx_storage::store::is_read_only;
 use ceyx_storage::work::wall_time_of;
 use ceyx_viewing::{ServerFuture, Visits};
 
-use crate::server::asker::person_sequence;
-use crate::server::handlers::ServerPorts;
-use crate::server::watched_store::hexadecimal;
+use super::super::asker::person_sequence;
+use super::super::handlers::ServerPorts;
 
 /// How long after a visit an opening is another one [Default] (CON-19.7).
 const VISIT_GAP_NANOSECONDS: i128 = 30 * 60 * 1_000_000_000;
 
 /// The most times a visit is written on a record that others change meanwhile.
 const MOST_TRIES: usize = 5;
-
-/// The publication `publication`, which Accipiter names by any text, as the record holds it: itself when
-/// it is an identity, else the identity of its text.
-///
-/// # Errors
-///
-/// `CYX_INTERNAL` when it has no form in the contract, which it has.
-fn publication_of(publication: &str) -> Result<Identity, Failure> {
-    let of_text = || {
-        let digest = ceyx_crypto::sha256(publication.as_bytes());
-        Identity::parse(&format!("sha256:{}", hexadecimal(&digest)))
-    };
-    Identity::parse(publication)
-        .or_else(of_text)
-        .ok_or_else(Failure::internal)
-}
 
 /// Whether an opening at `now` is another visit than the one at `last`.
 fn is_another(last: &Instant, now: WallTime) -> bool {
@@ -99,7 +80,7 @@ impl ServerPorts {
         let at = now.rfc3339().and_then(|text| Instant::parse(&text));
         let visit = PersonVisit {
             at: at.ok_or_else(Failure::internal)?,
-            publication: publication_of(publication)?,
+            publication: publication.to_owned(),
         };
         let changed = Failure::new(ErrorCode::PERSON_STATE_CHANGED);
         for _ in 0..MOST_TRIES {

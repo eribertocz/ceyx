@@ -2,15 +2,17 @@
 //! publication when it ended (CON-9.10, CON-9.15, PRF-6.18).
 
 use ceyx_accipiter_client::{
-    CallFailure, Caller, OpenedSession, PersonCapabilities, SessionMoment, SessionOpening,
+    CallFailure, Caller, NeighborError, OpenedSession, PersonCapabilities, SessionMoment,
+    SessionOpening,
 };
 use ceyx_clock_and_randomness::WallTime;
-use ceyx_contracts::error::Failure;
+use ceyx_contracts::error::{Failure, RetryAfterErrorCode, RetryAfterSeconds};
 use ceyx_contracts::generated::{
     Instant, OpeningSessionKind, PanelResultNotCurrentReason, ViewStateAsOf,
 };
 use ceyx_sign_in::session::StoredOpening;
 
+use crate::failure::ViewingFailure;
 use crate::ports::{REFERENCE_TIME_STEP, ViewingPorts};
 
 /// The codes by which Accipiter says that a session, or what it pinned, is no more (CON-10.13).
@@ -32,8 +34,28 @@ const GONE: [&str; 3] = [
 const MODEL_CHANGED: [&str; 2] = ["ACC_SES_MODEL_INCOMPATIBLE", "ACC_SES_MODEL_WITHDRAWN"];
 
 /// An opening can no longer be answered at its own moment (CON-10.9).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct NotCurrent(pub(crate) PanelResultNotCurrentReason);
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct NotCurrent {
+    /// Why.
+    pub(crate) reason: PanelResultNotCurrentReason,
+    /// The error by which Accipiter said it; `None` when what it opened said it.
+    pub(crate) error: Option<Box<NeighborError>>,
+}
+
+impl NotCurrent {
+    /// The failure of an answer whose head was sent already (CON-9.15): the error of Accipiter, or
+    /// `CYX_ADM_NEIGHBOR_UNAVAILABLE` without one.
+    pub(crate) fn failure(&self) -> ViewingFailure {
+        let failure = match &self.error {
+            Some(error) => CallFailure::Neighbor(error.clone()),
+            None => CallFailure::Call(Failure::retry_after(
+                RetryAfterErrorCode::ADM_NEIGHBOR_UNAVAILABLE,
+                RetryAfterSeconds::at_least_one(1),
+            )),
+        };
+        failure.into()
+    }
+}
 
 /// What came of opening a session again.
 pub(crate) enum Reopened {
@@ -119,32 +141,32 @@ pub(crate) async fn reopened(
             life: Some(capabilities.longest_session),
         },
     };
-    let not_current = |reason| Ok(Reopened::NotCurrent(NotCurrent(reason)));
+    let not_current = |reason, error| Ok(Reopened::NotCurrent(NotCurrent { reason, error }));
     let opened = match ports.accipiter.open_session(caller, &asked).await.outcome {
         Ok(opened) => opened,
-        Err(failure) => {
-            return match code_of(&failure) {
-                Some(code) if GONE.contains(&code) => {
-                    not_current(PanelResultNotCurrentReason::PublicationGone)
-                }
-                Some(code) if MODEL_CHANGED.contains(&code) => {
-                    not_current(PanelResultNotCurrentReason::ModelChanged)
-                }
-                _ => Err(failure),
+        Err(CallFailure::Neighbor(error)) => {
+            let code = error.upstream.code.as_str();
+            return if GONE.contains(&code) {
+                not_current(PanelResultNotCurrentReason::PublicationGone, Some(error))
+            } else if MODEL_CHANGED.contains(&code) {
+                not_current(PanelResultNotCurrentReason::ModelChanged, Some(error))
+            } else {
+                Err(CallFailure::Neighbor(error))
             };
         }
+        Err(failure) => return Err(failure),
     };
     // An opening that was of a past moment goes on there.
     let became_past = opened.description.kind == OpeningSessionKind::Past
         && of.kind == OpeningSessionKind::Current;
     if became_past {
-        return not_current(PanelResultNotCurrentReason::PastOnly);
+        return not_current(PanelResultNotCurrentReason::PastOnly, None);
     }
     if opened.description.publication != of.publication {
-        return not_current(PanelResultNotCurrentReason::PublicationGone);
+        return not_current(PanelResultNotCurrentReason::PublicationGone, None);
     }
     if opened.model != opening.model {
-        return not_current(PanelResultNotCurrentReason::ModelChanged);
+        return not_current(PanelResultNotCurrentReason::ModelChanged, None);
     }
     Ok(Reopened::Again(Box::new(StoredOpening {
         ticket: opened.ticket,

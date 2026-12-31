@@ -234,6 +234,7 @@ pub(super) fn serve_viewing(shared: &'static Shared, randomness: &Arc<dyn Random
         visits: ports,
         queues: Arc::clone(&shared.queues),
         load: Arc::clone(&shared.load),
+        panel_calls: state.values.panel_calls,
         clock: clock(),
         randomness: Arc::clone(randomness),
     });

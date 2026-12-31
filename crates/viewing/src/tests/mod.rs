@@ -11,5 +11,4 @@ mod planner;
 mod sessions;
 mod sink;
 mod streams;
-mod summaries;
 mod world;

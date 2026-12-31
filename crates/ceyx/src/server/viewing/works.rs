@@ -8,8 +8,8 @@ use std::time::Duration;
 use ceyx_contracts::error::{ErrorClass, Failure};
 use tokio::join;
 
-use crate::server::handlers::ServerPorts;
-use crate::server::shared::Shared;
+use super::super::handlers::ServerPorts;
+use super::super::shared::Shared;
 
 /// How often Accipiter is asked whether it is ready, until it is.
 const REACH_EVERY: Duration = Duration::from_secs(1);
@@ -24,7 +24,7 @@ const SESSIONS_EVERY: Duration = Duration::from_secs(1);
 const MOST_REFUSED: usize = 1_000;
 
 /// Does all of it until `shared` is stopping (ADM-8.6).
-pub(in crate::server) async fn keep_viewing(shared: &'static Shared) {
+pub(in super::super) async fn keep_viewing(shared: &'static Shared) {
     join!(reach(shared), keep_news(shared), keep_sessions(shared));
 }
 
