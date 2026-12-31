@@ -82,7 +82,7 @@ fn con_36_8_every_type_but_the_card_blocks_and_is_needed() {
 #[test]
 fn con_36_8_a_type_named_by_a_choice_a_view_or_a_detail_window_blocks_too() {
     let window = format!(
-        "{},\"behavior\":{{\"detail_window\":{{\"panel\":{{\"type\":\"line\"}}}}}}",
+        "{},\"behavior\":{{\"detail_window\":{{\"panel\":{{\"id\":\"p_9\",\"type\":\"line\"}}}}}}",
         card("")
     );
     let more = ",\"choices\":[{\"id\":\"c_1\",\"label\":\"Form\",\"kind\":\"panel_type\",\
