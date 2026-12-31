@@ -48,7 +48,7 @@ one pull request (`.github/approved-issues.txt`, and `.github/paired-branches.tx
 - The package `ceyx` made public on GitHub. Then tell `ornis` on #614 that 0.4.0 can be used.
 - The result of the two commands that verify the signature of 0.4.0 (`docs/installation.md`).
 - The check `changes` made a required check of `main`.
-- Whether P-2 and P-3 (Menura) and P-6 (Accipiter) of `drafts/` are sent. P-7 is sent: eribertocz/accipiter#586.
+- Whether P-2 and P-3 (Menura) and P-6 and P-8 (Accipiter) of `drafts/` are sent. P-7 is sent: eribertocz/accipiter#586.
 
 ## The repositories to follow
 
