@@ -39,6 +39,7 @@ use tokio::sync::OnceCell;
 
 use super::laboratory::Laboratory;
 use super::planner::ToldPlanner;
+use super::refusing::RefusingStreams;
 use crate::{
     AcceptedCall, AccipiterPass, CallName, Dashboards, HeldCapabilities, OpenRequest, QueryOutcome,
     Reader, RecordFuture, ServedViewing, ServerFuture, SessionsOfReaders, StoredDashboard, Viewing,
@@ -436,6 +437,13 @@ impl World {
     /// Lets each person have `most` calls at once.
     pub(super) fn most_calls(&mut self, most: usize) {
         self.ports.panel_calls = most;
+        self.viewing = self.another_server();
+    }
+
+    /// Refuses every stream in the middle from now on.
+    pub(super) fn refuse_streams(&mut self) {
+        let checks = Arc::clone(&self.ports.receipts);
+        self.ports.receipts = Arc::new(RefusingStreams(checks));
         self.viewing = self.another_server();
     }
 

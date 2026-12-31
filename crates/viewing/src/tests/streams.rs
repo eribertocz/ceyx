@@ -11,6 +11,7 @@ use ceyx_contracts::generated::PanelResultReceiptRole;
 use super::planner::{Asks, comparison, months, one, value};
 use super::sink::{Browser, code, count};
 use super::world::{World, ana, ask, asks};
+use crate::QueryOutcome;
 use crate::call::keeping::{Keeping, KeptBytes};
 use crate::view::node::{items, member, text};
 
@@ -82,6 +83,21 @@ async fn con_10_17_rct_2_5_a_stream_that_fails_after_its_head_says_failed_and_no
         assert_eq!(browser.end(), Some(1));
         assert_eq!(world.records.refused.lock().unwrap().len(), 1);
     }
+}
+
+#[tokio::test]
+async fn adm_6_11_rct_2_5_a_stream_refused_in_the_middle_is_counted_as_one_that_was_answered() {
+    let mut world = world();
+    world.refuse_streams();
+    let opening = world.opened(&ana()).await;
+    let call = world.call("c", &opening.open, &asks(&["l_1"])).await;
+    let browser = Browser::default();
+    call.unwrap().run(&browser).await;
+    assert_eq!(code(&browser.answer(0)), "CYX_RCT_INVALID");
+    assert!(browser.rows(0).is_empty());
+    let ended = world.records.ended.lock().unwrap().clone();
+    assert_eq!(ended, [QueryOutcome::Answered]);
+    assert_eq!(world.records.refused.lock().unwrap().len(), 1);
 }
 
 #[tokio::test]

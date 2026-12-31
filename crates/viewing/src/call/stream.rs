@@ -1,8 +1,6 @@
 //! The rows of a query as they pass: checked first, then handed over, never held (CON-10.2, PRF-3.1),
 //! and the receipt read after the end marker (RCT-2.7).
 
-use std::time::Duration;
-
 use ceyx_accipiter_client::{
     CallFailure, CallReport, CompactReceipt, RequestIdentifier, ResultStream,
 };
@@ -59,29 +57,29 @@ impl QueryTask {
         report: CallReport,
     ) -> Result<Answered, QueryFailure> {
         let started = self.context.ports.clock.monotonic();
-        let ResultStream {
-            request_id,
-            mut bytes,
-        } = stream;
+        let (request_id, mut bytes) = (stream.request_id, stream.bytes);
         let mut check = self.context.ports.receipts.check_stream(expected);
         let left = &self.context.kept_bytes;
         let mut keeping = self.r#use.keeps_rows.then(|| Keeping::new(left));
         let mut early = Early(Some(Vec::new()));
-        let with_rows = |passed: Duration| CallReport {
-            waited: report.waited.saturating_add(passed),
+        let until_now = || CallReport {
+            waited: report.waited.saturating_add(self.context.since(started)),
             ..report
         };
+        // Accipiter answered it, whatever its check says (ADM-6.11).
+        let answered = || self.count(QueryOutcome::Answered, until_now());
         loop {
             let next = match bytes.next().await {
                 Ok(Some(next)) => next,
                 Ok(None) => break,
                 Err(failure) => {
-                    let report = with_rows(self.context.since(started));
+                    let report = until_now();
                     self.count(QueryOutcome::Failed(failure.class()), report);
                     return Err(self.failed(failure, report));
                 }
             };
             if let Err(refusal) = check.push(&next).await {
+                answered();
                 return Err(self.refused(refusal, &request_id).await);
             }
             if let Some(keeping) = &mut keeping {
@@ -93,8 +91,7 @@ impl QueryTask {
             }
         }
         drop((bytes, place));
-        let report = with_rows(self.context.since(started));
-        self.count(QueryOutcome::Answered, report);
+        answered();
         let count = check.rows();
         match check.finish(&ReceiptOfPerson(self)).await {
             Ok(receipt) => Ok(Answered {
