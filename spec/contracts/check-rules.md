@@ -115,13 +115,17 @@ form of the report is CON-6 (11.3); the rules it applies are CON-36, here.
   catalog decide alone: `CYX_CHECK_REFERENCE_BROKEN`, `CYX_CHECK_REFERENCE_RENAMED`,
   `CYX_CHECK_TARGET_UNIT`, `CYX_CHECK_CONSTANT_UNIT` and `CYX_CHECK_LIBRARY_PANEL`. Its
   `rules_version` is 1. Until `design_defaults` is filled (0.7.0, CON-12.12), its set 1 counts as
-  available and any other is `CYX_CHECK_TYPE_NOT_AVAILABLE`. `kpi` is the only type of panel, so a
-  dashboard with a panel of another type is not published before the version that brings it. It asks Accipiter nothing beyond the catalog, plans no query and offers no
-  fix: `queries` and every `fixes` are `[]`. The other rules, the counts of queries and the fixes
-  enter with 0.10.0, which raises `rules_version` (CON-6.7). Until then what they would find is
-  seen where it happens, in the state of the panel (CON-10). A person whose catalog is empty, or
-  who has none now, can publish nothing that names the model: each item is
-  `CYX_CHECK_REFERENCE_BROKEN`.
+  available and any other is `CYX_CHECK_TYPE_NOT_AVAILABLE`. `kpi` is the only type of panel, and
+  `value` its only required place: a dashboard with a panel of another type is not published before
+  the version that brings it, with its required places. No library panel exists before 0.15.0, so
+  every link to one is `CYX_CHECK_LIBRARY_PANEL`. It asks Accipiter nothing beyond the catalog,
+  plans no query and offers no fix: `queries` and every `fixes` are `[]`. The other rules, the
+  counts of queries and the fixes enter with 0.10.0, which raises `rules_version` (CON-6.7). Until
+  then what they would find is seen where it happens, in the state of the panel (CON-10). A person
+  whose catalog is empty, or who has none now, can publish nothing that names the model: each item
+  is `CYX_CHECK_REFERENCE_BROKEN`; with no catalog, `catalog_version` is empty. The `reason` of
+  every finding is `{}`, because no text of these codes takes a value, and its `rule` is the first
+  its row names.
 
 ## Errors
 

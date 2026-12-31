@@ -238,7 +238,8 @@ exports), PVT-7 and RCT-5.3.
   (CON-1.5) and has passed Delivery with the catalog of the person who asks (CON-1.25): the file
   never tells what the screen would not. The same version, person and catalog give the same bytes.
   Only a person whose catalog has every item gets the whole definition; imported, it gives a
-  dashboard equal to the one downloaded but for its new identifiers (EXP-7.3).
+  dashboard equal to the one downloaded but for its new identifiers (EXP-7.3) and the `hash` of its
+  JPEG images, which an import writes again (EXP-7.4).
 
 ## Errors
 
@@ -299,7 +300,7 @@ exports), PVT-7 and RCT-5.3.
 | 37 | A body of 21 MB; a body sent as `application/json` | `CYX_EXP_IMPORT_TOO_LARGE` before reading further; `CYX_HTTP_BODY_INVALID` | EXP-7.8 |
 | 38 | The same file imported twice into one folder; once without `folder`; once into a folder where the person has View | `Sales` and `Sales (2)`; a draft in the personal folder; `CYX_LIB_NOT_ALLOWED` | EXP-7.9, EXP-7.3 |
 | 39 | A dashboard that links a panel missing from `panels/`; a panel whose `name` is empty; a metric the model does not have | `CYX_EXP_IMPORT_INVALID`; the same at `/panels~1p_a1.json/name`; accepted in 0.3.0 | EXP-7.10 |
-| 40 | A definition downloaded by a person whose catalog lacks one metric; by one who has them all, twice, then imported | The panel without its data (ROL-4.1), no name of the metric in any byte; the same bytes twice, and an equal dashboard but for its identifiers | EXP-7.11, EXP-7.3 |
+| 40 | A definition downloaded by a person whose catalog lacks one metric; by one who has them all, twice, then imported | The panel without its data (ROL-4.1), no name of the metric in any byte; the same bytes twice, and an equal dashboard but for its identifiers, its images PNG and WebP | EXP-7.11, EXP-7.3 |
 
 ## To verify
 
