@@ -56,6 +56,7 @@ A person opens a dashboard and sees its figures: the panels in view first, each 
 - `browser/tests/end-to-end/dashboard/`
 - `browser/tests/end-to-end/walks/dashboard.walk.end-to-end.ts`
 - `scripts/ci/size_budgets/dashboard.json`
+- `browser/src/engines/types/kpi/`, `browser/tests/engines/kpi/`, `browser/tests/end-to-end/gallery/` (only criterion 10)
 - `coverage-floors.toml`
 - `browser/tests/texts/tables/dashboard.ts`
 
@@ -76,6 +77,7 @@ The sketch the maintainer approved on 2026-12-25 as the least it must be: https:
 7. When the session ends, or another person signs in, no figure is left in memory, on the screen or in the history of the browser.
 8. Every press answers within 100 ms while 40 panels arrive; no task lasts more than 50 ms on the phone of PRF-2.
 9. After the build, the real screens in Chromium, computer and phone, light and dark, in Spanish, on a page the maintainer opens (FLU-6.7). The merge waits for their own yes, which the approval of the sketch does not give.
+10. The scale of the trends is, without the option `trend_scale`, that of KPI-1.11: shared by the members of one metric, its own for each metric of a grid. The sheet of the KPI card shows both.
 
 ## Must not do
 

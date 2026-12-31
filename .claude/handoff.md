@@ -7,7 +7,7 @@ of **0.5.0 "First figure"**. The version is specified: review it, fix the gaps, 
 
 1. Read `AGENTS.md`, this page, `.claude/lessons.md` and `spec/status.md` ("Plan of 0.5.0").
 2. Read the neighbors (below), #614 and eribertocz/ornis#28.
-3. Follow the six sessions of wave 2, #895, #901, #880, #881, #887 and #888, and review each pull request.
+3. Follow the sessions of #880, #907 and #904, and review each pull request.
 4. Wave 3 is created and approved, #897 to #900; each starts when what it waits for is on `main` (`spec/status.md`).
 
 ## Where everything is
@@ -29,8 +29,8 @@ of **0.5.0 "First figure"**. The version is specified: review it, fix the gaps, 
 | Wave | State |
 |---|---|
 | 1 | Merged: #858, #861, #868, #872 and #884 |
-| 2 | #888 client (in the place of #876), #895 receipt check (in the place of #877), #901 delivery (in the place of #878 and #892), #887 overload (in the place of #879), #880 KPI card, #881 sign-in: being built |
-| 3 | #897 planner, #898 viewing, #899 publishing, #900 the folder trees: approved, not started |
+| 2 | Merged: #881, #887, #895 and #901. #907 client (in the place of #888): built, #906. #880 KPI card: built (#893), waits for a new sketch the maintainer asked for on 2026-12-30 |
+| 3 | #897 planner, #898 viewing, #904 publishing (in the place of #899), #900 the folder trees: approved; #904 started |
 | 4 | Drafts `dashboard`, `library-screens`; #864 "One form", created and not approved |
 | 5 | Drafts `simple`, `whole-path` |
 
@@ -38,7 +38,7 @@ For each wave: read its drafts against `main`, create the issues, delete the dra
 one pull request (`.github/approved-issues.txt`, and `.github/paired-branches.txt` for a paired one).
 
 **Paired branches, written, never with a pull request of their own** (CIN-3.11): `spec/identity-wait`
-(#868, listed) and `spec/identity-last` (#884, listed: the frames of a panel on top of it); `spec/health-accipiter` (#898, listed); `spec/one-form` (#864). Before its wave each merges
+(#868, listed) and `spec/identity-last` (#884, listed: the frames of a panel on top of it); `spec/health-accipiter` (#898, listed); `spec/publishing-contracts` (#904, listed); `spec/one-form` (#864). Before its wave each merges
 `main` and runs `build_index.py`: a conflict in `spec/coverage/README.md` is only the generated file.
 
 ## Waiting for the maintainer

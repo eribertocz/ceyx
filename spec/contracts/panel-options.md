@@ -56,7 +56,7 @@ It is kept apart from `panel.md` to stay within the size of a file.
 |---|---|---|---|
 | `trend_periods` | integer 2..60 | 12 | KPI-1.20 |
 | `trend_style` | enum `line`, `area`, `bars` | `line` | KPI-2.1 |
-| `trend_scale` | enum `shared`, `own` | `shared`. It matters only in a KPI grid | KPI-1.11 |
+| `trend_scale` | enum `shared`, `own` | `shared` in a card repeated per member; `own` in a KPI grid | KPI-1.11 |
 | `on_click` | enum `drill`, `open`, `table`, `menu` | `menu`. With `open`, the target is in `interactions` | KPI-1.17 |
 | `show_data_as_of` | boolean | `false`: "Data as of" and the receipt stay in the menu of the card | KPI-2.1, DSH-8 |
 
