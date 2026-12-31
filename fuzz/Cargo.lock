@@ -16,7 +16,6 @@ checksum = "ee2b2e91eb5db869ce567ad25f44ac14e1e3d1017d9866214b4314c108909860"
 dependencies = [
  "cfg-if",
  "const-random",
- "getrandom 0.3.4",
  "getrandom 0.4.4",
  "once_cell",
  "version_check",
@@ -448,6 +447,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "ceyx-activity-log"
+version = "0.5.0"
+dependencies = [
+ "ceyx-clock-and-randomness",
+ "ceyx-configuration",
+ "ceyx-contracts",
+ "ceyx-crypto",
+ "ceyx-http-client",
+ "ceyx-http-server",
+ "ceyx-index",
+ "ceyx-storage",
+ "ceyx-telemetry",
+ "ceyx-text",
+ "serde",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
 name = "ceyx-archive"
 version = "0.5.0"
 dependencies = [
@@ -514,6 +533,38 @@ dependencies = [
 ]
 
 [[package]]
+name = "ceyx-dates"
+version = "0.5.0"
+dependencies = [
+ "ceyx-clock-and-randomness",
+ "ceyx-contracts",
+ "jiff",
+]
+
+[[package]]
+name = "ceyx-delivery"
+version = "0.5.0"
+dependencies = [
+ "ceyx-accipiter-client",
+ "ceyx-activity-log",
+ "ceyx-clock-and-randomness",
+ "ceyx-configuration",
+ "ceyx-contracts",
+ "ceyx-crypto",
+ "ceyx-index",
+ "ceyx-limits",
+ "ceyx-roles",
+ "ceyx-sign-in",
+ "ceyx-storage",
+ "ceyx-telemetry",
+ "ceyx-text",
+ "serde",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
 name = "ceyx-fuzz"
 version = "0.1.0"
 dependencies = [
@@ -527,6 +578,7 @@ dependencies = [
  "ceyx-http-client",
  "ceyx-http-server",
  "ceyx-images",
+ "ceyx-planner",
  "ceyx-receipt-check",
  "ceyx-storage",
  "ceyx-text",
@@ -596,6 +648,53 @@ dependencies = [
 ]
 
 [[package]]
+name = "ceyx-index"
+version = "0.5.0"
+dependencies = [
+ "ceyx-clock-and-randomness",
+ "ceyx-configuration",
+ "ceyx-contracts",
+ "ceyx-crypto",
+ "ceyx-http-client",
+ "ceyx-http-server",
+ "ceyx-storage",
+ "ceyx-telemetry",
+ "ceyx-text",
+ "serde",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "ceyx-limits"
+version = "0.5.0"
+dependencies = [
+ "ceyx-clock-and-randomness",
+ "ceyx-contracts",
+ "tokio",
+]
+
+[[package]]
+name = "ceyx-planner"
+version = "0.5.0"
+dependencies = [
+ "ceyx-accipiter-client",
+ "ceyx-clock-and-randomness",
+ "ceyx-configuration",
+ "ceyx-contracts",
+ "ceyx-crypto",
+ "ceyx-dates",
+ "ceyx-delivery",
+ "ceyx-telemetry",
+ "ceyx-text",
+ "serde",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
 name = "ceyx-receipt-check"
 version = "0.5.0"
 dependencies = [
@@ -605,6 +704,50 @@ dependencies = [
  "ceyx-configuration",
  "ceyx-contracts",
  "ceyx-crypto",
+ "ceyx-telemetry",
+ "ceyx-text",
+ "serde",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "ceyx-roles"
+version = "0.5.0"
+dependencies = [
+ "ceyx-activity-log",
+ "ceyx-clock-and-randomness",
+ "ceyx-configuration",
+ "ceyx-contracts",
+ "ceyx-crypto",
+ "ceyx-http-client",
+ "ceyx-http-server",
+ "ceyx-index",
+ "ceyx-storage",
+ "ceyx-telemetry",
+ "ceyx-text",
+ "serde",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "ceyx-sign-in"
+version = "0.5.0"
+dependencies = [
+ "ceyx-accipiter-client",
+ "ceyx-activity-log",
+ "ceyx-clock-and-randomness",
+ "ceyx-configuration",
+ "ceyx-contracts",
+ "ceyx-crypto",
+ "ceyx-http-client",
+ "ceyx-http-server",
+ "ceyx-index",
+ "ceyx-roles",
+ "ceyx-storage",
  "ceyx-telemetry",
  "ceyx-text",
  "serde",
@@ -1328,6 +1471,48 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 
 [[package]]
+name = "jiff"
+version = "1.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9d5393684dfd5427b4d4082e58d89fcbf1d7ed781ccb099fa4abd2274a77c2ec"
+dependencies = [
+ "jiff-core",
+ "jiff-static",
+ "jiff-tzdb",
+ "log",
+ "portable-atomic",
+ "portable-atomic-util",
+ "serde_core",
+]
+
+[[package]]
+name = "jiff-core"
+version = "1.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b1f918f02a7e79250969f68b51dd20caaf737427f9d48d66067690338cbce62c"
+dependencies = [
+ "log",
+]
+
+[[package]]
+name = "jiff-static"
+version = "1.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b59343d353d716f83000dd6cb7aad197cdb44001e4ada78d71f93d4e57bb851b"
+dependencies = [
+ "jiff-core",
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
+]
+
+[[package]]
+name = "jiff-tzdb"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "12e71a1b68a875a44a33bb7a1dd84392cb77145a3367a552a3cfe6a4f5cf3afc"
+
+[[package]]
 name = "jobserver"
 version = "0.1.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1697,6 +1882,15 @@ name = "portable-atomic"
 version = "1.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "05c8b63e8d9609db387f0324918f81d68fe27748f084ef092fb35954d0539a85"
+
+[[package]]
+name = "portable-atomic-util"
+version = "0.2.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "10ab3eb7f3becc3a1cbc4f2c6f20267996cfc1a6467a873763411b136a122715"
+dependencies = [
+ "portable-atomic",
+]
 
 [[package]]
 name = "potential_utf"

@@ -70,7 +70,7 @@ unchanged.
 | Data | `order` | list ≤ 5 | No | Each `by` (an item, a calculation or a comparison) and `direction` (enum `ascending`, `descending`) |
 | Data | `limit` | object | No | Top N: `count` (integer 1..the most of the type, CHT-6.2; 50 000 for a type it does not list), `by` (as in `order`), `other` (boolean; "Other" only when the model gives that group, CHT-4.2) |
 | Data | `reference_values` | list ≤ 10 | No | Each `id`, `label` text(200) and either `metric` (CON-3.2) with `per_category` (boolean: asked with the "by" field and drawn as a mark per category, or without it and drawn as one line) or `constant` (CON-3.10) |
-| Data | `paths` | list ≤ 20 | No | The author's answer when the model offers more than one path between two datasets: `from`, `to` (datasets) and `path` (its name in the catalog) |
+| Data | `paths` | list ≤ 20 | No | The author's answer when the model offers more than one path between two datasets: `from`, `to` (datasets) and `path` (its name in the catalog, sent as the only relationship of the path) |
 | Data | `reader_may` | object | No | CON-3.22 |
 | Look | `options` | object | No | The options of the type (CON-38.1 to CON-38.8), as capabilities list them; only what differs from the default (CON-2.2) |
 | Look | `hide_order` | list ≤ 13 | No | The parts that hide first when the panel is small, in order (CON-38.9) |
@@ -194,8 +194,9 @@ unchanged.
 | `one_of` | text, number, date | The value is one of the list | `f IN (v1, …)` |
 | `none_of` | text, number, date | The value is none of the list, or there is no value; it is what "all except" writes | `(NOT (f IN (v1, …)) OR f IS NULL)` |
 | `between` | number, date | The value is from `v1` to `v2`, both included | `f BETWEEN v1 AND v2` |
-| `between` | instant | CON-3.18: `v1` included, `v2` excluded | `(f >= v1 AND f < v2)` |
-| `greater_than`, `at_least`, `less_than`, `at_most` | number, date, instant | The comparison holds | `f > v`, `f >= v`, `f < v`, `f <= v` |
+| `between` | instant | The day of the value, in the time zone of the session, is from `v1` to `v2`, both included (CON-3.18) | `CAST(f AS DATE) BETWEEN v1 AND v2` |
+| `greater_than`, `at_least`, `less_than`, `at_most` | number, date | The comparison holds | `f > v`, `f >= v`, `f < v`, `f <= v` |
+| `greater_than`, `at_least`, `less_than`, `at_most` | instant | The comparison holds for the day of the value, in the time zone of the session | The same with `CAST(f AS DATE)` for `f` |
 | `contains`, `starts_with`, `ends_with` | text | The text holds, starts with or ends with `v`, without regard to case | `CONTAINS(LOWER(f), LOWER(v))`, `STARTSWITH(…)`, `ENDSWITH(…)` |
 | `is_empty` | any | There is no value | `f IS NULL` |
 | `is_not_empty` | any | There is a value | `f IS NOT NULL` |
@@ -206,6 +207,11 @@ unchanged.
   deep.
 
 ## Verification
+
+- Menura 1.7.0, tried 2026-12-31: it has no literal of an instant with its time zone and refuses to compare one
+  with `TIMESTAMP '…'` (`E0F-03`). So CON-3.23 compares an instant by its day, and a value with an hour
+  given to a filter of an instant is `CYX_CON_OPERATOR_TYPE`. The first range of a query goes in its
+  `date_range` and needs no text.
 
 Menura's specification, read 2026-12-09:
 

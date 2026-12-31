@@ -11,6 +11,10 @@
     "code": "CYX_CON_FIELD_MISSING",
     "pointer": "/filter"
   },
+  "no_results_with_parts.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/parts"
+  },
   "notice_unknown.json": {
     "code": "CYX_CON_VALUE_INVALID",
     "pointer": "/notices/0"
@@ -30,6 +34,14 @@
   "panel_and_filter.json": {
     "code": "CYX_CON_VALUE_INVALID",
     "pointer": "/filter"
+  },
+  "part_with_the_role_of_the_value.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/parts/0/role"
+  },
+  "part_without_receipt.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/parts/1/receipt"
   },
   "ready_without_receipts.json": {
     "code": "CYX_CON_FIELD_MISSING",

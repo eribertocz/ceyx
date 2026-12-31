@@ -89,3 +89,6 @@ paths = [
     "crates/receipt_check/src/stream.rs",
     "crates/receipt_check/src/civil.rs",
 ]
+
+[targets.plan_filter]
+paths = ["crates/planner/src/clause.rs", "crates/planner/src/names.rs"]

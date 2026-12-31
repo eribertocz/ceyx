@@ -1,5 +1,6 @@
-//! The check of the values of a `ceyx.panel_result` against its columns (CON-1.27), which its
-//! schema cannot say: it runs after the schema part of strict reading.
+//! The check of the values of a `ceyx.panel_result` against its columns (CON-1.27), those of the
+//! parts of a card included (CON-10.19), which its schema cannot say: it runs after the schema part
+//! of strict reading.
 
 use super::cell_form::CellForm;
 use super::convert::object;
@@ -39,7 +40,7 @@ impl Column {
 }
 
 /// Checks each row and each value of `document`, a `ceyx.panel_result` its schema accepted,
-/// against its columns.
+/// against its columns, and those of each part of a card against the columns of that part.
 ///
 /// # Errors
 ///
@@ -48,10 +49,7 @@ impl Column {
 /// exactly one.
 pub(super) fn check(document: &ReadDocument) -> Result<(), Rejection> {
     let tree = document.tree();
-    let columns: Vec<Column> = items(field(tree, "columns"))
-        .iter()
-        .map(Column::of)
-        .collect();
+    let columns = columns_of(tree);
     let root = JsonPointer::root();
     let mut refused = Vec::new();
     let rows = items(field(tree, "rows"));
@@ -59,6 +57,15 @@ pub(super) fn check(document: &ReadDocument) -> Result<(), Rejection> {
     if let Some(then) = field(tree, "then") {
         let place = root.property("then").property("rows");
         check_rows(items(field(then, "rows")), &columns, &place, &mut refused);
+    }
+    for (index, part) in items(field(tree, "parts")).iter().enumerate() {
+        let place = root.property("parts").index(index).property("rows");
+        check_rows(
+            items(field(part, "rows")),
+            &columns_of(part),
+            &place,
+            &mut refused,
+        );
     }
     if let Some(members) = field(tree, "members") {
         check_members(members, &columns, &root.property("members"), &mut refused);
@@ -71,6 +78,12 @@ pub(super) fn check(document: &ReadDocument) -> Result<(), Rejection> {
         None => Ok(()),
         Some(first) => Err(rejection_of(first, findings.collect())),
     }
+}
+
+/// What each column of `node`, an answer or a part of one, says of its values.
+fn columns_of(node: &Node) -> Vec<Column> {
+    let columns = items(field(node, "columns")).iter();
+    columns.map(Column::of).collect()
 }
 
 /// Adds to `refused` the place of each of `rows`, the list at `place`, that has not one value for
