@@ -38,7 +38,7 @@ For each wave: read its drafts against `main`, create the issues, delete the dra
 one pull request (`.github/approved-issues.txt`, and `.github/paired-branches.txt` for a paired one).
 
 **Paired branches, written, never with a pull request of their own** (CIN-3.11): `spec/identity-wait`
-(#868, listed) and `spec/identity-last` (#884, listed: the frames of a panel on top of it); `spec/health-accipiter` (#898, listed); `spec/publishing-rules` (#909, listed); `spec/panel-parts` (#910, listed); `spec/one-form` (#864). Before its wave each merges
+(#868, listed) and `spec/identity-last` (#884, listed: the frames of a panel on top of it); `spec/viewing-events` (#898, listed; it holds `spec/health-accipiter`); `spec/publishing-rules` (#909, listed); `spec/panel-parts` (#910, listed); `spec/one-form` (#864). Before its wave each merges
 `main` and runs `build_index.py`: a conflict in `spec/coverage/README.md` is only the generated file.
 
 ## Waiting for the maintainer
