@@ -200,6 +200,13 @@ chapter 15 and maps chapter 16. It builds on PRI-1, PRI-2 and CON-3.
      second query, and only where the panel has its time dimension (Menura CTX-3.1). Ceyx
      cannot tell which context metric is "previous period of X" until the catalog says it
      (RDM-5.14), so it never picks one by itself.
+  8. A list cut by a limit (CHT-4.2) is compared whole: the second query has neither the order nor
+     the limit of row 1, and at most 10 000 rows; with more, the comparison fails (`partial`) and
+     says why. So a member with a value in the other period is never "no basis for comparison" only
+     because it was not among the first ones then.
+  9. A limit counts members, not rows. When the chart has another field besides the limited one, the
+     members are asked first, as row 3 of CHT-4.7 does for the series, and row 1 is filtered to them:
+     "top 10 customers" by year has the ten customers with every year.
   8. The conformance cases of Menura CTX-3a.2 are run against the planner; a difference is a
      defect of Ceyx.
 - **CHT-4.9.** A reference value or a target is one of three kinds (VIS-11):
