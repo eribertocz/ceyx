@@ -12,6 +12,7 @@ use ceyx_planner::QueryPosition;
 use ceyx_receipt_check::VerifiedReceipt;
 use tokio::sync::OwnedSemaphorePermit;
 
+use super::keeping::KeptShare;
 use crate::failure::ViewingFailure;
 use crate::opening::NotCurrent;
 
@@ -71,6 +72,8 @@ pub(crate) struct KeptRows {
     pub(crate) columns: Vec<ResultColumn>,
     /// The rows.
     pub(crate) rows: Vec<Vec<AccipiterValue>>,
+    /// Their bytes among those of the call, given back with them.
+    pub(crate) _share: KeptShare,
 }
 
 /// Why a query has no answer.

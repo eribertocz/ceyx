@@ -56,7 +56,7 @@ pub use library::{
 pub use lifetimes::{SessionEnd, SessionLifetimes, SessionTimes, ending_detail, has_come, until};
 pub use log::{HeldSession, LogFuture, SessionAt, SessionLog};
 pub use message::{EVENT_VERSION, Event, KEEP_ALIVE, MOST_EVENT_BYTES};
-pub use news::HeldOpening;
+pub use news::{HeldOpening, SessionKey};
 pub use replay::{MOST_REPLAYED, first_events};
 pub use stream::{KEEP_ALIVE_PERIOD, SinkFuture, StreamSink};
 pub use streams::{EventStreams, MOST_STREAMS, TOO_MANY_STREAMS_WAIT};

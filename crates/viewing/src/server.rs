@@ -10,7 +10,7 @@ use ceyx_contracts::document::Identifier;
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{DashboardDocument, Identity, Instant};
 use ceyx_roles::Person;
-use ceyx_sign_in::session::StoredOpening;
+use ceyx_sign_in::session::{OpeningChange, StoredOpening};
 use ceyx_storage::sequence::SequenceName;
 use ceyx_storage::session::TokenGeneration;
 
@@ -89,7 +89,7 @@ pub trait SessionsOfReaders: Send + Sync {
         open: &'a str,
     ) -> ServerFuture<'a, Option<StoredOpening>>;
 
-    /// Keeps `opening` with `session`, in the place of the one of the same `open`.
+    /// Keeps `opening`, a new one, with `session`.
     ///
     /// # Errors
     ///
@@ -98,6 +98,18 @@ pub trait SessionsOfReaders: Send + Sync {
         &'a self,
         session: &'a SequenceName,
         opening: StoredOpening,
+    ) -> ServerFuture<'a, ()>;
+
+    /// Makes `change` in the opening `open` of `session`; nothing when it is no longer there.
+    ///
+    /// # Errors
+    ///
+    /// As [`SessionsOfReaders::opening`].
+    fn change_opening<'a>(
+        &'a self,
+        session: &'a SequenceName,
+        open: &'a str,
+        change: OpeningChange,
     ) -> ServerFuture<'a, ()>;
 
     /// Forgets the opening `open` of `session`.

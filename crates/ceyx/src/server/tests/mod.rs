@@ -130,7 +130,7 @@ fn free_port() -> u16 {
 }
 
 /// The text of a configuration of 0.4.0 of the store in `folder`, listening on `port`.
-fn configuration_text(folder: &Path, port: u16) -> String {
+pub(super) fn configuration_text(folder: &Path, port: u16) -> String {
     format!(
         "[storage]\nfolder = '{}'\n\n\
          [server]\naddress = \"https://ceyx.example\"\nlisten_port = {port}\n\

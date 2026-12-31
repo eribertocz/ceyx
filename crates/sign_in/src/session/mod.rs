@@ -42,7 +42,8 @@ pub use device::device_kind;
 pub use issuers::ConfiguredIssuers;
 pub use limits::SessionLimits;
 pub use openings::{
-    MOST_OPENINGS, OPENING_LIFE, OPENING_USE_PERIOD, StoredOpening, keep_opening, new_open,
+    MOST_OPENINGS, OPENING_LIFE, OPENING_USE_PERIOD, OpeningChange, StoredOpening, change_opening,
+    keep_opening, new_open,
 };
 pub use record::{SessionRecord, SessionTokens};
 pub use sessions::{Sessions, ValidSession};

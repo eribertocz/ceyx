@@ -15,7 +15,7 @@ use ceyx_contracts::generated::{Identity, Instant, Uuid};
 use ceyx_delivery::{AskCatalog, CatalogFuture};
 use ceyx_receipt_check::{KeysFuture, KeysUnavailable, ReceiptKeys};
 use ceyx_roles::Person;
-use ceyx_sign_in::session::StoredOpening;
+use ceyx_sign_in::session::{OpeningChange, StoredOpening};
 use ceyx_storage::sequence::SequenceName;
 use ceyx_storage::session::TokenGeneration;
 use ceyx_text::collation::InterfaceLanguage;
@@ -111,6 +111,18 @@ impl SessionsOfReaders for InMemory {
         opening: StoredOpening,
     ) -> ServerFuture<'a, ()> {
         self.openings().insert(session.clone(), opening);
+        now(Ok(()))
+    }
+
+    fn change_opening<'a>(
+        &'a self,
+        session: &'a SequenceName,
+        _: &'a str,
+        change: OpeningChange,
+    ) -> ServerFuture<'a, ()> {
+        if let Some(opening) = self.openings().get_mut(session) {
+            change.apply(opening);
+        }
         now(Ok(()))
     }
 

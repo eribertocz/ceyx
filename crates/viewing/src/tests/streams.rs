@@ -11,6 +11,7 @@ use ceyx_contracts::generated::PanelResultReceiptRole;
 use super::planner::{Asks, comparison, months, one, value};
 use super::sink::{Browser, code, count};
 use super::world::{World, ana, ask, asks};
+use crate::call::keeping::{Keeping, KeptBytes};
 use crate::view::node::{items, member, text};
 
 /// The frames of an answer that travelled as a stream of one part.
@@ -209,6 +210,32 @@ async fn con_10_2_a_result_too_large_for_json_is_asked_once_more_as_a_stream() {
     let browser = Browser::default();
     call.unwrap().run(&browser).await;
     assert_eq!(code(&browser.answer(0)), "CYX_INTERNAL");
+}
+
+#[tokio::test]
+async fn prf_3_4_the_queries_of_a_call_share_the_bytes_of_the_rows_they_keep() {
+    let world = world();
+    let opening = world.opened(&ana()).await;
+    let call = world.call("c", &opening.open, &asks(&["l_1"])).await;
+    let browser = Browser::default();
+    call.unwrap().run(&browser).await;
+    let rows = browser.rows(0);
+    // Room for one result and a half.
+    let left = Arc::new(KeptBytes::new(rows.len() * 3 / 2));
+    let keep = || {
+        let mut keeping = Keeping::new(&left);
+        for part in rows.chunks(100) {
+            keeping.take(part);
+        }
+        keeping.kept()
+    };
+    let first = keep().unwrap();
+    assert_eq!(first.rows.len(), 6);
+    assert!(keep().is_none());
+    assert_eq!(first.columns.len(), 2);
+    // What is no longer held gives its bytes back, and so did the one that did not fit.
+    drop(first);
+    assert!(keep().is_some());
 }
 
 #[tokio::test]

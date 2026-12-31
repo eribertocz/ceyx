@@ -10,7 +10,7 @@ use ceyx_contracts::generated::{Identity, Instant, OpeningSession, OpeningSessio
 use ceyx_delivery::CatalogOfPerson;
 use ceyx_index::session::SessionPerson;
 use ceyx_sign_in::accipiter_token::TokenAcceptance;
-use ceyx_sign_in::session::{SessionRecord, StoredOpening};
+use ceyx_sign_in::session::{MOST_OPENINGS, OpeningChange, SessionRecord, StoredOpening};
 use ceyx_storage::sequence::SequenceName;
 use ceyx_storage::session::SessionIdentifier as SessionKey;
 use ceyx_text::collation::InterfaceLanguage;
@@ -60,7 +60,7 @@ async fn changed(site: &Site, change: impl Fn(&mut SessionRecord) + Sync) {
 }
 
 /// The live session of another person.
-async fn session_of_another(site: &Site) -> SequenceName {
+pub(super) async fn session_of_another(site: &Site) -> SequenceName {
     let shared = site.server.shared;
     let mut record = site.ports().live(&site.session()).await.unwrap();
     record.entry.person = SessionPerson::new("https://id.example.com".to_owned(), "b".to_owned());
@@ -189,6 +189,76 @@ fn adm_6_6_a_read_only_server_goes_on_showing_what_it_opens() {
         ports.keep(&session, during.clone()).await.unwrap();
         let record = ports.live(&session).await.unwrap();
         assert!(record.openings.contains(&during));
+    });
+}
+
+#[test]
+fn con_9_11_con_9_15_a_use_and_a_session_opened_again_at_once_both_stay() {
+    block_on(async {
+        let (site, store) = super::served::faulty_site("viewing-changes");
+        let (ports, session) = (site.ports(), site.session());
+        let at_first = opening(&site, "open-1");
+        ports.keep(&session, at_first.clone()).await.unwrap();
+        // Written, and held in memory by a server that writes nothing (ADM-6.6).
+        for (is_refused, name) in [(false, "second"), (true, "third")] {
+            store.refuses_sessions.store(is_refused, Ordering::SeqCst);
+            let before = ports.opening(&session, "open-1").await.unwrap().unwrap();
+            site.server.clock.advance(Duration::from_mins(6));
+            let now = site.server.shared.clock.wall_time();
+            let reopened = |to: &str| OpeningChange::Reopened {
+                from: before.ticket.clone(),
+                opening: Box::new(StoredOpening {
+                    ticket: SessionTicket::new(to.to_owned()),
+                    ..before.clone()
+                }),
+            };
+            // The use was read before the session was opened again, and is written after it.
+            for change in [reopened(name), OpeningChange::Used(now), reopened("late")] {
+                ports
+                    .change_opening(&session, "open-1", change)
+                    .await
+                    .unwrap();
+            }
+            let found = ports.opening(&session, "open-1").await.unwrap().unwrap();
+            assert_eq!(found.ticket.expose(), name);
+            assert_eq!(found.last_used, now);
+        }
+        // The next change once the mode ended writes what was held; one that was closed stays closed.
+        store.refuses_sessions.store(false, Ordering::SeqCst);
+        site.server.clock.advance(Duration::from_mins(6));
+        let used = OpeningChange::Used(site.server.shared.clock.wall_time());
+        ports
+            .change_opening(&session, "open-1", used.clone())
+            .await
+            .unwrap();
+        let record = ports.live(&session).await.unwrap();
+        assert_eq!(record.openings[0].ticket.expose(), "third");
+        ports.forget(&session, "open-1").await.unwrap();
+        ports
+            .change_opening(&session, "open-1", used)
+            .await
+            .unwrap();
+        assert_eq!(ports.opening(&session, "open-1").await, Ok(None));
+    });
+}
+
+#[test]
+fn adm_6_6_sto_7_6_what_a_read_only_server_holds_of_a_session_has_a_limit() {
+    block_on(async {
+        let (site, store) = super::served::faulty_site("viewing-held");
+        let (ports, session) = (site.ports(), site.session());
+        store.refuses_sessions.store(true, Ordering::SeqCst);
+        for index in 0..=MOST_OPENINGS {
+            site.server.clock.advance(Duration::from_millis(1));
+            let opening = opening(&site, &format!("open-{index}"));
+            ports.keep(&session, opening).await.unwrap();
+        }
+        // The one used longest ago made room for the last one.
+        assert_eq!(ports.opening(&session, "open-0").await, Ok(None));
+        for index in [1, MOST_OPENINGS] {
+            let open = format!("open-{index}");
+            assert!(ports.opening(&session, &open).await.unwrap().is_some());
+        }
     });
 }
 

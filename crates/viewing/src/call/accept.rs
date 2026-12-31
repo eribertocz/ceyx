@@ -10,7 +10,7 @@ use ceyx_contracts::generated::{
 };
 use ceyx_limits::WorkClass;
 use ceyx_planner::Plan;
-use ceyx_sign_in::session::StoredOpening;
+use ceyx_sign_in::session::{OpeningChange, StoredOpening};
 
 use super::accepted::AcceptedCall;
 use super::asks::{AskCourse, AskNames, Known, Progress, progress_of, with_streams_apart};
@@ -53,7 +53,7 @@ async fn used(
     reader: &Reader,
     request: &PanelRequestDocument,
 ) -> Result<StoredOpening, Failure> {
-    let mut opening = opening_of(ports, reader, &request.open).await?;
+    let opening = opening_of(ports, reader, &request.open).await?;
     let is_of_it = request.dashboard == opening.dashboard
         && request.version.as_ref() == Some(&opening.version);
     if !is_of_it {
@@ -61,9 +61,11 @@ async fn used(
     }
     let now = ports.clock.wall_time();
     if opening.writes_use(now) {
-        opening.last_used = now;
-        let session = &reader.session;
-        ports.sessions.keep(session, opening.clone()).await?;
+        let (session, used) = (&reader.session, OpeningChange::Used(now));
+        ports
+            .sessions
+            .change_opening(session, &opening.open, used)
+            .await?;
     }
     Ok(opening)
 }
@@ -172,6 +174,7 @@ pub(crate) async fn accepted(
         open: opening.open,
         live: entered.opening,
         capabilities: read.capabilities,
+        kept_bytes: Arc::default(),
         planned,
         plan,
         received,

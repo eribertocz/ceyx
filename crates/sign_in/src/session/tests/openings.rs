@@ -10,7 +10,9 @@ use ceyx_storage::session::HeldSessions;
 
 use super::{Setup, after_now, read_only_refusal};
 use crate::accipiter_token::TokenAcceptance;
-use crate::session::{MOST_OPENINGS, SessionRecord, StoredOpening, keep_opening};
+use crate::session::{
+    MOST_OPENINGS, OpeningChange, SessionRecord, StoredOpening, change_opening, keep_opening,
+};
 
 /// The opening `open`, last used `seconds` after the sign-in.
 fn opening(open: &str, seconds: i64) -> StoredOpening {
@@ -143,6 +145,41 @@ fn con_9_10_an_opening_ends_30_minutes_after_its_last_use_and_the_oldest_makes_r
     keep_opening(&mut openings, opening("last", 1_802), after_now(1_802));
     assert_eq!(openings.len(), MOST_OPENINGS);
     assert!(!opens(&openings).contains(&"again"), "used longest ago");
+}
+
+#[test]
+fn con_9_11_con_9_15_a_change_of_an_opening_touches_nothing_another_one_changed() {
+    let with = |ticket: &str, seconds| StoredOpening {
+        ticket: SessionTicket::new(ticket.to_owned()),
+        ..opening("o-1", seconds)
+    };
+    let reopened = |from: &str, to: &str| OpeningChange::Reopened {
+        from: SessionTicket::new(from.to_owned()),
+        opening: Box::new(with(to, 0)),
+    };
+    let used = |seconds| OpeningChange::Used(after_now(seconds));
+    let mut openings = vec![with("first", 0), opening("o-2", 0)];
+    // Opened again and used at once: neither undoes the other, in any order.
+    assert!(change_opening(&mut openings, "o-1", &used(400)));
+    assert!(change_opening(
+        &mut openings,
+        "o-1",
+        &reopened("first", "second")
+    ));
+    assert_eq!(openings[0], with("second", 400));
+    assert!(change_opening(&mut openings, "o-1", &used(800)));
+    assert_eq!(openings[0], with("second", 800));
+    // A use from before, and a session opened again in the place of one that is no longer there.
+    assert!(!change_opening(&mut openings, "o-1", &used(700)));
+    assert!(!change_opening(
+        &mut openings,
+        "o-1",
+        &reopened("first", "third")
+    ));
+    assert_eq!(openings, [with("second", 800), opening("o-2", 0)]);
+    // One that was closed does not come back.
+    assert!(!change_opening(&mut openings, "o-3", &used(900)));
+    assert_eq!(opens(&openings), ["o-1", "o-2"]);
 }
 
 #[tokio::test]

@@ -5,7 +5,11 @@
 use std::collections::BTreeSet;
 use std::time::Duration;
 
+use ceyx_accipiter_client::SessionTicket;
 use ceyx_contracts::error::{ErrorClass, Failure};
+use ceyx_events::{HeldOpening, SessionKey};
+use ceyx_storage::sequence::SequenceName;
+use ceyx_viewing::AccipiterPass;
 use tokio::join;
 
 use super::super::handlers::ServerPorts;
@@ -20,7 +24,7 @@ const NEWS_EVERY: Duration = Duration::from_secs(15);
 /// How often the sessions of the calls in course are looked at.
 const SESSIONS_EVERY: Duration = Duration::from_secs(1);
 
-/// The most openings remembered as refused: more are those of sessions long gone.
+/// The most sessions remembered as refused: more are those of sessions long gone.
 const MOST_REFUSED: usize = 1_000;
 
 /// Does all of it until `shared` is stopping (ADM-8.6).
@@ -57,46 +61,88 @@ async fn keep_news(shared: &'static Shared) {
 }
 
 /// Asks once the news of the newest opening whose session of Accipiter lives, none of `refused`, and
-/// tells them to the streams; one that Accipiter refuses enters there.
+/// tells them to the streams; a session that Accipiter refuses enters there. An opening that cannot ask
+/// now, since its person has no token to send, leaves its place in this round to the next one.
 ///
 /// # Errors
 ///
-/// The failure of the session of the opening, or of storage.
+/// The failure of storage.
 pub(super) async fn tell_news(
     shared: &'static Shared,
-    refused: &mut BTreeSet<String>,
+    refused: &mut BTreeSet<SessionKey>,
 ) -> Result<(), Failure> {
     let ports = ServerPorts(shared);
     if refused.len() > MOST_REFUSED {
         refused.clear();
     }
-    let Some((session, newest)) = shared.streams.newest_opening(refused)? else {
-        return Ok(());
+    let mut aside = refused.clone();
+    while let Some((session, newest)) = shared.streams.newest_opening(&aside)? {
+        match asker(&ports, &session, &newest.open).await {
+            Ok(Some((pass, ticket))) => {
+                return ask_news(shared, (&pass, &ticket), newest, refused).await;
+            }
+            Err(failure) if may_pass(failure.class()) => return Err(failure),
+            Ok(None) | Err(_) => {
+                aside.insert(newest.session_key());
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The token and the ticket that ask the news for the opening `open` of `session`; `None` when the
+/// opening is gone or its token is being renewed.
+///
+/// # Errors
+///
+/// The failure of the session, or of storage.
+async fn asker(
+    ports: &ServerPorts,
+    session: &SequenceName,
+    open: &str,
+) -> Result<Option<(AccipiterPass, SessionTicket)>, Failure> {
+    let Some(opening) = ports.opening_of(session, open).await? else {
+        return Ok(None);
     };
-    let opening = ports.opening_of(&session, &newest.open).await?;
-    let (Some(opening), Some(pass)) = (opening, ports.pass_now(&session, None).await?) else {
-        refused.insert(newest.open);
-        return Ok(());
-    };
+    let pass = ports.pass_now(session, None).await?;
+    Ok(pass.map(|pass| (pass, opening.ticket)))
+}
+
+/// Asks the news with the session of `newest`, and tells them to the streams or notes in `refused` that
+/// Accipiter takes that session no more.
+///
+/// # Errors
+///
+/// [`Failure::internal`] when the lock of the streams is broken.
+async fn ask_news(
+    shared: &Shared,
+    (pass, ticket): (&AccipiterPass, &SessionTicket),
+    newest: HeldOpening,
+    refused: &mut BTreeSet<SessionKey>,
+) -> Result<(), Failure> {
     let accipiter = shared.viewing.accipiter();
-    match accipiter.news(&pass.caller, &opening.ticket).await.outcome {
+    match accipiter.news(&pass.caller, ticket).await.outcome {
         Ok(news) => {
             if !news.usable {
-                refused.insert(newest.open.clone());
+                refused.insert(newest.session_key());
             }
             shared.streams.news_told(newest, news.changed)
         }
         Err(failure) => {
-            let may_pass = matches!(
-                failure.class(),
-                ErrorClass::Unavailable | ErrorClass::TooManyRequests | ErrorClass::Timeout
-            );
-            if !may_pass {
-                refused.insert(newest.open);
+            if !may_pass(failure.class()) {
+                refused.insert(newest.session_key());
             }
             Ok(())
         }
     }
+}
+
+/// Whether a failure of `class` says nothing of the session that asked: the next round tries it again.
+fn may_pass(class: ErrorClass) -> bool {
+    matches!(
+        class,
+        ErrorClass::Unavailable | ErrorClass::TooManyRequests | ErrorClass::Timeout
+    )
 }
 
 /// Looks every second at the sessions of the calls in course.

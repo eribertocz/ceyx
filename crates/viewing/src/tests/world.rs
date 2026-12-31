@@ -30,7 +30,7 @@ use ceyx_receipt_check::{
     FingerprintWorkers, KeysFuture, KeysUnavailable, ReceiptChecker, ReceiptKeyring, ReceiptKeys,
 };
 use ceyx_roles::{Groups, Person, Role};
-use ceyx_sign_in::session::{StoredOpening, keep_opening};
+use ceyx_sign_in::session::{OpeningChange, StoredOpening, change_opening, keep_opening};
 use ceyx_storage::sequence::SequenceName;
 use ceyx_storage::session::TokenGeneration;
 use ceyx_text::collation::InterfaceLanguage;
@@ -195,6 +195,18 @@ impl SessionsOfReaders for Sessions {
         let mut openings = self.openings.lock().unwrap();
         let now = opening.last_used;
         keep_opening(openings.entry(session.clone()).or_default(), opening, now);
+        Box::pin(std::future::ready(Ok(())))
+    }
+
+    fn change_opening<'a>(
+        &'a self,
+        session: &'a SequenceName,
+        open: &'a str,
+        change: OpeningChange,
+    ) -> ServerFuture<'a, ()> {
+        self.kept.fetch_add(1, Ordering::SeqCst);
+        let mut openings = self.openings.lock().unwrap();
+        change_opening(openings.entry(session.clone()).or_default(), open, &change);
         Box::pin(std::future::ready(Ok(())))
     }
 

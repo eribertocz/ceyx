@@ -15,7 +15,7 @@ use ceyx_delivery::CatalogOfPerson;
 use ceyx_roles::{Groups, Person, Role};
 use ceyx_sign_in::accipiter_token::{TokenAcceptance, no_data};
 use ceyx_sign_in::renewal::access_token_sendable;
-use ceyx_sign_in::session::{SessionRecord, SessionTokens, StoredOpening};
+use ceyx_sign_in::session::{OpeningChange, SessionRecord, SessionTokens, StoredOpening};
 use ceyx_storage::sequence::SequenceName;
 use ceyx_storage::session::TokenGeneration;
 use ceyx_storage::store::is_read_only;
@@ -305,6 +305,15 @@ impl SessionsOfReaders for ServerPorts {
         Box::pin(self.kept(session, opening, false))
     }
 
+    fn change_opening<'a>(
+        &'a self,
+        session: &'a SequenceName,
+        open: &'a str,
+        change: OpeningChange,
+    ) -> ServerFuture<'a, ()> {
+        Box::pin(self.changed_opening(session, open, change))
+    }
+
     fn forget<'a>(&'a self, session: &'a SequenceName, open: &'a str) -> ServerFuture<'a, ()> {
         Box::pin(async move {
             match self.opening_of(session, open).await? {
@@ -312,42 +321,5 @@ impl SessionsOfReaders for ServerPorts {
                 None => Ok(()),
             }
         })
-    }
-}
-
-impl ServerPorts {
-    /// Writes `opening` with `session`, or takes it away when it `is_closed`. A read-only server, which
-    /// goes on showing dashboards, holds in memory what it cannot write (ADM-6.6).
-    ///
-    /// # Errors
-    ///
-    /// Those of [`ServerPorts::change`], but that of the read-only mode.
-    async fn kept(
-        &self,
-        session: &SequenceName,
-        opening: StoredOpening,
-        is_closed: bool,
-    ) -> Result<(), Failure> {
-        let now = self.0.clock.wall_time();
-        let unwritten = &self.0.viewing.unwritten;
-        let change = |record: &mut SessionRecord| {
-            if is_closed {
-                record.openings.retain(|held| held.open != opening.open);
-            } else {
-                ceyx_sign_in::session::keep_opening(&mut record.openings, opening.clone(), now);
-            }
-            true
-        };
-        match self.change(session, &change).await {
-            Err(failure) if is_read_only(&failure) => {
-                unwritten.keep(session, opening, is_closed, now);
-                Ok(())
-            }
-            Err(failure) => Err(failure),
-            Ok(()) => {
-                unwritten.written(session, &opening.open);
-                Ok(())
-            }
-        }
     }
 }

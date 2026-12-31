@@ -157,3 +157,52 @@ pub fn keep_opening(openings: &mut Vec<StoredOpening>, opening: StoredOpening, n
     }
     openings.push(opening);
 }
+
+/// What changes in an opening that a session keeps. Its `Debug` shows no ticket (ENG-3.10).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum OpeningChange {
+    /// It was used at this instant (CON-9.10).
+    Used(WallTime),
+    /// Its session of Accipiter was opened again (CON-9.15).
+    Reopened {
+        /// The ticket of the session that ended.
+        from: SessionTicket,
+        /// The opening, with the new session.
+        opening: Box<StoredOpening>,
+    },
+}
+
+impl OpeningChange {
+    /// Makes the change in `held`, and says whether there was one: a use is never moved back, and a
+    /// session opened again takes the place only of the one that ended, not of one that another query
+    /// or another server opened meanwhile.
+    pub fn apply(&self, held: &mut StoredOpening) -> bool {
+        match self {
+            Self::Used(now) => {
+                let is_later = now.unix_nanoseconds() > held.last_used.unix_nanoseconds();
+                if is_later {
+                    held.last_used = *now;
+                }
+                is_later
+            }
+            Self::Reopened { from, opening } => {
+                let is_it = held.ticket == *from;
+                if is_it {
+                    *held = StoredOpening {
+                        last_used: held.last_used,
+                        ..(**opening).clone()
+                    };
+                }
+                is_it
+            }
+        }
+    }
+}
+
+/// Makes `change` in the opening `open` of `openings`, and says whether there was one: an opening that
+/// was closed meanwhile does not come back.
+pub fn change_opening(openings: &mut [StoredOpening], open: &str, change: &OpeningChange) -> bool {
+    let mut held = openings.iter_mut();
+    let held = held.find(|held| held.open == open);
+    held.is_some_and(|held| change.apply(held))
+}

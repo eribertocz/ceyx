@@ -45,6 +45,15 @@ pub struct HeldOpening {
     last_used: WallTime,
 }
 
+/// A session of Accipiter of an opening.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct SessionKey {
+    /// The identifier of the opening.
+    open: String,
+    /// When the session ends.
+    ends_at: String,
+}
+
 impl HeldOpening {
     /// What the streams hold of `opening`.
     #[must_use]
@@ -59,6 +68,16 @@ impl HeldOpening {
             ends_at: pinned.ends_at.clone(),
             is_past: pinned.kind == OpeningSessionKind::Past,
             last_used: opening.last_used,
+        }
+    }
+
+    /// What names its session of Accipiter, without its ticket: the opening, and when the session ends.
+    /// One opened again in the same opening is another.
+    #[must_use]
+    pub fn session_key(&self) -> SessionKey {
+        SessionKey {
+            open: self.open.clone(),
+            ends_at: self.ends_at.as_str().to_owned(),
         }
     }
 
@@ -122,7 +141,7 @@ pub(crate) fn events_of(
 
 impl EventStreams {
     /// The newest opening of a session with a stream here whose session of Accipiter lives, and the
-    /// session it is of; none of `except`, those that Accipiter refused. `None` when there is none:
+    /// session it is of; none of `except`. `None` when there is none:
     /// nothing is asked then.
     ///
     /// # Errors
@@ -130,7 +149,7 @@ impl EventStreams {
     /// [`Failure::internal`] when the lock of the registry is broken.
     pub fn newest_opening(
         &self,
-        except: &BTreeSet<String>,
+        except: &BTreeSet<SessionKey>,
     ) -> Result<Option<(SequenceName, HeldOpening)>, Failure> {
         let now = self.clock().wall_time();
         let text = now.rfc3339().and_then(|text| Instant::parse(&text));
@@ -143,7 +162,7 @@ impl EventStreams {
         let newest = openings
             .filter(|(_, opening)| {
                 let lives = ordered(&opening.ends_at) > ordered(&now);
-                lives && !opening.is_past && !except.contains(&opening.open)
+                lives && !opening.is_past && !except.contains(&opening.session_key())
             })
             .max_by_key(|(_, opening)| opening.age());
         Ok(newest.map(|(sequence, opening)| (sequence.clone(), opening.clone())))

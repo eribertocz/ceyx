@@ -12,7 +12,7 @@ use tokio::sync::mpsc::UnboundedReceiver;
 
 use super::library::streaming;
 use super::{Session, Setup, at, event_of, settle, sink};
-use crate::EventStreams;
+use crate::{EventStreams, HeldOpening};
 
 /// Nothing changed since a session.
 const NOTHING: Changed = Changed {
@@ -153,7 +153,8 @@ async fn con_14_7_the_news_are_asked_with_the_newest_session_that_lives() {
     let openings = vec![ended, past, refused, opening("lives", 12, "v1", LATER)];
     let (session, mut received) = viewing(&setup, &streams, 84, openings).await;
     let newest = |except: &[&str]| {
-        let except = except.iter().map(|open| identifier(open)).collect();
+        let key = |open: &&str| HeldOpening::of(&opening(open, 13, "v1", LATER)).session_key();
+        let except = except.iter().map(key).collect();
         streams.newest_opening(&except).unwrap()
     };
     let (sequence, first) = newest(&[]).unwrap();
@@ -164,6 +165,11 @@ async fn con_14_7_the_news_are_asked_with_the_newest_session_that_lives() {
     let (_, second) = newest(&["refused"]).unwrap();
     assert_eq!(second.open, identifier("lives"));
     assert_eq!(newest(&["refused", "lives"]), None);
+    // A session opened again in the same opening is another one, not refused yet.
+    let before = HeldOpening::of(&opening("refused", 13, "v1", "2027-01-15T08:30:00Z"));
+    let except = BTreeSet::from([before.session_key()]);
+    let found = streams.newest_opening(&except).unwrap().unwrap();
+    assert_eq!(found.1.open, identifier("refused"));
     // A past moment has nothing newer.
     let changed = Changed {
         data: true,

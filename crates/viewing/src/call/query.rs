@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use ceyx_accipiter_client::{
-    CallFailure, CallReport, JsonResult, QueryAnswer, QueryRequest, RequestIdentifier,
+    CallFailure, CallReport, Caller, JsonResult, QueryAnswer, QueryRequest, RequestIdentifier,
     ResultFormat, ResultStream,
 };
 use ceyx_contracts::error::{ErrorClass, ErrorCode, Failure, RetryAfterSeconds};
@@ -12,7 +12,7 @@ use ceyx_contracts::generated::PanelResultNotCurrentReason;
 use ceyx_limits::{SentQuery, WaitingQuery};
 use ceyx_planner::{PlannedQuery, PlannedRequest, QueryPosition};
 use ceyx_receipt_check::{ExpectedReceipt, ReceiptRefusal, ResultPart};
-use ceyx_sign_in::session::StoredOpening;
+use ceyx_sign_in::session::{OpeningChange, StoredOpening};
 use tokio::sync::OwnedSemaphorePermit;
 use tokio::sync::mpsc::Sender;
 
@@ -20,6 +20,7 @@ use super::context::CallContext;
 use super::outcome::{Answered, AnsweredRows, Entry, QueryEnd, QueryFailure, QueryUse, Step};
 use crate::failure::ViewingFailure;
 use crate::opening::{NotCurrent, Reopened, ends_a_session, reopened};
+use crate::pass::as_reader;
 use crate::records::QueryOutcome;
 use crate::server::AccipiterPass;
 
@@ -168,7 +169,7 @@ impl QueryTask {
                 Err(QueryFailure::NotCurrent(gone_again(&failure)))
             } else if is_ended {
                 is_reopened = true;
-                self.reopen(&pass, &opening).await
+                self.reopen(&opening).await
             } else if failure.class() == ErrorClass::NotSignedIn && !is_renewed {
                 is_renewed = true;
                 self.renew(&pass).await
@@ -325,7 +326,7 @@ impl QueryTask {
 
     /// Opens the session of the opening again, after Accipiter said that the one of `used` is no more;
     /// one query does it, and the others of the opening use what it found (CON-9.15).
-    async fn reopen(&self, pass: &AccipiterPass, used: &StoredOpening) -> Result<(), QueryFailure> {
+    async fn reopen(&self, used: &StoredOpening) -> Result<(), QueryFailure> {
         let context = &self.context;
         let mut found = context.live.reopening.lock().await;
         let (_, now) = self.credentials().await?;
@@ -336,17 +337,24 @@ impl QueryTask {
         {
             return Err(QueryFailure::NotCurrent(not_current.clone()));
         }
-        let who = (&pass.caller, &*context.capabilities);
-        match reopened(&context.ports, who, used).await {
+        let (ports, session) = (&context.ports, &context.reader.session);
+        let again = |caller: Caller| async move {
+            reopened(ports, (&caller, &context.capabilities), used).await
+        };
+        match as_reader(ports, session, again).await {
             Ok(Reopened::Again(opening)) => {
-                let session = &context.reader.session;
-                Ok(context.ports.sessions.keep(session, *opening).await?)
+                let from = used.ticket.clone();
+                let change = OpeningChange::Reopened { from, opening };
+                Ok(ports
+                    .sessions
+                    .change_opening(session, &used.open, change)
+                    .await?)
             }
             Ok(Reopened::NotCurrent(not_current)) => {
                 *found = Some((used.ticket.clone(), not_current.clone()));
                 Err(QueryFailure::NotCurrent(not_current))
             }
-            Err(failure) => Err(self.failed(failure, CallReport::default())),
+            Err(failure) => Err(QueryFailure::Failed(failure)),
         }
     }
 

@@ -3,87 +3,21 @@
 
 use std::time::Duration;
 
-use ceyx_accipiter_client::{CallReport, RequestIdentifier, ResultStream};
-use ceyx_arrow::{ResultColumn, ResultReader, StreamMessages};
-use ceyx_context_calculations::MOST_ROWS;
-use ceyx_contracts::document::AccipiterValue;
-use ceyx_contracts::error::Failure;
+use ceyx_accipiter_client::{
+    CallFailure, CallReport, CompactReceipt, RequestIdentifier, ResultStream,
+};
+use ceyx_arrow::ResultColumn;
+use ceyx_contracts::error::{ErrorClass, Failure};
 use ceyx_limits::SentQuery;
 use ceyx_receipt_check::{ExpectedReceipt, ReceiptByIdentifier, ReceiptFuture};
 
 use tokio::sync::OwnedSemaphorePermit;
 
-use super::outcome::{Answered, AnsweredRows, KeptRows, QueryFailure, Step};
+use super::keeping::Keeping;
+use super::outcome::{Answered, AnsweredRows, QueryFailure, Step};
 use super::query::{QueryTask, rejected_for_a_limit};
 use crate::failure::ViewingFailure;
 use crate::records::QueryOutcome;
-
-/// The most bytes of a result kept to calculate from (PRF-3.4).
-const MOST_KEPT_BYTES: usize = 8 << 20;
-
-/// The rows of a stream, kept until they are over the bound of PRF-3.4.
-struct Keeping {
-    /// The messages of the stream.
-    messages: StreamMessages,
-    /// Their reader.
-    reader: ResultReader,
-    /// The bytes that passed.
-    bytes: usize,
-    /// The rows; `None` once they are over the bound.
-    rows: Option<Vec<Vec<AccipiterValue>>>,
-}
-
-impl Keeping {
-    /// Nothing kept yet.
-    fn new() -> Self {
-        Self {
-            messages: StreamMessages::default(),
-            reader: ResultReader::default(),
-            bytes: 0,
-            rows: Some(Vec::new()),
-        }
-    }
-
-    /// Takes the next `bytes` of the stream.
-    fn take(&mut self, bytes: &[u8]) {
-        self.bytes = self.bytes.saturating_add(bytes.len());
-        let Some(rows) = self.rows.take() else {
-            return;
-        };
-        if self.bytes <= MOST_KEPT_BYTES {
-            self.rows = self.read(rows, bytes);
-        }
-    }
-
-    /// `rows` with those of `bytes`, or `None` over the bound: what is not a result is refused by the
-    /// check of the stream, not here.
-    fn read(
-        &mut self,
-        mut rows: Vec<Vec<AccipiterValue>>,
-        mut bytes: &[u8],
-    ) -> Option<Vec<Vec<AccipiterValue>>> {
-        while let Some(message) = self.messages.next(&mut bytes).ok()? {
-            let Some(batch) = self.reader.read(message).ok()? else {
-                continue;
-            };
-            if rows.len() + batch.rows() > MOST_ROWS {
-                return None;
-            }
-            for place in 0..batch.rows() {
-                rows.push(batch.row(place).ok()?);
-            }
-        }
-        Some(rows)
-    }
-
-    /// What was kept.
-    fn kept(self) -> Option<KeptRows> {
-        Some(KeptRows {
-            columns: self.reader.columns()?.to_vec(),
-            rows: self.rows?,
-        })
-    }
-}
 
 /// The bytes that came before the columns were known, which follow the `head` (CON-10.16); `None` once
 /// they left.
@@ -130,7 +64,8 @@ impl QueryTask {
             mut bytes,
         } = stream;
         let mut check = self.context.ports.receipts.check_stream(expected);
-        let mut keeping = self.r#use.keeps_rows.then(Keeping::new);
+        let left = &self.context.kept_bytes;
+        let mut keeping = self.r#use.keeps_rows.then(|| Keeping::new(left));
         let mut early = Early(Some(Vec::new()));
         let with_rows = |passed: Duration| CallReport {
             waited: report.waited.saturating_add(passed),
@@ -157,8 +92,7 @@ impl QueryTask {
                 self.hand_over(next, check.columns(), left).await?;
             }
         }
-        drop(bytes);
-        drop(place);
+        drop((bytes, place));
         let report = with_rows(self.context.since(started));
         self.count(QueryOutcome::Answered, report);
         let count = check.rows();
@@ -186,18 +120,36 @@ impl QueryTask {
 /// (CON-9.13).
 struct ReceiptOfPerson<'a>(&'a QueryTask);
 
+impl ReceiptOfPerson<'_> {
+    /// Asks Accipiter once the receipt of `request`, and once more with a renewed token when it refuses
+    /// the one of the person (ERR-3.4).
+    async fn asked(
+        &self,
+        request: &RequestIdentifier,
+    ) -> Result<Option<CompactReceipt>, CallFailure> {
+        let context = &self.0.context;
+        let (sessions, session) = (&context.ports.sessions, &context.reader.session);
+        let accipiter = &context.ports.accipiter;
+        let pass = sessions.pass(session).await.map_err(CallFailure::Call)?;
+        let outcome = accipiter.receipt(&pass.caller, request).await.outcome;
+        match outcome {
+            Err(failure) if failure.class() == ErrorClass::NotSignedIn => {
+                let renewed = sessions.renewed(session, &pass).await;
+                let renewed = renewed.map_err(CallFailure::Call)?;
+                accipiter.receipt(&renewed.caller, request).await.outcome
+            }
+            outcome => outcome,
+        }
+    }
+}
+
 impl ReceiptByIdentifier for ReceiptOfPerson<'_> {
     fn receipt<'a>(&'a self, request: &'a RequestIdentifier) -> ReceiptFuture<'a> {
         Box::pin(async move {
-            let context = &self.0.context;
-            let of_ceyx = ceyx_accipiter_client::CallFailure::Call;
-            let mut waiting = context.join().map_err(of_ceyx)?;
+            let mut waiting = self.0.context.join().map_err(CallFailure::Call)?;
             loop {
                 let place = waiting.turn().await;
-                let pass = context.ports.sessions.pass(&context.reader.session);
-                let pass = pass.await.map_err(of_ceyx)?;
-                let called = context.ports.accipiter.receipt(&pass.caller, request).await;
-                match called.outcome {
+                match self.asked(request).await {
                     Err(failure) => match rejected_for_a_limit(&failure) {
                         Some(wait) => waiting = place.rejected(wait),
                         None => return Err(failure),

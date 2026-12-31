@@ -131,6 +131,35 @@ async fn err_3_4_a_token_refused_in_use_is_renewed_once_and_the_query_sent_again
 }
 
 #[tokio::test]
+async fn err_3_4_the_token_refused_while_a_session_opens_or_a_receipt_is_read_is_renewed_once() {
+    let refused = r#"{"refusal":{"code":"ACC_IDN_TOKEN_INVALID"}}"#;
+    let expired = refusal("ACC_SES_EXPIRED");
+    let cases = [
+        vec![("query", 1, &*expired), ("openSession", 1, refused)],
+        vec![("getReceipt", 1, refused)],
+    ];
+    for failures in cases {
+        let world = World::new();
+        world
+            .planner
+            .tell("l_1", one(months(5, ResultFormat::Arrow)));
+        let opening = world.opened(&ana()).await;
+        world.laboratory.fails(&failures).await;
+        let browser = answered(&world, &opening.open, &["l_1"]).await;
+        assert_eq!(browser.states()[&0], "ready", "{failures:?}");
+        assert_eq!(world.sessions.renewed.load(Ordering::SeqCst), 1);
+        // Refused again after the renewal, it is told, and no other renewal is asked.
+        let always = failures
+            .iter()
+            .map(|(operation, _, fault)| (*operation, 0, *fault));
+        world.laboratory.fails(&always.collect::<Vec<_>>()).await;
+        let browser = answered(&world, &opening.open, &["l_1"]).await;
+        assert_ne!(browser.states()[&0], "ready");
+        assert_eq!(world.sessions.renewed.load(Ordering::SeqCst), 2);
+    }
+}
+
+#[tokio::test]
 async fn con_9_15_a_stream_whose_session_ended_starts_once_in_the_new_one() {
     let world = World::new();
     world
