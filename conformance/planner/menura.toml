@@ -1,4 +1,7 @@
 # The Menura that reads every query of the planner: the release that Accipiter 0.9.0 uses, by its
 # version and the SHA-256 of its archive for Linux (ENG-7.5).
 version = "1.7.0"
-sha256 = ""
+# Origin (ENG-7.5): no signed list; the signed attestation of the release, only subject of
+# menura-1.7.0-linux-x86-64.tar.gz.sigstore.json, given by the maintainer; 2026-12-31;
+# `openssl dgst -sha256 -verify` of its signature with the key of its certificate (#910).
+sha256 = "5a7f23c82025eee03772ac951e2ebb9886efbef5dfd5a71cbbaf6b1f406c8c29"
