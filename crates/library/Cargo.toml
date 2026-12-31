@@ -27,4 +27,5 @@ ceyx-delivery.workspace = true
 tokio.workspace = true
 
 [dev-dependencies]
+ceyx-accipiter-client.workspace = true
 ceyx-telemetry.workspace = true

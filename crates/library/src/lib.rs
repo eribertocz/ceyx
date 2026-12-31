@@ -5,3 +5,4 @@ pub mod entry;
 pub mod folder;
 pub mod import;
 pub mod trash;
+pub mod version;

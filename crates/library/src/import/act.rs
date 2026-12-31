@@ -4,25 +4,25 @@
 
 use ceyx_activity_log::record::{Act, ActedOn, Actor, Change, RecordedAct};
 use ceyx_clock_and_randomness::new_identifier;
-use ceyx_contracts::document::{Identifier, Node, SafeInteger};
+use ceyx_contracts::document::{Identifier, Node};
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_contracts::generated::{
     ActivityRecordActedOnKind, ActivityRecordPersonIdentity, DashboardDocument, DashboardKind,
     EntryStateContentName, EntryStateContract, EntryStateCreated, EntryStateDocument,
-    EntryStateKind, EntryStatePerson, Instant,
+    EntryStateKind, EntryStatePerson, Instant, write_dashboard,
 };
 use ceyx_storage::act::{ActOutcome, ActPlan, ActState, StepContent, run_act};
 use ceyx_storage::claim::{ClaimKind, ClaimName, claim_name};
 use ceyx_storage::removal::save_content;
-use ceyx_storage::sequence::{ContentName, StepHolding, StepPlace};
+use ceyx_storage::sequence::{StepHolding, StepPlace};
 use ceyx_storage::store::{ObjectStore, StoreFuture};
 
 use super::check::DraftImage;
 use super::name::numbered;
 use super::refusal::ImportFailure;
-use super::search::search_of;
-use crate::entry::{entry_body, entry_sequence, read_entry};
+use crate::entry::{content_of, entry_body, entry_sequence, read_entry};
 use crate::folder::{ActRecords, FolderActs, Requester};
+use crate::version::search_of;
 
 /// The most names an import tries in its folder before it answers that the name is taken.
 const MOST_NAMES: u32 = 1_000;
@@ -73,14 +73,6 @@ fn kinds_of(
     }
 }
 
-/// `name` as a content name of the state.
-fn content_of(name: &ContentName) -> Result<EntryStateContentName, Failure> {
-    Ok(EntryStateContentName {
-        generation: SafeInteger::new(i64::from(name.generation())).ok_or_else(Failure::internal)?,
-        sha256: super::check::hexadecimal(name.digest())?,
-    })
-}
-
 /// The plan of the first step of the entry, for [`run_act`]: its sequence empty, then its
 /// images and its first version written as content, then its state (STO-3.15).
 struct ImportPlan<'a> {
@@ -117,7 +109,7 @@ impl ImportPlan<'_> {
             kind: kinds_of(entry.dashboard).0,
             name: self.name.to_owned(),
             published: None,
-            search: search_of(entry.dashboard, self.name),
+            search: search_of(&write_dashboard(entry.dashboard), self.name.len()),
             tags: None,
             trash: None,
             uses: None,

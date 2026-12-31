@@ -780,6 +780,7 @@ dependencies = [
 name = "ceyx-library"
 version = "0.5.0"
 dependencies = [
+ "ceyx-accipiter-client",
  "ceyx-activity-log",
  "ceyx-archive",
  "ceyx-clock-and-randomness",

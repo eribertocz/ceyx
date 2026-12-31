@@ -19,7 +19,7 @@ use crate::folder::{
 };
 
 /// An object of members.
-fn object(members: Vec<(&str, Node)>) -> Node {
+pub(crate) fn object(members: Vec<(&str, Node)>) -> Node {
     Node::Object(
         members
             .into_iter()
@@ -90,7 +90,12 @@ pub(crate) async fn destination(
 
 /// The person of the session as the state writes it.
 fn person_of(input: &EntryInput<'_>) -> EntryStatePerson {
-    let person = input.viewer.asker.person;
+    person_in(input.viewer)
+}
+
+/// The person who asks as the state writes them.
+pub(crate) fn person_in(viewer: &Viewer<'_>) -> EntryStatePerson {
+    let person = viewer.asker.person;
     EntryStatePerson {
         issuer: person.issuer.clone(),
         subject: person.subject.clone(),
@@ -98,9 +103,14 @@ fn person_of(input: &EntryInput<'_>) -> EntryStatePerson {
 }
 
 /// The plan of an act that changes only fields of the state, without a name or a folder.
-fn plain(state: EntryStateDocument, before: Option<Node>, after: Option<Node>) -> Planned {
+pub(crate) fn plain(
+    state: EntryStateDocument,
+    before: Option<Node>,
+    after: Option<Node>,
+) -> Planned {
     Planned {
         state,
+        version: None,
         claim: None,
         release: None,
         personal: None,
@@ -267,6 +277,7 @@ fn placed(
     let (left, taken) = (claim_of(input, old)?, claim_of(input, &state)?);
     let folders = vec![old.folder.clone(), state.folder.clone()];
     Ok(Planned {
+        version: None,
         claim: Some(taken.clone()),
         release: (left != taken).then_some(left),
         personal: stored,
