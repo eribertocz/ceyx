@@ -83,9 +83,8 @@ impl<'a> Layout<'a> {
             spots: BTreeMap::new(),
         };
         for (position, tab) in dashboard.tabs.iter().enumerate() {
-            let mut order = 0;
-            for panel in layout.with_held(placed_in(tab)) {
-                order += 1;
+            let held = layout.with_held(placed_in(tab));
+            for (order, panel) in held.into_iter().enumerate() {
                 let spot = Spot {
                     tab: position,
                     order,

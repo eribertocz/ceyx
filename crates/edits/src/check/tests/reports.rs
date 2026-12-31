@@ -102,8 +102,9 @@ fn con_36_8_a_type_named_by_a_choice_a_view_or_a_detail_window_blocks_too() {
     );
 }
 
-#[test]
-fn con_6_2_the_dashboards_own_come_first_then_each_tab_in_reading_order_then_what_has_no_place() {
+/// A dashboard of two tabs whose panels are placed and stored in other orders, one of them in a
+/// container and one nowhere, with a choice of no target.
+fn out_of_order() -> DashboardDocument {
     let bare = "\"type\":\"kpi\",\"description\":\"D\",\"data\":{\"places\":{\"value\":\
                 [{\"metric\":{\"reference\":\"SALES\"}}]}}";
     let container = format!(
@@ -122,7 +123,7 @@ fn con_6_2_the_dashboards_own_come_first_then_each_tab_in_reading_order_then_wha
     let place = |id: &str, column: u8, row: u8| {
         format!("{{\"panel\":\"{id}\",\"column\":{column},\"columns\":1,\"row\":{row},\"rows\":1}}")
     };
-    let definition = dashboard(&format!(
+    dashboard(&format!(
         "\"design_defaults\":2,\"structure\":[{{\"tab\":\"t_1\"}}],\"tabs\":[\
          {{\"id\":\"t_1\",\"name\":\"One\",\"placements\":[{},{},{}]}},\
          {{\"id\":\"t_2\",\"name\":\"Two\",\"detail\":{{\"receives\":[]}},\"placements\":[{}]}}],\
@@ -133,8 +134,12 @@ fn con_6_2_the_dashboards_own_come_first_then_each_tab_in_reading_order_then_wha
         place("p_first", 1, 2),
         place("p_other", 1, 1),
         bodies.join(",")
-    ));
-    let catalog = catalog();
+    ))
+}
+
+#[test]
+fn con_6_2_the_dashboards_own_come_first_then_each_tab_in_reading_order_then_what_has_no_place() {
+    let (definition, catalog) = (out_of_order(), catalog());
     let checked = report_with(LATER, &definition, CheckScope::Whole, Some(&catalog));
     assert_eq!(
         lines(&checked),
@@ -216,7 +221,7 @@ fn con_6_5_an_accepted_warning_carries_its_reason_and_one_that_blocks_never_does
 fn con_6_8_a_report_holds_at_most_5_000_findings_and_1_000_needs() {
     let item = "{\"metric\":{\"reference\":\"PAY\"}}";
     let values = vec![item; 20].join(",");
-    let secondary = vec![item; 3].join(",");
+    let secondary = [item; 3].join(",");
     let body = format!(
         "\"type\":\"kpi\",\"title\":\"T\",\"description\":\"D\",\"data\":{{\"places\":{{\
          \"value\":[{values}],\"secondary\":[{secondary}]}}}}"

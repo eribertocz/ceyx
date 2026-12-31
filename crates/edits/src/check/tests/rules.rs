@@ -279,7 +279,7 @@ fn con_36_2_case_17_a_locked_filter_without_a_value() {
 }
 
 #[test]
-fn con_36_2_case_17_a_drill_or_a_button_without_a_target_and_a_detail_tab_nobody_reaches() {
+fn con_36_2_case_17_a_drill_without_a_target_and_a_detail_tab_nobody_reaches() {
     let drill = |opens: &str| {
         format!(
             "{},\"behavior\":{{\"drill\":{{\"opens\":\"{opens}\"}}}}",
@@ -310,6 +310,21 @@ fn con_36_2_case_17_a_drill_or_a_button_without_a_target_and_a_detail_tab_nobody
         &of_one(&into_other, ""),
         &of_one(&into_other, &other),
     );
+    let detail = (
+        "\"id\":\"t_1\"",
+        "\"detail\":{\"receives\":[]},\"id\":\"t_1\"",
+    );
+    let (alone, reached) = (changed(&none, &[detail]), changed(&tab, &[detail]));
+    check(
+        rule::DETAIL_TAB_UNREACHED,
+        "/tabs/0/detail",
+        &alone,
+        &reached,
+    );
+}
+
+#[test]
+fn con_36_2_case_17_a_button_without_the_target_its_action_needs() {
     let view = ",\"views\":[{\"id\":\"v_1\",\"name\":\"Mine\",\"state\":{}}]";
     for (action, needed) in [
         ("go_to_tab", "\"tab\":\"t_1\""),
@@ -337,17 +352,6 @@ fn con_36_2_case_17_a_drill_or_a_button_without_a_target_and_a_detail_tab_nobody
             &served,
         );
     }
-    let detail = (
-        "\"id\":\"t_1\"",
-        "\"detail\":{\"receives\":[]},\"id\":\"t_1\"",
-    );
-    let (alone, reached) = (changed(&none, &[detail]), changed(&tab, &[detail]));
-    check(
-        rule::DETAIL_TAB_UNREACHED,
-        "/tabs/0/detail",
-        &alone,
-        &reached,
-    );
 }
 
 #[test]

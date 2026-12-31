@@ -45,7 +45,7 @@ async fn con_68_1_con_68_2_rol_5_2_case_25_only_what_was_published_is_a_version(
         .await
         .unwrap();
     redraft(&world, &entry, "Sales 2027").await;
-    world.clock.advance(std::time::Duration::from_secs(60));
+    world.clock.advance(std::time::Duration::from_mins(1));
     let second = publish(&world, &entry, "").await.published.unwrap();
     let board = folder(&world, "Board", &[("bi-readers", Level::View)]).await;
     let moved = EntryChange::Move { folder: board };
@@ -84,7 +84,7 @@ async fn con_68_3_case_26_a_version_published_again_is_a_new_item_of_the_same_id
         before,
         "a restore is no version"
     );
-    world.clock.advance(std::time::Duration::from_secs(60));
+    world.clock.advance(std::time::Duration::from_mins(1));
     let again = super::publishing(&world, &entry, "Back").await;
     act(&world, &eva, &entry, again).await.unwrap();
     let history = versions(&world, &entry).await;

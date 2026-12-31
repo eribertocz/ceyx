@@ -36,7 +36,7 @@ fn crc32(bytes: &[u8]) -> u32 {
 }
 
 /// The chunk `kind` of a PNG file holding `bytes`.
-fn chunk(kind: &[u8; 4], bytes: &[u8]) -> Vec<u8> {
+fn chunk(kind: [u8; 4], bytes: &[u8]) -> Vec<u8> {
     let named = [&kind[..], bytes].concat();
     let length = u32::try_from(bytes.len()).unwrap().to_be_bytes();
     [&length[..], &named, &crc32(&named).to_be_bytes()].concat()
@@ -46,9 +46,11 @@ fn chunk(kind: &[u8; 4], bytes: &[u8]) -> Vec<u8> {
 fn noise(seed: u32, side: u32) -> Vec<u8> {
     let mut state = seed.wrapping_mul(2_654_435_761) | 1;
     let mut pixels = Vec::new();
-    for _ in 0..side {
-        pixels.push(0);
-        for _ in 0..side * 3 {
+    for index in 0..side * (side * 3 + 1) {
+        if index % (side * 3 + 1) == 0 {
+            // The filter of a row: none.
+            pixels.push(0);
+        } else {
             state ^= state << 13;
             state ^= state >> 17;
             state ^= state << 5;
@@ -70,13 +72,13 @@ fn noise(seed: u32, side: u32) -> Vec<u8> {
         data.extend_from_slice(block);
     }
     data.extend_from_slice(&((high << 16) | low).to_be_bytes());
-    let size = side.to_be_bytes();
-    let header = [&size[..], &size, &[8, 2, 0, 0, 0]].concat();
+    let length = side.to_be_bytes();
+    let header = [&length[..], &length, &[8, 2, 0, 0, 0]].concat();
     [
         b"\x89PNG\r\n\x1a\n".to_vec(),
-        chunk(b"IHDR", &header),
-        chunk(b"IDAT", &data),
-        chunk(b"IEND", b""),
+        chunk(*b"IHDR", &header),
+        chunk(*b"IDAT", &data),
+        chunk(*b"IEND", b""),
     ]
     .concat()
 }
@@ -84,6 +86,20 @@ fn noise(seed: u32, side: u32) -> Vec<u8> {
 /// `count` objects written by `of`, one after the other.
 fn list(count: usize, of: impl Fn(usize) -> String) -> String {
     (0..count).map(of).collect::<Vec<_>>().join(",")
+}
+
+/// The image `image` of the dashboard, as it names it.
+fn image(image: usize) -> String {
+    let (kind, side) = if image == 0 {
+        ("webp", 1)
+    } else {
+        ("png", SIDE)
+    };
+    format!(
+        "{{\"id\":\"i_{image}\",\"hash\":\"sha256:{}\",\"media_type\":\"image/{kind}\",\
+         \"width\":{side},\"height\":{side}}}",
+        "ab".repeat(32)
+    )
 }
 
 /// The dashboard of 100 tabs, 1 000 cards, 50 filters, 20 choices, 20 views and 50 images, each card
@@ -124,22 +140,14 @@ fn dashboard(description: &str) -> String {
     let views = list(20, |view| {
         format!("{{\"id\":\"v_{view}\",\"name\":\"View {view}\",\"state\":{{}}}}")
     });
-    let images = list(IMAGES, |image| {
-        let is_webp = image == 0;
-        let (kind, side) = if is_webp { ("webp", 1) } else { ("png", SIDE) };
-        format!(
-            "{{\"id\":\"i_{image}\",\"hash\":\"sha256:{}\",\"media_type\":\"image/{kind}\",\
-             \"width\":{side},\"height\":{side}}}",
-            "ab".repeat(32)
-        )
-    });
     format!(
         "{{\"contract\":\"ceyx.dashboard\",\"contract_version\":\"1.0.0\",\
          \"id\":\"e_{}\",\"name\":\"Everything\",\"language\":\"en\",\"design_defaults\":1,\
          \"structure\":[{}],\"tabs\":[{tabs}],\"panels\":[{panels}],\"filters\":[{filters}],\
-         \"choices\":[{choices}],\"views\":[{views}],\"images\":[{images}]}}",
+         \"choices\":[{choices}],\"views\":[{views}],\"images\":[{}]}}",
         "0".repeat(32),
-        list(100, |tab| format!("{{\"tab\":\"t_{tab}\"}}"))
+        list(100, |tab| format!("{{\"tab\":\"t_{tab}\"}}")),
+        list(IMAGES, image)
     )
 }
 

@@ -3,7 +3,7 @@
 use ceyx_contracts::document::{Identifier, JsonPointer, Node};
 use ceyx_contracts::generated::{
     CheckReportNeedKind, DashboardDocument, DashboardFilter, DashboardFilterValueForm,
-    PanelDocument, PanelType,
+    DashboardPanelChangeType, PanelDocument, PanelType,
 };
 
 use super::found::{Found, Part};
@@ -77,7 +77,7 @@ fn check_types_named(
     let default = default.map(|state| (own(None), state, at(root, &["default_view", "panels"])));
     for (part, state, pointer) in default.chain(views) {
         for (panel, change) in state.panels.iter().flatten() {
-            let named = change.r#type.map(|named| named.as_str());
+            let named = change.r#type.map(DashboardPanelChangeType::as_str);
             if lacks(named.and_then(PanelType::from_text)) {
                 let pointer = at(&pointer, &[panel.as_str(), "type"]);
                 found.lacks(rule::TYPE_NOT_AVAILABLE, kind, &part, &pointer);

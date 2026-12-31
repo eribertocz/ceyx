@@ -84,61 +84,64 @@ async fn con_15_4_case_30_con_16_7_two_people_publish_one_draft_at_once_on_two_s
     assert_eq!(versions.unwrap().len(), 1);
 }
 
+/// A new draft published by a server that stops after `operations` requests to its store: whether
+/// the act was done, and whether the new version stands. What stands is whole.
+async fn stopped_after(operations: usize) -> (bool, bool) {
+    let world = World::new().await;
+    let (_, entry) = imported(&world).await;
+    let first = publish(&world, &entry, "")
+        .await
+        .published
+        .unwrap()
+        .identity;
+    let second = redraft(&world, &entry, "Sales 2027").await;
+    let request = super::super::VersionRequest {
+        entry: entry.clone(),
+        on: stored(&world, &entry).await.1,
+        act: publishing(&world, &entry, "New").await,
+    };
+    let (around, who) = (Around::default(), author());
+    let ports = (around.ports(), &around as &dyn super::super::PublishCheck);
+    let (acts, requester) = (world.acts(), who.requester());
+    world.store.fail_after(Some(operations));
+    let uses = crate::entry::tests::NoUses;
+    let done = super::super::run_version_act(acts, &requester, &request, &uses, ports).await;
+    world.store.fail_after(None);
+    let (state, _) = stored(&world, &entry).await;
+    let version = published_of(&state).unwrap();
+    let is_new = version == second.as_str();
+    assert!(
+        is_new || version == first.as_str(),
+        "{operations}: {version}"
+    );
+    let note = state.published.as_ref().unwrap().note.as_deref();
+    assert_eq!(
+        note,
+        is_new.then_some("New"),
+        "{operations}: never a mixture"
+    );
+    // The next act needs no hand.
+    let next = if is_new {
+        VersionAct::Restore { version: first }
+    } else {
+        publishing(&world, &entry, "").await
+    };
+    let next = act(&world, &who, &entry, next).await;
+    assert!(next.is_ok(), "{operations}: {next:?}");
+    (done.is_ok(), is_new)
+}
+
 #[tokio::test]
 async fn sto_3_15_con_16_7_a_server_stopped_anywhere_leaves_the_old_version_or_the_new_one() {
-    let mut stopped = 0;
-    let mut news = 0;
-    for operations in 0.. {
-        let world = World::new().await;
-        let (_, entry) = imported(&world).await;
-        let first = publish(&world, &entry, "")
-            .await
-            .published
-            .unwrap()
-            .identity;
-        let second = redraft(&world, &entry, "Sales 2027").await;
-        let asked = publishing(&world, &entry, "New").await;
-        let request = super::super::VersionRequest {
-            entry: entry.clone(),
-            on: stored(&world, &entry).await.1,
-            act: asked,
-        };
-        let around = Around::default();
-        let who = author();
-        let requester = who.requester();
-        let ports = (around.ports(), &around as &dyn super::super::PublishCheck);
-        let acts = world.acts();
-        world.store.fail_after(Some(operations));
-        let uses = crate::entry::tests::NoUses;
-        let done = super::super::run_version_act(acts, &requester, &request, &uses, ports).await;
-        world.store.fail_after(None);
-        let (state, _) = stored(&world, &entry).await;
-        let version = published_of(&state).unwrap();
-        let is_new = version == second.as_str();
-        assert!(
-            is_new || version == first.as_str(),
-            "{operations}: {version}"
-        );
-        let note = state.published.as_ref().unwrap().note.as_deref();
-        assert_eq!(
-            note,
-            is_new.then_some("New"),
-            "{operations}: never a mixture"
-        );
-        if done.is_ok() {
+    let (mut stopped, mut news) = (0, 0);
+    loop {
+        let (done, is_new) = stopped_after(stopped).await;
+        if done {
             assert!(is_new);
             break;
         }
         stopped += 1;
         news += usize::from(is_new);
-        // What stands is whole: the next act needs no hand.
-        let next = if is_new {
-            VersionAct::Restore { version: first }
-        } else {
-            publishing(&world, &entry, "").await
-        };
-        let next = act(&world, &who, &entry, next).await;
-        assert!(next.is_ok(), "{operations}: {next:?}");
     }
     assert!(
         stopped > 10 && news > 0,
