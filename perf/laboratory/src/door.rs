@@ -205,7 +205,7 @@ async fn serve(
         None => {}
     }
     let answer = match asked {
-        Some(asked) => queries::answer(laboratory, &call, asked?, &faults)?,
+        Some(asked) => queries::answer(laboratory, &call, &asked?, &faults)?,
         None => of_function(laboratory, &call, operation)?,
     };
     Ok((answer, faults))

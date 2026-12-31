@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 use ceyx_perf_fixtures::{Built, Fixture, Question, fingerprint};
 use serde_json::{Value, json};
 
-use support::{Laboratory, request, rows_of, verified};
+use support::{Laboratory, payload_of, request, rows_of, verified};
 
 /// A question of Dashboard B with rows enough to be cut.
 #[cfg(test)]
@@ -282,4 +282,67 @@ async fn prf_2_12_the_now_and_the_time_zone_of_a_query_are_checked_and_signed() 
         assert_eq!(receipt["manifest_id"], manifest);
         assert_eq!(receipt["cache"], is_cached, "{manifest}");
     }
+}
+
+/// The members of a receipt, in their canonical order.
+#[cfg(test)]
+const MEMBERS: [&str; 21] = [
+    "audit_link",
+    "cache",
+    "columns",
+    "computed_at",
+    "confidence",
+    "contract",
+    "contract_version",
+    "data_versions_hash",
+    "delivered_at",
+    "engine",
+    "freshness",
+    "manifest_id",
+    "model",
+    "notices",
+    "permissions_notice",
+    "receipt_id",
+    "reference_time",
+    "repeatable_until",
+    "result",
+    "session_id",
+    "time_zone",
+];
+
+#[tokio::test]
+async fn prf_2_12_a_receipt_is_in_its_canonical_form_whatever_the_case_writes_in_it() {
+    let laboratory = Laboratory::start(&[]);
+    let keys = laboratory.keys().await;
+    let cases = [
+        json!({}),
+        // Texts that JSON escapes, in what the receipt says of the publication and the model.
+        json!({"manifest_id": "m\"\\\n-\u{e9}", "model": "v\u{1}\u{7f}"}),
+        json!({"receipt_members": {"added": {"b": 1, "a": [null]}, "confidence": "partial"}}),
+    ];
+    let mut receipts = Vec::new();
+    for case in &cases {
+        laboratory.case(case).await;
+        // The second answer to the same bytes is of a body already read: another delivery of its own.
+        let mut identifiers = Vec::new();
+        for _ in 0..2 {
+            let document = laboratory.query(&a_table().query, "json").await.json();
+            let jws = document["receipt"].as_str().unwrap();
+            let receipt = verified(jws, &keys).unwrap();
+            assert_eq!(receipt["receipt_id"], document["request_id"]);
+            // `Value` writes its members in the canonical order.
+            assert_eq!(receipt.to_string().as_bytes(), payload_of(jws));
+            identifiers.push(receipt["receipt_id"].clone());
+            receipts.push(receipt);
+        }
+        assert_ne!(identifiers[0], identifiers[1]);
+    }
+    assert_eq!(receipts[2]["manifest_id"], cases[1]["manifest_id"]);
+    assert_eq!(receipts[2]["model"], cases[1]["model"]);
+    assert_eq!(receipts[4]["added"], cases[2]["receipt_members"]["added"]);
+    assert_eq!(receipts[4]["confidence"], "partial");
+    assert_eq!(receipts[0]["confidence"], "verifiable");
+    let members =
+        |receipt: &Value| -> Vec<String> { receipt.as_object().unwrap().keys().cloned().collect() };
+    assert_eq!(members(&receipts[0]), MEMBERS);
 }
