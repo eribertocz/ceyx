@@ -28,7 +28,9 @@ Publishing, the history and the thumbnails on the screens of the library: from a
 - `browser/src/shell/screens/FoldersScreen.svelte`
 - `browser/src/shell/screens/library/`
 - `browser/src/shell/home/`
-- `browser/src/base_components/Cover.svelte`, `browser/tests/base_components/`, `browser/tests/end-to-end/base_components/` (the cover)
+- `browser/src/base_components/Cover.svelte`, `browser/tests/base_components/`, `browser/tests/end-to-end/base_components/` (the cover, and the menu of criterion 7)
+- `browser/src/base_components/MenuButton.svelte`, `browser/src/base_components/MenuItems.svelte`, `browser/src/base_components/opened.ts` (only criterion 7)
+- `browser/src/icons/`, `browser/tests/icons/` (only criterion 8)
 - `browser/src/administration/library/`
 - `browser/src/texts/catalog/english/publishing.ts`, `browser/src/texts/catalog/spanish/publishing.ts`
 - `browser/tests/administration/`
@@ -56,6 +58,8 @@ The windows to publish and of the history are in the sketch approved on 2026-12-
 4. A thumbnail shows the shape of the dashboard and no figure, is as in the sketch or better, and a list of 500 is as fluid as without them (PRF-8.5).
 5. The recents are the person's own, the same on their other computer, and hold nothing they may no longer see.
 6. After the build, the real screens in Chromium, computer and phone, light and dark, in Spanish, on a page the maintainer opens (FLU-6.7). The merge waits for their own yes, which the approval of the sketch does not give.
+7. In every menu, a press of the keys that comes when the menu is seen and the focus is still on its way to it does the act of the entry it marks, and never closes the menu without doing it; #893 found it in the menu of a figure and repaired it only there. The pointer on the button closes it, as always.
+8. The icons cost less memory on every screen (UXQ-6.2): each one held as a picture of its own takes some 60 KB, 63 of them near 4 MB of the 15 MB of an empty screen (measured in #893). They are held in a cheaper way, or only those the screen may show, with every icon still drawn at once (UXQ-5.3, UXQ-5.6); the pull request gives the memory before and after.
 
 ## Must not do
 

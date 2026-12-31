@@ -1,5 +1,6 @@
 //! The gauges the server reads of itself just before its metrics leave (ADM-6.11): the age of the
-//! last complete round of the feeds, the index, the servers alive and the sessions open.
+//! last complete round of the feeds, the index, the servers alive, the sessions and the event
+//! streams open (PRF-6.14).
 
 use ceyx_telemetry::Metrics;
 
@@ -22,4 +23,5 @@ pub(super) fn record_gauges(shared: &Shared, metrics: &Metrics) {
     if let Ok(sessions) = shared.index.open_sessions() {
         metrics.sessions_open(sessions);
     }
+    metrics.event_streams_open(u64::from(shared.load.event_streams_open()));
 }

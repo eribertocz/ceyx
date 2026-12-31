@@ -2,6 +2,7 @@
 
 mod acts;
 mod lists;
+mod model_names;
 mod state;
 mod trash;
 mod unavailable;

@@ -31,7 +31,7 @@ fn text_of<'a>(node: &'a Node, name: &str) -> Option<&'a str> {
 }
 
 /// Every catalog item `node` names (CON-3.2): each object with a text `reference`, in document
-/// order, each once.
+/// order, each once. The `reference` of a link names a dashboard, not an item (CON-3.12).
 fn catalog_of(node: &Node, found: &mut Vec<EntryStateSearchCatalogItem>) {
     if let Some(reference) = text_of(node, "reference")
         && reference.chars().count() <= MOST_REFERENCE
@@ -49,6 +49,7 @@ fn catalog_of(node: &Node, found: &mut Vec<EntryStateSearchCatalogItem>) {
     match node {
         Node::Object(members) => members
             .iter()
+            .filter(|(name, _)| name != "link")
             .for_each(|(_, value)| catalog_of(value, found)),
         Node::List(items) => items.iter().for_each(|item| catalog_of(item, found)),
         _ => {}

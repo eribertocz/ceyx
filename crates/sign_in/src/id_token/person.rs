@@ -120,6 +120,19 @@ impl ValidatedIdToken {
     pub fn groups(&self, claim: &str) -> Groups {
         Groups::from_claim(self.claim(claim))
     }
+
+    /// Whether the claim `claim` of the token is a list of texts: whether the person brought groups,
+    /// even if none (SGN-6.3, SGN-12.2).
+    #[must_use]
+    pub fn states_groups(&self, claim: &str) -> bool {
+        is_list_of_texts(self.claim(claim))
+    }
+}
+
+/// Whether `claim`, the claim of the groups, is a list of texts (SGN-6.3).
+pub(crate) fn is_list_of_texts(claim: Option<&Node>) -> bool {
+    matches!(claim, Some(Node::List(items))
+        if items.iter().all(|item| matches!(item, Node::Text(_))))
 }
 
 /// `groups`, the groups a person brings, each with `prefix`, the `group_prefix` of the issuer entry

@@ -1,8 +1,6 @@
-//! Starting an attempt (SGN-3.1 to SGN-3.4, SGN-3.19, SGN-5.1): its values, its limits, the
+//! Starting an attempt (SGN-3.1 to SGN-3.4, SGN-5.1): its authorization request, the
 //! address the person is sent to and the attempt the server keeps.
 
-use std::net::IpAddr;
-use std::sync::Mutex;
 use std::time::Duration;
 
 use ceyx_contracts::document::Identifier;
@@ -12,15 +10,17 @@ use ceyx_http_server::{CookieName, CookieValue, RedirectAddress, SetCookie};
 use ceyx_storage::sequence::WriteOutcome;
 use ceyx_storage::session::{AttemptState, SealedSteps};
 
+use super::admission::AdmittedStart;
 use super::client::ClientIdentity;
 use super::discovery::ProviderMetadata;
 use super::encoding::form;
 use super::json::{Member, members, text};
-use super::limits::StartLimits;
 use super::place::{KeptPlace, ReturnAddress};
 use super::provider::{ProviderCalls, provider_unavailable};
+use super::reason::{RefusalReason, SignInRefusal};
 use super::record::AttemptRecord;
 use super::resource::ResourceIndicator;
+use super::said::ProviderSaid;
 use super::values::AttemptValues;
 
 /// The scopes asked for (SGN-5.1, SGN-2.6): `openid`, which `OpenID Connect` needs, and the
@@ -41,8 +41,7 @@ pub struct AttemptSettings {
     pub life: Duration,
 }
 
-/// The attempts of one server at one issuer entry: its sealed steps, the provider of the entry and
-/// the limits, which every entry shares.
+/// The attempts of one server at one issuer entry: its sealed steps and the provider of the entry.
 pub struct SignInAttempts<'a> {
     /// The sealed steps of the server, with its clock and randomness ports (SGN-1.6).
     pub steps: SealedSteps<'a>,
@@ -54,8 +53,6 @@ pub struct SignInAttempts<'a> {
     pub client: &'a ClientIdentity,
     /// The settings of the entry.
     pub settings: &'a AttemptSettings,
-    /// The limits of starting (SGN-3.19).
-    pub limits: &'a Mutex<StartLimits>,
 }
 
 /// An attempt started: where the person is sent, and the cookie that binds the attempt to
@@ -68,41 +65,60 @@ pub struct StartedAttempt {
     pub cookie: SetCookie,
 }
 
+/// How a start failed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StartFailure {
+    /// The pushed request failed: `CYX_SIGN_PROVIDER_UNAVAILABLE` (SGN-3.5), with the refusal for
+    /// the log (SGN-12.2).
+    Refused(SignInRefusal),
+    /// Storage or a port failed, which is not a refusal the log explains (SGN-12.1).
+    Failed(Failure),
+}
+
+impl StartFailure {
+    /// The pushed request failed for `reason`, the provider having said `said`.
+    fn pushed(reason: RefusalReason, said: ProviderSaid) -> Self {
+        Self::Refused(SignInRefusal::explained(reason, said))
+    }
+
+    /// The failure the person's request answers.
+    #[must_use]
+    pub fn failure(self) -> Failure {
+        match self {
+            Self::Refused(_) => provider_unavailable(),
+            Self::Failed(failure) => failure,
+        }
+    }
+}
+
+impl From<Failure> for StartFailure {
+    fn from(failure: Failure) -> Self {
+        Self::Failed(failure)
+    }
+}
+
 impl SignInAttempts<'_> {
-    /// Starts an attempt from `client_address` for a person going to `place` (SGN-3).
+    /// Starts the attempt `admitted` by the limits, for a person going to `place` (SGN-3).
     ///
-    /// The attempt is admitted by the limits first (SGN-3.19). Its authorization request asks
-    /// for the code with PKCE `S256` (SGN-3.1), the scopes of [`SCOPE`] and, when its name is an
-    /// address, Accipiter as `resource` (SGN-5.1), with its
-    /// own `state` and `nonce` and the fixed return address of the entry (SGN-3.2, SGN-3.3); it
+    /// Its authorization request asks for the code with PKCE `S256` (SGN-3.1), the scopes of
+    /// [`SCOPE`] and, when its name is an address, Accipiter as `resource` (SGN-5.1), with its own
+    /// `state` and `nonce` and the fixed return address of the entry (SGN-3.2, SGN-3.3); it
     /// is pushed to the provider when the provider offers it (SGN-3.4). The attempt is then kept
     /// with the `id` of the entry, sealed, in the sequence named by its `state` (SGN-3.2,
     /// REL-5.4).
     ///
     /// # Errors
     ///
-    /// `CYX_SIGN_TOO_MANY_ATTEMPTS` over a limit (nothing is stored);
-    /// `CYX_SIGN_PROVIDER_UNAVAILABLE` when the pushed request fails (nothing is stored); the
-    /// failure of storage or of the randomness port, unchanged.
+    /// [`StartFailure::Refused`], `CYX_SIGN_PROVIDER_UNAVAILABLE`, when the pushed request fails
+    /// (nothing is stored); the failure of storage or of a port, unchanged.
     pub async fn start(
         &self,
-        client_address: IpAddr,
+        admitted: AdmittedStart<'_>,
         place: KeptPlace,
-    ) -> Result<StartedAttempt, Failure> {
-        let values = AttemptValues::new(self.steps.randomness)?;
-        let cookie = CookieValue::new(self.steps.randomness)?;
-        let state_digest = sha256(values.state.expose().as_bytes());
-        let now = self.steps.clock.monotonic();
-        let expires = now
-            .checked_add(self.settings.life)
-            .ok_or_else(Failure::internal)?;
-        self.limits()?
-            .admit(client_address, state_digest, now, expires)?;
-        let started = self.keep(&values, &cookie, place).await;
-        if started.is_err() {
-            self.limits()?.settle(&state_digest);
-        }
-        started
+    ) -> Result<StartedAttempt, StartFailure> {
+        let started = self.keep(&admitted.values, &admitted.cookie, place).await?;
+        admitted.stays_pending();
+        Ok(started)
     }
 
     /// Sends the authorization request of `values` and keeps the attempt.
@@ -111,7 +127,7 @@ impl SignInAttempts<'_> {
         values: &AttemptValues,
         cookie: &CookieValue,
         place: KeptPlace,
-    ) -> Result<StartedAttempt, Failure> {
+    ) -> Result<StartedAttempt, StartFailure> {
         let address = self.authorization_address(values).await?;
         let wall = self.steps.clock.wall_time();
         let expires = (wall + self.settings.life).ok_or_else(Failure::internal)?;
@@ -131,13 +147,13 @@ impl SignInAttempts<'_> {
                 address: RedirectAddress::new(address).ok_or_else(Failure::internal)?,
                 cookie: SetCookie::Set(CookieName::SignInAttempt, cookie.clone()),
             }),
-            _ => Err(Failure::internal()),
+            _ => Err(Failure::internal().into()),
         }
     }
 
     /// The address the person is sent to: the authorization endpoint with the request, or with
     /// the `request_uri` of the pushed request when the provider offers it (RFC 9126).
-    async fn authorization_address(&self, values: &AttemptValues) -> Result<String, Failure> {
+    async fn authorization_address(&self, values: &AttemptValues) -> Result<String, StartFailure> {
         let challenge = values.challenge();
         let mut request = vec![
             ("response_type", "code"),
@@ -168,24 +184,29 @@ impl SignInAttempts<'_> {
     }
 
     /// Pushes `request` to `endpoint` and answers its `request_uri` (RFC 9126 section 2).
-    async fn push(&self, endpoint: &str, request: &[(&str, &str)]) -> Result<String, Failure> {
+    ///
+    /// # Errors
+    ///
+    /// `pushed_request_refused` when the provider answers an error, `pushed_request_failed` when it
+    /// gives no answer or one without a `request_uri` (SGN-12.2); a failure of a port, unchanged.
+    async fn push(&self, endpoint: &str, request: &[(&str, &str)]) -> Result<String, StartFailure> {
         let ports = (self.steps.clock, self.steps.randomness);
         let call =
             self.client
                 .form_request(endpoint, self.provider.token_endpoint(), request, ports)?;
-        let reply = match self.calls.call(call).await? {
-            Ok(reply) if matches!(reply.status, 200 | 201) => reply,
-            _ => return Err(provider_unavailable()),
+        let failed = |said| StartFailure::pushed(RefusalReason::PushedRequestFailed, said);
+        let Ok(reply) = self.calls.call(call).await? else {
+            return Err(failed(ProviderSaid::default()));
         };
-        let members = members(&reply.body).ok_or_else(provider_unavailable)?;
+        let said = ProviderSaid::in_reply(&reply);
+        if !matches!(reply.status, 200 | 201) {
+            let reason = RefusalReason::PushedRequestRefused;
+            return Err(StartFailure::pushed(reason, said));
+        }
+        let members = members(&reply.body).ok_or_else(|| failed(said))?;
         match text(&members, "request_uri") {
             Member::Present(request_uri) if !request_uri.is_empty() => Ok(request_uri.to_owned()),
-            _ => Err(provider_unavailable()),
+            _ => Err(failed(said)),
         }
-    }
-
-    /// The limits, locked.
-    fn limits(&self) -> Result<std::sync::MutexGuard<'_, StartLimits>, Failure> {
-        self.limits.lock().map_err(|_| Failure::internal())
     }
 }

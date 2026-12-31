@@ -1,10 +1,8 @@
 //! What the library in the index answers, and what it does not (STO-5.4, STO-5.10, CON-16.4).
 
-use std::collections::BTreeSet;
-
 use ceyx_contracts::generated::EntryStateTrash;
 
-use super::super::{FoundEntry, LibraryIndex, PublishedAnswer, SearchQuery};
+use super::super::{CatalogItems, FoundEntry, LibraryIndex, PublishedAnswer, Search, SearchQuery};
 use super::{
     Behind, Fresh, MemoryStore, Person, Ports, dashboard, done, entry, entry_body, hand, has_code,
     identifier, ids, name,
@@ -56,6 +54,11 @@ async fn sto_5_4_the_index_answers_nothing_while_it_is_behind() {
     let (_store, index) = three_entries().await;
     let person = Person::default();
     let query = SearchQuery::new("sales").unwrap();
+    let named = CatalogItems::default();
+    let search = Search {
+        query: &query,
+        named: &named,
+    };
     let id = identifier("d_sales_overview");
 
     let failures = [
@@ -63,9 +66,7 @@ async fn sto_5_4_the_index_answers_nothing_while_it_is_behind() {
         index
             .used_in(&Behind, &person, &identifier("lp_margin_card"))
             .unwrap_err(),
-        index
-            .search(&Behind, &person, &query, &BTreeSet::new(), None)
-            .unwrap_err(),
+        index.search(&Behind, &person, search, None).unwrap_err(),
         index.published(&Behind, &person, &id).unwrap_err(),
     ];
 

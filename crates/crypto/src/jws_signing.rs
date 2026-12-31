@@ -12,6 +12,10 @@ use crate::signing_key::SigningKey;
 pub enum SignedContent {
     /// The daily digest of the activity log: `typ` `ceyx-day-digest+jws` (CON-15.12).
     DayDigest,
+    /// A receipt as Accipiter signs one: `typ` `accipiter-receipt+jws`. Only for the tests of what
+    /// verifies receipts: Ceyx never signs one (RCT-1.2).
+    #[cfg(feature = "receipts-of-tests")]
+    AccipiterReceipt,
 }
 
 impl SignedContent {
@@ -26,6 +30,8 @@ impl SignedContent {
     pub const fn media_type(self) -> &'static str {
         match self {
             Self::DayDigest => "ceyx-day-digest+jws",
+            #[cfg(feature = "receipts-of-tests")]
+            Self::AccipiterReceipt => "accipiter-receipt+jws",
         }
     }
 }

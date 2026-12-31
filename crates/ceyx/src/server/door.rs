@@ -1,7 +1,7 @@
 //! The web door of the server with a handler for every route up to 0.4.0 that another module
 //! serves (CON-27, CON-26.7), the limit of the requests of each person (ADM-5.1, ADM-5.6), the
-//! key set of `keys.signing` (SGN-11.1), and the count of the requests in course around it
-//! (ADM-8.6).
+//! key set of `keys.signing` (SGN-11.1), and around it the count of the requests in course
+//! (ADM-8.6) and the maximums of the server (PRF-6).
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -24,6 +24,7 @@ use ceyx_web_door::{Brand, DoorLimit, InstallationValues, WebDoor};
 
 use super::handlers::{FeedRoutes, FeedRoutesKind, ServerPorts, valid_session};
 use super::library_state::signing_keys;
+use super::overload::answered_within;
 use super::shared::Shared;
 
 use HttpMethod::{Delete, Get, Patch, Post};
@@ -75,7 +76,8 @@ const DEFAULT_REQUESTS_PER_MINUTE: u32 = 300;
 const HEALTH_ROUTES: [(HttpMethod, &str); 2] = [(Get, "/healthz"), (Get, "/readyz")];
 
 /// "Ready" of ADM-6.1, from what the server shares. The configuration, the proof of storage and
-/// the layout passed before the server served (ADM-7.13).
+/// the layout passed before the server served (ADM-7.13). A server that holds too much work is not
+/// ready (PRF-6.13, ADM-6.16).
 pub(super) struct ServerReadiness(pub(super) &'static Shared);
 
 impl Readiness for ServerReadiness {
@@ -84,11 +86,13 @@ impl Readiness for ServerReadiness {
         let library = &shared.library;
         let index_current = library.start.readiness() == Ok(IndexReadiness::Ready)
             && library.following.behind(shared.clock.monotonic()).is_ok();
-        index_current && shared.issuers.is_loaded() && !shared.is_stopping()
+        let has_room = !shared.load.is_crowded();
+        index_current && shared.issuers.is_loaded() && has_room && !shared.is_stopping()
     }
 }
 
-/// The web door, counting each request while it is answered (ADM-8.6).
+/// The web door, counting each request while it is answered (ADM-8.6) and refusing at once what is
+/// over the maximums of the server (PRF-6.4).
 pub(crate) struct CountedDoor {
     /// The door.
     door: WebDoor,
@@ -117,7 +121,7 @@ impl Handler for CountedDoor {
     fn handle(&self, request: InboundRequest) -> ReplyFuture<'_> {
         let in_course = InCourse::start(self.shared);
         Box::pin(async move {
-            let reply = self.door.handle(request).await;
+            let reply = answered_within(&self.shared.load, &self.door, request).await;
             drop(in_course);
             reply
         })

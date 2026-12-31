@@ -90,6 +90,11 @@ impl Download {
         })
     }
 
+    /// Holds `place` until its last byte was written, or its answer was closed before.
+    pub(crate) fn hold(&mut self, place: impl Send + Sync + 'static) {
+        self.stream.hold(place);
+    }
+
     /// The bytes and what writes them, as the server takes them.
     #[must_use]
     pub fn into_course(self) -> (EventStream, DownloadWork) {

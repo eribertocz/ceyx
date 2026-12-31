@@ -205,6 +205,8 @@ the whole project, never only when asked, and changes the strategy when a cause 
    from 20 to 90 minutes each.
 3. **"Files" is parsed by its first word.** Write "`path` (detail)", never "path: detail" and
    never "its lines of `path`".
+   Prose proves nothing: before an issue is approved, `files_entries` of `scripts/ci/issue_files.py` reads its body and
+   its list is compared with the paths meant (#877 and #888 lost paths written after a note or an "and"; 2026-12-30).
 4. **A paired specification branch merges `main` after every merge.** Its CI alone fails, so
    cancel its runs and let the paired implementation pull request run CI for both.
 5. **Count the rules by hand.** The count in `spec/status.md` and in `coverage/<version>.md`

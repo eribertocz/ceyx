@@ -361,6 +361,9 @@ jobs:
           measurement=crates/maintenance/examples/library_load
           rm -rf "reference/${measurement}"
           cp -R "${measurement}" "reference/${measurement}"
+          # The reference is asked only for its start, so it keeps its own rows of the index: the
+          # search they measure may have another signature in it.
+          git -C reference checkout -- "${measurement}/index_rows.rs"
           export CARGO_TARGET_DIR="${GITHUB_WORKSPACE}/target"
           if ! cargo build --locked --release --manifest-path reference/Cargo.toml \
             -p ceyx-maintenance --example library_load; then

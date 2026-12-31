@@ -23,17 +23,8 @@ const NAMES_OF_0_1_0: [&str; 11] = [
 /// The names of the metrics of 0.2.0 (ADM-6.11).
 const NAMES_OF_0_2_0: [&str; 2] = ["ceyx_sign_ins_total", "ceyx_sessions_open"];
 
-/// The names of the metrics whose "From" is after 0.3.0 (ADM-6.11).
-const LATER_NAMES: [&str; 8] = [
-    "ceyx_requests_refused_total",
-    "ceyx_event_streams_open",
-    "ceyx_person_queue_length",
-    "ceyx_accipiter_queries_total",
-    "ceyx_accipiter_query_duration_seconds",
-    "ceyx_accipiter_retries_total",
-    "ceyx_receipts_refused_total",
-    "ceyx_exports_running",
-];
+/// The names of the metrics whose "From" is after 0.5.0 (ADM-6.11).
+const LATER_NAMES: [&str; 1] = ["ceyx_exports_running"];
 
 /// The upper bounds of a histogram in seconds (ADM-6.14).
 const BOUNDS: [f64; 13] = [

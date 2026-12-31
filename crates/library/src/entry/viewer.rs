@@ -138,6 +138,8 @@ impl Viewer for ListViewer<'_> {
     }
 
     fn counts_search_texts(&self, entry: &EntryHead) -> bool {
-        self.placed(entry).may.contains(Action::Edit)
+        let may = &self.placed(entry).may;
+        // Of a version that was never published, the texts are of the draft (CON-48.4).
+        may.contains(Action::Edit) || (entry.published && !may.is_empty())
     }
 }

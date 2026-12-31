@@ -98,7 +98,7 @@ impl KnownIssuer {
                 self.loaded.store(true, Ordering::SeqCst);
                 Ok(())
             }
-            Err(failure) if read.is_none() => Err(failure),
+            Err(unread) if read.is_none() => Err(unread.failure()),
             Err(_) => Ok(()),
         }
     }

@@ -6,8 +6,8 @@ use ceyx_http_client::{Method, OutboundFailure};
 use super::fakes::FakeProvider;
 use super::{ISSUER, discovery_document};
 use crate::attempt::{
-    GroupsSource, ProviderCalls, ProviderFuture, ProviderMetadata, ProviderRequest, SecretText,
-    UserInformationRefusal, discover, read_user_information,
+    GroupsSource, ProviderCalls, ProviderFuture, ProviderMetadata, ProviderRequest,
+    RefusedUserInformation, SecretText, UserInformationRefusal, discover, read_user_information,
 };
 
 /// The address of the discovery document of the issuer.
@@ -38,7 +38,7 @@ fn metadata() -> ProviderMetadata {
 async fn read_answer(
     status: u16,
     body: &str,
-) -> Result<crate::attempt::UserInformation, UserInformationRefusal> {
+) -> Result<crate::attempt::UserInformation, RefusedUserInformation> {
     let provider = FakeProvider::default();
     provider.answer(USER_INFORMATION, status, body);
     read(&provider).await
@@ -47,7 +47,7 @@ async fn read_answer(
 /// The user information read from `calls` for the person `person-7`.
 async fn read(
     calls: &dyn ProviderCalls,
-) -> Result<crate::attempt::UserInformation, UserInformationRefusal> {
+) -> Result<crate::attempt::UserInformation, RefusedUserInformation> {
     read_user_information(
         calls,
         &metadata(),
@@ -58,7 +58,7 @@ async fn read(
 }
 
 /// A provider whose every call fails for the caller.
-struct FailingProvider;
+pub(super) struct FailingProvider;
 
 impl ProviderCalls for FailingProvider {
     fn call(&self, _request: ProviderRequest) -> ProviderFuture<'_> {
@@ -129,6 +129,31 @@ async fn sgn_3_21_the_configured_claim_is_read_and_a_missing_one_gives_no_groups
     assert_eq!(information.groups("roles").iter().count(), 1);
     assert!(information.groups("groups").is_empty());
     assert!(information.groups("teams").is_empty());
+    assert!(information.states_groups("roles"));
+    assert!(!information.states_groups("teams"));
+}
+
+#[tokio::test]
+async fn sgn_3_21_sgn_12_1_a_provider_without_the_endpoint_is_not_asked() {
+    let provider = FakeProvider::default();
+    let metadata = super::metadata("");
+    let token = SecretText::new(ACCESS_TOKEN.to_owned());
+    let refused = read_user_information(&provider, &metadata, &token, SUBJECT)
+        .await
+        .unwrap_err();
+    assert_eq!(refused.reason, UserInformationRefusal::CallFailed);
+    assert_eq!(refused.said.status(), None);
+    assert!(provider.requests().is_empty());
+}
+
+#[tokio::test]
+async fn sgn_12_1_a_refused_user_information_says_the_status_of_its_answer() {
+    let refused = read_answer(403, r#"{"error":"insufficient_scope"}"#).await;
+    let refusal = refused.unwrap_err().refusal();
+    assert_eq!(refusal.name(), "user_information_call_failed");
+    assert!(!refusal.is_warning());
+    assert_eq!(refusal.said().status(), Some(403));
+    assert_eq!(refusal.said().code(), Some("unrecognized"));
 }
 
 #[tokio::test]
@@ -136,7 +161,11 @@ async fn sgn_3_21_test_case_61_a_call_that_fails_is_refused() {
     let body = r#"{"sub":"person-7","groups":["sales"]}"#;
     for status in [302, 401, 500] {
         let refusal = read_answer(status, body).await.unwrap_err();
-        assert_eq!(refusal, UserInformationRefusal::CallFailed, "{status}");
+        assert_eq!(
+            refusal.reason,
+            UserInformationRefusal::CallFailed,
+            "{status}"
+        );
     }
     for failure in [
         OutboundFailure::Unreachable,
@@ -145,11 +174,11 @@ async fn sgn_3_21_test_case_61_a_call_that_fails_is_refused() {
         let provider = FakeProvider::default();
         provider.fail(USER_INFORMATION, failure);
         let refusal = read(&provider).await.unwrap_err();
-        assert_eq!(refusal, UserInformationRefusal::CallFailed);
+        assert_eq!(refusal.reason, UserInformationRefusal::CallFailed);
     }
     let refusal = read(&FailingProvider).await.unwrap_err();
-    assert_eq!(refusal, UserInformationRefusal::CallFailed);
-    assert_eq!(refusal.failure().code_text(), "CYX_SIGN_FAILED");
+    assert_eq!(refusal.reason, UserInformationRefusal::CallFailed);
+    assert_eq!(refusal.reason.failure().code_text(), "CYX_SIGN_FAILED");
 }
 
 #[tokio::test]
@@ -161,8 +190,12 @@ async fn sgn_3_21_an_answer_that_is_not_one_json_object_is_refused() {
         r#"{"sub":"a","sub":"a"}"#,
     ] {
         let refusal = read_answer(200, body).await.unwrap_err();
-        assert_eq!(refusal, UserInformationRefusal::NotAnObject, "{body}");
-        assert_eq!(refusal.failure().code_text(), "CYX_SIGN_FAILED");
+        assert_eq!(
+            refusal.reason,
+            UserInformationRefusal::NotAnObject,
+            "{body}"
+        );
+        assert_eq!(refusal.reason.failure().code_text(), "CYX_SIGN_FAILED");
     }
 }
 
@@ -175,8 +208,12 @@ async fn sgn_3_21_test_case_61_a_sub_that_differs_is_refused() {
         r#"{"sub":7,"groups":["sales"]}"#,
     ] {
         let refusal = read_answer(200, body).await.unwrap_err();
-        assert_eq!(refusal, UserInformationRefusal::SubjectDifferent, "{body}");
-        assert_eq!(refusal.failure().code_text(), "CYX_SIGN_FAILED");
+        assert_eq!(
+            refusal.reason,
+            UserInformationRefusal::SubjectDifferent,
+            "{body}"
+        );
+        assert_eq!(refusal.reason.failure().code_text(), "CYX_SIGN_FAILED");
     }
 }
 

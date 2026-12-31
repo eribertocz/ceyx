@@ -18,6 +18,8 @@ from conformance.security.object_store import ACCESS_KEY, BUCKET, SECRET_KEY
 from conformance.security.pki import HOST
 from conformance.security.server import free_port
 
+# Origin (ENG-7.5): no signed list; the registry of Docker, by the tag below; 2026-12-29;
+# `docker buildx imagetools inspect chrislusf/seaweedfs:4.57`.
 IMAGE = (
     "chrislusf/seaweedfs:4.57"
     "@sha256:ac75168c58bd25cb9a01ae7e41647373c53a20894ed5696f3aa2d17f12a29e6f"

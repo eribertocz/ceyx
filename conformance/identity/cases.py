@@ -60,9 +60,12 @@ def check_passes(test, run):
 
 def signs_in_and_out(test, run, sign_in):
     """A person of a configured group signs in with `sign_in(agent)`, which gives the return
-    address; the server knows the person; after signing out it does not."""
+    address; the server knows the person; after signing out it does not. The provider gave every scope
+    asked for, so the sign-in leaves no line (SGN-12.5)."""
     agent = run.agent()
+    before = run.server.sign_in_lines()
     returned = finish(agent, sign_in(agent))
+    test.assertEqual(run.server.sign_in_lines(), before)
     test.assertEqual(returned.status, 200, returned.text()[:500])
     test.assertNotIn("CYX_", returned.text())
     session = run.session_cookie(agent)
@@ -77,10 +80,12 @@ def signs_in_and_out(test, run, sign_in):
     test.assertEqual(after.status, SIGNED_OUT, after.text()[:500])
 
 
-def refuses_a_person_of_no_group(test, run, sign_in):
-    """A person of no configured group is refused with `CYX_SIGN_NO_ROLE` and no session."""
+def refuses_a_person_of_no_group(test, run, sign_in, line):
+    """A person of no configured group is refused with `CYX_SIGN_NO_ROLE` and no session, and `line`,
+    a name and a level, says why in the log (SGN-12.2)."""
     agent = run.agent()
     returned = finish(agent, sign_in(agent))
     test.assertEqual(returned.status, 200, returned.text()[:500])
     test.assertIn(NO_ROLE, returned.text())
     test.assertIsNone(run.session_cookie(agent))
+    test.assertEqual(run.server.sign_in_lines()[-1:], [line])

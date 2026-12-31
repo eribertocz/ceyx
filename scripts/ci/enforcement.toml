@@ -142,7 +142,7 @@ test = "scripts/ci/tests/test_check_size_budget.py::SizeBudgetTest::test_prf_3_1
 [speed-budgets]
 workflow = ".github/workflows/ci.yml"
 job = "speed-budgets"
-test = "scripts/ci/tests/test_check_records.py::RecordsTest::test_prf_8_3_test_case_1_a_count_2_percent_above_its_record_fails_and_is_named"
+test = "scripts/ci/tests/test_check_speed.py::BudgetsTest::test_prf_7_2_test_case_35_a_count_11_percent_above_its_committed_value_fails"
 
 [platforms]
 workflow = ".github/workflows/ci.yml"
@@ -216,7 +216,9 @@ job = "storage-load"
 test = "crates/activity_log/examples/storage_load/tests/verdict.rs::sto_12_3_an_edit_saved_but_missing_fails_the_row"
 
 [speed-absolute]
-version = "0.5.0"
+workflow = ".github/workflows/full-matrix.yml"
+job = "speed-absolute"
+test = "scripts/ci/tests/test_check_speed.py::BudgetsTest::test_prf_7_3_a_time_over_its_budget_fails_on_the_reference_machine"
 
 [soak]
 version = "0.7.0"
