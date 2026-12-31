@@ -58,3 +58,4 @@
 904 spec/publishing-contracts
 909 spec/publishing-rules
 910 spec/panel-parts
+915 spec/viewing-events
