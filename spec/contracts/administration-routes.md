@@ -58,6 +58,7 @@ ADM-3.12), their bodies and answers, and which code refuses each act. It continu
 | `contract`, `contract_version` | string | `ceyx.health` |
 | `identity_provider` | object | `state` (`reachable` or `unreachable`) and `checked_at` (instant): the last read of its discovery document (ADM-6.1) |
 | `identity_providers` | array of 1 to 8 objects | From 0.4.0: one for each entry of `identity.issuers`, in its order: `id`, `name` (1 to 253 characters), `state` and `checked_at` as above (REL-5.8); `identity_provider` describes the first |
+| `accipiter` | object | From 0.5.0, only when the configuration has the table `accipiter`: `state` (`reachable` or `unreachable`) and `checked_at` (instant), of its `/readyz` (ADM-4.1); `version` (`MAJOR.MINOR.PATCH`), the one its capabilities state, or the configured one until they are read; and `supported` (boolean): inside the compatibility matrix |
 | `storage` | object | `state` (`writable`, `read_only` or `unreachable`), `last_proof_at` (instant, STO-4.2) and `clock_offset_seconds` (integer, rounded to the second, STO-4.5) |
 | `read_only` | boolean | ADM-6.6 |
 | `servers` | array of 1 to 64 objects | Each server alive (STO-7.5): `name`, `version`, `configuration` (the hash of STO-7.5) and `last_sign_of_life` (instant), by `name`. `name` is `server.name` for the server that answers and the feed identity (CFG-2.15) for each other server |
@@ -113,6 +114,7 @@ ADM-3.12), their bodies and answers, and which code refuses each act. It continu
 | 7 | A `{person}` that does not exist; a `{session}` of someone else | 404 `CYX_HTTP_ROUTE_NOT_FOUND` each | CON-67.8 |
 | 8 | Personal folders last used 200, 100 and 10 days ago, with the default keeping time | The first two `unused`, the oldest first; then the third | CON-67.4 |
 | 9 | Two servers alive with different configurations | `configurations_differ` true; both in `servers` with their hashes | CON-67.5 |
+| 9a | Accipiter reachable with a version outside the matrix; no table `accipiter` in the configuration | `supported` false; no member `accipiter` | CON-67.5 |
 | 10 | `verify` of 7 whole days; of a range where one record was altered | `whole`, `days` 7; `broken` with `altered_record` and its `record_id` | CON-67.6 |
 | 11 | `verify` and `download` of 32 days; `to` before `from` | `CYX_HTTP_PARAMETER_INVALID` at `/to` each | CON-67.6, CON-67.7 |
 | 12 | `download` of 3 days with 10 000 records | 10 000 lines, oldest first; the file name of CON-67.7; no record written | CON-67.7 |
