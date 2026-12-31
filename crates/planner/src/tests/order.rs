@@ -164,7 +164,7 @@ fn con_2_17_the_option_taken_in_a_choice_is_what_the_panel_asks() {
 }
 
 #[test]
-fn pri_18_what_is_wrong_with_one_ask_never_stops_the_others() {
+fn con_9_9_what_is_wrong_with_one_ask_never_stops_the_others() {
     let mut call = four();
     call.asks = [values("pa"), values("nobody"), values("pb")].join(",");
     let plan = call.plan();

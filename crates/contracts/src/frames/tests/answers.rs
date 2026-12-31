@@ -178,7 +178,7 @@ fn con_10_17_a_tail_without_a_receipt_or_partial_without_a_failed_query_is_refus
 }
 
 #[test]
-fn con_10_19_a_row_of_an_answer_or_of_a_part_has_one_cell_for_each_of_its_columns() {
+fn con_10_15_con_10_19_a_row_of_an_answer_or_of_a_part_has_one_cell_for_each_of_its_columns() {
     let text = |text: &str| AccipiterValue::Text(text.to_owned());
     let part = |rows| PanelResultCardPart {
         columns: vec![column("order_month", 0, false), column("sales_1", 1, true)],

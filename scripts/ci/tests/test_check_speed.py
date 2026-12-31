@@ -176,7 +176,8 @@ class KindsOfTestTest(unittest.TestCase):
                                     r"performance\.|Date\.now|startTracing")
 
     def test_prf_7_2_the_counts_are_of_the_fixtures_and_of_the_functions_that_hold_the_work(self):
-        source = text_of("crates/ceyx/examples/speed/main.rs")
+        files = sorted((ROOT / "crates/ceyx/examples/speed").glob("*.rs"))
+        source = "".join(path.read_text(encoding="utf-8") for path in files)
         recipe = "\n".join(recipe_of("speed-budgets"))
         for count in COUNTS:
             with self.subTest(count=count.name):
