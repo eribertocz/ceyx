@@ -41,6 +41,8 @@ READY_WITHIN_SECONDS = 30
 LOOK_SECONDS = 0.1
 # A kept connection older than this is not used again: the server closes those left alone.
 CONNECTION_IDLE_SECONDS = 5
+# The identity of a version that no entry has.
+ANY_VERSION = f"sha256:{'4' * 64}"
 REQUEST_IDENTIFIER = re.compile(rb'"request_id":"[0-9a-f-]{36}"')
 
 
@@ -131,6 +133,18 @@ def dashboard_named(name, **fields):
     return json.dumps(document).encode("utf-8")
 
 
+def empty_dashboard(name):
+    """The bytes of a dashboard of one empty tab: it names nothing of a model, so whoever may publish
+    it does, whatever their catalog has."""
+    document = json.loads(DASHBOARD.read_text(encoding="utf-8"))
+    for member in ("filters", "choices", "interactions", "views"):
+        document.pop(member, None)
+    document.update(name=name, panels=[])
+    for tab in document["tabs"]:
+        tab.pop("placements", None)
+    return json.dumps(document).encode("utf-8")
+
+
 def import_file(members, compression=zipfile.ZIP_DEFLATED):
     """A ZIP of `members`, their bytes by name."""
     file = io.BytesIO()
@@ -176,10 +190,20 @@ class Person:
         """`POST /search` of `text`."""
         return self.post("/search", request_document("search", text=text, **fields))
 
-    def import_dashboard(self, name, folder=None):
-        """The import of the example dashboard as `name` into `folder`, or the personal one."""
+    def publish(self, entry, server=None, **fields):
+        """`publish` of the draft of `entry`, its document, on its state."""
+        fields.setdefault("draft", entry.get("draft", {}).get("identity", ANY_VERSION))
+        return self.act(entry, "publish", server, **fields)
+
+    def check(self, entry, version):
+        """`POST /entries/{entry}/check` of `version`, whole."""
+        return self.post(f"/entries/{entry['id']}/check", request_document("check", version=version))
+
+    def import_dashboard(self, name, folder=None, dashboard=None):
+        """The import of the example dashboard, or of the bytes `dashboard`, as `name` into `folder`,
+        or the personal one."""
         where = f"&folder={folder}" if folder else ""
-        file = import_file({"dashboard.json": dashboard_named(name)})
+        file = import_file({"dashboard.json": dashboard or dashboard_named(name)})
         return self.post(f"/entries?way=import{where}", file, "application/zip")
 
 
