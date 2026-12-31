@@ -12,13 +12,19 @@
 //! is what a row takes of a core in each of those runs: the time by the workers, divided by the
 //! rows. The second is judged and the first only shown, until Accipiter answers (PRF-1.16).
 //!
+//! `viewing.query_added` is what the server adds to a query of Dashboard B (PRF-1.5): the time from the
+//! whole `ceyx.panel_request` to each of its answers handed to the connection with its verdict, at the
+//! 95th percentile of at least 1 000 of them. The connection of the browser is not in it.
+//!
 //! The issue that builds what a row of PRF-1.2 measures adds its measurement here.
 //!
 //! It is given no way to try again: a slow run is printed as it was (PRF-7.6).
 
 mod exchange;
 mod fingerprint;
+mod server;
 mod statistics;
+mod viewing;
 
 use std::error::Error;
 use std::process::ExitCode;
@@ -67,6 +73,11 @@ async fn run() -> Result<(), Box<dyn Error>> {
         runs.push(percentile_95(answers(laboratory.port, &questions).await?));
     }
     print_line("laboratory.answer", Unit::Milliseconds, &runs[1..]);
+    // Ceyx has the threads of a server, and the laboratory its own.
+    let port = laboratory.port;
+    let measured = tokio::task::spawn_blocking(move || viewing::runs(port, RUNS));
+    let runs = measured.await?.map_err(|error| error.to_string())?;
+    print_line("viewing.query_added", Unit::Milliseconds, &runs);
     drop(laboratory);
     let map = Fixture::ReferenceMap.questions();
     let result = SignedResult::of(map.first().ok_or("the map has no question")?)?;
