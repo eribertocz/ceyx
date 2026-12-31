@@ -487,6 +487,7 @@
                   "ceyx.library_request",
                   "ceyx.access_preview",
                   "ceyx.page",
+                  "ceyx.entry_version",
                   "ceyx.admin_person",
                   "ceyx.admin_personal_folder",
                   "ceyx.health",
