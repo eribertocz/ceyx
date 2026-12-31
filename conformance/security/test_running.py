@@ -30,6 +30,7 @@ STARTED = ["ok configuration", "ok secrets", "ok storage.folder", "ok storage.pr
 AUTHORS = f'[roles]\nadministrators = ["{READERS_GROUP}"]\n'
 READERS = f'[roles]\nreaders = ["{READERS_GROUP}"]\n'
 ARCHIVE = "ceyx-backup.zip"
+NO_ACCIPITER = "FAIL accipiter.ready CYX_ADM_NEIGHBOR_UNAVAILABLE /accipiter/address"
 
 
 def ceyx(*arguments, environment=None, prefix=()):
@@ -260,6 +261,13 @@ class LivedIn(SecurityCase):
         self.assertEqual((finished.returncode, finished.stderr), (0, ""), finished.stdout)
         self.assertEqual(finished.stdout.splitlines()[-1], "passed")
 
+    def misses_only_accipiter(self, finished):
+        """`finished`, a `ceyx check`, failed only because the Accipiter of these tests does not
+        exist (ADM-2.3)."""
+        failures = [line for line in finished.stdout.splitlines() if line.startswith("FAIL")]
+        self.assertEqual(failures, [NO_ACCIPITER], finished.stdout)
+        self.assertEqual((finished.returncode, finished.stderr), (1, ""), finished.stdout)
+
 
 class Backup(LivedIn):
     """A backup beside a running server, verified and restored (REL-4.3, REL-4.4)."""
@@ -342,7 +350,10 @@ class OnlyTheStore(LivedIn):
         for command in (["check"], ["storage", "check"], ["storage", "clean"], ["activity", "verify"]):
             finished = ceyx(*command, "--config", self.server.configuration, environment=self.server.environment(),
                             prefix=self.server.prefix)
-            self.passed(finished)
+            if command == ["check"]:
+                self.misses_only_accipiter(finished)
+            else:
+                self.passed(finished)
         os.kill(pid, 15)
         self.assertEqual(self.server.process.wait(COMMAND_WITHIN_SECONDS), 0, self.server.printed())
         messages = self.server.messages()

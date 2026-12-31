@@ -93,3 +93,9 @@ published version can be downloaded from Ceyx as a file for the project Mergus r
 ## P-7 (sent, for Accipiter): a cheaper fingerprint of a result (RDM-5.23)
 Sent 2026-12-30 with the yes of the maintainer: eribertocz/accipiter#586, which holds the whole text.
 Nothing of 0.5.0 waits for its answer (PRF-1.16).
+
+## P-8 (pending, for Accipiter): a derived metric made from one of another period (RDM-5.48)
+
+`accipiter.catalog` gives such a metric the kind `derived`, like any other. As the figure of a card with no
+date in the query, Menura refuses it. Ask: one more word in its item, so that a client can tell it before
+asking. Needed by Ceyx 0.10.0; nothing of 0.5.0 waits for it.

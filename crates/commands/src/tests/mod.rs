@@ -1,5 +1,6 @@
 //! The tests of the commands, on test registries built here (issue #155).
 
+mod accipiter;
 mod activity;
 mod arguments;
 mod backup;

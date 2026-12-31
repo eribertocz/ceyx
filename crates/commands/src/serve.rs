@@ -1,5 +1,5 @@
 //! `ceyx serve` (ADM-7.13): the steps of `ceyx check` with their needs, `storage.folder` taking
-//! the lock of its folder (STO-4.3), then `brand.store`, `server.register` and
+//! the lock of its folder (STO-4.3) and without `accipiter.ready`, then `brand.store`, `server.register` and
 //! `server.listen`, each needing every step before it; but a server starts with the issuers that
 //! answer while another is unavailable, its line written (REL-5.7). When `configuration` or `secrets`
 //! fails, the command does not run (ADM-7.6).
@@ -11,7 +11,7 @@ use std::path::Path;
 
 use ceyx_storage::store::{FolderUse, named_store};
 
-use crate::check::{IdentityOutcome, brand_step, identity_step};
+use crate::check::{IdentityOutcome, accipiter_version_step, brand_step, identity_step};
 use crate::configuration_steps::{ReadInputs, read_inputs};
 use crate::lines::{Lines, OutputBroken, Step};
 use crate::status::ExitStatus;
@@ -44,8 +44,9 @@ pub(crate) fn serve(
     let provider = reach.provider();
     let identity = identity_step(&configuration, Some(&secrets), provider.as_deref(), lines)?;
     let brand_passed = brand_step(&configuration, lines)?;
+    let version_passed = accipiter_version_step(&configuration, lines)?;
     match store {
-        Some(store) if identity != IdentityOutcome::Failed && brand_passed => {
+        Some(store) if identity != IdentityOutcome::Failed && brand_passed && version_passed => {
             let passed = start::PassedSteps {
                 configuration,
                 secrets,
