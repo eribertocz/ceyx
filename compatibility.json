@@ -1,6 +1,6 @@
 {
   "ceyx": "0.5.0",
-  "accipiter": { "lowest": "0.8.0", "highest": "0.9.0" },
+  "accipiter": { "lowest": "0.9.0", "highest": "0.9.0" },
   "identity_providers": [
     { "name": "Keycloak", "version": "26.4.7" },
     { "name": "Ory Hydra", "version": "2.3.0" }

@@ -114,7 +114,7 @@ mod tests {
     }
 
     #[test]
-    fn cin_5_1_rdm_4_4_the_file_is_of_this_version_and_tested_from_0_8_0() {
+    fn cin_5_1_rdm_4_4_the_file_is_of_this_version_and_tested_from_0_9_0() {
         let limits = DocumentLimits {
             bytes: MaxDocumentBytes::new(65_536).unwrap(),
             depth: MaxDepth::new(4).unwrap(),
@@ -138,7 +138,9 @@ mod tests {
         let is = |name: &str, value: &str| member(&document, name) == Some(&text(value));
         assert!(is("ceyx", env!("CARGO_PKG_VERSION")));
         assert!(is("unicode", ceyx_text::UNICODE_VERSION));
-        assert!(AccipiterVersions::tested().unwrap().hold("0.8.0"));
+        let tested = AccipiterVersions::tested().unwrap();
+        assert!(tested.hold("0.9.0"));
+        assert!(!tested.hold("0.8.9"));
         for list in [
             "identity_providers",
             "object_stores",

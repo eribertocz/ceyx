@@ -202,9 +202,9 @@ fn adm_2_3_adm_7_6_without_a_version_only_accipiter_ready_is_printed() {
 #[test]
 fn cin_5_1_adm_4_1_test_case_18_a_version_out_of_the_matrix_is_refused_by_check_and_by_serve() {
     let refused = "FAIL accipiter.version CYX_ADM_ACCIPITER_UNSUPPORTED /accipiter/version \
-                   accepted 0.8.0 0.9.0\n";
+                   accepted 0.9.0 0.9.0\n";
     for (name, version) in [
-        ("accipiter-old", "0.7.9"),
+        ("accipiter-old", "0.8.0"),
         ("accipiter-new", "0.10.0"),
         ("accipiter-major", "1.8.0"),
     ] {
@@ -221,7 +221,7 @@ fn cin_5_1_adm_4_1_test_case_18_a_version_out_of_the_matrix_is_refused_by_check_
 
 #[test]
 fn adm_7_13_adm_4_3_a_server_starts_with_accipiter_down() {
-    let version = "version = \"0.8.0\"\n";
+    let version = "version = \"0.9.0\"\n";
     let path = configuration("accipiter-down", NO_ACCIPITER, version);
     let (output, status) = run_on("serve", &path);
     assert_eq!(
