@@ -218,6 +218,29 @@ fn con_10_15_con_10_19_a_row_of_an_answer_or_of_a_part_has_one_cell_for_each_of_
 }
 
 #[test]
+fn con_10_12_con_10_15_a_row_of_then_has_one_cell_for_each_column_of_the_value() {
+    let result = |cells: usize| {
+        let mut document = whole("a1");
+        let columns = document.columns.as_ref().map_or(0, Vec::len);
+        let cell = AccipiterValue::Text("1.00".to_owned());
+        document.then = Some(PanelResultThen {
+            confidence: None,
+            data_as_of: None,
+            notices: None,
+            pairs: None,
+            publication: None,
+            receipts: None,
+            rows: Some(vec![vec![cell; columns + cells]]),
+            status: PanelResultThenStatus::Paired,
+        });
+        let mut call = CallFrames::new(1).unwrap();
+        call.result(AskPosition(0), &document).map(drop)
+    };
+    assert_eq!(result(0), Ok(()));
+    assert_eq!(result(1), Err(FrameRefusal::NotAnAnswer));
+}
+
+#[test]
 fn con_10_3_a_tail_shows_no_value_when_printed() {
     let mut tail = verified();
     if let Some(calculated) = &mut tail.calculated {
