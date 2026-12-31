@@ -15,13 +15,17 @@ from conformance.security.library import (
     LIMITS,
     LibraryCase,
     LibraryServer,
+    group,
     import_file,
     with_people,
     without_request_identifier,
 )
-from conformance.security.server import Laboratory, give_tokens_of_accipiter
+from conformance.security.otlp import Receiver
+from conformance.security.server import STOP_WITHIN_SECONDS, Laboratory, give_tokens_of_accipiter
 
 CARD = "p_kpi_01"
+# Its value, its comparison and its trend.
+QUERIES_OF_A_CARD = 3
 # The bytes before the payload of a frame: its kind, its ask and its length (CON-32.2).
 FRAME_HEADER_BYTES = 9
 RANDOM_OPEN = "A" * 22
@@ -83,11 +87,11 @@ class Viewing(LibraryCase):
     """A dashboard of the folder of `north`, opened by whoever tries."""
 
     @classmethod
-    def start_server(cls, name, store=None):
+    def start_server(cls, name, store=None, extra=""):
         if not hasattr(cls, "laboratory"):
             cls.laboratory = cls.stack.enter_context(Laboratory(cls.certificates))
             give_tokens_of_accipiter(cls.provider, cls.laboratory.address)
-        server = LibraryServer(f"{cls.folder}/{name}", cls.certificates, cls.provider, LIMITS, store=store,
+        server = LibraryServer(f"{cls.folder}/{name}", cls.certificates, cls.provider, LIMITS + extra, store=store,
                                accipiter=cls.laboratory.address)
         return cls.started(with_people(server))
 
@@ -103,6 +107,8 @@ class Viewing(LibraryCase):
         # Without its snapshots, the index of the second server is read from the steps (STO-5.16).
         shutil.copytree(cls.server.store, store, ignore=shutil.ignore_patterns("snapshots", "index"))
         publish(store, cls.dashboard)
+        # That of the third server, which counts what it does.
+        shutil.copytree(store, Path(cls.folder) / "counted")
         cls.people.clear()
         cls.server = cls.start_server("second", store)
 
@@ -220,6 +226,34 @@ class Viewing(LibraryCase):
             with self.subTest(person=person.name):
                 found = self.document(person.search("amount_01"))["items"]
                 self.assertEqual([entry["id"] for entry in found], expected)
+
+    def test_adm_6_11_err_3_2_each_query_is_counted_and_a_defective_one_has_its_line(self):
+        receiver = self.stack.enter_context(Receiver(self.certificates))
+        server = self.start_server("third", Path(self.folder) / "counted", receiver.configuration("metrics"))
+        reader = self.person("counted", group("north", "readers"), server=server)
+        opened = self.document(self.opening(reader), 201)
+        self.assertEqual(self.answer_of(self.ask(reader, opened))["state"], "ready")
+        defect = {"refusal": {"code": "EQRY-04", "class": "invalid_query", "status": 400}}
+        self.laboratory.case(failures=[{"operation": "query", "fault": defect}])
+        asked = self.ask(reader, opened)
+        error = self.answer_of(asked)["error"]
+        self.assertEqual((error["code"], error["class"], error["source"]), ("EQRY-04", "internal", "menura"))
+        self.laboratory.case(failures=[{"operation": "query", "fault": "changed_value"}])
+        self.assertEqual(self.answer_of(self.ask(reader, opened))["state"], "error")
+        server.ask_to_stop()
+        self.assertEqual(server.process.wait(STOP_WITHIN_SECONDS), 0, server.printed())
+        lines = [record for record in server.records() if record["message"] == "accipiter_query_defective"]
+        request = asked.header("Ceyx-Request-Id")
+        self.assertEqual([line["request_id"] for line in lines], [request] * QUERIES_OF_A_CARD)
+        self.assertEqual(len({line["neighbor_request_id"] for line in lines}), QUERIES_OF_A_CARD)
+        found = receiver.last_metrics()
+        self.assertEqual(found["ceyx_accipiter_queries_total"].points, {
+            (("outcome", "ok"),): 2 * QUERIES_OF_A_CARD, (("outcome", "internal"),): QUERIES_OF_A_CARD})
+        times = found["ceyx_accipiter_query_duration_seconds"].points[()]
+        self.assertEqual(times["count"], 3 * QUERIES_OF_A_CARD)
+        self.assertEqual(found["ceyx_accipiter_queries_defective_total"].points, {(): QUERIES_OF_A_CARD})
+        self.assertEqual(found["ceyx_receipts_refused_total"].points, {(): QUERIES_OF_A_CARD})
+        self.assertNotIn("invented-counted", str(found))
 
     def test_adm_3_12_health_says_the_accipiter_it_asks(self):
         health = self.document(self.administrator().get("/admin/health"))
