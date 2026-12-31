@@ -2,7 +2,9 @@
 
 use std::collections::BTreeMap;
 
-use super::answer::{ResultHead, ResultTail, end_payload, head_payload, is_answer, tail_payload};
+use super::answer::{
+    ResultHead, ResultTail, end_payload, has_whole_rows, head_payload, is_answer, tail_payload,
+};
 use super::frame::{AskPosition, Frame, FrameKind, MOST_PAYLOAD_BYTES};
 use crate::document::canonical_bytes;
 use crate::generated::{PanelResultDocument, write_panel_result};
@@ -28,8 +30,9 @@ pub enum FrameRefusal {
     TooManyStreams,
     /// The payload is over [`MOST_JSON_BYTES`].
     TooLong,
-    /// The tail is no answer: it has no receipt or more than 11, or its state is `partial` with no
-    /// failed query or more than 11 (CON-10.15).
+    /// The answer has a row without one cell for each of its columns, or a calculated column without
+    /// one value for each row; or the tail has no receipt or more than 11, or its state is `partial`
+    /// with no failed query or more than 11 (CON-10.15).
     NotAnAnswer,
 }
 
@@ -103,6 +106,7 @@ impl CallFrames {
     ///     panel: ceyx_contracts::document::Identifier::parse("sales"),
     ///     part: PanelResultPart::Values,
     ///     partial: None,
+    ///     parts: None,
     ///     receipts: None,
     ///     rows: None,
     ///     sequence: zero,
@@ -119,14 +123,17 @@ impl CallFrames {
     ///
     /// # Errors
     ///
-    /// [`FrameRefusal`]: the ask is unknown or has a frame, or the document is over
-    /// [`MOST_JSON_BYTES`].
+    /// [`FrameRefusal`]: the ask is unknown or has a frame, a row of the document or of one of its
+    /// parts lacks a cell or has one more, or the document is over [`MOST_JSON_BYTES`].
     pub fn result(
         &mut self,
         ask: AskPosition,
         document: &PanelResultDocument,
     ) -> Result<Vec<Frame>, FrameRefusal> {
         self.expect(ask, None)?;
+        if !has_whole_rows(document) {
+            return Err(FrameRefusal::NotAnAnswer);
+        }
         let payload = canonical_bytes(&write_panel_result(document));
         let frames = json_frames(FrameKind::Result, ask, payload)?;
         self.progress.insert(ask, Progress::Answered);

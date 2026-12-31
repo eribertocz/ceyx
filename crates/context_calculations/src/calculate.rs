@@ -1,7 +1,7 @@
 //! The calculations.
 
 use ceyx_contracts::generated::{PanelResultCalculatedColumn, PanelResultPair};
-use ceyx_planner::CalculationAsked;
+use ceyx_planner::{CalculationAsked, Pairing};
 
 use crate::held::HeldResult;
 
@@ -14,12 +14,17 @@ pub enum CalculationRefusal {
     ColumnMissing,
     /// A column the calculation names does not hold exact decimals or integers.
     NotExact,
+    /// A column of periods holds something else, or a period out of the calendar.
+    NotPeriods,
+    /// The base is in another part and no rows were matched, or the other way round.
+    OtherBase,
 }
 
 /// Computes what CON-10.11 and CON-10.12 add to the values of Accipiter. Each is a pure function:
 /// the same rows give the same values on every platform (CON-10.6).
 pub trait Calculate: Send + Sync {
-    /// The calculated column `asked` over `result`: one value for each row.
+    /// The calculated column `asked` over `result`: one value for each row. Its base is a column of
+    /// `result` or a constant.
     ///
     /// # Errors
     ///
@@ -30,15 +35,16 @@ pub trait Calculate: Send + Sync {
         result: &HeldResult<'_>,
     ) -> Result<PanelResultCalculatedColumn, CalculationRefusal>;
 
-    /// The members of `now` and `then`, matched by the columns named `members`: in the order of
-    /// `now`, then those only in `then` (CON-10.12).
+    /// The rows of `now` and `then`, matched as `pairing` says: in the order of `now`, then those
+    /// only in `then` (CON-10.12). So the first pairs, one for each row of `now`, are its rows.
     ///
     /// # Errors
     ///
-    /// [`CalculationRefusal::ColumnMissing`] when one of the results lacks a column of `members`.
+    /// [`CalculationRefusal::ColumnMissing`] when one of the results lacks a column of `pairing`,
+    /// and [`CalculationRefusal::NotPeriods`] when that of the periods holds none.
     fn pairs(
         &self,
-        members: &[String],
+        pairing: &Pairing,
         now: &HeldResult<'_>,
         then: &HeldResult<'_>,
     ) -> Result<Vec<PanelResultPair>, CalculationRefusal>;

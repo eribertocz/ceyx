@@ -111,6 +111,7 @@ fn whole(ask: &str) -> PanelResultDocument {
         panel: Identifier::parse("sales"),
         part: PanelResultPart::Values,
         partial: None,
+        parts: None,
         receipts: Some(vec![receipt()]),
         rows: Some(vec![
             vec![text("Málaga"), text("12.50")],
@@ -168,6 +169,7 @@ fn verified() -> VerifiedTail {
 fn failed_query() -> PanelResultFailedQuery {
     PanelResultFailedQuery {
         error: Box::new(error("CYX_ADM_CALL_TIMEOUT", ErrorClass::Timeout)),
+        item: None,
         role: PanelResultFailedQueryRole::Comparison,
     }
 }
