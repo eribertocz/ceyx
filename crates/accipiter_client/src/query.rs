@@ -65,6 +65,15 @@ impl fmt::Debug for JsonResult {
     }
 }
 
+/// The values a field has, as a filter offers them (CON-9.14).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OfferedValues {
+    /// The values: one column.
+    pub result: JsonResult,
+    /// Whether the field may have more than those: Accipiter gives no cursor.
+    pub may_have_more: bool,
+}
+
 /// The next bytes of a stream.
 pub type ByteFuture<'a> =
     Pin<Box<dyn Future<Output = Result<Option<Vec<u8>>, CallFailure>> + Send + 'a>>;

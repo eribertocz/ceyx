@@ -135,7 +135,7 @@ async fn con_9_12_a_session_is_opened_and_described_in_utc() {
     assert_eq!(opened.description.kind, OpeningSessionKind::Current);
     assert_eq!(opened.description.time_zone, "America/La_Paz");
     assert!(!opened.description.expiry_shortened);
-    assert!(!opened.identifier.0.is_empty());
+    assert!(!opened.identifier.0.is_empty() && !opened.model.is_empty());
     let news = client.news(&ana(), &opened.ticket).await.outcome;
     let same = News {
         changed: Changed::default(),
@@ -166,13 +166,30 @@ async fn con_9_15_a_session_of_another_publication_and_time_zone_is_asked_as_one
         publication: "m-1".to_owned(),
         moment: SessionMoment {
             time_zone: Some("UTC".to_owned()),
+            life: Some(Duration::from_hours(24)),
             ..moment
         },
     };
     let error = neighbor(client.open_session(&ana(), &past).await);
     assert_eq!(error.upstream.code, "ACC_SES_PUBLICATION_NOT_AVAILABLE");
     let request = accipiter.request().await;
-    let body = r#"{"manifest_id":"m-1","reference_time":"2026-06-30T16:00:00Z","time_zone":"UTC"}"#;
+    let body = r#"{"duration_seconds":86400,"manifest_id":"m-1","reference_time":"2026-06-30T16:00:00Z","time_zone":"UTC"}"#;
+    assert!(request.ends_with(body), "{request}");
+}
+
+#[tokio::test]
+async fn dsh_7_7_a_session_of_a_past_instant_is_asked_by_that_instant() {
+    let answer = r#"{"contract":"accipiter.error","contract_version":"1.0.0","code":"ACC_SES_PUBLICATION_NOT_AVAILABLE","class":"gone","source":"accipiter","message":"Any.","request_id":"r1"}"#;
+    let mut accipiter = Scripted::start(vec![(410, "", answer.to_owned())]).await;
+    let (client, _) = client(&accipiter.address);
+    let SessionOpening::Current(moment) = opening("2026-06-30T16:00:00Z") else {
+        panic!("a moment");
+    };
+    let at = moment.reference_time.clone();
+    let past = SessionOpening::At { at, moment };
+    neighbor(client.open_session(&ana(), &past).await);
+    let request = accipiter.request().await;
+    let body = r#"{"at":"2026-06-30T16:00:00Z","reference_time":"2026-06-30T16:00:00Z"}"#;
     assert!(request.ends_with(body), "{request}");
 }
 
@@ -228,8 +245,10 @@ async fn con_9_14_the_values_of_a_field_are_a_result_in_json() {
         body: object(body.as_bytes()).unwrap(),
     };
     let called = client.values(&ana(), &ticket, &capabilities, &values).await;
-    let result = called.outcome.unwrap();
-    assert_eq!((result.columns.len(), result.rows.len()), (1, 2));
+    let offered = called.outcome.unwrap();
+    let (columns, rows) = (&offered.result.columns, &offered.result.rows);
+    assert_eq!((columns.len(), rows.len()), (1, 2));
+    assert!(!offered.may_have_more, "every value is here");
 }
 
 #[tokio::test]
