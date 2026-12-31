@@ -5,13 +5,13 @@ use std::sync::atomic::Ordering;
 use ceyx_accipiter_client::ResultFormat;
 use ceyx_contracts::document::{Identifier, Node};
 use ceyx_contracts::error::ErrorClass;
-use ceyx_contracts::generated::PanelResultReceiptRole;
+use ceyx_contracts::generated::{Instant, PanelResultReceiptRole};
 
 use super::planner::{Asks, comparison, months, one, unknown, value, values};
 use super::sink::{Browser, code, count};
 use super::world::{World, ana, asks};
 use crate::QueryOutcome;
-use crate::view::node::{items, member, text};
+use crate::view::node::{integer, items, member, text};
 
 /// What a browser receives of the call that asks `asks`.
 async fn answered(world: &World, asks: &str) -> Browser {
@@ -87,8 +87,8 @@ async fn con_10_8_con_10_13_part_of_the_queries_failed_and_the_errors_keep_their
     let world = World::new();
     let two = |request| {
         Asks::Queries(vec![
-            (PanelResultReceiptRole::Comparison, comparison(1)),
             (PanelResultReceiptRole::Values, request),
+            (PanelResultReceiptRole::Comparison, comparison(1)),
         ])
     };
     world.planner.tell("p_1", two(value(1)));
@@ -131,8 +131,8 @@ async fn con_10_8_con_10_13_part_of_the_queries_failed_and_the_errors_keep_their
 async fn con_10_7_every_query_of_an_answer_has_its_receipt_and_its_role() {
     let world = World::new();
     let queries = vec![
-        (PanelResultReceiptRole::Comparison, comparison(1)),
         (PanelResultReceiptRole::Values, value(1)),
+        (PanelResultReceiptRole::Comparison, comparison(1)),
         (PanelResultReceiptRole::Reference, value(3)),
     ];
     world.planner.tell("p_1", Asks::Queries(queries));
@@ -145,7 +145,7 @@ async fn con_10_7_every_query_of_an_answer_has_its_receipt_and_its_role() {
     let [column] = items(&answer, "columns") else {
         panic!("one column");
     };
-    assert_eq!(text(column, "name"), Some("amount_01"));
+    assert_eq!(text(column, "name"), Some("amount_01_of_0"));
     assert_eq!(text(column, "label"), Some("Label of amount_01"));
     let first = &items(&answer, "receipts")[0];
     let written = text(first, "receipt").unwrap();
@@ -204,6 +204,143 @@ async fn con_10_10_con_10_11_what_ceyx_calculates_goes_beside_the_values() {
     };
     assert_eq!(text(rank, "kind"), Some("rank"));
     assert_eq!(count(rank, "values"), 6);
+}
+
+#[tokio::test]
+async fn con_10_19_each_other_query_of_a_card_is_a_part_with_its_columns_and_its_receipt() {
+    let world = World::new();
+    let queries = vec![
+        (PanelResultReceiptRole::Values, value(1)),
+        (PanelResultReceiptRole::Comparison, comparison(1)),
+        // The same query as the value: one receipt for both.
+        (PanelResultReceiptRole::Reference, value(1)),
+        (PanelResultReceiptRole::Trend, months(5, ResultFormat::Json)),
+    ];
+    world.planner.tell("p_1", Asks::Queries(queries.clone()));
+    world.planner.tell("l_1", Asks::Queries(queries));
+    let browser = answered(&world, &asks(&["p_1", "l_1"])).await;
+    let card = browser.answer(0);
+    assert_eq!(text(&card, "state"), Some("ready"));
+    assert_eq!(roles(&card), ["values", "comparison", "trend"]);
+    let parts = items(&card, "parts").iter();
+    let found: Vec<_> = parts
+        .map(|part| {
+            let receipt = integer(part, "receipt").unwrap();
+            (text(part, "role").unwrap(), receipt, count(part, "rows"))
+        })
+        .collect();
+    let expected = [("comparison", 1, 1), ("reference", 0, 1), ("trend", 2, 6)];
+    assert_eq!(found, expected);
+    // Every column of the answer has another name.
+    let names = items(&card, "parts").iter().chain([&card]);
+    let names = names.flat_map(|part| items(part, "columns"));
+    let names: Vec<&str> = names.map(|column| text(column, "name").unwrap()).collect();
+    let different: std::collections::BTreeSet<&str> = names.iter().copied().collect();
+    assert_eq!(names.len(), different.len(), "{names:?}");
+    // Only a card has parts.
+    assert!(member(&browser.answer(1), "parts").is_none());
+}
+
+#[tokio::test]
+async fn con_10_19_case_30_a_part_that_failed_is_only_in_partial_with_its_item() {
+    let world = World::new();
+    world.planner.tell("p_1", Asks::NotAsked);
+    let queries = vec![
+        (PanelResultReceiptRole::Values, value(1)),
+        (PanelResultReceiptRole::Secondary, value(3)),
+        (
+            PanelResultReceiptRole::Secondary,
+            values("stores.region", "no region has this"),
+        ),
+        (
+            PanelResultReceiptRole::Secondary,
+            unknown(ResultFormat::Json),
+        ),
+    ];
+    world.planner.tell("p_2", Asks::Queries(queries));
+    let browser = answered(&world, &asks(&["p_1", "p_2"])).await;
+    let not_asked = browser.answer(0);
+    assert_eq!(text(&not_asked, "state"), Some("partial"));
+    let [failed] = items(&not_asked, "partial") else {
+        panic!("{not_asked:?}");
+    };
+    assert_eq!(code(failed), "CYX_CHT_COMPARISON_NO_RANGE");
+    let item = member(failed, "item").unwrap();
+    assert_eq!(text(item, "place"), Some("comparisons"));
+    let partial = browser.answer(1);
+    assert_eq!(text(&partial, "state"), Some("partial"));
+    let rows: Vec<usize> = items(&partial, "parts")
+        .iter()
+        .map(|part| count(part, "rows"))
+        .collect();
+    assert_eq!(rows, [1, 0]);
+    assert_eq!(count(&partial, "receipts"), 3);
+    let [failed] = items(&partial, "partial") else {
+        panic!("{partial:?}");
+    };
+    assert_eq!(text(failed, "role"), Some("secondary"));
+    assert!(member(failed, "item").is_some());
+}
+
+#[tokio::test]
+async fn pri_1_criterion_11_a_part_with_a_row_more_than_it_may_have_was_cut_and_failed() {
+    let world = World::new();
+    let queries = |trend| {
+        vec![
+            (PanelResultReceiptRole::Values, value(1)),
+            (PanelResultReceiptRole::Trend, trend),
+        ]
+    };
+    let trend = || months(5, ResultFormat::Json);
+    world.planner.tell("p_1", Asks::AtMost(6, queries(trend())));
+    world.planner.tell("p_2", Asks::AtMost(5, queries(trend())));
+    let only = vec![(PanelResultReceiptRole::Values, trend())];
+    world.planner.tell("p_3", Asks::AtMost(5, only));
+    let browser = answered(&world, &asks(&["p_1", "p_2", "p_3"])).await;
+    assert_eq!(text(&browser.answer(0), "state"), Some("ready"));
+    let cut = browser.answer(1);
+    assert_eq!(text(&cut, "state"), Some("partial"));
+    assert!(member(&cut, "parts").is_none());
+    assert_eq!(roles(&cut), ["values"]);
+    let [failed] = items(&cut, "partial") else {
+        panic!("{cut:?}");
+    };
+    assert_eq!(text(failed, "role"), Some("trend"));
+    assert_eq!(code(failed), "CYX_ADM_CALL_TOO_LARGE");
+    // A value that was cut is never shown as if it were whole.
+    assert_eq!(code(&browser.answer(2)), "CYX_ADM_CALL_TOO_LARGE");
+}
+
+#[tokio::test]
+async fn kpi_1_2_criterion_11_nothing_is_calculated_while_the_period_is_in_progress() {
+    let world = World::new();
+    let first = answered(&world, &asks(&["p_9"])).await.answer(0);
+    let data = text(&first, "data_as_of").unwrap().to_owned();
+    let instant = |text: &str| Some(Instant::parse(text).unwrap());
+    world.planner.tell("p_1", Asks::Compared(None));
+    world.planner.tell("p_2", Asks::Compared(instant(&data)));
+    let later = Asks::Compared(instant("2099-01-01T00:00:00Z"));
+    world.planner.tell("p_3", later);
+    let browser = answered(&world, &asks(&["p_1", "p_2", "p_3"])).await;
+    for (ask, calculated) in [(0, 1), (1, 1), (2, 0)] {
+        let answer = browser.answer(ask);
+        assert_eq!(text(&answer, "state"), Some("ready"));
+        assert_eq!(count(&answer, "parts"), 1);
+        assert_eq!(count(&answer, "calculated"), calculated, "{ask}");
+    }
+    let answer = browser.answer(0);
+    let difference = &items(&answer, "calculated")[0];
+    assert_eq!(text(difference, "kind"), Some("difference"));
+    let of = items(difference, "of");
+    let expected = ["amount_01_of_0", "amount_01_of_1"].map(|name| Node::Text(name.to_owned()));
+    assert_eq!(of, expected);
+    // Without the part it is compared with there is nothing to calculate, and the rest stays.
+    let refusal = r#"{"refusal":{"code":"ACC_JOB_PERMISSIONS_CHANGED"}}"#;
+    let failure = ("query:p_kpi_01/comparison", 0, refusal);
+    world.laboratory.fails(&[failure]).await;
+    let answer = answered(&world, &asks(&["p_1"])).await.answer(0);
+    assert_eq!(text(&answer, "state"), Some("partial"));
+    assert!(member(&answer, "calculated").is_none());
 }
 
 #[tokio::test]

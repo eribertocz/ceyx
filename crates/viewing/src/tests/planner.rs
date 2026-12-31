@@ -8,12 +8,11 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use ceyx_accipiter_client::{QueryRequest, ResultFormat, ValuesRequest};
 use ceyx_contracts::document::{Identifier, JsonPointer, Node};
 use ceyx_contracts::error::{ErrorCode, Failure};
-use ceyx_contracts::generated::{
-    PanelResultCalculatedColumnKind, PanelResultItem, PanelResultReceiptRole,
-};
+use ceyx_contracts::generated::{Instant, PanelResultItem, PanelResultReceiptRole};
 use ceyx_planner::{
-    AskPlan, CalculationAsked, Plan, PlanInput, PlanQueries, PlannedColumn, PlannedQuery,
-    PlannedRequest, QueryPosition, QueryRole,
+    AnswerPart, AskPlan, Calculation, CalculationAsked, CalculationBase, ColumnUsed, Pairing,
+    PartNotAsked, PartPosition, Plan, PlanInput, PlanQueries, PlannedColumn, PlannedQuery,
+    PlannedRequest, QueryPosition,
 };
 
 use super::laboratory::read;
@@ -31,6 +30,13 @@ pub(super) enum Asks {
     Queries(Vec<(PanelResultReceiptRole, PlannedRequest)>),
     /// The same, with a rank Ceyx calculates.
     Calculated(PlannedRequest),
+    /// The difference of the first card with a year before, whose periods must have ended when an
+    /// instant is given.
+    Compared(Option<Instant>),
+    /// The same as `Queries`, where each part may have at most this many rows.
+    AtMost(usize, Vec<(PanelResultReceiptRole, PlannedRequest)>),
+    /// The value of the first card, and a comparison that could not be asked.
+    NotAsked,
     /// These filters have no value.
     Waits(Vec<Identifier>),
 }
@@ -120,9 +126,10 @@ impl ToldPlanner {
 }
 
 /// A column of the place `value` of its panel, whatever the query calls it.
-fn column(name: &str) -> PlannedColumn {
+fn column(part: usize, name: &str) -> PlannedColumn {
     PlannedColumn {
-        name: name.to_owned(),
+        output: name.to_owned(),
+        name: format!("{name}_of_{part}"),
         item: PanelResultItem {
             place: "value".to_owned(),
             position: ceyx_contracts::document::SafeInteger::from(0),
@@ -132,8 +139,8 @@ fn column(name: &str) -> PlannedColumn {
     }
 }
 
-/// The columns of any question of these.
-fn columns() -> Vec<PlannedColumn> {
+/// The columns of any question of these, in the part `part`.
+fn columns(part: usize) -> Vec<PlannedColumn> {
     let amounts = (1..=12).map(|metric| format!("amount_{metric:02}"));
     let fields = [
         "order_date",
@@ -143,7 +150,90 @@ fn columns() -> Vec<PlannedColumn> {
         "city",
     ];
     let fields = fields.into_iter().map(str::to_owned);
-    amounts.chain(fields).map(|name| column(&name)).collect()
+    amounts
+        .chain(fields)
+        .map(|name| column(part, &name))
+        .collect()
+}
+
+/// The rank of the metric of the first line.
+fn rank() -> CalculationAsked {
+    CalculationAsked {
+        name: "rank".to_owned(),
+        label: "Rank".to_owned(),
+        part: PartPosition(0),
+        value: used(0, "amount_05"),
+        calculation: Calculation::Rank {
+            smallest_first: false,
+            within: Vec::new(),
+        },
+        not_after: None,
+    }
+}
+
+/// The column `output` of the part `part`.
+fn used(part: usize, output: &str) -> ColumnUsed {
+    ColumnUsed {
+        output: output.to_owned(),
+        name: format!("{output}_of_{part}"),
+    }
+}
+
+/// The difference of the first card with the part after it, once `not_after` passed.
+fn difference(not_after: Option<Instant>) -> CalculationAsked {
+    CalculationAsked {
+        name: "c_year_difference".to_owned(),
+        label: "Difference".to_owned(),
+        part: PartPosition(0),
+        value: used(0, "amount_01"),
+        calculation: Calculation::Difference(CalculationBase::OfPart {
+            part: PartPosition(1),
+            column: used(1, "amount_01"),
+            pairing: Pairing::default(),
+        }),
+        not_after,
+    }
+}
+
+/// A comparison that no range of dates lets ask.
+fn not_asked() -> PartNotAsked {
+    PartNotAsked {
+        role: PanelResultReceiptRole::Comparison,
+        item: PanelResultItem {
+            place: "comparisons".to_owned(),
+            position: 0.into(),
+        },
+        failure: Failure::new(ErrorCode::CHT_COMPARISON_NO_RANGE),
+    }
+}
+
+/// What an ask asks: its parts, the most rows of each, what is calculated and what is not asked.
+type Asked = (
+    Vec<(PanelResultReceiptRole, PlannedRequest)>,
+    Option<usize>,
+    Vec<CalculationAsked>,
+    Vec<PartNotAsked>,
+);
+
+/// What `asks` asks; an answer known before when there is one.
+fn asked(asks: Asks) -> Result<Asked, AskPlan> {
+    let only = |request| vec![(PanelResultReceiptRole::Values, request)];
+    Ok(match asks {
+        Asks::Waits(filters) => return Err(AskPlan::WaitingForFilter(filters)),
+        Asks::Queries(parts) if parts.is_empty() => {
+            let refused = Failure::new(ErrorCode::VIEW_PART_INVALID);
+            return Err(AskPlan::Refused(refused));
+        }
+        Asks::Queries(parts) => (parts, None, Vec::new(), Vec::new()),
+        Asks::AtMost(most, parts) => (parts, Some(most), Vec::new(), Vec::new()),
+        Asks::Calculated(request) => (only(request), None, vec![rank()], Vec::new()),
+        Asks::Compared(not_after) => {
+            let mut parts = only(value(1));
+            parts.push((PanelResultReceiptRole::Comparison, comparison(1)));
+            (parts, None, vec![difference(not_after)], Vec::new())
+        }
+        Asks::NotAsked => (only(value(1)), None, Vec::new(), vec![not_asked()]),
+    })
 }
 
 impl PlanQueries for ToldPlanner {
@@ -151,41 +241,35 @@ impl PlanQueries for ToldPlanner {
         let mut queries: Vec<PlannedQuery> = Vec::new();
         let asks = input.request.asks.iter().map(|ask| {
             let named = text(&ask.as_read, "panel").or_else(|| text(&ask.as_read, "filter"));
-            let (roles, calculations) = match self.of(named.unwrap_or_default()) {
-                Asks::Waits(filters) => return AskPlan::WaitingForFilter(filters),
-                Asks::Queries(roles) if roles.is_empty() => {
-                    return AskPlan::Refused(Failure::new(ErrorCode::VIEW_PART_INVALID));
-                }
-                Asks::Queries(roles) => (roles, Vec::new()),
-                Asks::Calculated(request) => {
-                    let rank = CalculationAsked {
-                        name: "rank".to_owned(),
-                        kind: PanelResultCalculatedColumnKind::Rank,
-                        of: vec!["amount_05".to_owned()],
-                        label: "Rank".to_owned(),
-                    };
-                    (vec![(PanelResultReceiptRole::Values, request)], vec![rank])
-                }
+            let asked = asked(self.of(named.unwrap_or_default()));
+            let (parts, most_rows, calculations, not_asked) = match asked {
+                Ok(asked) => asked,
+                Err(known) => return known,
             };
-            let queries = roles.into_iter().map(|(role, request)| {
-                let query = PlannedQuery {
-                    request,
-                    of_then: false,
-                };
-                let known = queries.iter().position(|known| *known == query);
-                let known = known.filter(|_| !self.apart.load(Ordering::SeqCst));
-                let place = known.unwrap_or_else(|| {
-                    queries.push(query);
-                    queries.len() - 1
+            let parts = parts
+                .into_iter()
+                .enumerate()
+                .map(|(part, (role, request))| {
+                    let query = PlannedQuery {
+                        request,
+                        of_then: false,
+                    };
+                    let known = queries.iter().position(|known| *known == query);
+                    let known = known.filter(|_| !self.apart.load(Ordering::SeqCst));
+                    let place = known.unwrap_or_else(|| {
+                        queries.push(query);
+                        queries.len() - 1
+                    });
+                    AnswerPart {
+                        query: QueryPosition(place),
+                        role,
+                        columns: columns(part),
+                        most_rows,
+                    }
                 });
-                QueryRole {
-                    query: QueryPosition(place),
-                    role,
-                }
-            });
             AskPlan::Answered {
-                queries: queries.collect(),
-                columns: columns(),
+                parts: parts.collect(),
+                not_asked,
                 calculations,
                 fallback: None,
             }

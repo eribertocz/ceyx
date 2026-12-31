@@ -2,23 +2,22 @@
 //! of its receipt says (CON-9.13, CON-9.15, RCT-2).
 
 use std::sync::Arc;
-use std::time::Duration;
 
 use ceyx_accipiter_client::{
     CallFailure, CallReport, JsonResult, QueryAnswer, QueryRequest, RequestIdentifier,
     ResultFormat, ResultStream,
 };
-use ceyx_arrow::ResultColumn;
 use ceyx_contracts::error::{ErrorClass, ErrorCode, Failure, RetryAfterSeconds};
 use ceyx_contracts::generated::PanelResultNotCurrentReason;
 use ceyx_limits::{SentQuery, WaitingQuery};
 use ceyx_planner::{PlannedQuery, PlannedRequest, QueryPosition};
-use ceyx_receipt_check::{ExpectedReceipt, ReceiptRefusal, ResultPart, VerifiedReceipt};
+use ceyx_receipt_check::{ExpectedReceipt, ReceiptRefusal, ResultPart};
 use ceyx_sign_in::session::StoredOpening;
 use tokio::sync::OwnedSemaphorePermit;
 use tokio::sync::mpsc::Sender;
 
 use super::context::CallContext;
+use super::outcome::{Answered, AnsweredRows, Entry, QueryEnd, QueryFailure, QueryUse, Step};
 use crate::failure::ViewingFailure;
 use crate::opening::{NotCurrent, Reopened, ends_a_session, reopened};
 use crate::records::QueryOutcome;
@@ -37,96 +36,6 @@ const TICKET_INVALID: &str = "ACC_SES_TICKET_INVALID";
 
 /// The most streams of an opening open at once (PRF-3.15).
 const MOST_STREAMS: u32 = 4;
-
-/// What a query tells the call.
-pub(crate) enum Step {
-    /// The columns of a stream, before its first rows, with its places among the streams open at once,
-    /// one for each ask that receives it.
-    Columns(
-        QueryPosition,
-        Vec<ResultColumn>,
-        Option<OwnedSemaphorePermit>,
-    ),
-    /// The next bytes of a stream.
-    Rows(QueryPosition, Vec<u8>),
-    /// It ended.
-    Ended(QueryPosition, Box<QueryEnd>),
-}
-
-/// How a query ended.
-pub(crate) struct QueryEnd {
-    /// Its verified answer, or why there is none.
-    pub(crate) outcome: Result<Answered, QueryFailure>,
-    /// The time it waited for Accipiter, the queue included (CON-10.7).
-    pub(crate) waited: Duration,
-}
-
-/// The verified answer of a query.
-pub(crate) struct Answered {
-    /// Its receipt.
-    pub(crate) receipt: VerifiedReceipt,
-    /// Its rows.
-    pub(crate) rows: AnsweredRows,
-}
-
-/// Where the rows of an answer are.
-pub(crate) enum AnsweredRows {
-    /// Here, whole.
-    Whole {
-        /// The result.
-        result: Arc<JsonResult>,
-        /// Whether a field may have more values than these (CON-9.14).
-        may_have_more: bool,
-    },
-    /// They passed.
-    Passed {
-        /// How many.
-        count: u64,
-        /// The rows kept to calculate from, `None` when they are not needed or are over the bound of
-        /// PRF-3.4.
-        kept: Option<KeptRows>,
-    },
-}
-
-/// The rows of a stream kept whole, within the bound of PRF-3.4.
-pub(crate) struct KeptRows {
-    /// The columns.
-    pub(crate) columns: Vec<ResultColumn>,
-    /// The rows.
-    pub(crate) rows: Vec<Vec<ceyx_contracts::document::AccipiterValue>>,
-}
-
-/// Why a query has no answer.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum QueryFailure {
-    /// It failed.
-    Failed(ViewingFailure),
-    /// The opening can no longer be answered at its own moment (CON-9.15).
-    NotCurrent(NotCurrent),
-}
-
-impl From<Failure> for QueryFailure {
-    fn from(failure: Failure) -> Self {
-        Self::Failed(failure.into())
-    }
-}
-
-/// What the call asks of a query besides its answer.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct QueryUse {
-    /// How many asks receive its rows as a stream.
-    pub(crate) streams: u32,
-    /// Whether its rows are kept to calculate from.
-    pub(crate) keeps_rows: bool,
-}
-
-/// How a query enters its queue.
-pub(crate) enum Entry {
-    /// It joined already, in the order of the plan, or found the queue full.
-    Joins(Result<WaitingQuery, Failure>, Option<OwnedSemaphorePermit>),
-    /// It waits whole, outside the queue, for a place among the streams open at once (CON-32.3).
-    AwaitsStream,
-}
 
 /// One query while it lasts. Dropping it leaves the queue, and closes its call to Accipiter, which
 /// cancels it there (CON-9.5).

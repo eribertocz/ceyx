@@ -12,9 +12,9 @@ use ceyx_contracts::generated::{
 use ceyx_limits::WorkClass;
 use ceyx_sign_in::session::StoredOpening;
 
+use super::accepted::AcceptedCall;
 use super::asks::{AskCourse, AskNames, Known, Progress, progress_of, with_streams_apart};
 use super::context::{CallContext, Planned};
-use super::course::AcceptedCall;
 use crate::failure::ViewingFailure;
 use crate::opening::Registry;
 use crate::pass::as_reader;

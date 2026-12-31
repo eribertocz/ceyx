@@ -5,23 +5,24 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Duration;
 
-use ceyx_context_calculations::{Calculate, HeldResult};
+use ceyx_context_calculations::Calculate;
 use ceyx_contracts::document::{AccipiterValue, SafeInteger};
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::frames::{StreamState, VerifiedTail};
 use ceyx_contracts::generated::{
-    ErrorDocument, Instant, PanelResultCalculatedColumn, PanelResultConfidence,
-    PanelResultContract, PanelResultDocument, PanelResultFailedQuery, PanelResultFailedQueryRole,
-    PanelResultFallback, PanelResultFallbackReason, PanelResultFallbackType, PanelResultMember,
-    PanelResultMore, PanelResultNotCurrent, PanelResultNoticesItem, PanelResultReceipt,
-    PanelResultReceiptRole, PanelResultState, PanelResultTiming, Uuid,
+    ErrorDocument, Instant, PanelRequestAskPart, PanelResultCalculatedColumn, PanelResultCardPart,
+    PanelResultCardPartRole, PanelResultContract, PanelResultDocument, PanelResultFallback,
+    PanelResultFallbackReason, PanelResultFallbackType, PanelResultMember, PanelResultMore,
+    PanelResultNotCurrent, PanelResultReceiptRole, PanelResultState, PanelResultTiming, Uuid,
 };
 use ceyx_planner::QueryPosition;
-use ceyx_receipt_check::VerifiedReceipt;
 
 use super::asks::{Answering, AskNames, Known};
+use super::calculated::{Calculated, calculated};
 use super::columns::columns_of;
-use super::query::{Answered, AnsweredRows, QueryEnd, QueryFailure};
+use super::gathered::{FoundPart, Gathered, NoAnswer, gathered};
+use super::outcome::{AnsweredRows, QueryEnd};
+use super::trust::Trust;
 use crate::failure::ViewingFailure;
 use crate::opening::NotCurrent;
 
@@ -41,6 +42,8 @@ pub(super) struct Making<'a> {
     pub(super) timing: PanelResultTiming,
     /// The calculations of Ceyx.
     pub(super) calculations: &'a dyn Calculate,
+    /// The "today" of the session of the opening (PRI-12).
+    pub(super) today: &'a Instant,
     /// The type of the panel, when it can be shown as its own table (CON-10.7).
     pub(super) panel_type: Option<PanelResultFallbackType>,
 }
@@ -64,137 +67,6 @@ fn milliseconds(time: Duration) -> SafeInteger {
     SafeInteger::from(whole.min(MOST_MILLISECONDS))
 }
 
-/// What the receipts of an answer say together (CON-10.7).
-struct Trust {
-    /// Each receipt with its role.
-    receipts: Vec<PanelResultReceipt>,
-    /// The oldest moment of the data, none when one has none.
-    data_as_of: Option<Instant>,
-    /// The weakest confidence.
-    confidence: PanelResultConfidence,
-    /// Every notice, once.
-    notices: Vec<PanelResultNoticesItem>,
-}
-
-/// An instant as the contracts write it, as something that is ordered: its seconds, then its
-/// fraction.
-fn ordered(instant: &Instant) -> (&str, &str) {
-    let text = instant.as_str().trim_end_matches('Z');
-    let (seconds, fraction) = text.split_once('.').unwrap_or((text, ""));
-    (seconds, fraction.trim_end_matches('0'))
-}
-
-/// How weak `confidence` is.
-const fn weakness(confidence: PanelResultConfidence) -> u8 {
-    match confidence {
-        PanelResultConfidence::Verifiable => 0,
-        PanelResultConfidence::VerifiableWithWarnings => 1,
-        PanelResultConfidence::NotReproducible => 2,
-    }
-}
-
-impl Trust {
-    /// What `receipts` say; `None` without one.
-    fn of(receipts: &[(PanelResultReceiptRole, &VerifiedReceipt)]) -> Option<Self> {
-        let verified = || receipts.iter().map(|(_, receipt)| *receipt);
-        let moments: Option<Vec<&Instant>> = verified().map(VerifiedReceipt::data_as_of).collect();
-        let oldest = moments.and_then(|moments| {
-            let oldest = moments.into_iter().min_by_key(|instant| ordered(instant));
-            oldest.cloned()
-        });
-        let weakest = verified()
-            .map(VerifiedReceipt::confidence)
-            .max_by_key(|confidence| weakness(*confidence))?;
-        let is_said = |notice: &PanelResultNoticesItem| {
-            verified().any(|receipt| receipt.notices().contains(notice))
-        };
-        Some(Self {
-            receipts: receipts
-                .iter()
-                .map(|(role, receipt)| PanelResultReceipt {
-                    from_cache: receipt.from_cache(),
-                    id: receipt.request_id().0.clone(),
-                    receipt: receipt.receipt().0.clone(),
-                    role: *role,
-                })
-                .collect(),
-            data_as_of: oldest,
-            confidence: weakest,
-            notices: PanelResultNoticesItem::ALL
-                .into_iter()
-                .filter(is_said)
-                .collect(),
-        })
-    }
-}
-
-/// The queries of an ask, once every one ended.
-struct Gathered<'a> {
-    /// The answer whose rows are those of the ask.
-    main: &'a Answered,
-    /// The verified receipt of each query that answered.
-    receipts: Vec<(PanelResultReceiptRole, &'a VerifiedReceipt)>,
-    /// The answers beside the main one, with their role.
-    beside: Vec<(PanelResultReceiptRole, &'a Answered)>,
-    /// The queries that failed.
-    failed: Vec<PanelResultFailedQuery>,
-}
-
-/// Why an ask has no answer: what the whole answer says then.
-enum NoAnswer {
-    /// The failure of the query of its rows.
-    Failed(ViewingFailure),
-    /// The opening is no longer current.
-    NotCurrent(NotCurrent),
-}
-
-impl From<&QueryFailure> for NoAnswer {
-    fn from(failure: &QueryFailure) -> Self {
-        match failure {
-            QueryFailure::Failed(failure) => Self::Failed(failure.clone()),
-            QueryFailure::NotCurrent(not_current) => Self::NotCurrent(*not_current),
-        }
-    }
-}
-
-/// Gathers what `ends` say of the queries of `answering`.
-fn gathered<'a>(
-    answering: &Answering,
-    ends: &'a Ends,
-    request_id: &Uuid,
-) -> Result<Gathered<'a>, NoAnswer> {
-    let internal = || NoAnswer::Failed(Failure::internal().into());
-    let mut main = None;
-    let (mut receipts, mut beside, mut failed) = (Vec::new(), Vec::new(), Vec::new());
-    for (index, role) in answering.queries.iter().enumerate() {
-        let end = ends.get(&role.query).ok_or_else(internal)?;
-        match &end.outcome {
-            Ok(answered) => {
-                receipts.push((role.role, &answered.receipt));
-                if index == 0 {
-                    main = Some(answered);
-                } else {
-                    beside.push((role.role, answered));
-                }
-            }
-            Err(failure) => match NoAnswer::from(failure) {
-                NoAnswer::Failed(failure) if index > 0 => failed.push(PanelResultFailedQuery {
-                    error: Box::new(failure.document(request_id)),
-                    role: PanelResultFailedQueryRole::from_text(role.role.as_str())
-                        .ok_or_else(internal)?,
-                }),
-                no_answer => return Err(no_answer),
-            },
-        }
-    }
-    Ok(Gathered {
-        main: main.ok_or_else(internal)?,
-        receipts,
-        beside,
-        failed,
-    })
-}
-
 impl Making<'_> {
     /// A document with what every answer has, in `state`.
     fn document(&self, state: PanelResultState) -> PanelResultDocument {
@@ -216,6 +88,7 @@ impl Making<'_> {
             panel: self.names.panel.clone(),
             part: self.names.result_part(),
             partial: None,
+            parts: None,
             receipts: None,
             rows: None,
             sequence: self.names.sequence,
@@ -271,58 +144,86 @@ impl Making<'_> {
         let AnsweredRows::Whole {
             result,
             may_have_more,
-        } = &gathered.main.rows
+        } = &gathered.value.answered.rows
         else {
             return Err(Failure::internal());
         };
         let trust = Trust::of(&gathered.receipts).ok_or_else(Failure::internal)?;
-        let columns = columns_of(&answering.columns, &result.columns);
-        let held = HeldResult::new(&result.columns, &result.rows);
-        let (calculated, fallback) = self.calculated(answering, held)?;
+        let columns = columns_of(&gathered.value.planned.columns, &result.columns);
+        let parts = self.parts(&gathered)?;
         let is_of_members = self.names.filter.is_some();
+        let found_none = result.rows.is_empty() && parts.iter().all(|part| part.rows.is_empty());
         let state = if !gathered.failed.is_empty() {
             PanelResultState::Partial
-        } else if result.rows.is_empty() && !is_of_members {
-            PanelResultState::NoResults
+        } else if found_none && !is_of_members {
+            // Its receipts, and nothing else.
+            return Ok(PanelResultDocument {
+                confidence: Some(trust.confidence),
+                data_as_of: trust.data_as_of,
+                notices: Some(trust.notices),
+                receipts: Some(trust.receipts),
+                ..self.document(PanelResultState::NoResults)
+            });
         } else {
             PanelResultState::Ready
         };
-        let has_rows = state != PanelResultState::NoResults;
+        let (calculated, fallback) = self.calculated(answering, &gathered)?;
         let more = PanelResultMore {
             after: None,
             remain: *may_have_more,
             total: None,
         };
-        let rows = if is_of_members {
-            Vec::new()
-        } else {
-            result.rows.clone()
-        };
+        let members = is_of_members.then(|| members_of(&result.rows, &gathered.beside));
+        let rows = members
+            .as_ref()
+            .map_or_else(|| result.rows.clone(), |_| Vec::new());
         Ok(PanelResultDocument {
-            calculated: calculated.filter(|_| has_rows),
-            columns: match has_rows {
-                true => Some(columns.ok_or_else(Failure::internal)?),
-                false => None,
-            },
+            calculated,
+            columns: Some(columns.ok_or_else(Failure::internal)?),
             confidence: Some(trust.confidence),
             data_as_of: trust.data_as_of,
             fallback,
-            members: is_of_members.then(|| members_of(&result.rows, &gathered.beside)),
+            members,
             more: is_of_members.then_some(more),
             notices: Some(trust.notices),
             partial: (!gathered.failed.is_empty()).then_some(gathered.failed),
+            parts: (!parts.is_empty()).then_some(parts),
             receipts: Some(trust.receipts),
-            rows: has_rows.then_some(rows),
+            rows: Some(rows),
             ..self.document(state)
         })
     }
 
-    /// What Ceyx calculates from `held`, `None` when the result is over the bound of PRF-3.4: the
-    /// values are then delivered without it, and `fallback` says so (CON-10.10).
+    /// The parts of a card beside its value, each as Accipiter gave it (CON-10.19); none for any other
+    /// panel.
+    fn parts(&self, gathered: &Gathered<'_>) -> Result<Vec<PanelResultCardPart>, Failure> {
+        let is_card = self.panel_type == Some(PanelResultFallbackType::Kpi);
+        if !is_card || self.names.part != PanelRequestAskPart::Values {
+            return Ok(Vec::new());
+        }
+        let parts = gathered.beside.iter().filter_map(|found| {
+            let role = PanelResultCardPartRole::from_text(found.planned.role.as_str())?;
+            let AnsweredRows::Whole { result, .. } = &found.answered.rows else {
+                return Some(Err(Failure::internal()));
+            };
+            let columns = columns_of(&found.planned.columns, &result.columns);
+            let columns = columns.ok_or_else(Failure::internal);
+            Some(columns.map(|columns| PanelResultCardPart {
+                columns,
+                receipt: found.receipt.into(),
+                role,
+                rows: result.rows.clone(),
+            }))
+        });
+        parts.collect()
+    }
+
+    /// What Ceyx calculates beside the value, and the other form of the panel: when a result is over the
+    /// bound of PRF-3.4 the values are delivered without any calculation, and it says so (CON-10.10).
     fn calculated(
         &self,
         answering: &Answering,
-        held: Option<HeldResult<'_>>,
+        gathered: &Gathered<'_>,
     ) -> Result<
         (
             Option<Vec<PanelResultCalculatedColumn>>,
@@ -330,26 +231,24 @@ impl Making<'_> {
         ),
         Failure,
     > {
-        if answering.calculations.is_empty() {
-            return Ok((None, answering.fallback.clone()));
-        }
-        let Some(held) = held else {
-            let too_many = self.panel_type.map(|r#type| PanelResultFallback {
-                count: None,
-                limit: None,
-                reason: PanelResultFallbackReason::TooManyRowsToCalculate,
-                r#type,
-            });
-            return Ok((None, answering.fallback.clone().or(too_many)));
-        };
-        let columns = answering.calculations.iter().map(|asked| {
-            let column = self.calculations.column(asked, &held);
-            column.map_err(|_| Failure::internal())
-        });
-        Ok((
-            Some(columns.collect::<Result<_, _>>()?),
-            answering.fallback.clone(),
-        ))
+        let fallback = answering.fallback.clone();
+        let asked = &answering.calculations;
+        Ok(
+            match calculated(self.calculations, asked, gathered, self.today)? {
+                Calculated::Columns(columns) => {
+                    ((!columns.is_empty()).then_some(columns), fallback)
+                }
+                Calculated::TooManyRows => {
+                    let too_many = self.panel_type.map(|r#type| PanelResultFallback {
+                        count: None,
+                        limit: None,
+                        reason: PanelResultFallbackReason::TooManyRowsToCalculate,
+                        r#type,
+                    });
+                    (None, fallback.or(too_many))
+                }
+            },
+        )
     }
 
     /// The end of an answer whose rows passed as a stream, once each of its queries ended.
@@ -364,23 +263,18 @@ impl Making<'_> {
     ) -> Result<VerifiedTail, Box<ErrorDocument>> {
         let failed = |failure: ViewingFailure| Box::new(failure.document(self.request_id));
         let internal = || failed(Failure::internal().into());
-        let gathered =
-            gathered(answering, ends, self.request_id).map_err(|no_answer| match no_answer {
-                NoAnswer::Failed(failure) => failed(failure),
-                NoAnswer::NotCurrent(_) => internal(),
-            })?;
-        let AnsweredRows::Passed { count, kept } = &gathered.main.rows else {
-            return Err(internal());
+        let gathered = match gathered(answering, ends, self.request_id) {
+            Ok(gathered) => gathered,
+            Err(NoAnswer::Failed(failure)) => return Err(failed(failure)),
+            Err(NoAnswer::NotCurrent(_)) => return Err(internal()),
         };
         let trust = Trust::of(&gathered.receipts).ok_or_else(internal)?;
-        let held = kept.as_ref();
-        let held = held.and_then(|kept| HeldResult::new(&kept.columns, &kept.rows));
-        let calculated = self.calculated(answering, held);
+        let calculated = self.calculated(answering, &gathered);
         let (calculated, fallback) = calculated.map_err(|failure| failed(failure.into()))?;
         Ok(VerifiedTail {
             state: if !gathered.failed.is_empty() {
                 StreamState::Partial(gathered.failed)
-            } else if *count == 0 {
+            } else if gathered.value.rows() == 0 {
                 StreamState::NoResults
             } else {
                 StreamState::Ready
@@ -400,16 +294,16 @@ impl Making<'_> {
 
 /// The members a filter offers, those of `rows`, each with whether it has data under the other
 /// filters when that was asked too (CON-9.14).
-fn members_of(
-    rows: &[Vec<AccipiterValue>],
-    beside: &[(PanelResultReceiptRole, &Answered)],
-) -> Vec<PanelResultMember> {
-    let with_data = beside
-        .iter()
-        .find_map(|(role, answered)| match (role, &answered.rows) {
-            (PanelResultReceiptRole::HasData, AnsweredRows::Whole { result, .. }) => Some(result),
-            _ => None,
-        });
+fn members_of(rows: &[Vec<AccipiterValue>], beside: &[FoundPart<'_>]) -> Vec<PanelResultMember> {
+    let with_data =
+        beside
+            .iter()
+            .find_map(|found| match (found.planned.role, &found.answered.rows) {
+                (PanelResultReceiptRole::HasData, AnsweredRows::Whole { result, .. }) => {
+                    Some(result)
+                }
+                _ => None,
+            });
     rows.iter()
         .filter_map(|row| row.first())
         .map(|value| PanelResultMember {

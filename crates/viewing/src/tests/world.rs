@@ -12,22 +12,20 @@ use ceyx_accipiter_client::{
     RequestIdentifier, TokenStanding,
 };
 use ceyx_clock_and_randomness::{Clock, ManualClock, SystemClock, WallTime};
-use ceyx_context_calculations::{Calculate, CalculationRefusal, HeldResult};
+use ceyx_context_calculations::ExactCalculations;
 use ceyx_contracts::document::{
     ContractName, ContractVersion, DocumentLimits, Identifier, MaxDepth, MaxDocumentBytes,
     read_document,
 };
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_contracts::generated::{
-    DashboardDocument, Decimal, Identity, Instant, OpeningDocument, PanelRequestDocument,
-    PanelRequestScreen, PanelResultCalculatedColumn, PanelResultCalculatedValue, PanelResultPair,
-    Uuid, read_dashboard, read_panel_request,
+    DashboardDocument, Identity, Instant, OpeningDocument, PanelRequestDocument,
+    PanelRequestScreen, Uuid, read_dashboard, read_panel_request,
 };
 use ceyx_crypto::SystemRandomness;
 use ceyx_delivery::{CatalogFuture, CatalogOfPerson, Delivery};
 use ceyx_http_client::HttpClient;
 use ceyx_limits::{Maximums, PersonQueues, ServerLoad};
-use ceyx_planner::CalculationAsked;
 use ceyx_receipt_check::{
     FingerprintWorkers, KeysFuture, KeysUnavailable, ReceiptChecker, ReceiptKeyring, ReceiptKeys,
 };
@@ -289,48 +287,6 @@ impl ReceiptKeys for OfLaboratory {
     }
 }
 
-/// A rank that says one value for each row it was given.
-struct Ranks;
-
-impl Calculate for Ranks {
-    fn column(
-        &self,
-        asked: &CalculationAsked,
-        result: &HeldResult<'_>,
-    ) -> Result<PanelResultCalculatedColumn, CalculationRefusal> {
-        let value = |place: usize| PanelResultCalculatedValue {
-            not_computed: None,
-            value: Decimal::parse(&(place + 1).to_string()),
-        };
-        Ok(PanelResultCalculatedColumn {
-            kind: asked.kind,
-            label: asked.label.clone(),
-            name: asked.name.clone(),
-            of: asked.of.clone(),
-            values: (0..result.rows().len()).map(value).collect(),
-        })
-    }
-
-    fn pairs(
-        &self,
-        _: &[String],
-        _: &HeldResult<'_>,
-        _: &HeldResult<'_>,
-    ) -> Result<Vec<PanelResultPair>, CalculationRefusal> {
-        Err(CalculationRefusal::ColumnMissing)
-    }
-
-    fn paired_column(
-        &self,
-        _: &CalculationAsked,
-        _: &[PanelResultPair],
-        _: &HeldResult<'_>,
-        _: &HeldResult<'_>,
-    ) -> Result<PanelResultCalculatedColumn, CalculationRefusal> {
-        Err(CalculationRefusal::ColumnMissing)
-    }
-}
-
 /// The session of Ana.
 pub(super) fn session() -> SequenceName {
     SequenceName::new("session/ana").unwrap()
@@ -424,7 +380,7 @@ impl World {
             delivery: Arc::new(Delivery),
             planner: planner.clone(),
             receipts: Arc::new(ReceiptChecker::new(Arc::new(keyring), workers)),
-            calculations: Arc::new(Ranks),
+            calculations: Arc::new(ExactCalculations::new()),
             records: records.clone(),
             dashboards: Arc::new(Published {
                 definition: Arc::new(definition()),

@@ -8,14 +8,14 @@ use ceyx_contracts::document::{Identifier, Node, SafeInteger};
 use ceyx_contracts::frames::{AskPosition, MOST_OPEN_STREAMS, StreamPart};
 use ceyx_contracts::generated::{
     PanelRequestAsk, PanelRequestAskPart, PanelResultFallback, PanelResultFallbackType,
-    PanelResultPart, PanelResultReceiptRole,
+    PanelResultPart,
 };
 use ceyx_planner::{
-    AskPlan, CalculationAsked, Plan, PlannedColumn, PlannedRequest, QueryPosition, QueryRole,
+    AnswerPart, AskPlan, CalculationAsked, PartNotAsked, Plan, PlannedRequest, QueryPosition,
 };
 use tokio::sync::OwnedSemaphorePermit;
 
-use super::query::QueryEnd;
+use super::outcome::QueryEnd;
 use crate::failure::ViewingFailure;
 use crate::view::node::{identifier, member, text};
 
@@ -94,10 +94,10 @@ pub(crate) enum Known {
 /// What answers an ask.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Answering {
-    /// The queries, the one whose rows are the answer first.
-    pub(crate) queries: Vec<QueryRole>,
-    /// The columns of the answer.
-    pub(crate) columns: Vec<PlannedColumn>,
+    /// The parts, that of the value first: its rows are those of the answer.
+    pub(crate) parts: Vec<AnswerPart>,
+    /// The parts that could not be asked.
+    pub(crate) not_asked: Vec<PartNotAsked>,
     /// What Ceyx calculates.
     pub(crate) calculations: Vec<CalculationAsked>,
     /// The other form known before asking.
@@ -107,7 +107,7 @@ pub(crate) struct Answering {
 impl Answering {
     /// The query whose rows are the answer.
     pub(crate) fn main(&self) -> Option<QueryPosition> {
-        self.queries.first().map(|role| role.query)
+        self.parts.first().map(|part| part.query)
     }
 }
 
@@ -151,9 +151,7 @@ impl AskCourse {
     ) -> Self {
         let pending = match &progress {
             Progress::Known(_) => BTreeSet::new(),
-            Progress::Running(answering) => {
-                answering.queries.iter().map(|role| role.query).collect()
-            }
+            Progress::Running(answering) => answering.parts.iter().map(|part| part.query).collect(),
         };
         Self {
             position,
@@ -182,27 +180,15 @@ impl AskCourse {
     }
 }
 
-/// The query whose rows are the answer that `queries` feed: the others are beside it.
-fn main_of(queries: &mut [QueryRole]) -> Option<&mut QueryRole> {
-    let is_main = |role: &QueryRole| {
-        matches!(
-            role.role,
-            PanelResultReceiptRole::Values | PanelResultReceiptRole::Members
-        )
-    };
-    let main = queries.iter().position(is_main).unwrap_or_default();
-    queries.get_mut(main)
-}
-
 /// `plan`, where a result that travels as a stream to more asks than streams may be open at once is
 /// asked again for the ones over: they would wait for a place that the others hold (CON-32.3).
 pub(crate) fn with_streams_apart(mut plan: Plan) -> Plan {
     let mut receivers: BTreeMap<QueryPosition, (QueryPosition, usize)> = BTreeMap::new();
     for ask in &mut plan.asks {
-        let AskPlan::Answered { queries, .. } = ask else {
+        let AskPlan::Answered { parts, .. } = ask else {
             continue;
         };
-        let Some(main) = main_of(queries) else {
+        let Some(main) = parts.first_mut() else {
             continue;
         };
         let Some(query) = plan.queries.get(main.query.0) else {
@@ -230,19 +216,15 @@ pub(crate) fn progress_of(plan: AskPlan) -> Progress {
         AskPlan::Refused(failure) => Progress::Known(Known::Failed(failure.into())),
         AskPlan::WaitingForFilter(filters) => Progress::Known(Known::WaitingFor(filters)),
         AskPlan::Answered {
-            mut queries,
-            columns,
+            parts,
+            not_asked,
             calculations,
             fallback,
-        } => {
-            let main = main_of(&mut queries).map(|main| *main);
-            queries.sort_by_key(|role| Some(*role) != main);
-            Progress::Running(Answering {
-                queries,
-                columns,
-                calculations,
-                fallback,
-            })
-        }
+        } => Progress::Running(Answering {
+            parts,
+            not_asked,
+            calculations,
+            fallback,
+        }),
     }
 }

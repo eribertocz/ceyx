@@ -3,20 +3,27 @@
 //!
 //! - `limits` and `accept`: what refuses the whole call, and the plan of its asks.
 //! - `course`: the one loop of a call; `frames`: where it writes; `asks`: how far each ask is.
+//! - `accepted`: a call that passed them.
 //! - `query`: one query from the queue to its verdict; `stream`: its rows as they pass.
-//! - `answer`: the documents of the answers; `columns`: their columns.
+//! - `answer`: the documents of the answers, from the parts `gathered`, their `columns`, what their
+//!   receipts say (`trust`) and what Ceyx adds (`calculated`).
 
 mod accept;
+mod accepted;
 mod answer;
 mod asks;
+mod calculated;
 mod columns;
 mod context;
 mod course;
 mod frames;
+mod gathered;
 mod limits;
+mod outcome;
 mod query;
 mod stream;
+mod trust;
 
 pub(crate) use accept::{accepted, opening_of};
-pub use course::AcceptedCall;
+pub use accepted::AcceptedCall;
 pub use limits::check_request;

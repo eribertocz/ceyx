@@ -226,7 +226,7 @@ async fn con_1_2_a_wrong_body_that_opens_is_refused_at_its_place() {
     let cases = [
         (with(r#","open":"x""#), unknown, "/open"),
         (with(r#","draft":true"#), unknown, "/draft"),
-        (with(r#","view":{}"#), missing, "/view/state"),
+        (with(r#","view":{}"#), missing, "/view/stored"),
         (with(r#","as_of":"now""#), invalid, "/as_of"),
         (with(r#","as_of":{}"#), missing, "/as_of/instant"),
         (

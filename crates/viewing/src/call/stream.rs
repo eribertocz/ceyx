@@ -6,15 +6,15 @@ use std::time::Duration;
 use ceyx_accipiter_client::{CallReport, RequestIdentifier, ResultStream};
 use ceyx_arrow::{ResultReader, StreamMessages};
 use ceyx_context_calculations::MOST_ROWS;
+use ceyx_contracts::document::AccipiterValue;
 use ceyx_contracts::error::Failure;
 use ceyx_limits::SentQuery;
 use ceyx_receipt_check::{ExpectedReceipt, ReceiptByIdentifier, ReceiptFuture};
 
 use tokio::sync::OwnedSemaphorePermit;
 
-use super::query::{
-    Answered, AnsweredRows, KeptRows, QueryFailure, QueryTask, Step, rejected_for_a_limit,
-};
+use super::outcome::{Answered, AnsweredRows, KeptRows, QueryFailure, Step};
+use super::query::{QueryTask, rejected_for_a_limit};
 use crate::failure::ViewingFailure;
 use crate::records::QueryOutcome;
 
@@ -30,7 +30,7 @@ struct Keeping {
     /// The bytes that passed.
     bytes: usize,
     /// The rows; `None` once they are over the bound.
-    rows: Option<Vec<Vec<ceyx_contracts::document::AccipiterValue>>>,
+    rows: Option<Vec<Vec<AccipiterValue>>>,
 }
 
 impl Keeping {
@@ -59,9 +59,9 @@ impl Keeping {
     /// check of the stream, not here.
     fn read(
         &mut self,
-        mut rows: Vec<Vec<ceyx_contracts::document::AccipiterValue>>,
+        mut rows: Vec<Vec<AccipiterValue>>,
         mut bytes: &[u8],
-    ) -> Option<Vec<Vec<ceyx_contracts::document::AccipiterValue>>> {
+    ) -> Option<Vec<Vec<AccipiterValue>>> {
         while let Some(message) = self.messages.next(&mut bytes).ok()? {
             let Some(batch) = self.reader.read(message).ok()? else {
                 continue;

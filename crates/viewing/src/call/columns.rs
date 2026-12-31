@@ -8,8 +8,8 @@ use ceyx_contracts::generated::{
 };
 use ceyx_planner::PlannedColumn;
 
-/// The columns `found` in a result, in their order, each with what `planned` says of it; `None` when
-/// one was not planned: the plan and the result do not fit.
+/// The columns `found` in a result, in their order, each by the name `planned` gives it in the answer
+/// (CON-10.19); `None` when one was not planned: the plan and the result do not fit.
 pub(super) fn columns_of(
     planned: &[PlannedColumn],
     found: &[ResultColumn],
@@ -17,7 +17,9 @@ pub(super) fn columns_of(
     found
         .iter()
         .map(|column| {
-            let planned = planned.iter().find(|planned| planned.name == column.name)?;
+            let planned = planned
+                .iter()
+                .find(|planned| planned.output == column.name)?;
             column_of(planned, column)
         })
         .collect()
@@ -40,7 +42,7 @@ fn column_of(planned: &PlannedColumn, found: &ResultColumn) -> Option<PanelResul
         element: form.element.as_deref().cloned(),
         item: planned.item.clone(),
         label: planned.label.clone(),
-        name: found.name.clone(),
+        name: planned.name.clone(),
         nullable: found.nullable,
         precision,
         scale: form.scale,

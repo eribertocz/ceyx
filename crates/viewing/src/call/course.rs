@@ -8,10 +8,10 @@ use std::time::Duration;
 use ceyx_accipiter_client::ResultFormat;
 use ceyx_arrow::ResultColumn;
 use ceyx_contracts::error::Failure;
-use ceyx_contracts::frames::{CallFrames, Frame, FrameRefusal, ResultHead, ResultTail};
+use ceyx_contracts::frames::{Frame, FrameRefusal, ResultHead, ResultTail};
 use ceyx_planner::{PlannedRequest, QueryPosition};
 use tokio::sync::OwnedSemaphorePermit;
-use tokio::sync::mpsc::{Receiver, Sender, UnboundedReceiver, channel};
+use tokio::sync::mpsc::{Receiver, Sender, channel};
 use tokio::task::{AbortHandle, JoinSet};
 
 use super::answer::{Making, timing_of};
@@ -19,77 +19,26 @@ use super::asks::{AskCourse, Progress};
 use super::columns::columns_of;
 use super::context::CallContext;
 use super::frames::{Over, Writing, out_of_order};
-use super::query::{Entry, QueryEnd, QueryTask, QueryUse, Step};
+use super::outcome::{Entry, QueryEnd, QueryUse, Step};
+use super::query::QueryTask;
 use crate::failure::ViewingFailure;
-use crate::opening::{CallPlace, Control};
-use crate::sink::FrameSink;
-
-/// The time of a whole call, its wait in the queue included (PRF-4.11).
-const CALL_TIME: Duration = Duration::from_mins(2);
-
-/// How long the last answers of a call at its time may still take to be written.
-const LAST_ANSWERS: Duration = Duration::from_secs(10);
 
 /// How many steps of the queries wait to be written: a slow browser slows the queries, and holds no
 /// memory (CON-10.2).
 const WAITING_STEPS: usize = 8;
 
-/// A call accepted, which answers when it is run. Dropped, at any moment, it cancels in Accipiter the
-/// queries it still has there, and takes the others off the queue (CON-9.5).
-pub struct AcceptedCall {
+/// A call while it runs.
+pub(super) struct Course<'a> {
     /// What its queries share.
     pub(super) context: Arc<CallContext>,
-    /// Its asks, in the order of the request.
-    pub(super) asks: Vec<AskCourse>,
-    /// What it is told.
-    pub(super) control: UnboundedReceiver<Control>,
-    /// Its place among the calls of its opening.
-    pub(super) place: CallPlace,
-}
-
-impl AcceptedCall {
-    /// Answers every ask on `sink`, each as soon as it is ready and verified, until its `end`
-    /// (CON-32). It returns once nothing of the call is left; it ends without `end` when the
-    /// connection or the session ended.
-    pub async fn run(self, sink: &dyn FrameSink) {
-        let Self {
-            context,
-            asks,
-            control,
-            place,
-        } = self;
-        let Some(frames) = u32::try_from(asks.len()).ok().and_then(CallFrames::new) else {
-            return;
-        };
-        let time = CALL_TIME.saturating_sub(context.since(context.received));
-        let clock = Arc::clone(&context.ports.clock);
-        let limits = (clock, time + LAST_ANSWERS);
-        let mut course = Course {
-            writing: Writing::new(sink, frames, control, limits),
-            context,
-            asks,
-            tasks: JoinSet::new(),
-            queries: BTreeMap::new(),
-        };
-        // Without its `end`, the browser knows that the call broke (CON-32.4).
-        let _end = course.answered(time).await;
-        course.tasks.shutdown().await;
-        drop(place);
-    }
-}
-
-/// A call while it runs.
-struct Course<'a> {
-    /// What its queries share.
-    context: Arc<CallContext>,
     /// Its asks.
-    asks: Vec<AskCourse>,
+    pub(super) asks: Vec<AskCourse>,
     /// Where its frames go.
-    writing: Writing<'a>,
+    pub(super) writing: Writing<'a>,
     /// Its queries, in course.
-    tasks: JoinSet<()>,
+    pub(super) tasks: JoinSet<()>,
     /// What stops each of them.
-    queries: BTreeMap<QueryPosition, AbortHandle>,
+    pub(super) queries: BTreeMap<QueryPosition, AbortHandle>,
 }
 
 /// What happened next in a call.
@@ -108,7 +57,7 @@ enum Next {
 
 impl Course<'_> {
     /// Answers every ask within `time`.
-    async fn answered(&mut self, time: Duration) -> Result<(), Over> {
+    pub(super) async fn answered(&mut self, time: Duration) -> Result<(), Over> {
         let mut time_out = self.context.ports.clock.sleep(time);
         let (steps, mut told) = channel(WAITING_STEPS);
         self.start(&steps);
@@ -175,17 +124,18 @@ impl Course<'_> {
         self.asks.iter().any(|ask| ask.waits_for(query))
     }
 
-    /// What the asks use `query` for.
+    /// What the asks use `query` for: its rows are kept when something is calculated beside or from
+    /// them.
     fn use_of(&self, query: QueryPosition) -> QueryUse {
-        let asks = self.asks.iter();
-        let (mut streams, mut keeps_rows) = (0, false);
-        for ask in asks.filter(|ask| ask.rows_of() == Some(query)) {
-            streams += u32::from(ask.names.stream_part().is_some());
-            keeps_rows |= matches!(&ask.progress, Progress::Running(answering) if !answering.calculations.is_empty());
-        }
+        let receivers = self.asks.iter().filter(|ask| ask.rows_of() == Some(query));
+        let streams = receivers.filter(|ask| ask.names.stream_part().is_some());
+        let calculates = |ask: &AskCourse| match &ask.progress {
+            Progress::Running(answering) => !answering.calculations.is_empty(),
+            Progress::Known(_) => false,
+        };
         QueryUse {
-            streams,
-            keeps_rows,
+            streams: u32::try_from(streams.count()).unwrap_or(u32::MAX),
+            keeps_rows: (self.asks.iter()).any(|ask| ask.waits_for(query) && calculates(ask)),
         }
     }
 
@@ -217,6 +167,7 @@ impl Course<'_> {
             request_id: &context.reader.request_id,
             timing: timing_of(total, waited),
             calculations: &*context.ports.calculations,
+            today: &context.planned.session.reference_time,
             panel_type: ask.panel_type,
         }
     }
@@ -264,8 +215,12 @@ impl Course<'_> {
             let Progress::Running(answering) = &ask.progress else {
                 continue;
             };
+            let columns = answering
+                .parts
+                .first()
+                .map_or(&[][..], |part| &part.columns);
             let head = match (
-                columns_of(&answering.columns, found),
+                columns_of(columns, found),
                 ask.names.panel.clone(),
                 ask.names.stream_part(),
             ) {
