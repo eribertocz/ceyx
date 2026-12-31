@@ -110,6 +110,18 @@ form of the report is CON-6 (11.3); the rules it applies are CON-36, here.
   happens: the panel takes its honest form or its table view with the reason (state
   `fallback`, CON-10; CHT-3.3, CHT-6.1, MAP-4.4), for the author as for any reader, and the
   editor shows those panel states beside the findings (EDT-21).
+- **CON-36.8.** **The check of 0.5.0**, with which the first dashboards are published. It has every
+  rule of the stages `form` and `accessibility`, and of `catalog` those the definition and the
+  catalog decide alone: `CYX_CHECK_REFERENCE_BROKEN`, `CYX_CHECK_REFERENCE_RENAMED`,
+  `CYX_CHECK_TARGET_UNIT`, `CYX_CHECK_CONSTANT_UNIT` and `CYX_CHECK_LIBRARY_PANEL`. Its
+  `rules_version` is 1. Until `design_defaults` is filled (0.7.0, CON-12.12), its set 1 counts as
+  available and any other is `CYX_CHECK_TYPE_NOT_AVAILABLE`. `kpi` is the only type of panel, so a
+  dashboard with a panel of another type is not published before the version that brings it. It asks Accipiter nothing beyond the catalog, plans no query and offers no
+  fix: `queries` and every `fixes` are `[]`. The other rules, the counts of queries and the fixes
+  enter with 0.10.0, which raises `rules_version` (CON-6.7). Until then what they would find is
+  seen where it happens, in the state of the panel (CON-10). A person whose catalog is empty, or
+  who has none now, can publish nothing that names the model: each item is
+  `CYX_CHECK_REFERENCE_BROKEN`.
 
 ## Errors
 
@@ -136,3 +148,4 @@ errors of asking for the check are in 11.3.
 | 14 | A tab with 7 map panels | `CYX_CHECK_TAB_MAPS` | CON-36.6 |
 | 15 | A pie whose field has 9 members in the data | No finding of the check; the panel falls back to bars and says why, and the editor lists that state | CON-36.7 |
 | 16 | An administrator changes any configuration value | No level and no threshold of this file changes | CON-36.1 |
+| 17 | In 0.5.0: a definition for each code of CON-36.8 and one without it; a KPI card whose two metrics cannot be combined; the same definition checked twice | The finding, and none; `publishable` is `true`; the same bytes, with `queries` and `fixes` `[]` | CON-36.8, CON-6.2 |

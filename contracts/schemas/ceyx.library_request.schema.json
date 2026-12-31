@@ -494,6 +494,132 @@
         }
       }
     },
+    "publish": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "request",
+        "on",
+        "draft"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.library_request"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "request": {
+          "const": "publish"
+        },
+        "on": {
+          "$ref": "common.schema.json#/$defs/identity"
+        },
+        "draft": {
+          "$ref": "common.schema.json#/$defs/identity"
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      }
+    },
+    "restore": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "request",
+        "on",
+        "version"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.library_request"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "request": {
+          "const": "restore"
+        },
+        "on": {
+          "$ref": "common.schema.json#/$defs/identity"
+        },
+        "version": {
+          "$ref": "common.schema.json#/$defs/identity"
+        }
+      }
+    },
+    "download_definition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "request",
+        "on"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.library_request"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "request": {
+          "const": "download_definition"
+        },
+        "on": {
+          "$ref": "common.schema.json#/$defs/identity"
+        },
+        "version": {
+          "$ref": "common.schema.json#/$defs/identity"
+        }
+      }
+    },
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "contract_version",
+        "request",
+        "version"
+      ],
+      "properties": {
+        "contract": {
+          "const": "ceyx.library_request"
+        },
+        "contract_version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+        },
+        "request": {
+          "const": "check"
+        },
+        "version": {
+          "$ref": "common.schema.json#/$defs/identity"
+        },
+        "tab": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "panel": {
+          "$ref": "common.schema.json#/$defs/id"
+        }
+      }
+    },
     "search": {
       "type": "object",
       "additionalProperties": false,
@@ -572,6 +698,7 @@
         "endorse",
         "remove_endorsement",
         "download_definition",
+        "check",
         "search"
       ]
     }
@@ -769,7 +896,7 @@
         }
       },
       "then": {
-        "$ref": "#/$defs/later"
+        "$ref": "#/$defs/publish"
       }
     },
     {
@@ -784,7 +911,7 @@
         }
       },
       "then": {
-        "$ref": "#/$defs/later"
+        "$ref": "#/$defs/restore"
       }
     },
     {
@@ -859,7 +986,22 @@
         }
       },
       "then": {
-        "$ref": "#/$defs/later"
+        "$ref": "#/$defs/download_definition"
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "request"
+        ],
+        "properties": {
+          "request": {
+            "const": "check"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/check"
       }
     },
     {

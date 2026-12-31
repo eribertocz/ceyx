@@ -1,0 +1,8 @@
+{
+  "contract": "ceyx.entry_version",
+  "contract_version": "1.0.0",
+  "number": 2,
+  "identity": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+  "at": "2026-06-30T05:00:00.000Z",
+  "note": "Adds the channel tab."
+}

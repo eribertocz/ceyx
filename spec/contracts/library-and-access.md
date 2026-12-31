@@ -25,13 +25,17 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
   is one search, for an author before a change to the model and for a reader looking for a
   figure. Matching follows CNV-4. A search answers at most 200 entries per page.
 - **CON-16.6.** Versions. The history of an entry is the ordered list of its published
-  versions, each with identity, instant, who, note and the `ceyx.change_summary` against the
-  one before, delivered after Delivery (ROL-4). Restoring one creates a draft with that
-  content; history is never rewritten.
+  versions, each with identity, instant, who, note and, from 0.10.0, the `ceyx.change_summary`
+  against the one before, delivered after Delivery (ROL-4): CON-68. Restoring one makes it the
+  draft (CON-48.6), which readers see only when it is published; history is never rewritten.
 - **CON-16.7.** Publishing sets `published` to the draft's identity. It needs a person (never
   a program), `publish` (ROL-2.5) on the folder, and a check that is `publishable` for that
-  exact identity (CON-6); otherwise `CYX_LIB_NOT_PUBLISHABLE`. A library panel is published
-  the same way.
+  exact identity (CON-6); otherwise `CYX_LIB_NOT_PUBLISHABLE`. The server makes that check itself,
+  of the whole dashboard and with the catalog of the person who publishes, before the act is
+  recorded: no report is stored, and none a client sends is believed. When that catalog cannot
+  be asked for, the act answers that failure and nothing is published. Who receives
+  `CYX_LIB_NOT_PUBLISHABLE` learns the findings from `POST /entries/{entry}/check`. A library
+  panel is published the same way.
 - **CON-16.8.** The trash bin keeps an item 30 days [Default] (ROL-5.4). Recovering returns it
   to its folder, or to the personal folder of whoever recovers when the folder is gone. An
   item in the trash bin cannot be opened by readers (`not_found`, CON-13.4), and its public
@@ -85,11 +89,11 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
 | `set_tags` | `organize` | `tags` | Replaces the tags |
 | `move` | `organize` on both folders | `folder` | Moves the item; `try` mode as CON-17.4 |
 | `publish` | `publish` | `draft` (the identity checked), `note` | CON-16.7 |
-| `restore` | `publish` | A version identity | A draft with that content (CON-16.6) |
+| `restore` | `publish` | `version` | The draft is that version (CON-16.6, CON-48.6) |
 | `delete` | `delete` | — | To the trash bin (CON-16.8). A library panel in use is refused: `CYX_LIB_PANEL_IN_USE`, with the entries the person may view in `accepted` |
 | `recover` | `delete` | — | Out of the trash bin |
 | `endorse`, `remove_endorsement` | `endorse` | — | Sets or clears `endorsed` |
-| `download_definition` | `download_definition` | A version identity or the draft | The dashboard file (EXP-7.1) |
+| `download_definition` | `download_definition` | `version`, or the draft when absent | The dashboard file (EXP-7.1, EXP-7.11) |
 
 - **CON-16.13.** The `base` of the first `ceyx.edit` on a new draft is the `draft.identity`
   the creating act answers. Creation is all or nothing: a failed creation leaves no entry.
@@ -298,12 +302,12 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
 
 | Code | When | Class | Message | Rule |
 |---|---|---|---|---|
-| `CYX_LIB_NOT_FOUND` | An entry or folder does not exist, is in the trash bin for a reader, or may not be viewed | `not_found` | Not found. | CON-16.4, CON-16.8 |
+| `CYX_LIB_NOT_FOUND` | An entry, a folder or a version does not exist, is in the trash bin for a reader, or may not be viewed | `not_found` | Not found. | CON-16.4, CON-16.8 |
 | `CYX_LIB_NOT_ALLOWED` | The person lacks the action the act needs on that folder | `not_allowed` | You cannot do this here. | CON-16.11, CON-16.12, CON-17.10 |
 | `CYX_LIB_PROGRAM_NOT_ALLOWED` | A program asks an act only a person may do | `not_allowed` | A program cannot do this. | CON-16.20 |
 | `CYX_LIB_NAME_TAKEN` | The folder already has an item of that kind, or a sibling folder, with that name | `conflict` | That name is already used here. | CON-16.3, CON-17.8 |
 | `CYX_LIB_STATE_CHANGED` | The entry or folder changed since the state the act names | `conflict` | This item changed. Load it again. | CON-16.9 |
-| `CYX_LIB_NOT_PUBLISHABLE` | No `publishable` check exists for the identity to publish | `invalid_document` | This draft cannot be published until its check passes. | CON-16.7 |
+| `CYX_LIB_NOT_PUBLISHABLE` | The check of the draft to publish is not `publishable` | `invalid_document` | This draft cannot be published until its check passes. | CON-16.7 |
 | `CYX_LIB_PANEL_IN_USE` | A library panel in use is deleted | `conflict` | This library panel is in use. | CON-16.12 |
 | `CYX_LIB_GROUP_UNKNOWN` | A grant names a group that is not declared | `invalid_document` | This group is not declared. | CON-17.1 |
 | `CYX_LIB_DEPTH` | A folder would lie deeper than the limit | `limit` | Folders cannot be nested deeper. | CON-17.9 |
@@ -329,7 +333,7 @@ the public. The record of a person (CON-19) is in [`person.md`](person.md).
 | 5 | `model_state` of one dashboard for two authors with different catalogs; for a reader | Each gets the count of their own catalog; none; nothing stored | CON-16.16 |
 | 6 | An import through the browser; an import whose file is refused | A draft, the `first_version` of its entry; from 0.10.0, when `edit` enters, the answer also holds `draft.identity` (CON-16.10); no entry left by the refused one | CON-16.11, CON-16.13 |
 | 7 | A program asks `publish`; a program asks `set_grants` | `CYX_LIB_PROGRAM_NOT_ALLOWED` | CON-16.20 |
-| 8 | Publish of a draft whose check is not `publishable`, or was made for another identity | `CYX_LIB_NOT_PUBLISHABLE` | CON-16.7 |
+| 8 | Publish of a draft whose check is not `publishable` | `CYX_LIB_NOT_PUBLISHABLE` | CON-16.7 |
 | 9 | Delete of a library panel used by 3 dashboards, one the person may not view | `CYX_LIB_PANEL_IN_USE`; 2 entries listed | CON-16.12 |
 | 10 | A dashboard goes to the trash bin | Readers get `not_found` on every server | CON-16.8 |
 | 11 | A group loses "Edit" and one second later a member renames the entry | Refused: the grants were read from storage | CON-16.21 |

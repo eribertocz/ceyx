@@ -58,6 +58,7 @@
             "ceyx.end",
             "ceyx.entry",
             "ceyx.entry_state",
+            "ceyx.entry_version",
             "ceyx.error",
             "ceyx.event",
             "ceyx.export_request",
@@ -187,7 +188,7 @@
     },
     "may": {
       "type": "array",
-      "maxItems": 14,
+      "maxItems": 18,
       "items": {
         "enum": [
           "own_activity",
@@ -203,7 +204,11 @@
           "library_admin",
           "activity",
           "people",
-          "operate"
+          "operate",
+          "receipt",
+          "edit",
+          "publish",
+          "download_definition"
         ]
       }
     },
@@ -223,10 +228,12 @@
     },
     "panel_types": {
       "type": "array",
-      "maxItems": 0,
+      "maxItems": 1,
       "items": {
         "type": "string",
-        "maxLength": 1
+        "enum": [
+          "kpi"
+        ]
       }
     },
     "size_classes": {

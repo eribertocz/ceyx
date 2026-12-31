@@ -1,0 +1,18 @@
+{
+  "number_0.json": {
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/number"
+  },
+  "without_by.json": {
+    "code": "CYX_CON_FIELD_MISSING",
+    "pointer": "/by"
+  },
+  "note_of_501.json": {
+    "code": "CYX_CON_LIMIT",
+    "pointer": "/note"
+  },
+  "with_current.json": {
+    "code": "CYX_CON_UNKNOWN_FIELD",
+    "pointer": "/current"
+  }
+}

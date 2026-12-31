@@ -1,13 +1,13 @@
 {
   "a_panel_type.json": {
-    "code": "CYX_CON_LIMIT",
-    "pointer": "/panel_types"
+    "code": "CYX_CON_VALUE_INVALID",
+    "pointer": "/panel_types/0"
   },
   "operations.json": {
     "code": "CYX_CON_UNKNOWN_FIELD",
     "pointer": "/operations"
   },
-  "may_edit.json": {
+  "may_explore.json": {
     "code": "CYX_CON_VALUE_INVALID",
     "pointer": "/may/0"
   },

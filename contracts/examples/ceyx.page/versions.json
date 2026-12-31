@@ -1,0 +1,29 @@
+{
+  "contract": "ceyx.page",
+  "contract_version": "1.0.0",
+  "items": [
+    {
+      "contract": "ceyx.entry_version",
+      "contract_version": "1.0.0",
+      "number": 2,
+      "identity": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "at": "2026-06-30T05:00:00.000Z",
+      "by": {
+        "issuer": "https://login.example.invalid",
+        "subject": "a1b2c3d4"
+      },
+      "note": "Adds the channel tab."
+    },
+    {
+      "contract": "ceyx.entry_version",
+      "contract_version": "1.0.0",
+      "number": 1,
+      "identity": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+      "at": "2026-05-02T10:00:00.000Z",
+      "by": {
+        "issuer": "https://login.example.invalid",
+        "subject": "a1b2c3d4"
+      }
+    }
+  ]
+}
