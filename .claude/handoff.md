@@ -7,7 +7,7 @@ of **0.5.0 "First figure"**. The version is specified: review it, fix the gaps, 
 
 1. Read `AGENTS.md`, this page, `.claude/lessons.md` and `spec/status.md` ("Plan of 0.5.0").
 2. Read the neighbors (below), #614 and eribertocz/ornis#28.
-3. Follow the sessions of #880, #909 and #915, and review each pull request.
+3. Follow the sessions of #880, #909 and #921, and review each pull request.
 4. Of wave 3 only #900 has not started: it waits for #893 (`spec/status.md`).
 
 ## Where everything is
@@ -30,7 +30,7 @@ of **0.5.0 "First figure"**. The version is specified: review it, fix the gaps, 
 |---|---|
 | 1 | Merged: #858, #861, #868, #872 and #884 |
 | 2 | Merged: #881, #887, #895 and #901. #907 (#906). #880 KPI card: built (#893), takes the new style, approved on 2027-01-01 (`spec/kpi-style`); then the yes to the real screen |
-| 3 | Merged: #910 planner. #909 publishing: built, #912. #915 viewing (in the place of #898): being built. #914 repaired `main`, red after #913. #900 the folder trees waits for #893 |
+| 3 | Merged: #910 planner. #909 publishing: built, #912. #921 viewing (in the place of #915 and #898): built, #920. #914 repaired `main`, red after #913. #900 the folder trees waits for #893 |
 | 4 | Drafts `dashboard`, `library-screens`; #864 "One form", created and not approved |
 | 5 | Drafts `simple`, `whole-path` |
 
@@ -38,7 +38,7 @@ For each wave: read its drafts against `main`, create the issues, delete the dra
 one pull request (`.github/approved-issues.txt`, and `.github/paired-branches.txt` for a paired one).
 
 **Paired branches, written, never with a pull request of their own** (CIN-3.11): `spec/identity-wait`
-(#868, listed) and `spec/identity-last` (#884, listed: the frames of a panel on top of it); `spec/viewing-events` (#915, listed; it holds `spec/health-accipiter`); `spec/publishing-rules` (#909, listed); `spec/kpi-style` (#880, listed); `spec/one-form` (#864). Before its wave each merges
+(#868, listed) and `spec/identity-last` (#884, listed: the frames of a panel on top of it); `spec/viewing-events` (#921, listed; it holds `spec/health-accipiter`); `spec/publishing-rules` (#909, listed); `spec/kpi-style` (#880, listed); `spec/one-form` (#864). Before its wave each merges
 `main` and runs `build_index.py`: a conflict in `spec/coverage/README.md` is only the generated file.
 
 ## Waiting for the maintainer

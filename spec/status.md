@@ -16,7 +16,7 @@ Wave 1: Shapes #884 (merged, #875; it replaced #859 and #870, whose "Files" miss
 The two measures #858 are merged (#867) and `main` is green.
 Wave 2: Accipiter client #907 (merged, #906; it replaced #888 and #876), Receipt check #895 (it replaces #877), Delivery #901 (it replaces #878 and #892), Overload #887 (it replaces #879), KPI card #880, Sign-in
 that explains itself #881. All six started on 2026-12-29 and are merged but #880, whose card (#893) takes the style the maintainer approved on 2027-01-01 (`spec/kpi-style`, paired).
-Wave 3: Planner #910 (merged, #913; it replaced #897, which had no form for the several queries of a card), Viewing #915 (it replaces #898, whose "Files" missed four paths; being built), Publishing #909 (it replaces #904 and #899, which had no contract for what it sends, receives and stores; its pull request is #912), The folder trees #900 (after #880). Each starts when what it depends on is merged. #914 repaired `main`, red after #913.
+Wave 3: Planner #910 (merged, #913; it replaced #897, which had no form for the several queries of a card), Viewing #921 (it replaces #915 and #898, whose "Files" missed paths; its pull request is #920), Publishing #909 (it replaces #904 and #899, which had no contract for what it sends, receives and stores; its pull request is #912), The folder trees #900 (after #880). Each starts when what it depends on is merged. #914 repaired `main`, red after #913.
 Every rule of the coverage is in one of them, and those of one wave share no file (FLU-4.4).
 On 2026-12-25 the maintainer approved, as the least each screen must reach, the sketch of the
 dashboard with figures (the KPI card, its states, the receipt, the windows to publish and of the
