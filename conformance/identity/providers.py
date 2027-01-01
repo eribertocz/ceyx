@@ -21,10 +21,14 @@ from conformance.security import pki
 
 HERE = Path(__file__).resolve().parent
 
+# Origin (ENG-7.5): no signed list; the registry quay.io, by the tag below; 2026-12-29;
+# `docker buildx imagetools inspect quay.io/keycloak/keycloak:26.4.7`.
 KEYCLOAK_IMAGE = (
     "quay.io/keycloak/keycloak:26.4.7"
     "@sha256:9409c59bdfb65dbffa20b11e6f18b8abb9281d480c7ca402f51ed3d5977e6007"
 )
+# Origin (ENG-7.5): no signed list; the registry of Docker, by the tag below; 2026-12-29;
+# `docker buildx imagetools inspect oryd/hydra:v2.3.0`.
 HYDRA_IMAGE = (
     "oryd/hydra:v2.3.0@sha256:b94007e19a1f7f78157e7f4ea340da8a55b5f104a0f1198755c256f38ef32b4b"
 )

@@ -4,16 +4,16 @@ use std::sync::Mutex;
 
 use ceyx_contracts::error::Failure;
 
-use super::{PUSHED, Setup, address};
-use crate::attempt::{KeptPlace, StartLimits};
+use super::{PUSHED, Setup};
+use crate::attempt::{StartFailure, StartLimits};
 
 /// Starts an attempt from `192.0.2.<last>` and answers its failure, if any.
 async fn start_from(setup: &Setup, last: u8) -> Option<Failure> {
     setup
-        .attempts()
-        .start(address(last), KeptPlace::start())
+        .start_from(&setup.attempts(), last, "/")
         .await
         .err()
+        .map(StartFailure::failure)
 }
 
 /// The code and the wait of `failure`.
@@ -106,11 +106,7 @@ async fn sgn_3_19_limits_left_broken_by_a_failed_request_are_an_internal_failure
             .join()
     });
     assert!(poisoned.is_err());
-    let failure = setup
-        .attempts()
-        .start(address(1), KeptPlace::start())
-        .await
-        .unwrap_err();
+    let failure = start_from(&setup, 1).await.unwrap();
     assert_eq!(failure.code_text(), "CYX_INTERNAL");
     assert!(setup.store.names().is_empty());
 }

@@ -5,7 +5,9 @@ use std::sync::Arc;
 
 use ceyx_clock_and_randomness::Clock;
 use ceyx_contracts::error::{Failure, RetryAfterErrorCode, RetryAfterSeconds};
-use ceyx_sign_in::attempt::{GroupsSource, ProviderCalls, ProviderKeys, ProviderMetadata};
+use ceyx_sign_in::attempt::{
+    GroupsSource, ProviderCalls, ProviderKeys, ProviderMetadata, ProviderUnread,
+};
 use tokio::sync::Mutex;
 
 /// The wait of `CYX_SIGN_PROVIDER_UNAVAILABLE` at the start of a sign-in, in seconds (SGN-3.5).
@@ -51,11 +53,11 @@ impl ProviderHolder {
     ///
     /// # Errors
     ///
-    /// The failure of the read: `CYX_SIGN_PROVIDER_UNAVAILABLE`, or the failure of the calls.
+    /// Why the read failed (SGN-12.2).
     pub(super) async fn current(
         &self,
         source: &ProviderSource<'_>,
-    ) -> Result<Arc<KnownProvider>, Failure> {
+    ) -> Result<Arc<KnownProvider>, ProviderUnread> {
         let mut known = self.known.lock().await;
         if let Some(provider) = known.as_ref()
             && !provider.keys.must_refresh(source.clock.monotonic())
@@ -68,32 +70,36 @@ impl ProviderHolder {
     }
 
     /// The provider read again after an ID token was signed with a key `seen` does not hold:
-    /// `None` when its keys were read less than 30 seconds ago, or the read fails (SGN-2.2).
+    /// `None` when its keys were read less than 30 seconds ago (SGN-2.2).
+    ///
+    /// # Errors
+    ///
+    /// Why the read failed (SGN-12.2).
     pub(super) async fn after_unknown_key(
         &self,
         source: &ProviderSource<'_>,
         seen: &Arc<KnownProvider>,
-    ) -> Option<Arc<KnownProvider>> {
+    ) -> Result<Option<Arc<KnownProvider>>, ProviderUnread> {
         let mut known = self.known.lock().await;
         if let Some(provider) = known.as_ref()
             && !Arc::ptr_eq(provider, seen)
         {
-            return Some(Arc::clone(provider));
+            return Ok(Some(Arc::clone(provider)));
         }
         if !seen
             .keys
             .may_refresh_for_unknown_key(source.clock.monotonic())
         {
-            return None;
+            return Ok(None);
         }
-        let provider = Arc::new(read(source).await.ok()?);
+        let provider = Arc::new(read(source).await?);
         *known = Some(Arc::clone(&provider));
-        Some(provider)
+        Ok(Some(provider))
     }
 }
 
 /// The discovery document of `source` and the keys it names.
-async fn read(source: &ProviderSource<'_>) -> Result<KnownProvider, Failure> {
+async fn read(source: &ProviderSource<'_>) -> Result<KnownProvider, ProviderUnread> {
     let (metadata, keys) = ProviderKeys::read_provider(
         source.calls,
         source.issuer,

@@ -9,8 +9,9 @@
 //! role, keeps the person's record and creates the session, then answers the page of SGN-3.18,
 //! which navigates to the kept path with the session cookie set. Every answer of the return
 //! clears the attempt cookie (CON-45.4). Every failure of either route answers the page that
-//! navigates to the screen of SGN-10.1 (CON-43.4), and a failure of the return writes one log
-//! line `sign_in_refused` (CON-45.5).
+//! navigates to the screen of SGN-10.1 (CON-43.4), and one that is a refusal writes one log
+//! line `sign_in_refused` that says why (CON-45.5, SGN-12.1); a scope of Accipiter that was not given
+//! to a person who entered writes one line too (SGN-12.5).
 //!
 //! Every issuer entry ([`SignInEntry`]) signs people in at the same time (REL-5.1). A start names
 //! its entry with the parameter `issuer`; with several entries, one that names none starts nothing

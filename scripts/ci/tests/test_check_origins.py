@@ -70,16 +70,6 @@ class OriginsTest(unittest.TestCase):
     def test_eng_7_5_every_sha_256_of_the_repository_says_its_origin(self):
         self.assertEqual(check_origins.find_problems(ROOT), [])
 
-    def test_eng_7_5_the_list_of_files_that_still_lack_an_origin_is_closed(self):
-        self.assertLessEqual(set(check_origins.STILL_WITHOUT), {
-            "conformance/identity/providers.py", "conformance/upgrade/store.py"})
-
-    def test_eng_7_5_a_file_that_still_lacks_its_origin_is_named_only_while_it_does(self):
-        for path in check_origins.STILL_WITHOUT:
-            with self.subTest(path=path):
-                text = (ROOT / path).read_text(encoding="utf-8")
-                self.assertNotEqual(check_origins.problems_of(path, text), [])
-
 
 if __name__ == "__main__":
     unittest.main()

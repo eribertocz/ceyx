@@ -76,7 +76,7 @@
 | Cost of a panel in the check; the queries of a dashboard as one batch; pivot tables by pages; long exports in the background | Check and estimate; batch; pages; background jobs | 0.11.0 |
 | Folders, permissions, views, history, public links, maps | None: Ceyx's own | — |
 
-- Every function above exists from Accipiter 0.11.0. Ceyx needs Accipiter 0.8.0 from its first
+- Every function above exists from Accipiter 0.11.0. Ceyx needs Accipiter 0.9.0 from its first
   version that shows data (RDM-4.4); what it does while Accipiter does not yet offer the calls of
   0.11.0 is RDM-4.3.
 

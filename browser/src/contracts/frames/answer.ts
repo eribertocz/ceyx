@@ -120,13 +120,13 @@ export function readHead(
 }
 
 /**
- * The `tail` of `payload`, of a stream of `columns` columns, or `undefined` when it is not one. That
+ * The `tail` of `payload`, of a stream of the columns `columns`, or `undefined` when it is not one. That
  * each calculated column has one value for each row (CON-10.15) is not known here: whoever decodes
  * the rows checks it.
  */
 export function readTail(
   payload: Uint8Array,
-  columns: number,
+  columns: StreamHead["columns"],
   isNfc: (text: string) => boolean,
 ): StreamTail | undefined {
   const whole = objectOf(payload);

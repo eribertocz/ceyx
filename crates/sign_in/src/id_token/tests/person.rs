@@ -1,11 +1,12 @@
 //! The person and their role before the session (SGN-1.2, SGN-3.7, SGN-3.8; test case 6).
 
+use ceyx_contracts::document::Node;
 use ceyx_contracts::error::{ErrorCode, Failure};
 use ceyx_roles::{Groups, Role};
 
 use super::tokens::{SINGLE_AUDIENCE, VALID};
 use super::{ISSUER, grants, validated};
-use crate::id_token::{NoRoleAtSignIn, person_at_sign_in};
+use crate::id_token::{NoRoleAtSignIn, is_list_of_texts, person_at_sign_in};
 
 /// Every role given to one group of its own.
 const EACH_ROLE: &str = "administrators = [\"bi-admins\"]\n\
@@ -52,6 +53,24 @@ fn sgn_3_8_test_case_6_a_person_in_no_configured_group_gets_cyx_sign_no_role() {
         Failure::new(ErrorCode::SIGN_NO_ROLE)
     );
     assert_eq!(format!("{NoRoleAtSignIn:?}"), "NoRoleAtSignIn");
+}
+
+#[test]
+fn sgn_12_2_sgn_6_3_the_claim_of_the_groups_is_stated_only_as_a_list_of_texts() {
+    let list = |items: Vec<Node>| Some(Node::List(items));
+    let text = || Node::Text("sales".to_owned());
+    for (claim, is_stated) in [
+        (list(vec![text(), text()]), true),
+        (list(Vec::new()), true),
+        (list(vec![text(), Node::Boolean(true)]), false),
+        (Some(text()), false),
+        (None, false),
+    ] {
+        assert_eq!(is_list_of_texts(claim.as_ref()), is_stated, "{claim:?}");
+    }
+    let token = validated(VALID);
+    assert!(token.states_groups("groups"));
+    assert!(!token.states_groups("iss") && !token.states_groups("absent"));
 }
 
 #[test]

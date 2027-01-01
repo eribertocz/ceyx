@@ -39,8 +39,10 @@ every other part on or off.
   never from the author: "vs previous period", "vs same period last year", "vs target", "vs
   <name of the metric>", each followed by the range compared when it has dates.
 - **KPI-1.11.** In a row of cards, values, titles and trends align across cards. In a KPI grid
-  the author chooses a shared or an own scale for the trends (`trend_scale`, CON-3.21); only cards of one
-  unit share theirs.
+  and in a card repeated per member the author chooses a shared or an own scale for the trends
+  (`trend_scale`, CON-3.21); only cards of one unit share theirs. By default the members of one metric
+  share it, so that they compare, and different metrics have their own: a margin and a rate of returns,
+  both in "%", would be two flat lines.
 - **KPI-1.12.** When the parts do not fit the card without overlap, optional parts hide, one at a
   time, in this default order (first to go first): author note; mini ranking; secondary values;
   description; marks of minimum, maximum and last; the text of the status (its icon stays);
@@ -94,7 +96,8 @@ every other part on or off.
   the state color of the change, always with its sign and an arrow icon (DSG-2.6).
 - **KPI-1.25.** Queries of a card: one for the value; one per comparison (none more for a
   comparison that uses a context metric, which travels in the value's query); one for a target
-  that is a metric; one for the trend; one per secondary value; one for the mini ranking.
+  that is a metric; one for the trend; one per secondary value; one for the mini ranking, which in a card repeated per
+  member is that of all the members, the same on each card.
   Identical queries are sent once (CHT-4.1).
 - **KPI-1.26.** Forecast and anomalies in the trend are not offered until the model gives them
   (RDM-5).

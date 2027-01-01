@@ -31,9 +31,6 @@ ORIGIN = re.compile(r"Origin \(ENG-7\.5\): (signed list of [^;]+ [^; ]+|no signe
 # A line that is a part of the one above it: the rest of a name, or what a key or a bracket opens.
 CONTINUES = re.compile(r"""^\s*["']?@sha256:""")
 OPENS = re.compile(r"[:(]\s*$")
-# A closed list: these were not under the "Files" of the issue that brought the check (#861). The
-# issue "Sign-in that explains itself" of 0.5.0 writes their comments and takes the list out.
-STILL_WITHOUT = ("conformance/identity/providers.py", "conformance/upgrade/store.py")
 
 
 def comment_above(lines, index):
@@ -73,7 +70,7 @@ def find_problems(root):
     """Return the problems of every file the check reads."""
     paths = [path for folder in (*FOLDERS, IMAGES_FOLDER)
              for path in files_under(root, folder, SUFFIXES)
-             if TESTS not in path and path not in STILL_WITHOUT]
+             if TESTS not in path]
     paths += [path for path in FILES if (root / path).is_file()]
     return [problem for path in paths for problem in problems_of(path, read_text(root, path))]
 

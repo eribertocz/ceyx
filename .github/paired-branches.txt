@@ -54,4 +54,8 @@
 861 spec/arrow-policy
 868 spec/identity-wait
 884 spec/identity-last
-898 spec/health-accipiter
+898 spec/viewing-events
+904 spec/publishing-contracts
+909 spec/publishing-rules
+910 spec/panel-parts
+915 spec/viewing-events

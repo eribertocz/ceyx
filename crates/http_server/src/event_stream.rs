@@ -1,6 +1,7 @@
 //! The bytes of an answer that a handler sends as they come: an event stream (CON-33.6), or the lines
 //! of a download (CON-67.7).
 
+use std::fmt;
 use std::task::{Context, Poll};
 
 use tokio::sync::mpsc;
@@ -53,26 +54,55 @@ impl EventSender {
 /// The body of an event stream (`text/event-stream`, CON-33.6): the messages its
 /// [`EventSender`] sends, in order, until it is dropped.
 #[derive(Debug)]
-pub struct EventStream(mpsc::Receiver<Vec<u8>>);
+pub struct EventStream {
+    /// The messages.
+    messages: mpsc::Receiver<Vec<u8>>,
+    /// What is held while the answer is written.
+    places: Vec<Place>,
+}
+
+/// What an answer holds until it was written or closed, given up when it is dropped.
+struct Place {
+    /// What gives it up.
+    _held: Box<dyn Send + Sync>,
+}
+
+/// Nothing is told of what it is.
+impl fmt::Debug for Place {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("Place")
+    }
+}
 
 impl EventStream {
     /// A new event stream, and the sender the handler keeps.
     #[must_use]
     pub fn channel() -> (EventSender, Self) {
         let (sender, receiver) = mpsc::channel(WAITING_MESSAGES);
-        (EventSender(sender), Self(receiver))
+        let stream = Self {
+            messages: receiver,
+            places: Vec::new(),
+        };
+        (EventSender(sender), stream)
+    }
+
+    /// Holds `place` until every message was written, or the answer was closed before.
+    pub(crate) fn hold(&mut self, place: impl Send + Sync + 'static) {
+        self.places.push(Place {
+            _held: Box::new(place),
+        });
     }
 
     /// The next message, or `None` once the sender is dropped and every message was given: what a
     /// client of the answer receives.
     pub async fn next(&mut self) -> Option<Vec<u8>> {
-        self.0.recv().await
+        self.messages.recv().await
     }
 
     /// The next message to write, or `None` once the sender is dropped and every message is
     /// written.
     pub(crate) fn poll_message(&mut self, context: &mut Context<'_>) -> Poll<Option<Vec<u8>>> {
-        self.0.poll_recv(context)
+        self.messages.poll_recv(context)
     }
 }
 

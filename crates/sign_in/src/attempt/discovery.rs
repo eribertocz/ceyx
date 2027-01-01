@@ -5,7 +5,10 @@ use ceyx_contracts::error::Failure;
 use ceyx_http_client::Method;
 
 use super::json::{Member, boolean, members, text, texts};
-use super::provider::{ProviderCalls, ProviderRequest, is_https, provider_unavailable};
+use super::provider::{ProviderCalls, ProviderRequest, is_https};
+use super::reason::RefusalReason;
+use super::said::ProviderSaid;
+use super::unread::ProviderUnread;
 
 /// The path of the discovery document under the issuer (`OpenID Connect` Discovery 1.0 section
 /// 4).
@@ -165,17 +168,38 @@ pub async fn discover(
     issuer: &str,
     groups_from: GroupsSource,
 ) -> Result<ProviderMetadata, Failure> {
+    discover_or_say_why(calls, issuer, groups_from)
+        .await
+        .map_err(ProviderUnread::failure)
+}
+
+/// Reads the discovery document as [`discover`] does, and says what the provider answered when it
+/// cannot be read (SGN-12.2).
+///
+/// # Errors
+///
+/// `discovery_failed`, with the failure [`discover`] answers.
+pub async fn discover_or_say_why(
+    calls: &dyn ProviderCalls,
+    issuer: &str,
+    groups_from: GroupsSource,
+) -> Result<ProviderMetadata, ProviderUnread> {
+    let reason = RefusalReason::DiscoveryFailed;
     let request = ProviderRequest {
         method: Method::Get,
         address: format!("{}{DISCOVERY_PATH}", issuer.trim_end_matches('/')),
         headers: vec![("Accept".to_owned(), b"application/json".to_vec())],
         body: Vec::new(),
     };
-    match calls.call(request).await? {
+    let outcome = calls
+        .call(request)
+        .await
+        .map_err(|failure| ProviderUnread::by_caller(reason, failure))?;
+    let metadata = match &outcome {
         Ok(reply) if reply.status == 200 => {
             ProviderMetadata::read(&reply.body, issuer, groups_from)
-                .ok_or_else(provider_unavailable)
         }
-        _ => Err(provider_unavailable()),
-    }
+        _ => None,
+    };
+    metadata.ok_or_else(|| ProviderUnread::by_provider(reason, ProviderSaid::in_call(&outcome)))
 }

@@ -10,6 +10,7 @@ mod keys;
 mod limits;
 mod place;
 mod provider;
+mod reasons;
 mod record;
 mod start;
 mod user_information;
@@ -18,16 +19,16 @@ use std::net::{IpAddr, Ipv4Addr};
 use std::sync::Mutex;
 use std::time::Duration;
 
-use ceyx_clock_and_randomness::{ManualClock, ScriptedRandomness, WallTime};
+use ceyx_clock_and_randomness::{Clock, ManualClock, Randomness, ScriptedRandomness, WallTime};
 use ceyx_contracts::document::Identifier;
 use ceyx_contracts::generated::Uuid;
 use ceyx_http_server::CookieValue;
 use ceyx_storage::session::{SealedSteps, SessionKeys};
 
 use super::{
-    AcceptedAttempt, ArrivedAt, AttemptSettings, ClientIdentity, ClientProof, FinishFailure,
-    GroupsSource, KeptPlace, ProviderAnswer, ProviderMetadata, ReturnAddress, SecretText,
-    SignInAttempts, StartLimits, StartedAttempt,
+    AcceptedAnswer, AcceptedAttempt, AdmittedStart, ArrivedAt, AttemptSettings, ClientIdentity,
+    ClientProof, FinishFailure, GroupsSource, KeptPlace, ProviderAnswer, ProviderMetadata,
+    ReturnAddress, SecretText, SignInAttempts, StartFailure, StartLimits, StartedAttempt,
 };
 use fakes::{FakeProvider, MemoryStore};
 
@@ -152,16 +153,37 @@ impl Setup {
             provider: &self.metadata,
             client: &self.client,
             settings: &self.settings,
-            limits: &self.limits,
         }
     }
 
     /// Starts an attempt from the address `192.0.2.1` toward `place`.
     async fn start(&self, place: &str) -> StartedAttempt {
-        self.attempts()
-            .start(address(1), KeptPlace::new(place).unwrap())
+        self.start_from(&self.attempts(), 1, place).await.unwrap()
+    }
+
+    /// Admits a start from `192.0.2.<last>` and starts it with `attempts` toward `place`.
+    async fn start_from(
+        &self,
+        attempts: &SignInAttempts<'_>,
+        last: u8,
+        place: &str,
+    ) -> Result<StartedAttempt, StartFailure> {
+        let ports: (&dyn Clock, &dyn Randomness) = (&self.clock, &self.randomness);
+        let life = self.settings.life;
+        let admitted = AdmittedStart::new(&self.limits, address(last), life, ports)?;
+        attempts
+            .start(admitted, KeptPlace::new(place).unwrap())
             .await
-            .unwrap()
+    }
+
+    /// Accepts `answer` at the return address of the only entry of the installation in the browser
+    /// that sends `cookie`.
+    async fn accept(
+        &self,
+        answer: &ProviderAnswer,
+        cookie: Option<&CookieValue>,
+    ) -> Result<AcceptedAnswer, FinishFailure> {
+        accept(&self.attempts(), &self.limits, answer, cookie).await
     }
 
     /// Moves the clock on by `seconds`.
@@ -178,21 +200,33 @@ impl SignInAttempts<'_> {
         answer: &ProviderAnswer,
         cookie: Option<&CookieValue>,
     ) -> Result<AcceptedAttempt, FinishFailure> {
-        let arrived_at = ArrivedAt {
-            steps: SealedSteps {
-                server: self.steps.server.clone(),
-                ..self.steps
-            },
-            limits: self.limits,
-            entry: &self.settings.entry,
-            issuer: self.provider.issuer(),
-            is_only_entry: true,
-        };
-        let accepted = arrived_at.accept(answer.clone(), cookie).await?;
+        let limits = Mutex::new(StartLimits::new(20, 10_000));
+        let accepted = accept(self, &limits, answer, cookie).await?;
         self.exchange_code(accepted)
             .await
-            .map_err(FinishFailure::Refused)
+            .map_err(|refused| FinishFailure::Refused(refused.reason))
     }
+}
+
+/// Accepts `answer` at the return address of the entry of `attempts`, the only one, in the browser
+/// that sends `cookie`.
+async fn accept(
+    attempts: &SignInAttempts<'_>,
+    limits: &Mutex<StartLimits>,
+    answer: &ProviderAnswer,
+    cookie: Option<&CookieValue>,
+) -> Result<AcceptedAnswer, FinishFailure> {
+    let arrived_at = ArrivedAt {
+        steps: SealedSteps {
+            server: attempts.steps.server.clone(),
+            ..attempts.steps
+        },
+        limits,
+        entry: &attempts.settings.entry,
+        issuer: attempts.provider.issuer(),
+        is_only_entry: true,
+    };
+    arrived_at.accept(answer.clone(), cookie).await
 }
 
 /// The `id` of an issuer entry.

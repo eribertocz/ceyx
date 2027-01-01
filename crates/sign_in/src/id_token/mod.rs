@@ -41,6 +41,7 @@ mod validation;
 
 pub use check::{IdTokenCheck, IdTokenRefusal};
 pub use logout::{CheckedLogoutToken, LogoutTokenExpectations, check_logout_token, stated_issuer};
+pub(crate) use person::is_list_of_texts;
 pub use person::{
     NoRoleAtSignIn, PersonIdentity, SignedInPerson, person_at_sign_in, prefixed_groups,
 };

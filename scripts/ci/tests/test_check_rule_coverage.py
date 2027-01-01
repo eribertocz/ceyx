@@ -10,6 +10,7 @@ from scripts.ci.tests.support import SCRIPTS, TemporaryRepository
 
 import check_rule_coverage
 import rule_citations
+from approved_issues import ApprovedList
 from github_issue import IssueRecord
 
 ROOT = SCRIPTS.parent.parent
@@ -23,6 +24,9 @@ INDEX_ROWS = {
 }
 CREATED = "2026-12-01T09:00:00Z"
 APPROVED = "2026-12-02T10:00:00Z"
+EDITED_LATER = "2026-12-03T11:00:00Z"
+LISTED = ApprovedList.from_history([(APPROVED, "# Approved.\n7\n")])
+NOTHING_LISTED = ApprovedList.from_history([])
 
 
 def index_text():
@@ -39,15 +43,20 @@ def repository(test_case):
     return found
 
 
-def issue(rule_ids):
-    body = f"## Version\n\nCON-9.1\n\n## Rule IDs\n\n- {rule_ids}\n\n## Read\n\n- CON-1.1\n"
+def body_of(rule_ids):
+    return f"## Version\n\nCON-9.1\n\n## Rule IDs\n\n- {rule_ids}\n\n## Read\n\n- CON-1.1\n"
+
+
+def issue(rule_ids, labels=("impl",), approvals=(), edits=()):
+    """Return the issue #7 with `rule_ids` in its body, and the `edits`, each a time and its rules
+    (None for a revision GitHub no longer gives)."""
     return IssueRecord(
         number=7,
-        labels=["impl", "approved"],
-        approvals=[APPROVED],
+        labels=list(labels),
+        approvals=list(approvals),
         created_at=CREATED,
-        body=body,
-        edits=[],
+        body=body_of(rule_ids),
+        edits=[(time, rules and body_of(rules)) for time, rules in edits],
     )
 
 
@@ -254,16 +263,67 @@ class RuleCoverageTest(unittest.TestCase):
         problems = self.pull_request_problems("CON-99.1")
         self.assertEqual(problems, ["TST-1.1: the issue names CON-99.1, which does not exist"])
 
-    def pull_request_problems(self, rule_ids, branch="issue-7-x", base=None, body="Closes #7"):
+    def pull_request_problems(self, rule_ids, branch="issue-7-x", base=None, body="Closes #7",
+                              record=None, listed=LISTED):
         base_tree = rule_citations.WorkingTree((base or repository(self)).root)
 
         def read_issue(number):
             self.assertEqual(number, 7)
-            return issue(rule_ids)
+            return record or issue(rule_ids)
 
         return check_rule_coverage.pull_request_problems(
-            branch, body, read_issue, base_tree, self.tree
+            branch, body, read_issue, lambda: listed, base_tree, self.tree
         )
+
+    def test_cin_1_4_flu_4_9_a_listed_issue_with_a_rule_without_a_test_fails(self):
+        self.assertEqual(
+            self.pull_request_problems("CON-5.7", record=issue("CON-5.7", labels=["impl"])),
+            ["CIN-1.4: CON-5.7 is named by the issue and has no test or case"],
+        )
+
+    def test_cin_1_4_flu_4_9_an_issue_edited_after_it_was_listed_is_read_as_it_was_listed(self):
+        self.repository.write("crates/x/src/lib.rs", "#[test]\nfn con_2_1_x() {}\n")
+        for listed, now in (("CON-5.7", "CON-2.1"), ("CON-2.1", "CON-5.7")):
+            with self.subTest(listed=listed):
+                record = issue(now, edits=[(CREATED, listed), (EDITED_LATER, now)])
+                problems = self.pull_request_problems(now, record=record)
+                expected = [] if listed == "CON-2.1" else [
+                    "CIN-1.4: CON-5.7 is named by the issue and has no test or case"]
+                self.assertEqual(problems, expected)
+
+    def test_cin_1_4_flu_4_9_an_issue_not_listed_is_read_as_it_was_labeled(self):
+        record = issue("CON-2.1", labels=["impl", "approved"], approvals=[APPROVED],
+                       edits=[(CREATED, "CON-5.7"), (EDITED_LATER, "CON-2.1")])
+        self.assertEqual(
+            self.pull_request_problems("CON-2.1", record=record, listed=NOTHING_LISTED),
+            ["CIN-1.4: CON-5.7 is named by the issue and has no test or case"],
+        )
+
+    def test_cin_1_4_cin_3_5_an_issue_with_no_approval_fails(self):
+        self.repository.write("crates/x/src/lib.rs", "#[test]\nfn con_5_7_x() {}\n")
+        not_approved = ("CIN-3.5: issue #7 is not in .github/approved-issues.txt of main"
+                        " and does not carry the label approved")
+        never = "CIN-3.5: issue #7 was never labeled approved"
+        for record, problem in (
+            (issue("CON-5.7"), not_approved),
+            (issue("CON-5.7", approvals=[APPROVED]), not_approved),
+            (issue("CON-5.7", labels=["impl", "approved"]), never),
+        ):
+            with self.subTest(problem=problem):
+                self.assertEqual(
+                    self.pull_request_problems("CON-5.7", record=record, listed=NOTHING_LISTED),
+                    [problem],
+                )
+
+    def test_cin_1_4_cin_3_5_an_issue_with_no_readable_revision_fails(self):
+        self.repository.write("crates/x/src/lib.rs", "#[test]\nfn con_5_7_x() {}\n")
+        for edits in ([(EDITED_LATER, "CON-5.7")], [(CREATED, None), (EDITED_LATER, "CON-5.7")]):
+            with self.subTest(edits=edits):
+                self.assertEqual(
+                    self.pull_request_problems("CON-5.7", record=issue("CON-5.7", edits=edits)),
+                    ["CIN-3.5: issue #7 has no readable revision of its body from before it was"
+                     " listed in .github/approved-issues.txt"],
+                )
 
     def test_cin_1_4_an_issue_rule_without_test_fails(self):
         self.assertEqual(

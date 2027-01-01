@@ -144,7 +144,7 @@ async fn rel_5_5_sgn_1_2_a_defect_of_the_server_accepts_no_answer() {
         assert!(broken.join().is_err());
     });
     let (answer, cookie) = answer_to(&started, None);
-    let failure = setup.attempts().finish(&answer, Some(&cookie)).await;
+    let failure = setup.accept(&answer, Some(&cookie)).await;
     assert_eq!(
         failure.unwrap_err(),
         FinishFailure::Failed(Failure::internal())

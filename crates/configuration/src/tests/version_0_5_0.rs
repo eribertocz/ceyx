@@ -146,6 +146,24 @@ fn cfg_4_3_the_version_of_accipiter_has_the_form_of_a_version() {
 }
 
 #[test]
+fn sgn_12_6_test_case_7_the_resource_of_accipiter_has_up_to_2048_characters() {
+    let start = "https://accipiter.example.com/";
+    for (characters, refused) in [(73, false), (2_048, false), (2_049, true)] {
+        let resource = format!("{start}{}", "a".repeat(characters - start.len()));
+        let line = format!("resource = \"{resource}\"");
+        if refused {
+            let expected = one("/accipiter/resource", &["1", "2048"]);
+            assert_eq!(findings("accipiter", &line), [expected]);
+        } else {
+            let read = read_with("accipiter", &line).unwrap();
+            let path = KeyPath::parse("accipiter.resource").unwrap();
+            assert_eq!(read.text(&path), Some(resource.as_str()));
+        }
+    }
+    assert_eq!(findings("accipiter", "resource = \"\"").len(), 1);
+}
+
+#[test]
 fn cfg_1_2_the_registry_of_0_5_0_is_valid_and_adds_only_its_keys() {
     let registry = Registry::installation_0_5_0();
     assert!(Registry::new(registry.keys().to_vec(), Vec::new()).is_ok());

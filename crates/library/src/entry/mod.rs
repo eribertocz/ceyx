@@ -11,6 +11,7 @@
 //!   first and written as one step of the entry (CON-15.4, STO-3.15).
 //! - [`list_entries`] and [`search_entries`]: the lists of `GET /entries` and `POST /search`
 //!   from the index, through the filters of the person (CON-16.4, CON-64.5, CON-65).
+//! - [`model_state`]: the broken references of an entry for one person (CON-16.16).
 //!
 //! An entry is in the trash bin by its own `trash`, or with its folder (STO-3.14,
 //! [`crate::trash`]). Nothing here logs a name, a description or a tag.
@@ -22,6 +23,7 @@ mod claim;
 mod document;
 mod folders;
 mod list;
+mod model_state;
 mod place;
 mod preview;
 mod read;
@@ -32,6 +34,7 @@ mod viewer;
 pub use act::{EntryOutcome, PanelUses, run_entry_act};
 pub use document::{Received, deliver};
 pub use list::{ListFilter, ListOrder, ListPage, Listed, ListedPage, list_entries, search_entries};
+pub use model_state::model_state;
 pub use place::{EntryPlace, LeftFolder, left_of, place_in, read_entry_place};
 pub use preview::try_move_entry;
 pub use read::read_entry_for;

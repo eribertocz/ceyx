@@ -664,7 +664,7 @@ jobs:
             ~/.cargo/registry/index
             ~/.cargo/registry/cache
             ~/.cargo/git/db
-          key: ${{ runner.os }}-${{ runner.arch }}-cargo-ci-scripts-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', 'fuzz/Cargo.lock') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-ci-scripts-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', 'fuzz/Cargo.lock', 'perf/Cargo.lock') }}
       - name: Cache just
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -801,10 +801,18 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             target
-          key: ${{ runner.os }}-${{ runner.arch }}-cargo-platforms-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-platforms-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', 'perf/Cargo.lock') }}
       - run: cargo build --locked
+      # PRF-2.12: the test implementation of Accipiter and the program `fixtures` beside it, which
+      # the tests start, as in the recipe `test`.
+      - name: Build the laboratory
+        run: >-
+          cargo build --locked --release --manifest-path perf/Cargo.toml --target-dir target/perf
+          --package ceyx-perf-laboratory --package ceyx-perf-fixtures
       # Every failure of every crate in one run, not only those of the first that fails.
       - run: cargo test --locked --all-targets --no-fail-fast
+        env:
+          CEYX_LABORATORY: ${{ github.workspace }}/target/perf/release/laboratory${{ runner.os == 'Windows' && '.exe' || '' }}
   contracts:
     name: contracts
     needs: changes
@@ -846,7 +854,9 @@ jobs:
     # list conformance/smoke.txt. The selection of the cases of the rules an issue names comes
     # with the check rule-coverage. From 0.2.0 the check also runs against the real identity
     # providers of TST-3.2: Keycloak and Ory Hydra at pinned versions, in containers
-    # (conformance/identity/), with the server built from the commit (CIN-1.1).
+    # (conformance/identity/), with the server built from the commit (CIN-1.1). From 0.5.0 the
+    # released Menura that Accipiter uses also reads every query the planner writes
+    # (conformance/planner/).
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -889,6 +899,12 @@ jobs:
       - name: Against Keycloak and Ory Hydra
         if: ${{ !cancelled() && steps.packages.outcome == 'success' }}
         run: python -m unittest discover -s conformance/identity -t .
+      - name: Every query of the planner against the released Menura
+        # Its archive is compared and its signature verified before it runs (ENG-7.5).
+        if: ${{ !cancelled() && steps.packages.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -m unittest discover -s conformance/planner -t .
   security:
     name: security
     needs: changes
@@ -1013,8 +1029,10 @@ jobs:
     name: speed-budgets
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.kind != 'text' && needs.changes.outputs.passed != 'true' }}
-    # PRF-7.2, PRF-8.1, PRF-8.3: what does not depend on the load of the machine, against the
-    # records; the records are measured again whole, times included, at night (`storage-load.yml`).
+    # PRF-7.2, PRF-8.1, PRF-8.3: what does not depend on the load of the machine: the instructions
+    # of the work of Ceyx on the fixtures, against their committed counts, and the counts of the
+    # records. The times are measured at night: those with a budget by `speed-absolute`
+    # (`full-matrix.yml`), the records by `storage-load.yml`.
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -1034,7 +1052,7 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             target
-          key: ${{ runner.os }}-${{ runner.arch }}-cargo-speed-budgets-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-speed-budgets-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', 'perf/Cargo.lock') }}
       - name: Cache just
         id: cache-just
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -1044,7 +1062,12 @@ jobs:
       - name: Install just
         if: steps.cache-just.outputs.cache-hit != 'true'
         run: python3 scripts/ci/cargo_tool.py just
-      - run: just records counts
+      # `apt` verifies the signature of its repository (ENG-7.5).
+      - name: Install valgrind, which counts the instructions
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends valgrind
+      - run: just speed-budgets
   preview:
     name: preview
     needs: changes

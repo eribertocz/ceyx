@@ -2,12 +2,11 @@
 //! asks (CON-16.4, CON-64.5, CON-65, STO-5.4).
 
 use std::cmp::Ordering;
-use std::collections::BTreeSet;
 
 use ceyx_contracts::document::Identifier;
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{EntryDocument, EntryStateKind};
-use ceyx_index::library::{Chooser, EntryHead, FoundEntry, Freshness, LibraryIndex, SearchQuery};
+use ceyx_index::library::{Chooser, EntryHead, FoundEntry, Freshness, LibraryIndex, Search};
 use ceyx_text::collation::Collation;
 
 use super::document::{Received, deliver};
@@ -236,8 +235,10 @@ pub fn list_entries(
 }
 
 /// The page `page` of the entries out of the trash bin the person may view whose name,
-/// description or tags match `query`, or whose tab names and panel titles do for a person who
-/// receives the draft, of `kind` when given, in the order `name` (CON-65.1, CON-65.2).
+/// description or tags match the query of `search`, or whose tab names and panel titles do, for a
+/// draft only when the person receives it, or that use an item of their catalog that it names; of
+/// `kind` when given, in the order `name` (CON-16.15, CON-65.1, CON-65.2). Nothing tells of an
+/// item the catalog does not have.
 ///
 /// # Errors
 ///
@@ -245,7 +246,7 @@ pub fn list_entries(
 pub fn search_entries(
     (index, freshness): (&LibraryIndex, &dyn Freshness),
     viewer: &ListViewer<'_>,
-    query: &SearchQuery,
+    search: Search<'_>,
     kind: Option<EntryStateKind>,
     collation: &Collation,
     page: ListPage<'_>,
@@ -263,6 +264,6 @@ pub fn search_entries(
         held: Vec::new(),
         more: false,
     };
-    index.search_found(freshness, viewer, (query, &BTreeSet::new()), &mut chooser)?;
+    index.search_found(freshness, viewer, search, &mut chooser)?;
     chooser.finish()
 }

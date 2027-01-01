@@ -1,14 +1,16 @@
 # The laboratory of speed
 
 The same data, the same Accipiter and the same machine each time a speed is measured (PRF-2). A
-workspace of its own, with its lock file: no crate of the server depends on it, it depends on none
-of them, and nothing here is ever in the executable or the image.
+workspace of its own, with its lock file: no crate of the server depends on it, and nothing here is
+ever in the executable or the image. Only `measure/` depends on crates of the server, those it
+measures; the fixtures and the laboratory share no code with them, so neither hides a defect of the
+other.
 
 | Folder | What it holds |
 |---|---|
 | `fixtures/` | The fixtures of PRF-2.7 to PRF-2.11, made by code from a fixed seed. Never committed |
 | `laboratory/` | The test implementation of Accipiter (PRF-2.12) |
-| `measure/` | What `just speed-absolute` measures (PRF-7.3) |
+| `measure/` | What `just speed-absolute` measures (PRF-7.3): the laboratory itself, and the fingerprint of the reference map (PRF-1.6) |
 | `reference-machine.toml` | The machines on which a budget is judged (PRF-2.1). Of the maintainer |
 | `counts/` | The committed counts of instructions (PRF-7.2) and the SHA-256 of each fixture (PRF-2.13). Of the maintainer |
 
@@ -18,8 +20,10 @@ of them, and nothing here is ever in the executable or the image.
     just speed-budgets     the counts, against the committed ones: needs valgrind
     just speed-absolute    the times, judged only on the reference machine
 
-`target/perf/release/fixtures describe` says what each fixture holds and its SHA-256, and
-`fixtures definition dashboard_a` prints the definition of a dashboard.
+`target/perf/release/fixtures describe` says what each fixture holds and its SHA-256,
+`fixtures compare perf/counts/fixtures.json` fails when one has other bytes than the committed ones,
+as the night runs it on macOS and Windows, and `fixtures definition dashboard_a` prints the
+definition of a dashboard.
 
 ## How a test uses the laboratory
 

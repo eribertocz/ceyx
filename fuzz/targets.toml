@@ -68,3 +68,27 @@ paths = [
     "crates/storage/src/store/s3_time.rs",
     "crates/http_client/src/",
 ]
+
+[targets.check_receipt]
+paths = [
+    "crates/receipt_check/src/document.rs",
+    "crates/receipt_check/src/instant.rs",
+    "crates/receipt_check/src/civil.rs",
+    "crates/receipt_check/src/keyring.rs",
+    "crates/receipt_check/src/published_keys.rs",
+    "crates/receipt_check/src/receipt.rs",
+    "crates/crypto/src/jws.rs",
+    "crates/contracts/src/document/",
+]
+
+[targets.check_result_stream]
+paths = [
+    "crates/arrow/src/",
+    "crates/receipt_check/src/fingerprint/",
+    "crates/receipt_check/src/checker.rs",
+    "crates/receipt_check/src/stream.rs",
+    "crates/receipt_check/src/civil.rs",
+]
+
+[targets.plan_filter]
+paths = ["crates/planner/src/clause.rs", "crates/planner/src/names.rs"]

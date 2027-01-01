@@ -259,7 +259,8 @@ Register one client for Ceyx at the provider:
   - `client_key`: a private key, sent as `private_key_jwt` (SGN-2.12, CFG-3.25).
 - **Signature of the ID token:** one of the algorithms of `algorithms`, from `RS256`,
   `PS256`, `ES256` and `EdDSA` (CFG-3.3, SGN-2.3).
-- **Scopes:** allow `openid`, `accipiter:discover` and `accipiter:query` (SGN-5.1, SGN-2.6).
+- **Scopes:** allow `openid`, `accipiter:discover` and `accipiter:query` (SGN-5.1, SGN-2.6). Ceyx
+  asks for no other: never `groups`, `profile` or `email`.
 - **Accipiter:** a provider that gives these scopes only to a request that names Accipiter in
   `resource` (RFC 8707) knows it by the value of `accipiter.resource`, which Ceyx sends when it is an
   absolute URI without a fragment (SGN-5.1).
@@ -287,10 +288,44 @@ Configure the provider to send the groups of each person:
   from the user information endpoint, which the discovery document must then name (SGN-2.4,
   SGN-3.21).
 
+Ceyx never asks for the scope `groups`, so the provider must send that claim with the scope `openid`
+alone (SGN-5.1, SGN-12.7).
+
 `roles.mapping` gives a role, `administrator`, `author` or `reader`, to each group it names
 (REL-3.5). The lists `roles.administrators`, `roles.authors` and `roles.readers` do the same
 (CFG-3.7, SGN-2.1); a group written in both has every role either gives it, and the highest
 applies (REL-3.5, SGN-6.2). A person in no configured group does not get in (PRI-6).
+
+### When a sign-in is refused
+
+The person reads only that they could not sign in, or that they have no access, with the identifier
+of their request. The technical log says why, in the line with that `request_id` (SGN-12.1): its
+`message` is `sign_in_refused.` and one of these names, and `neighbor_status` and `neighbor_code` are
+the status and the error the provider answered, when it answered one. An error that is not a code of
+the standards is written `unrecognized` (SGN-12.4).
+
+| Name | What it means | How to correct it |
+|---|---|---|
+| `no_role` | The claim of the groups arrived, and none of them gives a role | Give one of their groups a role in `roles`, with the `group_prefix` of the entry, or leave them out |
+| `no_groups` | The claim of the groups did not arrive, or is not a list of texts | Have the provider send `groups_claim` as a list of texts with the scope `openid`, where `groups_from` says |
+| `discovery_failed` | The discovery document of the provider cannot be read or used | Check `issuer`, the network to the provider and `server.trusted_authorities`, then run `ceyx check` |
+| `keys_failed` | The signing keys of the provider cannot be read | Open to Ceyx the address `jwks_uri` of the discovery document, then run `ceyx check` |
+| `pushed_request_refused` | The provider refused the start of the sign-in | With `invalid_client`, correct `client_id` and the secret or key; with another code, the return address, the scopes or `accipiter.resource` |
+| `pushed_request_failed` | The provider did not answer the start of the sign-in, or not as the standard says | Check the network to the address `pushed_authorization_request_endpoint` of the discovery document |
+| `provider_error` | The provider sent the person back with an error | With `access_denied` or `login_required`, nothing: the person or the provider said no; with another code, correct the client at the provider |
+| `exchange_failed` | The provider did not give the tokens of the sign-in | With `invalid_client`, correct `client_id` and the secret or key; without a status, check the network to the address `token_endpoint` |
+
+Any other name is a check that one answer did not pass, such as `state_expired` for a person who took
+more than ten minutes: the person tries again (SGN-3.5, SGN-3.6).
+
+A person can also enter without a scope of Accipiter that the provider did not give. Each one leaves a
+line whose whole `message` is one of these (SGN-12.5):
+
+| Name | What it means | How to correct it |
+|---|---|---|
+| `sign_in_scope_missing.accipiter_discover` | The provider did not give `accipiter:discover` | Allow that scope to the client of Ceyx |
+| `sign_in_scope_missing.accipiter_query` | The provider did not give `accipiter:query` | Allow that scope to the client of Ceyx |
+| `sign_in_scope_missing.accipiter_background` | The provider did not give `accipiter:background`, which this version does not ask for yet | Allow that scope to the client of Ceyx |
 
 ### Refresh tokens
 
@@ -419,8 +454,11 @@ several servers sends traffic only to a server whose `/readyz` answers 200 (ADM-
 
 `ceyx check` validates a configuration without starting, one line per check and the detail
 only of what fails (ADM-2.3). From 0.2.0 it also reaches the issuer and checks its discovery
-document (`identity.discovery`, SGN-2.2, SGN-2.12), that of every entry (REL-5.7). Run it after each change of the
-configuration, then start the server with `ceyx serve` (ADM-7.13).
+document (`identity.discovery`, SGN-2.2, SGN-2.12), that of every entry (REL-5.7). From 0.5.0 it
+also compares `accipiter.version`, when the file writes it, with the versions of Accipiter this Ceyx
+was tested with (`accipiter.version`, CIN-5.1), and asks Accipiter whether it is ready
+(`accipiter.ready`, ADM-2.3). A server starts with Accipiter down (ADM-7.13). Run `ceyx check` after
+each change of the configuration, then start the server with `ceyx serve` (ADM-7.13).
 
 ### Upgrading from 0.3.0
 
