@@ -13,6 +13,7 @@ export const ENGLISH_KPI = {
   "kpi.vs.last_year": "vs same period last year",
   "kpi.vs.target": "vs target",
   "kpi.vs.metric": "vs \u0022{name}\u0022",
+  "kpi.vs.period": "vs {period}",
   "kpi.vs.ranges": "{now} against {then}",
   "kpi.points": "{value} pp",
   "kpi.target": "{percentage} of the target",

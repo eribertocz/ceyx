@@ -9,6 +9,7 @@ export const SPANISH_KPI = {
   "kpi.vs.last_year": "frente al mismo periodo del año anterior",
   "kpi.vs.target": "frente al objetivo",
   "kpi.vs.metric": "frente a «{name}»",
+  "kpi.vs.period": "frente a {period}",
   "kpi.vs.ranges": "{now} frente a {then}",
   "kpi.points": "{value} pp",
   "kpi.target": "{percentage} del objetivo",

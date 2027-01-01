@@ -14,6 +14,7 @@ export { forcedColorsStylesheet } from "./appearance/forced-colors";
 export { themeOf, type AppearancePreferences, type SystemAppearance } from "./appearance/theme";
 export { absoluteOf, compareDecimals, decimalOf, signOf, type Decimal } from "./format/decimal";
 export {
+  wholePeriod,
   writeInstant,
   writePeriod,
   writeRange,
