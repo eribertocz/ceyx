@@ -298,7 +298,7 @@
   flex: 1 1 calc(var(--space-48) * 2);
   min-inline-size: 0;
   padding-block: var(--space-2);
-  text-wrap: pretty;
+  text-wrap: balance;
 }
 
 .kpi-comparison-label > .kpi-comparison-value {
