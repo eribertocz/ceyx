@@ -10,6 +10,7 @@
 mod absent;
 mod catalogs;
 mod dashboards;
+mod ending;
 mod openings;
 mod records;
 mod sessions;

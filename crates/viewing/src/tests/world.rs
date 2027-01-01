@@ -243,12 +243,12 @@ pub(super) struct Records {
 }
 
 impl ViewingRecords for Records {
-    fn receipt_refused<'a>(
-        &'a self,
-        person: &'a Person,
-        request_id: &'a Uuid,
-        neighbor: &'a RequestIdentifier,
-    ) -> RecordFuture<'a> {
+    fn receipt_refused(
+        &self,
+        person: &Person,
+        request_id: &Uuid,
+        neighbor: &RequestIdentifier,
+    ) -> RecordFuture {
         self.refused.lock().unwrap().push((
             person.subject.clone(),
             request_id.as_str().to_owned(),

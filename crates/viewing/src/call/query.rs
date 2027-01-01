@@ -314,9 +314,8 @@ impl QueryTask {
     ) -> QueryFailure {
         if refusal == ReceiptRefusal::Invalid {
             let (reader, records) = (&self.context.reader, &self.context.ports.records);
-            let _unwritten = records
-                .receipt_refused(&reader.person, &reader.request_id, neighbor)
-                .await;
+            let record = records.receipt_refused(&reader.person, &reader.request_id, neighbor);
+            self.context.recording.write(record).await;
         }
         match refusal {
             ReceiptRefusal::NotRead(failure) => self.failed(failure, CallReport::default()),

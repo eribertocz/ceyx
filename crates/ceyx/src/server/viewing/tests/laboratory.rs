@@ -4,7 +4,7 @@ use std::io::{BufRead, BufReader};
 use std::process::{Child, Command, Stdio};
 use std::sync::Arc;
 
-use ceyx_accipiter_client::{Accipiter, AccipiterClient};
+use ceyx_accipiter_client::{Accipiter, AccipiterClient, RequestIdentifier};
 use ceyx_clock_and_randomness::{Clock, SystemClock};
 use ceyx_crypto::SystemRandomness;
 use ceyx_http_client::{HttpClient, Method, OutboundCall, OutboundRequest};
@@ -71,6 +71,21 @@ impl Laboratory {
         let http = HttpClient::new(Arc::new(SystemClock)).unwrap();
         let answer = http.send(OutboundCall::Accipiter, request).await.unwrap();
         assert_eq!(answer.status(), 204);
+    }
+
+    /// The query in course, once there is exactly one.
+    pub(super) async fn running(&self) -> RequestIdentifier {
+        loop {
+            let seen = self.seen().await;
+            let (_, running) = seen.split_once("\"running\":{").unwrap();
+            let (running, _) = running.split_once('}').unwrap();
+            let queries: Vec<&str> = running.split(',').filter(|it| !it.is_empty()).collect();
+            if let [query] = queries[..] {
+                let identifier = query.split('"').nth(1).unwrap();
+                return RequestIdentifier(identifier.to_owned());
+            }
+            tokio::task::yield_now().await;
+        }
     }
 
     /// What it saw.

@@ -22,6 +22,7 @@ pub(crate) mod keeping;
 mod limits;
 mod outcome;
 mod query;
+mod recording;
 mod stream;
 mod trust;
 

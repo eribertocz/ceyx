@@ -23,6 +23,7 @@ use ceyx_viewing::{AccipiterPass, CAPABILITIES_REFRESH, ServerFuture, SessionsOf
 
 use super::super::handlers::ServerPorts;
 use super::super::shared::feed_left;
+use super::ending::to_its_end;
 use super::{brake_share, unavailable};
 
 /// How long a call waits for the token that takes the place of one that expired or was refused: that
@@ -103,6 +104,20 @@ impl ServerPorts {
         Ok(())
     }
 
+    /// As [`ServerPorts::change`], to its end whatever happens to who asks it (STO-3.17).
+    ///
+    /// # Errors
+    ///
+    /// Those of [`ServerPorts::change`].
+    async fn change_to_its_end(
+        &self,
+        session: &SequenceName,
+        change: impl Fn(&mut SessionRecord) -> bool + Send + Sync + 'static,
+    ) -> Result<(), Failure> {
+        let (ports, session) = (ServerPorts(self.0), session.clone());
+        to_its_end(self.0, async move { ports.change(&session, &change).await }).await
+    }
+
     /// What Accipiter says of the token of `record`, not known until now, which the session then keeps.
     ///
     /// # Errors
@@ -122,7 +137,7 @@ impl ServerPorts {
             let generation = tokens.generation;
             // What could not be written is found out again.
             let _unwritten = self
-                .change(session, &move |record| {
+                .change_to_its_end(session, move |record| {
                     let now = &mut record.tokens;
                     let is_it =
                         now.generation == generation && now.acceptance == TokenAcceptance::Unknown;
@@ -227,7 +242,7 @@ impl ServerPorts {
     ) -> Result<AccipiterPass, Failure> {
         let generation = refused.generation;
         let marked = self
-            .change(session, &move |record| {
+            .change_to_its_end(session, move |record| {
                 let now = &mut record.tokens;
                 let is_it = now.generation == generation
                     && matches!(
@@ -302,7 +317,10 @@ impl SessionsOfReaders for ServerPorts {
         session: &'a SequenceName,
         opening: StoredOpening,
     ) -> ServerFuture<'a, ()> {
-        Box::pin(self.kept(session, opening, false))
+        let (ports, session) = (ServerPorts(self.0), session.clone());
+        Box::pin(to_its_end(self.0, async move {
+            ports.kept(&session, opening, false).await
+        }))
     }
 
     fn change_opening<'a>(
@@ -311,15 +329,21 @@ impl SessionsOfReaders for ServerPorts {
         open: &'a str,
         change: OpeningChange,
     ) -> ServerFuture<'a, ()> {
-        Box::pin(self.changed_opening(session, open, change))
+        let (ports, session) = (ServerPorts(self.0), session.clone());
+        let open = open.to_owned();
+        Box::pin(to_its_end(self.0, async move {
+            ports.changed_opening(&session, &open, change).await
+        }))
     }
 
     fn forget<'a>(&'a self, session: &'a SequenceName, open: &'a str) -> ServerFuture<'a, ()> {
-        Box::pin(async move {
-            match self.opening_of(session, open).await? {
-                Some(opening) => self.kept(session, opening, true).await,
+        let (ports, session) = (ServerPorts(self.0), session.clone());
+        let open = open.to_owned();
+        Box::pin(to_its_end(self.0, async move {
+            match ports.opening_of(&session, &open).await? {
+                Some(opening) => ports.kept(&session, opening, true).await,
                 None => Ok(()),
             }
-        })
+        }))
     }
 }

@@ -15,6 +15,7 @@ use ceyx_sign_in::session::{OpeningChange, StoredOpening};
 use super::accepted::AcceptedCall;
 use super::asks::{AskCourse, AskNames, Known, Progress, progress_of, with_streams_apart};
 use super::context::{CallContext, Planned};
+use super::recording::Recording;
 use crate::failure::ViewingFailure;
 use crate::opening::Registry;
 use crate::port::{CallName, Reader};
@@ -175,6 +176,7 @@ pub(crate) async fn accepted(
         live: entered.opening,
         capabilities: read.capabilities,
         kept_bytes: Arc::default(),
+        recording: Recording::default(),
         planned,
         plan,
         received,

@@ -14,6 +14,7 @@ use ceyx_limits::{PersonKey, QueryLimits, WaitingQuery};
 use ceyx_planner::{Plan, PlanInput, PlannedQuery};
 
 use super::keeping::KeptBytes;
+use super::recording::Recording;
 use crate::opening::LiveOpening;
 use crate::port::Reader;
 use crate::ports::ViewingPorts;
@@ -60,6 +61,8 @@ pub(crate) struct CallContext {
     pub(crate) capabilities: Arc<PersonCapabilities>,
     /// The bytes of the results its queries may still keep to calculate from (PRF-3.4).
     pub(crate) kept_bytes: Arc<KeptBytes>,
+    /// The records its queries began.
+    pub(crate) recording: Recording,
     /// What the call was planned from.
     pub(crate) planned: Planned,
     /// The plan.

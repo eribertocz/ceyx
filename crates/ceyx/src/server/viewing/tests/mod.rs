@@ -2,6 +2,7 @@
 //! clock, and the test implementation of Accipiter (PRF-2.12) where a dashboard is opened.
 
 mod dashboards;
+mod ends;
 mod laboratory;
 mod records;
 mod served;
@@ -96,7 +97,12 @@ impl Site {
             )
         });
         let (server, cookie) = started.join().unwrap();
-        let mut site = Self::of(server, cookie);
+        Self::of(server, cookie).with_folder().await
+    }
+
+    /// The site with a folder at the top of its library.
+    pub(super) async fn with_folder(self) -> Self {
+        let mut site = self;
         let made = new_folder(&site.cookie, "Sales");
         let created = site.server.json(made).await;
         let (_, rest) = created.split_once("\"id\":\"").unwrap();

@@ -102,12 +102,12 @@ pub(crate) struct CountedDoor {
     shared: &'static Shared,
 }
 
-/// One request in course, counted while it lives.
-struct InCourse(&'static Shared);
+/// One request in course, or one write that a query of it began, counted while it lives.
+pub(super) struct InCourse(&'static Shared);
 
 impl InCourse {
     /// Counts one more request in course.
-    fn start(shared: &'static Shared) -> Self {
+    pub(super) fn start(shared: &'static Shared) -> Self {
         shared.in_course.fetch_add(1, Ordering::SeqCst);
         Self(shared)
     }

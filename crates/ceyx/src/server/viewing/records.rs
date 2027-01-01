@@ -10,14 +10,15 @@ use ceyx_telemetry::{Outcome, RetryDecision};
 use ceyx_viewing::{QueryOutcome, RecordFuture, ViewingRecords};
 
 use super::super::handlers::ServerPorts;
+use super::ending::to_its_end;
 
 impl ViewingRecords for ServerPorts {
-    fn receipt_refused<'a>(
-        &'a self,
-        person: &'a Person,
-        request_id: &'a Uuid,
-        neighbor: &'a RequestIdentifier,
-    ) -> RecordFuture<'a> {
+    fn receipt_refused(
+        &self,
+        person: &Person,
+        request_id: &Uuid,
+        neighbor: &RequestIdentifier,
+    ) -> RecordFuture {
         let shared = self.0;
         shared.metrics.receipt_refused();
         tracing::warn!(
@@ -31,7 +32,11 @@ impl ViewingRecords for ServerPorts {
             subject: person.subject.clone(),
         };
         let receipts = Uuid::parse(&neighbor.0).into_iter().collect();
-        Box::pin(shared.recorder.receipt_failed(person, request_id, receipts))
+        let request_id = request_id.clone();
+        Box::pin(to_its_end(shared, async move {
+            let recorder = &shared.recorder;
+            recorder.receipt_failed(person, &request_id, receipts).await
+        }))
     }
 
     fn query_ended(&self, outcome: QueryOutcome, report: &CallReport) {

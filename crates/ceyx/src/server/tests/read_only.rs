@@ -7,6 +7,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use ceyx_accipiter_client::Accipiter;
 use ceyx_clock_and_randomness::ManualClock;
 use ceyx_contracts::error::{Failure, RetryAfterErrorCode, RetryAfterSeconds};
 use ceyx_contracts::generated::HealthStorageState;
@@ -23,8 +24,9 @@ use ceyx_storage::store::{
 use ceyx_web_door::admin::HealthPorts;
 use ceyx_web_door::health::Readiness;
 
+use super::accipiter::silent;
 use super::door::get;
-use super::library::{ADMINISTRATORS, Running, asking, block_on, new_folder, post, server_on};
+use super::library::{ADMINISTRATORS, Running, asking, block_on, new_folder, post, server_with};
 use super::{ProvedStore, folder};
 use crate::server::door::ServerReadiness;
 use crate::server::handlers::ServerPorts;
@@ -53,6 +55,10 @@ pub(in crate::server) struct Faulty {
     /// Whether the steps of sessions are refused, as by a mode that began after a renewal was
     /// claimed.
     pub(in crate::server) refuses_sessions: AtomicBool,
+    /// The prefix of the names whose creates wait, if any do.
+    waits: Mutex<Option<&'static str>>,
+    /// How many of them came, and how many may go on all the same.
+    waiting: (AtomicUsize, AtomicUsize),
     /// How many seconds the clock of the server is from the store's.
     seconds_apart: AtomicU64,
     /// The names created or deleted, in order.
@@ -68,6 +74,47 @@ impl Faulty {
         written
             .into_iter()
             .partition(|name| name.starts_with(PROOF))
+    }
+
+    /// Makes the creates under `prefix` wait from now on, or none.
+    pub(in crate::server) fn hold(&self, prefix: Option<&'static str>) {
+        *self.waits.lock().unwrap() = prefix;
+    }
+
+    /// Lets one create that waits, or the next one, go on.
+    pub(in crate::server) fn let_one_go(&self) {
+        self.waiting.1.fetch_add(1, Ordering::SeqCst);
+    }
+
+    /// Waits until `count` creates came while they had to wait.
+    pub(in crate::server) async fn holds(&self, count: usize) {
+        while self.waiting.0.load(Ordering::SeqCst) < count {
+            tokio::task::yield_now().await;
+        }
+    }
+
+    /// Waits while the creates of `name` do.
+    async fn wait(&self, name: &str) {
+        let waits = || {
+            self.waits
+                .lock()
+                .unwrap()
+                .is_some_and(|prefix| name.starts_with(prefix))
+        };
+        if !waits() {
+            return;
+        }
+        let (came, may_go) = &self.waiting;
+        came.fetch_add(1, Ordering::SeqCst);
+        let goes = || {
+            let one_less = |left: usize| left.checked_sub(1);
+            may_go
+                .fetch_update(Ordering::SeqCst, Ordering::SeqCst, one_less)
+                .is_ok()
+        };
+        while waits() && !goes() {
+            tokio::task::yield_now().await;
+        }
     }
 
     /// `CYX_STO_UNAVAILABLE` while nothing answers.
@@ -86,6 +133,7 @@ impl Faulty {
 impl ObjectStore for Faulty {
     fn create<'a>(&'a self, name: &'a ObjectName, body: Vec<u8>) -> StoreFuture<'a, CreateOutcome> {
         Box::pin(async move {
+            self.wait(name.as_str()).await;
             self.written.lock().unwrap().push(name.as_str().to_owned());
             if self.answers().is_err() {
                 return Ok(CreateOutcome::Unclear);
@@ -166,14 +214,25 @@ pub(in crate::server) fn faulty_server(
     folder: &Path,
     tables: &str,
 ) -> (Running, String, Arc<Faulty>) {
+    faulty_server_with(folder, tables, silent())
+}
+
+/// The server of [`faulty_server`] with an Accipiter too.
+pub(in crate::server) fn faulty_server_with(
+    folder: &Path,
+    tables: &str,
+    accipiter: Arc<dyn Accipiter>,
+) -> (Running, String, Arc<Faulty>) {
     let mut kept = None;
-    let (server, cookie) = server_on(folder, tables, true, |(inner, _), clock| -> ProvedStore {
+    let faulty = |(inner, _): ProvedStore, clock: &Arc<ManualClock>| -> ProvedStore {
         let store = Arc::new(Faulty {
             inner,
             clock: Arc::clone(clock),
             creates_twice: AtomicBool::new(false),
             unreachable: AtomicBool::new(false),
             refuses_sessions: AtomicBool::new(false),
+            waits: Mutex::new(None),
+            waiting: Default::default(),
             seconds_apart: AtomicU64::new(0),
             written: Mutex::new(Vec::new()),
             proofs: Default::default(),
@@ -181,7 +240,8 @@ pub(in crate::server) fn faulty_server(
         kept = Some(Arc::clone(&store));
         let proof = Arc::new(FaultyProof(Arc::clone(&store)));
         (store, proof)
-    });
+    };
+    let (server, cookie) = server_with(folder, tables, true, (accipiter, faulty));
     (server, cookie, kept.unwrap())
 }
 

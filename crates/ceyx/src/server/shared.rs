@@ -94,7 +94,7 @@ pub(crate) struct Shared {
     pub(crate) viewing: ViewingState,
     /// Whether the server is stopping (ADM-8.6).
     pub(crate) stopping: watch::Sender<bool>,
-    /// The requests in course (ADM-8.6).
+    /// The requests in course, and the writes that go on without theirs (ADM-8.6, STO-3.17).
     pub(crate) in_course: AtomicUsize,
 }
 

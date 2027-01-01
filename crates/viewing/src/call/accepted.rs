@@ -18,7 +18,8 @@ use crate::sink::FrameSink;
 /// The time of a whole call, its wait in the queue included (PRF-4.11).
 const CALL_TIME: Duration = Duration::from_mins(2);
 
-/// How long the last answers of a call at its time may still take to be written.
+/// How long the last answers of a call at its time may still take to be written, and the records its
+/// queries began after them.
 const LAST_ANSWERS: Duration = Duration::from_secs(10);
 
 /// A call accepted, which answers when it is run. Dropped, at any moment, it cancels in Accipiter the
@@ -62,5 +63,8 @@ impl AcceptedCall {
         let _end = course.answered(time).await;
         course.tasks.shutdown().await;
         drop(place);
+        let context = &course.context;
+        let clock = &*context.ports.clock;
+        context.recording.ended(clock, LAST_ANSWERS).await;
     }
 }
