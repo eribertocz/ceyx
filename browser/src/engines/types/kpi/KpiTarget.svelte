@@ -22,12 +22,14 @@
 
 {#snippet drawn(target: Extract<Properties["target"], { readonly kind: "drawn" }>)}
   <div class="kpi-target-words">
-    <strong class="kpi-target-percentage" data-exact="">
-      {target.percentage === undefined ? target.doubt : targetText(target.percentage, writing)}
-    </strong>
-    {#if target.inProgress !== undefined}
-      <span>{wordsOf(writing, "kpi.in_progress")}</span><span>{target.inProgress}</span>
-    {/if}
+    <div class="kpi-target-says">
+      <strong class="kpi-target-percentage" data-exact="">
+        {target.percentage === undefined ? target.doubt : targetText(target.percentage, writing)}
+      </strong>
+      {#if target.inProgress !== undefined}
+        <span>{wordsOf(writing, "kpi.in_progress")}</span><span>{target.inProgress}</span>
+      {/if}
+    </div>
     {#if target.isOfAuthor}<span class="kpi-target-author">
         {wordsOf(writing, "kpi.target.author")}
       </span>{/if}
@@ -41,7 +43,7 @@
   {#if target.kind === "drawn"}
     {@render drawn(target)}
   {:else}
-    <div class="kpi-target-words">
+    <div class="kpi-target-says">
       <span>{wordsOf(writing, "kpi.vs.target")}</span>
       <strong class="kpi-target-percentage">—</strong>
       <span>{wordsOf(writing, "kpi.no_value")}</span>

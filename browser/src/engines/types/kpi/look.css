@@ -380,7 +380,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-.kpi-target-words {
+.kpi-target-words,
+.kpi-target-says {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -394,9 +395,12 @@
   font-weight: var(--font-size-panel-title-font-weight);
 }
 
-/* The mark of a constant closes the line, and says it in a low voice. */
+/* The mark of a constant closes the line; one that does not fit in it starts where the line does. */
+.kpi-target-words {
+  justify-content: space-between;
+}
+
 .kpi-target-author {
-  margin-inline-start: auto;
   font-size: var(--font-size-label-font-size);
 }
 
