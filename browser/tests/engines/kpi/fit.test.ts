@@ -5,11 +5,11 @@ import { sizeClassOf } from "../../../src/engines/panel/size_class";
 import {
   arrange,
   columnsOf,
-  gridShape,
   OVER_TREND,
   type Arrangement,
   type Measured,
 } from "../../../src/engines/types/kpi/fit";
+import { gridShape } from "../../../src/engines/types/kpi/grid_shape";
 import { HIDE_ORDER, type HidingPart } from "../../../src/engines/types/kpi/options";
 
 /** The lines of the value in each size, as the design system draws them (DSG-5.10). */

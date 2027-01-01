@@ -16,7 +16,8 @@
     type SizeClass,
   } from "../../panel/size_class";
   import type { KpiData } from "./card";
-  import { arrange, columnsOf, gridShape, standsBeside, type Arrangement } from "./fit";
+  import { arrange, columnsOf, standsBeside, type Arrangement } from "./fit";
+  import { gridShape } from "./grid_shape";
   import KpiCard from "./KpiCard.svelte";
   import KpiLight from "./KpiLight.svelte";
   import { isCutIn, measureCard } from "./measure";
