@@ -48,6 +48,7 @@ What each screen does is in the rule each text names.
 | `kpi.vs.last_year` | vs same period last year | frente al mismo periodo del año anterior | KPI-1.10 |
 | `kpi.vs.target` | vs target | frente al objetivo | KPI-1.10 |
 | `kpi.vs.metric` | vs "{name}" | frente a «{name}» | KPI-1.10 |
+| `kpi.vs.period` | vs {period} | frente a {period} | KPI-1.10 |
 | `kpi.vs.ranges` | {now} against {then} | {now} frente a {then} | KPI-1.2 |
 | `kpi.points` | {value} pp | {value} pp | KPI-1.4 |
 | `kpi.target` | {percentage} of the target | {percentage} del objetivo | KPI-2.1 |

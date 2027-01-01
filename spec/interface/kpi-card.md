@@ -27,8 +27,8 @@ every other part on or off.
   the unit and currency of the metric it was typed against (CON-3.10); when the catalog's unit
   for that metric differs, the constant is not drawn, the card says "reference in another
   unit", and the check blocks publishing.
-- **KPI-1.6.** A figure that does not fit steps down through the type sizes 40, 28 and 18
-  (DSG-4.2), then uses the short form of DSG-4.5; a number is never cut with an ellipsis, and
+- **KPI-1.6.** The value is drawn at 56 px in the size class `large`, at 40 in `medium` and at 28 in `small`.
+  One that does not fit steps down through the sizes 56, 40, 28 and 18 (DSG-4.2), then uses the short form of DSG-4.5; a number is never cut with an ellipsis, and
   the exact value stays reachable (KPI-1.22). When the author chose no short form it is the largest that the value
   reaches once rounded, with at most one decimal, or those KPI-1.21 needs.
 - **KPI-1.7.** "No value" is never drawn as zero: the card shows "—" and the text "no value".
@@ -37,7 +37,10 @@ every other part on or off.
   (DSG-5.10) at most; no intermediate number is ever shown.
 - **KPI-1.10.** Comparison labels come from a fixed vocabulary of the text catalog (ENG-3.17),
   never from the author: "vs previous period", "vs same period last year", "vs target", "vs
-  <name of the metric>", each followed by the range compared when it has dates.
+  <name of the metric>", each followed by the range compared when it has dates. When the range of a
+  comparison by moved dates is one whole week, month, quarter or year of the calendar, its name takes the
+  place of both: "vs October", with the year when it is not that of the value: "vs October 2025". The
+  exact dates stay in the detail window.
 - **KPI-1.11.** In a row of cards, values, titles and trends align across cards. In a KPI grid
   and in a card repeated per member the author chooses a shared or an own scale for the trends
   (`trend_scale`, CON-3.21); only cards of one unit share theirs. By default the members of one metric
@@ -76,8 +79,9 @@ every other part on or off.
   and the mini ranking follow the date filter that reaches the card (DSH-2). The trend has its
   own range: the author's number of periods (2 to 60; 12 when not set) at the trend's date
   level, ending with the period that holds the end of that date filter or, with no date filter
-  in force, the session's reference time (PRI-12). The planner in the server resolves it; the
-  card states it under the sparkline ("last 12 months") and its header does not repeat it.
+  in force, the session's reference time (PRI-12). The planner in the server resolves it. In `large` and
+  `medium` the card names the first and the last period under the two ends of the trend; in `small` it names
+  none. The range in words ("last 12 months") is in the detail window and in the sentence of KPI-1.14.
 - **KPI-1.21.** Rounding never crosses a threshold. The rules of the status (`format_rules`,
   CON-3.9) are evaluated on the exact value. A displayed number is never rounded across a bound
   of its own rules or across 100 % of a target: it shows the decimals needed to stay on its side
@@ -87,7 +91,8 @@ every other part on or off.
   two forms of DSG-4.6 on the clipboard.
 - **KPI-1.23.** The title is the name the catalog gives the metric, or the author's. The
   description is the one the catalog gives the metric (`description` of `accipiter.catalog`),
-  or the author's when the author wrote one.
+  or the author's when the author wrote one. It is drawn on the card only with `show_description`; without
+  it, the description is in the detail window and is read as KPI-1.14 says.
 - **KPI-1.24.** Comparisons, at most three (`comparisons`, CON-3.20): against the previous
   period or the same period of the previous year, by the mechanism of CHT-4.8; against a target
   (CHT-4.9); against another metric, asked over the same filters. Each shows what the author
@@ -112,12 +117,50 @@ every other part on or off.
 | Title, icon, description | Name and description of the metric, or the author's | KPI-1.23 |
 | Comparisons (up to 3) | Previous period, same period of the previous year, a target, another metric | KPI-1.2 to KPI-1.5, KPI-1.24 |
 | Target | A progress bar and the percentage of the target; the target is a metric of the model or a constant of the author, marked "author's reference" | KPI-1.5, KPI-1.21 |
-| Trend | A sparkline (line, area or bars) with marks for minimum, maximum and last | KPI-1.8, KPI-1.20 |
+| Trend | A sparkline (line, area or bars) with a point on the last value; with `trend_marks`, also the minimum and the maximum, each with its figure | KPI-1.8, KPI-1.20, KPI-2.3 |
 | Status by thresholds | Ranges the author sets on the value, on the percentage of the target or on the change; shown with an icon and a text, the author's or the word of the status, never by color alone; a range on the change reads the one of KPI-1.4 or the percentage, and the difference when there is none | KPI-1.21 |
 | Secondary values (up to 3) | Other metrics over the same filters | KPI-1.25 |
 | Mini ranking | The first 3 members of one field by the value, asked with order and limit | KPI-1.25 |
 | Author note | A text of the author (`notes`, CON-3) | — |
 | "Data as of" and receipt | Always reachable from the menu of the card; the author chooses whether they show on the card | DSH-8 |
+
+- **KPI-2.2.** **The background.** The author chooses one for each panel (`background`, CON-38.6), and
+  nobody else sees that choice. `plain` is the panel of LAY. `highlighted` draws the whole panel on the deep
+  surface of DSG-12.1, for the one or two figures a dashboard is about:
+  1. The surface is `hero-surface` with the light of `hero-glow` at the top corner of the end side; when the
+     trend stands beside the figures, at that of the start side. The light ends before the trend: no mark is on it.
+  2. Every text, icon, line and point, the focus ring and the filled part of a bar are `hero-text`. The
+     track of a bar, the chip of a change that is neither good nor bad and the skeleton are `hero-text` at
+     18 % over the surface.
+  3. A change that is good or bad, and a status, are chips on their own state surface, with its color, as on
+     a plain card (DSG-12.5). So no state color is ever read on the deep surface.
+  4. While new figures are awaited the light goes, and each `hero-text` is at 70 % over `hero-surface`.
+  5. In high contrast the surface has no light (DSG-12.1) and the panel its border; in forced colors the card
+     is drawn as a plain one.
+  6. Only a card with figures, or its skeleton, is highlighted. An empty panel, one that failed whole and one
+     the person may not see are plain. A menu, a tooltip and the detail window keep their own surface.
+- **KPI-2.3.** **How the trend is drawn.** It stands at the bottom of the card, from edge to edge of the panel,
+  and takes the height the other parts leave. Only in a card at least 560 px wide and under 240 px high does it
+  stand beside the figures, on the end side.
+  - `line`: the line of VIS-5.2 with a point on the last value, and no other. Under it a fill of the color of
+    the line goes from 16 % to nothing before it reaches the bottom. The fill tells no amount, since its scale
+    does not start at zero (VIS-2.1); in high contrast and in forced colors there is none.
+  - `area`: from zero, filled as VIS-5.3 says.
+  - `bars`: from zero; the last bar in the color of the line, the others in `mark-neutral`, or in
+    `hero-text` at 60 % on a highlighted card.
+- **KPI-2.4.** **The least that says it.** With no option touched, a card shows its title, its value with the
+  unit, each comparison as its change and its label, the bar of the target when it has one, and the trend as a
+  line. What the author asked for is shown, and nothing else appears on its own: not the description, the marks
+  of the minimum and the maximum, the compared value or the instant of the data.
+- **KPI-2.5.** **The editor gives the good start and advises.** The first KPI card added to a dashboard is
+  `highlighted` and the next ones `plain`, all with a `line`, a comparison with the previous period shown as a
+  percentage, and no other part. The editor says, and never refuses or blocks publishing: that a card with more
+  than four parts besides its title and its value is hard to read; and that more than two highlighted panels in
+  a tab highlight none.
+- **KPI-2.6.** **More on the trend.** The author may add to the trend the same periods of the previous year,
+  behind a `line` or an `area` and never with `bars`, and the target as a line across it; and to the target the
+  zones they set, each with its words. Each is off by default, is a query of its own when it is not a constant
+  (KPI-1.25) and has its receipt. Its fields join CON-38.6 in the version that brings it.
 
 ## Errors
 
@@ -142,7 +185,7 @@ query that failed, shown per figure (KPI-1.18, ERR-3).
 | 10 | The value query returns no row | "—" and "no value"; not 0 | KPI-1.7 |
 | 11 | A card that shrinks from `medium` to `very_small` | Parts leave in the order of KPI-1.12; the value stays | KPI-1.12 |
 | 12 | Screen reader on a card with one comparison and a target | The sentence of KPI-1.14, in the interface language, with the figures on the card | KPI-1.14 |
-| 13 | Dashboard filtered to "this month", trend by month not set by the author | Value of this month; sparkline of the 12 months ending this month, with "last 12 months" | KPI-1.20 |
+| 13 | Dashboard filtered to "this month", trend by month not set by the author | Value of this month; sparkline of the 12 months ending this month; the names of the first and the last month under its ends; "last 12 months" in the detail window | KPI-1.20 |
 | 14 | 99.96 % of target, status "below target" under 100 %, format with no decimals | "99.96 %" and "below target" | KPI-1.21 |
 | 15 | Value 0.4999 with a status bound at 0.5, format with two decimals | Shown "0.4999", not "0.50" | KPI-1.21 |
 | 16 | Click on the value; menu of the value, "Copy value" | The author's action or the menu, nothing copied; clipboard with the two forms of DSG-4.6 | KPI-1.17, KPI-1.22 |
@@ -151,3 +194,14 @@ query that failed, shown per figure (KPI-1.18, ERR-3).
 | 19 | A card with four comparisons | Rejected by the contract (`CYX_CON_LIMIT`, CON-3.20) | KPI-1.24 |
 | 20 | A card repeated per region; click on "North" | Selection Region = North for the other panels | KPI-1.16 |
 | 21 | A target for December; "Data as of" 8 Dec | "40 % of target", with "in progress, 1–8 Dec" | KPI-1.2 |
+| 22 | The value of November against October 2026, then against November 2025; the value of 1–8 Dec against 1–8 Nov | "vs October"; "vs November 2025"; "vs previous period" with its dates | KPI-1.10 |
+| 23 | The same value in `large`, `medium` and `small`, with room | 56, 40 and 28 px | KPI-1.6 |
+| 24 | A metric whose catalog gives a description, without `show_description`; with it | Not on the card, in the detail window and read; on the card | KPI-1.23, KPI-2.4 |
+| 25 | A highlighted card in the four themes, in forced colors and with a brand of 4 hues | Every text at 4.5:1 or more, 7:1 in high contrast; every mark at 3:1 or more; no light in high contrast | KPI-2.2 |
+| 26 | A highlighted card while it loads, with new figures awaited, failed whole, and empty | Highlighted; highlighted without light; plain; plain | KPI-2.2 |
+| 27 | A change that is good and one that is bad on a highlighted card | The two chips of a plain card | KPI-2.2 |
+| 28 | A trend as `line`, `area` and `bars`, plain and highlighted | One point, on the last value, and the soft fill; the area from zero; the last bar apart from the others | KPI-2.3 |
+| 29 | A card of 640 × 200 px; one of 640 × 360 px | The trend beside the figures; under them, from edge to edge | KPI-2.3 |
+| 30 | A card with a value, a comparison and a trend, no option | Title, value, change with its label, line; nothing else | KPI-2.4 |
+| 31 | Three KPI cards added to a new dashboard; a third one highlighted; a fifth part in one | The first highlighted, the others plain; each advice shown, publishing allowed | KPI-2.5 |
+| 32 | A trend with the previous year and a metric target on it | Two more queries, each with its receipt; with `bars`, the previous year is not offered | KPI-2.6 |
