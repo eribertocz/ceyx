@@ -226,7 +226,8 @@ motion, icons and languages. The approved reference images live in `spec/interfa
 - **DSG-4.1.** Interface typeface: Inter, self-hosted (9.8), in the four weights the design
   system uses (400, 500, 600, 700), one static file each, from the approved package.
 - **DSG-4.2.** Six sizes and no other, as size/weight: 40/600 main figure; 28/700 screen title;
-  18/600 panel title; 15/400 text; 14/400 table value; 12/500 label. No text below 12 px. The px
+  18/600 panel title; 15/400 text; 14/400 table value; 12/500 label; and, only for the value of a large KPI
+  card (KPI-1.6), 56/600 display. No text below 12 px. The px
   values are at the browser's default font size (DSG-4.7).
 - **DSG-4.3.** Figures are tabular (`font-variant-numeric: tabular-nums`) in columns, right-aligned,
   and where they change in place. No other text is: it would widen the hyphen of names and words.
@@ -323,7 +324,7 @@ motion, icons and languages. The approved reference images live in `spec/interfa
 
 | Token | Value |
 |---|---|
-| `line-height` per size | 1.2 for 40 and 28; 1.3 for 18; 1.45 for 15, 14 and 12 |
+| `line-height` per size | 1.1 for 56; 1.2 for 40 and 28; 1.3 for 18; 1.45 for 15, 14 and 12 |
 | `stroke.1`, `stroke.1-5`, `stroke.2` | 1, 1.5 and 2 px |
 | `space.2` | 2 px |
 | `radius.mark` | 4 px |

@@ -58,6 +58,9 @@ It is kept apart from `panel.md` to stay within the size of a file.
 | `trend_style` | enum `line`, `area`, `bars` | `line` | KPI-2.1 |
 | `trend_scale` | enum `shared`, `own` | `shared` in a card repeated per member; `own` in a KPI grid | KPI-1.11 |
 | `on_click` | enum `drill`, `open`, `table`, `menu` | `menu`. With `open`, the target is in `interactions` | KPI-1.17 |
+| `background` | enum `plain`, `highlighted` | `plain` | KPI-2.2 |
+| `show_description` | boolean | `false`: the description is in the detail window | KPI-1.23, KPI-2.4 |
+| `trend_marks` | boolean: the minimum and the maximum, each with its figure | `false` | KPI-2.1, KPI-2.4 |
 | `show_data_as_of` | boolean | `false`: "Data as of" and the receipt stay in the menu of the card | KPI-2.1, DSH-8 |
 
 - **CON-38.7.** **Options of `table` and `pivot`.** These are the author's starting values of

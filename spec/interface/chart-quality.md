@@ -75,7 +75,8 @@ is the approved reference image (CHT-1.7).
 - **VIS-4.5.** Text is never in the color of a series: names and values use the text colors.
 - **VIS-4.6.** The author may fix the color of a member for the whole dashboard, for example a
   brand (EDT-16, `look`, CON-2.3).
-- **VIS-4.7.** Fills are flat. No gradients, shadows or 3D on marks.
+- **VIS-4.7.** Fills are flat. No gradients, shadows or 3D on marks. The one exception is the fill that fades
+  under the line of a KPI card's trend, which tells no amount (KPI-2.3).
 - **VIS-4.8.** Every mark has at least 3:1 against its surface, by its fill or by the outline of
   DSG-3.6; lines and points use the darker step DSG-3.6 names.
 

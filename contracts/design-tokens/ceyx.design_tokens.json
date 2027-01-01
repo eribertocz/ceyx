@@ -4707,6 +4707,22 @@
       }
     },
     "size": {
+      "display": {
+        "$type": "typography",
+        "$value": {
+          "fontFamily": "{font.family.interface}",
+          "fontSize": {
+            "value": 3.5,
+            "unit": "rem"
+          },
+          "fontWeight": 600,
+          "letterSpacing": {
+            "value": 0,
+            "unit": "px"
+          },
+          "lineHeight": 1.1
+        }
+      },
       "figure": {
         "$type": "typography",
         "$value": {
