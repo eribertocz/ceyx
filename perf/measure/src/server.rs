@@ -144,12 +144,7 @@ impl Visits for InMemory {
 }
 
 impl ViewingRecords for InMemory {
-    fn receipt_refused<'a>(
-        &'a self,
-        _: &'a Person,
-        _: &'a Uuid,
-        _: &'a RequestIdentifier,
-    ) -> RecordFuture<'a> {
+    fn receipt_refused(&self, _: &Person, _: &Uuid, _: &RequestIdentifier) -> RecordFuture {
         now(Ok(()))
     }
 
