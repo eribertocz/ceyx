@@ -157,4 +157,6 @@ export interface KpiData {
   readonly title?: string;
   /** Its cards, in their order; at least one. */
   readonly cards: readonly [KpiCard, ...KpiCard[]];
+  /** Whether its cards are one metric repeated per member, and not several metrics. */
+  readonly isPerMember?: boolean;
 }

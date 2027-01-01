@@ -7,6 +7,7 @@ import type { PanelFailure } from "../../../chart_format";
 import {
   PERCENT,
   signOf,
+  wholePeriod,
   writeNumber,
   writeRange,
   type DateRange,
@@ -62,6 +63,10 @@ export type ShownComparison =
       /** The two parts of the label, the dates in one piece; one that has its own words has no dates. */
       readonly name: string;
       readonly dates?: string;
+      /** The dates its name stands for, when it is that of a whole period (KPI-1.10). */
+      readonly exactDates?: string;
+      /** The value it is compared with, whether the card shows it or not; none when it has none. */
+      readonly compared?: ShownFigure;
       /** Its changes, the one the sentence reads first. */
       readonly changes: readonly ShownChange[];
       /** Why it has no change, or not the one asked. */
@@ -108,7 +113,10 @@ function labelOf(
   { change, range }: Compared,
   now: DateRange | undefined,
   writing: Writing,
-): { readonly label: string; readonly name: string; readonly dates?: string } {
+): Pick<
+  Extract<ShownComparison, { readonly kind: "answered" }>,
+  "label" | "name" | "dates" | "exactDates"
+> {
   const write = (dates: DateRange, beside: DateRange | undefined): string =>
     writeRange(dates, needYears(beside, dates) ? "with_years" : "without_years", writing);
   if (change.kind === "calculated" && change.toDate !== undefined) {
@@ -123,6 +131,13 @@ function labelOf(
     return { label: name, name };
   }
   const dates = write(range, now);
+  // Only a comparison by moved dates is called by its dates: a target or a metric has its name.
+  const isMoved = against.kind === "previous_period" || against.kind === "last_year";
+  const period = isMoved ? wholePeriod(range, now, writing) : undefined;
+  if (period !== undefined) {
+    const label = wordsOf(writing, "kpi.vs.period", { period });
+    return { label, name: label, exactDates: writeRange(range, "with_years", writing) };
+  }
   return { label: besideEachOther(writing, [name, dates]), name, dates };
 }
 
@@ -305,10 +320,12 @@ export function shownComparison(
   const { changes, doubt } = saidOf(compared, show, { writing, value, direction, bounds });
   const ofTarget = against.kind === "target" ? targetBounds : [];
   const beside = besideOf(compared, show, ofTarget, writing);
+  const { exact } = compared.value.figure;
   return {
     kind: "answered",
     ...labelOf(against, compared, now, writing),
     changes,
+    ...(exact === undefined ? {} : { compared: shownFigure(exact, compared.value, writing) }),
     ...(doubt === undefined
       ? {}
       : { doubt: { kind: doubt, text: wordsOf(writing, DOUBTS[doubt]) } }),

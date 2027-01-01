@@ -44,7 +44,7 @@
   {:else if comparison.doubt !== undefined}
     <span class="kpi-comparison-doubt">{comparison.doubt.text}</span>
   {/if}
-  <span class="kpi-comparison-label">
+  <span class="kpi-comparison-label" data-exact="">
     <bdi dir="auto">{comparison.name}</bdi>
     {#if comparison.dates !== undefined}<span class="kpi-comparison-dates">
         {comparison.dates}

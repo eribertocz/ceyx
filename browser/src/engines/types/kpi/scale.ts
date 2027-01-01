@@ -3,7 +3,7 @@
  * A scale is never shared between units, which have nothing to compare.
  */
 import { extentOf, type Extent } from "../../own/sparkline";
-import type { KpiCard } from "./card";
+import type { KpiCard, KpiData } from "./card";
 import type { TrendScale } from "./options";
 import { numberOf } from "./shown";
 
@@ -18,10 +18,10 @@ function seriesOf({ value, trend }: KpiCard) {
   return { unit, periods };
 }
 
-/** The scale of the trend of each of `cards`; none for one that has its own. */
+/** The scale of the trend of each of the cards of `data`; none for one that has its own. */
 export function sharedExtents(
-  cards: readonly KpiCard[],
-  scale: TrendScale,
+  { cards, isPerMember = false }: Pick<KpiData, "cards" | "isPerMember">,
+  scale: TrendScale = isPerMember ? "shared" : "own",
 ): readonly (Extent | undefined)[] {
   if (scale === "own" || cards.length < 2) {
     return cards.map(() => undefined);

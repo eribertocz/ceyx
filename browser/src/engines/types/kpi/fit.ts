@@ -1,14 +1,14 @@
 /**
  * What of a card fits (KPI-1.6, KPI-1.11, KPI-1.12), from what its parts measure and from nothing
- * else: its value steps down through its three sizes and then takes its short form; the other parts
+ * else: its value steps down through its four sizes and then takes its short form; the other parts
  * leave one at a time, in the order of the author; the value never does. The cards of a grid are
  * arranged together, so that their titles, values and trends align.
  */
 import type { Box, SizeClass } from "../../panel/size_class";
 import type { HidingPart } from "./options";
 
-/** The sizes of the value, the largest first, by the token of each (DSG-4.2: 40, 28 and 18). */
-export const VALUE_SIZES = ["figure", "title", "panel-title"] as const;
+/** The sizes of the value, the largest first, by the token of each (DSG-4.2: 56, 40, 28 and 18). */
+export const VALUE_SIZES = ["display", "figure", "title", "panel-title"] as const;
 
 /** A size of the value. */
 export type ValueSize = (typeof VALUE_SIZES)[number];
@@ -24,12 +24,12 @@ export const SLOTS = [
   "comparison_2",
   "comparison_3",
   "target_bar",
-  "trend",
-  "marks",
   "secondary",
   "ranking",
   "note",
   "data_as_of",
+  "marks",
+  "trend",
 ] as const;
 
 /** A part of a card that has a height. */
@@ -78,33 +78,40 @@ export interface Arrangement {
   readonly marks: MarksShown;
   /** The box of the lines of the trend; none when it has none. */
   readonly trend?: Box;
-  /** Whether the trend and what follows it stand beside the figures, not under them. */
+  /** Whether the first and the last period are named under the ends of the trend (KPI-1.20). */
+  readonly hasNames: boolean;
+  /** Whether the trend stands beside the figures, not under them. */
   readonly isWide: boolean;
 }
 
-/** The least height of the lines of a trend without marks, with points, and with their words. */
-const LEAST_TREND: Readonly<Record<MarksShown, number>> = { none: 24, points: 32, named: 48 };
+/** The least height of the lines of a trend, in CSS px. */
+const LEAST_TREND = 32;
 
-/** The space over the lines of a trend, in CSS px: `space.8`. */
-export const OVER_TREND = 8;
+/** The space over the trend, in CSS px: `space.12`. */
+export const OVER_TREND = 12;
+
+/** The room under the lines of a trend, down to the edge of the panel: with names in it, and without. */
+export const UNDER_NAMED = 32;
+export const UNDER_TREND = 16;
 
 /** The largest size the value has in each class: the cards of a row are alike (KPI-1.11). */
 const LARGEST: Readonly<Record<SizeClass, ValueSize>> = {
-  large: "figure",
+  large: "display",
   medium: "figure",
   small: "title",
   very_small: "title",
 };
 
-/** From this width on, in CSS px, the trend stands beside the figures when there is one. */
+/** The trend stands beside the figures in a card at least this wide and under this high (KPI-2.3). */
 const WIDE = 560;
+const LOW = 240;
 
 /** The part of the width the figures of a wide card take, and the room between its two columns. */
 const FIGURES_PART = 0.42;
 export const COLUMN_GAP = 24;
 
 /** The parts of the second column of a wide card. */
-const BESIDE: readonly Slot[] = ["trend", "marks", "secondary", "ranking"];
+const BESIDE: readonly Slot[] = ["marks", "trend"];
 
 /** What is shown while it is looked for what fits. */
 interface Trial {
@@ -114,9 +121,14 @@ interface Trial {
   readonly marks: MarksShown;
 }
 
-/** The widths of the columns of a card `width` wide. */
-export function columnsOf(width: number, hasTrend: boolean): readonly [number, number] | [number] {
-  if (width < WIDE || !hasTrend) {
+/** Whether the trend of a card of the box `cell`, its space around included, stands beside its figures. */
+export function standsBeside(cell: Box): boolean {
+  return cell.width >= WIDE && cell.height < LOW;
+}
+
+/** The widths of the columns of a card whose parts have `width`: two when its trend stands beside. */
+export function columnsOf(width: number, isBeside: boolean): readonly [number, number] | [number] {
+  if (!isBeside) {
     return [width];
   }
   const figures = Math.round((width - COLUMN_GAP) * FIGURES_PART);
@@ -180,20 +192,16 @@ function together(cards: readonly Measured[]): Measured["heights"] {
   return heights;
 }
 
-/** The height the parts of `trial` take among `slots`, the value in `size`. */
+/** The height the parts of `trial` take among `slots`, the value a line of `value`; not its trend. */
 function heightOf(
   slots: readonly Slot[],
-  { shows, marks }: Trial,
+  { shows }: Trial,
   heights: Measured["heights"],
-  { value, drawsTrend }: { readonly value: number; readonly drawsTrend: boolean },
+  value: number,
 ): number {
-  const lines = shows.has("trend") && slots.includes("trend") && drawsTrend;
   return slots
     .filter((slot) => shows.has(slot))
-    .reduce(
-      (sum, slot) => sum + (slot === "value" ? value : (heights[slot] ?? 0)),
-      lines ? LEAST_TREND[marks] + OVER_TREND : 0,
-    );
+    .reduce((sum, slot) => sum + (slot === "value" ? value : (heights[slot] ?? 0)), 0);
 }
 
 /** Which cards have their value in its short form for it to fit `width` in `size`; none if it cannot. */
@@ -226,8 +234,10 @@ interface Found {
 export interface Arranging {
   /** What each card measures. */
   readonly cards: readonly Measured[];
-  /** The room of each card, in CSS px. */
+  /** The room of the parts of each card, in CSS px. */
   readonly room: Box;
+  /** The space around them, which the trend crosses to reach the edges of the panel (KPI-2.3). */
+  readonly around: number;
   /** The size class of each card (LAY-1.12). */
   readonly sizeClass: SizeClass;
   /** The parts that hide, in the order they go. */
@@ -251,7 +261,7 @@ function firstTrial(
     ),
     hasIcon: !isLeast,
     status: isLeast ? "none" : "named",
-    marks: isLeast || !own.includes("marks") ? "none" : "named",
+    marks: own.includes("marks") && !isLeast ? "named" : "none",
   };
 }
 
@@ -260,15 +270,31 @@ function slotsOf(isWide: boolean): readonly (readonly Slot[])[] {
   return isWide ? [SLOTS.filter((slot) => !BESIDE.includes(slot)), BESIDE] : [SLOTS];
 }
 
+/** The least room a trend takes of that of the parts: its lines and what is under them. */
+function leastTrend({ around }: Arranging, hasNames: boolean): number {
+  // The space around the parts is crossed by the trend, so that it is no room of theirs.
+  return OVER_TREND + LEAST_TREND + (hasNames ? UNDER_NAMED : UNDER_TREND) - around;
+}
+
+/** How the trend of the cards of a panel can stand. */
+interface Standing {
+  /** The width of the figures. */
+  readonly figuresWidth: number;
+  /** Whether it stands beside them while it is shown. */
+  readonly isBeside: boolean;
+  /** Whether its ends are named. */
+  readonly hasNames: boolean;
+}
+
 /** Finds the first trial and size of the value that fit. */
 function search(
-  { cards, room, sizeClass, hideOrder }: Arranging,
+  arranging: Arranging,
   heights: Measured["heights"],
-  figuresWidth: number,
+  { figuresWidth, isBeside, hasNames }: Standing,
 ): Found {
-  const isWide = figuresWidth < room.width;
+  const { cards, room, sizeClass, hideOrder } = arranging;
   const drawsTrend = cards.some((card) => card.drawsTrend);
-  const lines = cards[0]?.lines ?? { figure: 0, title: 0, "panel-title": 0 };
+  const lines = cards[0]?.lines ?? { display: 0, figure: 0, title: 0, "panel-title": 0 };
   const kept = new Set(cards.flatMap((card) => card.kept));
   const first = firstTrial(heights, sizeClass, kept);
   const trials = trialsOf(first, hideOrder, kept);
@@ -277,9 +303,11 @@ function search(
       status === "icon" ? figuresWidth - statusIcon : figuresWidth,
     );
   const fits = (trial: Trial, size: ValueSize): boolean =>
-    slotsOf(isWide && trial.shows.has("trend")).every(
-      (slots) => heightOf(slots, trial, heights, { value: lines[size], drawsTrend }) <= room.height,
-    );
+    slotsOf(isBeside && trial.shows.has("trend")).every((slots) => {
+      const isDrawn = drawsTrend && slots.includes("trend") && trial.shows.has("trend");
+      const trend = isDrawn ? leastTrend(arranging, hasNames) : 0;
+      return heightOf(slots, trial, heights, lines[size]) + trend <= room.height;
+    });
   const allowed = VALUE_SIZES.slice(VALUE_SIZES.indexOf(LARGEST[sizeClass]));
   for (const trial of trials) {
     const sizes = allowed.flatMap((size) => {
@@ -305,31 +333,30 @@ function search(
 
 /** How the cards of a panel are arranged, all alike. */
 export function arrange(arranging: Arranging): Arrangement {
-  const { cards, room, sizeClass } = arranging;
+  const { cards, room, around, sizeClass } = arranging;
   const heights = together(cards);
   const drawsTrend = cards.some((card) => card.drawsTrend);
-  const canBeWide = sizeClass !== "very_small" && drawsTrend;
-  const [figures, beside] = columnsOf(room.width, canBeWide);
-  const { trial, size, isShort, isTight } = search(arranging, heights, figures);
-  const isWide = beside !== undefined && trial.shows.has("trend");
+  const cell = { width: room.width + around * 2, height: room.height + around * 2 };
+  const isBeside = drawsTrend && sizeClass !== "very_small" && standsBeside(cell);
+  const [figuresWidth, beside] = columnsOf(room.width, isBeside);
+  const hasNames = sizeClass === "large" || sizeClass === "medium";
+  const found = search(arranging, heights, { figuresWidth, isBeside, hasNames });
+  const { trial, size, isShort, isTight } = found;
+  const hasTrend = trial.shows.has("trend");
+  const isWide = beside !== undefined && hasTrend;
   const slots = slotsOf(isWide).find((column) => column.includes("trend")) ?? SLOTS;
-  const value = cards[0]?.lines[size] ?? 0;
-  const least = LEAST_TREND[trial.marks];
-  const taken = heightOf(slots, trial, heights, { value, drawsTrend }) - least;
-  const hasLines = trial.shows.has("trend") && drawsTrend;
+  const taken = heightOf(slots, trial, heights, cards[0]?.lines[size] ?? 0) + OVER_TREND;
+  const least = LEAST_TREND + (hasNames ? UNDER_NAMED : UNDER_TREND);
+  // From edge to edge: to the two sides of the panel, or from the figures to the one at the end.
+  const width = isWide ? beside + around : room.width + around * 2;
+  const height = Math.max(least, Math.floor(room.height + around - taken));
   return {
     size,
     isShort,
     isTight,
     ...trial,
-    ...(hasLines
-      ? {
-          trend: {
-            width: isWide ? beside : room.width,
-            height: Math.max(least, Math.floor(room.height - taken)),
-          },
-        }
-      : {}),
+    ...(hasTrend && drawsTrend ? { trend: { width, height } } : {}),
+    hasNames,
     isWide,
   };
 }

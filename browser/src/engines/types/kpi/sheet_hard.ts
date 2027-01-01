@@ -107,13 +107,14 @@ function hardNames(maker: Maker): readonly HardCard[] {
       })),
     },
   });
-  const box = { width: 360, height: 560 };
+  const box = { width: 360, height: 720 };
+  const options = { showsDescription: true };
   return [
-    { name: "name_of_200_characters", card: named(LONG_NAME), box },
-    { name: "name_without_spaces", card: named(NO_SPACES), box },
-    { name: "name_in_arabic", card: named(ARABIC), box },
-    { name: "name_in_chinese", card: named(CHINESE), box },
-    { name: "name_with_emoji", card: named(EMOJI), box },
+    { name: "name_of_200_characters", card: named(LONG_NAME), box, options },
+    { name: "name_without_spaces", card: named(NO_SPACES), box, options },
+    { name: "name_in_arabic", card: named(ARABIC), box, options },
+    { name: "name_in_chinese", card: named(CHINESE), box, options },
+    { name: "name_with_emoji", card: named(EMOJI), box, options },
   ];
 }
 
@@ -127,8 +128,8 @@ function most(maker: Maker): HardCard {
   return {
     name: "most_of_everything",
     card: { ...whole, comparisons: [...(whole.comparisons ?? []), against] },
-    box: { width: 420, height: 760 },
-    options: { showsDataAsOf: true },
+    box: { width: 420, height: 900 },
+    options: { showsDescription: true, showsTrendMarks: true, showsDataAsOf: true },
   };
 }
 

@@ -6,17 +6,22 @@ import {
   arrange,
   columnsOf,
   gridShape,
+  OVER_TREND,
   type Arrangement,
   type Measured,
 } from "../../../src/engines/types/kpi/fit";
 import { HIDE_ORDER, type HidingPart } from "../../../src/engines/types/kpi/options";
 
 /** The lines of the value in each size, as the design system draws them (DSG-5.10). */
-const LINES = { figure: 48, title: 34, "panel-title": 23 };
+const LINES = { display: 62, figure: 48, title: 34, "panel-title": 23 };
+
+/** The space around the parts of a card, in CSS px. */
+const AROUND = 16;
 
 /** A card with every part, whose value is as wide as `whole` at 40 px. */
 function card(whole = 200, short = whole / 3): Measured {
   const widths = (width: number) => ({
+    display: width * 1.4,
     figure: width,
     title: width * 0.7,
     "panel-title": width * 0.45,
@@ -30,7 +35,7 @@ function card(whole = 200, short = whole / 3): Measured {
       comparison_2: 28,
       comparison_3: 28,
       target_bar: 40,
-      trend: 20,
+      trend: 0,
       marks: 24,
       secondary: 72,
       ranking: 96,
@@ -52,7 +57,7 @@ function arranged(
   hideOrder: readonly HidingPart[] = HIDE_ORDER,
 ): Arrangement {
   const sizeClass = sizeClassOf({ width: width + 32, height: height + 32 });
-  return arrange({ cards, room: { width, height }, sizeClass, hideOrder });
+  return arrange({ cards, room: { width, height }, around: AROUND, sizeClass, hideOrder });
 }
 
 /** The parts of `arrangement` that hide, by the names of the author. */
@@ -86,13 +91,17 @@ describe("the size class of a panel (LAY-1.12)", () => {
 describe("the parts that hide (KPI-1.12)", () => {
   test("kpi_1_12_the_test_case_11_they_leave_in_their_order_and_the_value_never_does", () => {
     let before = 0;
+    let classBefore = "";
     for (let height = 620; height >= 40; height -= 4) {
       const arrangement = arranged(368, height);
       const hidden = hiddenOf(arrangement);
-      const isVerySmall = sizeClassOf({ width: 400, height: height + 32 }) === "very_small";
+      const sizeClass = sizeClassOf({ width: 400, height: height + 32 });
+      const isVerySmall = sizeClass === "very_small";
       const inOrder = isVerySmall ? hidden : HIDE_ORDER.slice(0, hidden.length);
       expect([height, hidden]).toEqual([height, inOrder]);
-      expect(hidden.length).toBeGreaterThanOrEqual(before);
+      // A small card does not name the ends of its trend, which is room for a part (KPI-1.20).
+      expect(hidden.length).toBeGreaterThanOrEqual(sizeClass === classBefore ? before : before - 1);
+      classBefore = sizeClass;
       expect(arrangement.shows.has("value")).toBe(true);
       before = hidden.length;
     }
@@ -104,17 +113,16 @@ describe("the parts that hide (KPI-1.12)", () => {
     for (let height = 112; height <= 620; height += 12) {
       for (const width of [208, 368, 608, 900]) {
         const { shows, size, trend, isWide } = arranged(width, height);
-        const columns = isWide
-          ? [["trend", "marks", "secondary", "ranking"], undefined]
-          : [undefined];
+        const columns = isWide ? [["trend", "marks"], undefined] : [undefined];
         for (const only of columns) {
-          const others = isWide ? ["trend", "marks", "secondary", "ranking"] : [];
+          const others = isWide ? ["trend", "marks"] : [];
           const own = [...shows].filter((slot) =>
             only === undefined ? !others.includes(slot) : only.includes(slot),
           );
           const taken = own.reduce(
             (sum, slot) => sum + (slot === "value" ? LINES[size] : (measured.heights[slot] ?? 0)),
-            own.includes("trend") ? (trend?.height ?? 0) + 8 : 0,
+            // The trend crosses the space under the parts, down to the edge.
+            own.includes("trend") ? (trend?.height ?? 0) + OVER_TREND - AROUND : 0,
           );
           expect([width, height, taken <= height]).toEqual([width, height, true]);
         }
@@ -139,16 +147,16 @@ describe("the parts that hide (KPI-1.12)", () => {
   });
 
   test("kpi_2_1_the_trend_takes_the_room_that_is_left_and_stands_beside_when_it_is_wide", () => {
-    const alone: Measured = { ...card(), heights: { title: 24, trend: 20 } };
+    const alone: Measured = { ...card(), heights: { title: 24, trend: 0 } };
     expect(arranged(208, 200, [alone])).toMatchObject({
       isWide: false,
-      trend: { width: 208, height: 200 - 24 - 34 - 20 - 8 },
+      trend: { width: 208 + AROUND * 2, height: 200 + AROUND - 24 - 34 - OVER_TREND },
     });
     const [figures = 0, beside = 0] = columnsOf(900, true);
     expect(figures + beside).toBeLessThan(900);
     expect(arranged(900, 200, [alone])).toMatchObject({
       isWide: true,
-      trend: { width: beside, height: 172 },
+      trend: { width: beside + AROUND, height: 200 + AROUND - OVER_TREND },
     });
   });
 });
@@ -192,11 +200,11 @@ describe("the value (KPI-1.6)", () => {
 
 describe("a grid of cards (KPI-1.11, KPI-1.13)", () => {
   test("kpi_1_11_every_card_has_the_same_parts_size_and_trend", () => {
-    const short: Measured = { ...card(80), heights: { title: 24, comparison_1: 28, trend: 20 } };
-    const tall: Measured = { ...card(260), heights: { title: 44, comparison_1: 48, trend: 20 } };
+    const short: Measured = { ...card(80), heights: { title: 24, comparison_1: 28, trend: 0 } };
+    const tall: Measured = { ...card(260), heights: { title: 44, comparison_1: 48, trend: 0 } };
     const together = arranged(208, 220, [short, tall]);
     expect(together.size).toBe("title");
-    expect(together.trend?.height).toBe(220 - 44 - 34 - 48 - 20 - 8);
+    expect(together.trend?.height).toBe(220 + AROUND - 44 - 34 - 48 - OVER_TREND);
     expect(together.isShort).toEqual([false, false]);
   });
 

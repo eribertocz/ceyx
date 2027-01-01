@@ -22,6 +22,8 @@
   interface Properties {
     /** Its state. */
     state: PanelState<Data>;
+    /** The surface its author chose for it (KPI-2.2); only its figures, or their shape, have it. */
+    background?: "plain" | "highlighted";
     /** Its title, which names it while it has no figures. */
     title: string;
     /** The moment of its data, written, when it is known. */
@@ -36,7 +38,16 @@
     skeleton: Snippet<[sizeClass: SizeClass]>;
   }
 
-  const { state: now, title, dataAsOf, acts, countOf, figures, skeleton }: Properties = $props();
+  const {
+    state: now,
+    background = "plain",
+    title,
+    dataAsOf,
+    acts,
+    countOf,
+    figures,
+    skeleton,
+  }: Properties = $props();
 
   const catalog = catalogInUse();
   let panel: HTMLElement | undefined = $state.raw();
@@ -45,6 +56,9 @@
   let box: Box = $state.raw({ width: 0, height: 0 });
   const sizeClass = $derived(sizeClassOf(whole));
   const data = $derived("data" in now ? now.data : undefined);
+  const isDeep = $derived(
+    background === "highlighted" && (data !== undefined || now.kind === "first_load"),
+  );
   const waited = $derived("waitedSeconds" in now ? now.waitedSeconds : undefined);
 
   /** The box of `element`. */
@@ -96,6 +110,7 @@
     class="panel ceyx-panel"
     data-panel-state={now.kind}
     data-size-class={sizeClass}
+    data-surface={isDeep ? "deep" : undefined}
     aria-busy={now.kind === "first_load" || now.kind === "updating" ? "true" : undefined}
     bind:this={panel}
   >
@@ -248,6 +263,48 @@
     line-height: var(--font-size-text-line-height);
   }
 
+  /*
+   * The deep surface of a highlighted panel (KPI-2.2, DSG-12.1). What opens over it, such as a menu or
+   * its detail window, has its own; high contrast and forced colors keep the border of a panel.
+   */
+  .panel[data-surface="deep"] {
+    border: 0;
+    background-color: var(--color-hero-surface);
+  }
+
+  /* The figures stand where those of a plain panel do, whose border takes this room. */
+  .panel[data-surface="deep"] > .body {
+    margin: var(--stroke-1);
+  }
+
+  :global([data-theme^="high-contrast"]) .panel[data-surface="deep"] {
+    border: var(--stroke-1) solid var(--color-border-control);
+  }
+
+  :global([data-theme^="high-contrast"]) .panel[data-surface="deep"] > .body {
+    margin: 0;
+  }
+
+  .panel[data-surface="deep"] .progress::before {
+    background-color: var(--color-hero-text);
+  }
+
+  .panel[data-surface="deep"]
+    :global(:is([data-part="value"], [role="application"]):focus-visible) {
+    outline-color: var(--color-hero-text);
+  }
+
+  .panel[data-surface="deep"] :global(:is(.missing, .band[data-tone="quiet"]) .ceyx-control) {
+    color: var(--color-hero-text);
+    outline-color: var(--color-hero-text);
+  }
+
+  .panel[data-surface="deep"]
+    :global(:is(.missing, .band[data-tone="quiet"]) .ceyx-control:hover:not(:disabled)) {
+    border-color: var(--color-hero-text);
+    background-color: color-mix(in srgb, var(--color-hero-text) 18%, transparent);
+  }
+
   .body {
     position: relative;
     display: flex;
@@ -290,6 +347,14 @@
   }
 
   @media (forced-colors: active) {
+    .panel[data-surface="deep"] {
+      border: var(--stroke-1) solid CanvasText;
+    }
+
+    .panel[data-surface="deep"] > .body {
+      margin: 0;
+    }
+
     .progress::before {
       background-color: Highlight;
     }

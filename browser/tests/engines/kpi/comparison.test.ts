@@ -2,6 +2,7 @@
 // test cases of the card.
 import { describe, expect, test } from "vitest";
 
+import type { DateRange } from "../../../src/design_layer";
 import type { FormatRule } from "../../../src/chart_format";
 import type { Calculated, KpiCard, KpiComparison } from "../../../src/engines/types/kpi/card";
 import {
@@ -54,7 +55,7 @@ function against(
   now: string,
   then: string | null,
   change: readonly [difference: string, percentage: string],
-  { unit, ...rest }: { unit?: string } & Partial<KpiComparison> = {},
+  { unit, ...rest }: { unit?: string; range?: DateRange } & Partial<KpiComparison> = {},
 ): KpiCard {
   const of = (text: string | null) => ({
     figure: figure(text),
@@ -65,7 +66,12 @@ function against(
     title: "Metric",
     value: { ok: true, part: of(now) },
     range: NOVEMBER,
-    comparisons: [compared(of(then), changeOf(IN_ENGLISH, ...change), rest)],
+    comparisons: [
+      compared(of(then), changeOf(IN_ENGLISH, ...change), {
+        show: ["percent_difference", "value"],
+        ...rest,
+      }),
+    ],
   };
 }
 
@@ -83,7 +89,7 @@ describe("like with like (KPI-1.2)", () => {
     );
     expect(shown(card).value).toMatchObject({ kind: "figure" });
     expect(first(card)).toEqual({
-      label: "vs previous period 1–30 Nov",
+      label: "vs November",
       changes: [],
       tones: [],
       doubt: "in progress",
@@ -255,14 +261,21 @@ describe("what a comparison is called and shows (KPI-1.10, KPI-1.24)", () => {
   test("kpi_1_10_each_label_is_of_the_catalog_with_the_range_compared", () => {
     const labels = (writing = ENGLISH) =>
       (["previous_period", "last_year", "target"] as const).map(
-        (kind) => first(against("2", "1", ["1", "100"], { against: { kind } }), writing).label,
+        (kind) =>
+          first(
+            against("2", "1", ["1", "100"], {
+              against: { kind },
+              range: { from: "2026-10-01", to: "2026-10-30" },
+            }),
+            writing,
+          ).label,
       );
     expect(labels()).toEqual([
-      "vs previous period 1–31 Oct",
-      "vs same period last year 1–31 Oct",
-      "vs target 1–31 Oct",
+      "vs previous period 1–30 Oct",
+      "vs same period last year 1–30 Oct",
+      "vs target 1–30 Oct",
     ]);
-    expect(labels(SPANISH)[0]).toBe("frente al periodo anterior 1–31 oct");
+    expect(labels(SPANISH)[0]).toBe("frente al periodo anterior 1–30 oct");
     const named = against("2", "1", ["1", "100"], {
       against: { kind: "metric", name: "Budget" },
     });
@@ -270,10 +283,11 @@ describe("what a comparison is called and shows (KPI-1.10, KPI-1.24)", () => {
   });
 
   test("kpi_1_10_two_ranges_of_different_years_say_their_year", () => {
-    const lastYear = wholeCard(IN_ENGLISH).comparisons?.[1];
-    expect(first({ ...salesCard(IN_ENGLISH), comparisons: lastYear ? [lastYear] : [] }).label).toBe(
-      "vs same period last year 1–30 Nov 2025",
-    );
+    const lastYear = against("2", "1", ["1", "100"], {
+      against: { kind: "last_year" },
+      range: { from: "2025-11-01", to: "2025-11-29" },
+    });
+    expect(first(lastYear).label).toBe("vs same period last year 1–29 Nov 2025");
   });
 
   test("kpi_1_24_the_direction_gives_the_color_and_the_sign_is_always_there", () => {
@@ -303,7 +317,7 @@ describe("what a comparison is called and shows (KPI-1.10, KPI-1.24)", () => {
     expect(showing("value")).toEqual(["20"]);
     const card = against("30", "40", ["-10", "-25"], { show: ["percent_of"] });
     expect(first(withPercentOf(card, figure("75.0000000")))).toEqual({
-      label: "vs previous period 1–31 Oct",
+      label: "vs October",
       changes: [],
       tones: [],
       value: "75%",

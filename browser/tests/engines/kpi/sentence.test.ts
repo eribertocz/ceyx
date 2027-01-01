@@ -17,8 +17,8 @@ describe("the sentence of a card", () => {
     const { sentence } = read(wholeCard(IN_ENGLISH), ENGLISH, true);
     expect(sentence).toBe(
       "Net sales: USD 4,812,360. What was sold, less returns and discounts" +
-        " Up 8.4% vs previous period 1–31 Oct." +
-        " Down 3.4% vs same period last year 1–30 Nov 2025." +
+        " Up 8.4% vs October." +
+        " Down 3.4% vs November 2025." +
         " 96.2% of target USD 5,000,000. Status: Close to the target." +
         " Trend over 12 months: from USD 5,120,400 to USD 4,812,360;" +
         " lowest USD 3,610,200, highest USD 5,120,400." +
@@ -30,8 +30,8 @@ describe("the sentence of a card", () => {
     const { sentence } = read(wholeCard(IN_SPANISH), SPANISH, true);
     expect(sentence).toBe(
       "Ventas netas: 4.812.360 USD. Lo vendido, menos devoluciones y descuentos" +
-        " Sube 8,4 % frente al periodo anterior 1–31 oct." +
-        " Baja 3,4 % frente al mismo periodo del año anterior 1–30 nov 2025." +
+        " Sube 8,4 % frente a octubre." +
+        " Baja 3,4 % frente a noviembre de 2025." +
         " 96,2 % del objetivo de 5.000.000 USD. Estado: Cerca del objetivo." +
         " Tendencia de 12 meses: de 5.120.400 USD a 4.812.360 USD;" +
         " mínimo 3.610.200 USD, máximo 5.120.400 USD." +
@@ -42,8 +42,8 @@ describe("the sentence of a card", () => {
   test("kpi_1_14_what_has_no_clause_is_read_after_it_once", () => {
     const { after, sentence } = read(wholeCard(IN_ENGLISH));
     expect(after).toEqual([
-      "vs previous period 1–31 Oct: USD 4,439,450.",
-      "vs same period last year 1–30 Nov 2025: USD 4,980,120.",
+      "vs October: USD 4,439,450.",
+      "vs November 2025: USD 4,980,120.",
       "author's reference",
       "New customers: 2,318.",
       "Units sold: 61,204.",
@@ -77,10 +77,10 @@ describe("the sentence of a card", () => {
       };
     };
     expect(read(withChange("no_basis", "no_basis")).sentence).toBe(
-      "Net sales: USD 4,812,360. No basis for comparison vs previous period 1–31 Oct.",
+      "Net sales: USD 4,812,360. No basis for comparison vs October.",
     );
     expect(read(withChange("0.00", "0.00")).sentence).toBe(
-      "Net sales: USD 4,812,360. No change vs previous period 1–31 Oct.",
+      "Net sales: USD 4,812,360. No change vs October.",
     );
   });
 
@@ -89,8 +89,8 @@ describe("the sentence of a card", () => {
       ...salesCard(IN_ENGLISH),
       comparisons: [compared(money(IN_ENGLISH, "10.00"), { kind: "in_progress" })],
     };
-    expect(read(card).sentence).not.toContain("previous period");
-    expect(read(card).after).toEqual(["vs previous period 1–31 Oct: USD 10.", "in progress"]);
+    expect(read(card).sentence).not.toContain("October");
+    expect(read(card).after).toEqual(["vs October: USD 10.", "in progress"]);
   });
 });
 

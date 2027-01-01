@@ -124,7 +124,7 @@ export function changeOf(
   };
 }
 
-/** A comparison that shows its percentage and what else `rest` says. */
+/** A comparison that shows its percentage alone, as one nobody touched, and what else `rest` says. */
 export function compared(
   value: KpiFigure,
   change: Change,
@@ -133,7 +133,7 @@ export function compared(
   const { range = OCTOBER, ...others } = rest;
   return {
     against: { kind: "previous_period" },
-    show: ["percent_difference", "value"],
+    show: ["percent_difference"],
     direction: "up_is_good",
     answer: { ok: true, part: { value, range, change } },
     ...others,
@@ -163,6 +163,12 @@ export function salesCard(maker: Maker): KpiCard {
   };
 }
 
+/** The card the face of a dashboard has (KPI-2.4, KPI-2.5): its value, a change, its target and its trend. */
+export function faceCard(maker: Maker): KpiCard {
+  const { target } = wholeCard(maker);
+  return { ...salesCard(maker), ...(target === undefined ? {} : { target }) };
+}
+
 /** The three towns that sold most. */
 function towns(maker: Maker): NonNullable<KpiCard["ranking"]> {
   const amounts = ["1204870.00", "986410.00", "742300.00"];
@@ -177,15 +183,17 @@ function towns(maker: Maker): NonNullable<KpiCard["ranking"]> {
 export function wholeCard(maker: Maker): KpiCard {
   const { figure } = maker;
   const { about, customers, units, note, close, ticket } = namesOf(maker);
+  const show = ["percent_difference", "value"] as const;
   return {
     ...salesCard(maker),
     description: about,
     icon: "gauge",
     comparisons: [
-      withOctober(maker),
+      { ...withOctober(maker), show },
       compared(money(maker, "4980120.00"), changeOf(maker, "-167760.00", "-3.36859354"), {
         against: { kind: "last_year" },
         range: LAST_NOVEMBER,
+        show,
       }),
     ],
     target: {

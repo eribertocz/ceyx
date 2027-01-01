@@ -22,12 +22,21 @@ export type SparklineStyle = "line" | "area" | "bars";
 /** The least and the most of a scale. */
 export type Extent = readonly [least: number, most: number];
 
+/** The room at each edge of a drawing that holds no mark, in CSS px. */
+export interface Around {
+  readonly start: number;
+  readonly end: number;
+  readonly under: number;
+}
+
 /** What is drawn, and where. */
 export interface SparklineInput {
   readonly periods: readonly DrawnPeriod[];
   readonly style: SparklineStyle;
   readonly width: number;
   readonly height: number;
+  /** The room at each edge that holds no mark. */
+  readonly around?: Around;
   /** The scale it shares with others; its own when absent (KPI-1.11). */
   readonly extent?: Extent | undefined;
 }
@@ -57,6 +66,12 @@ export interface Sparkline {
   readonly inProgress: string;
   /** The fill under an area. */
   readonly area: string;
+  /**
+   * The fill under a line, from it to the bottom of the drawing, and the height it starts at: it tells no
+   * amount, as the scale of a line does not start at zero (KPI-2.3).
+   */
+  readonly soft: string;
+  readonly softFrom: number;
   /** The bars. */
   readonly bars: readonly DrawnBar[];
   /** The point of each period. */
@@ -69,6 +84,9 @@ export interface Sparkline {
 
 /** The room a mark and its outline need at each edge, in CSS px. */
 const EDGE = 6;
+
+/** The room at the edges of a drawing that says none. */
+const NO_ROOM: Around = { start: 0, end: 0, under: 0 };
 
 /** The decimals of a coordinate. */
 const DIGITS = 2;
@@ -91,13 +109,15 @@ export function extentOf(periods: readonly DrawnPeriod[]): Extent | undefined {
 }
 
 /** The scale of the heights of `input`, whose values are in `extent`. */
-function heightsOf({ style, height, periods, extent }: SparklineInput) {
+function heightsOf({ style, height, periods, extent, around = NO_ROOM }: SparklineInput) {
   const [least, most] = extent ?? extentOf(periods) ?? [0, 0];
   const [from, to] = style === "line" ? [least, most] : [Math.min(0, least), Math.max(0, most)];
   const scale = scaleLinear().domain([from, to]);
-  const room = [height - EDGE, EDGE];
+  // A mark at the bottom is whole: its room is that of what is under it, or its own.
+  const room = [height - Math.max(around.under, EDGE), EDGE];
+  const [bottom = 0, top = 0] = room;
   // Values that are all equal are drawn in the middle, and not along an edge.
-  return from === to ? scale.range([height / 2, height / 2]) : scale.range(room);
+  return from === to ? scale.range([(bottom + top) / 2, (bottom + top) / 2]) : scale.range(room);
 }
 
 /** The places of `points` with a value and without a neighbor that has one. */
@@ -156,11 +176,11 @@ function barPath(x: number, width: number, zero: number, end: number): string {
 
 /** The points and the bars of `input`. */
 function barsOf(input: SparklineInput): Pick<Sparkline, "bars" | "points"> {
-  const { periods, width } = input;
+  const { periods, width, around = NO_ROOM } = input;
   const heights = heightsOf(input);
   const places = scaleBand<number>()
     .domain(periods.map((_, place) => place))
-    .range([0, width]);
+    .range([around.start, width - around.end]);
   const step = places.step();
   const thickness = Math.max(Math.min(step - BETWEEN_BARS, MOST_BAR), Math.min(LEAST_BAR, step));
   const zero = heights(0);
@@ -179,11 +199,11 @@ function barsOf(input: SparklineInput): Pick<Sparkline, "bars" | "points"> {
 
 /** The point of each period of `input` drawn as a line. */
 function pointsOf(input: SparklineInput): readonly DrawnPoint[] {
-  const { periods, width } = input;
+  const { periods, width, around = NO_ROOM } = input;
   const heights = heightsOf(input);
   const places = scalePoint<number>()
     .domain(periods.map((_, place) => place))
-    .range([EDGE, width - EDGE]);
+    .range([Math.max(around.start, EDGE), width - Math.max(around.end, EDGE)]);
   return periods.map(({ value }, place) => {
     const x = coordinate(places(place) ?? width / 2);
     return value === undefined ? { x } : { x, y: coordinate(heights(value)) };
@@ -216,12 +236,16 @@ export function sparkline(input: SparklineInput): Sparkline {
   const zero = zeroOf(input);
   const drawnZero = zero === undefined ? {} : { zero };
   if (input.style === "bars") {
-    return { line: "", inProgress: "", area: "", alone: [], ...barsOf(input), ...drawnZero };
+    const none = { line: "", inProgress: "", area: "", soft: "", softFrom: 0, alone: [] };
+    return { ...none, ...barsOf(input), ...drawnZero };
   }
   const points = pointsOf(input);
+  const isLine = input.style === "line";
   return {
     ...lineParts(points, input.periods),
     area: input.style === "area" ? areaPath(points, coordinate(heightsOf(input)(0))) : "",
+    soft: isLine ? areaPath(points, input.height) : "",
+    softFrom: isLine ? Math.min(input.height, ...points.flatMap(({ y }) => y ?? [])) : 0,
     bars: [],
     points,
     alone: aloneOf(points),

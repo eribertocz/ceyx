@@ -29,13 +29,17 @@
     isShown: boolean;
     /** Its heading. */
     heading: string;
+    /** What is said under its heading, such as the description of what it tells of. */
+    text?: string | undefined;
     /** Its rows. */
     rows: readonly DetailRow[];
+    /** What is said under its rows, such as the range of a trend. */
+    foot?: string | undefined;
     /** The box it stands beside, in the window of the browser. */
     beside: () => Place | undefined;
   }
 
-  const { id, isShown, heading, rows, beside }: Properties = $props();
+  const { id, isShown, heading, text, rows, foot, beside }: Properties = $props();
 
   let detail: HTMLElement | undefined = $state.raw();
   let place = $state.raw({ left: 0, top: 0 });
@@ -74,6 +78,7 @@
   bind:this={detail}
 >
   <p class="heading"><bdi dir="auto">{heading}</bdi></p>
+  {#if text !== undefined}<p class="text"><bdi dir="auto">{text}</bdi></p>{/if}
   {#each rows as { name, value, note, isMarked = false }, index (index)}
     <p class="row">
       {#if isMarked}<span class="mark" aria-hidden="true"></span>{/if}
@@ -83,6 +88,7 @@
       <strong class="value">{value}</strong>
     </p>
   {/each}
+  {#if foot !== undefined}<p class="text">{foot}</p>{/if}
 </div>
 
 <style>
@@ -105,8 +111,13 @@
   }
 
   .heading,
+  .text,
   .row {
     margin: 0;
+  }
+
+  .text {
+    max-inline-size: 48ch;
   }
 
   .heading {

@@ -14,6 +14,7 @@ import {
   NOVEMBER,
   changeOf,
   compared,
+  faceCard,
   money,
   monthCards,
   namesOf,
@@ -36,6 +37,7 @@ export const BOXES = {
   large: { width: 720, height: 360 },
   medium: { width: 420, height: 440 },
   small: { width: 280, height: 236 },
+  low: { width: 640, height: 200 },
   very_small: { width: 160, height: 128 },
   least: { width: 112, height: 112 },
 } as const satisfies Record<string, Box>;
@@ -51,25 +53,45 @@ function panelOf(
   return { name, box, properties: { state, title: card.title, ...rest } };
 }
 
+/** What an author chooses for a highlighted panel. */
+const HIGHLIGHTED = { background: "highlighted" } as const;
+
+/** `panels`, each followed by the same one highlighted (KPI-2.2). */
+function onBoth(
+  panels: readonly SheetPanel<KpiSheetPanel>[],
+): readonly SheetPanel<KpiSheetPanel>[] {
+  return panels.flatMap((panel) => {
+    const { name, box, properties } = panel;
+    const options = { ...properties.options, ...HIGHLIGHTED };
+    return [panel, { name: `${name}_highlighted`, box, properties: { ...properties, options } }];
+  });
+}
+
+/** Every option that adds something to a card. */
+const EVERYTHING = { showsDescription: true, showsTrendMarks: true, showsDataAsOf: true } as const;
+
 /** The panels of `state` in each size class. */
 function inEachSize(
   maker: Maker,
   state: PanelState<KpiData>,
 ): readonly SheetPanel<KpiSheetPanel>[] {
   const { sales } = namesOf(maker);
-  return (["large", "medium", "small", "very_small"] as const).map((size) => ({
+  const panels = (["large", "medium", "small", "very_small"] as const).map((size) => ({
     name: size,
     box: size === "medium" ? { width: 400, height: 280 } : BOXES[size],
     properties: { state, title: sales },
   }));
+  return onBoth(panels);
 }
 
-/** The whole card in each size class: what each has room for (KPI-1.12). */
+/** A card in each size class, and one with every part in the room it takes (KPI-1.12, KPI-2.4). */
 function sizes(maker: Maker): SheetSection<KpiSheetPanel> {
-  const card = wholeCard(maker);
+  const card = faceCard(maker);
   const panels = Object.entries(BOXES).map(([name, box]) => panelOf(name, box, card));
-  const tall = panelOf("tall", { width: 420, height: 640 }, card);
-  return { name: "sizes", panels: [...panels, tall] };
+  const everything = panelOf("everything", { width: 420, height: 820 }, wholeCard(maker), {
+    options: EVERYTHING,
+  });
+  return { name: "sizes", panels: onBoth([...panels, everything]) };
 }
 
 /** The eight states of a panel, each in the four size classes (DSH-6.11). */
@@ -122,7 +144,16 @@ function options(maker: Maker): SheetSection<KpiSheetPanel> {
   return {
     name: "options",
     panels: [
-      ...styles,
+      ...onBoth(styles),
+      panelOf("trend_marks", BOXES.medium, card, { options: { showsTrendMarks: true } }),
+      panelOf(
+        "description",
+        BOXES.medium,
+        { ...wholeCard(maker), ...card },
+        {
+          options: { showsDescription: true },
+        },
+      ),
       panelOf("data_as_of", box, card, { options: { showsDataAsOf: true } }),
       panelOf("hide_order", BOXES.medium, wholeCard(maker), { options: { hideOrder: trendFirst } }),
     ],
@@ -240,12 +271,22 @@ function grids(maker: Maker): SheetSection<KpiSheetPanel> {
     name: "grids",
     panels: [
       grid("metrics", { width: 1160, height: 240 }, { title, cards: months }),
+      grid(
+        "metrics_highlighted",
+        { width: 1160, height: 240 },
+        { title, cards: months },
+        { background: "highlighted" },
+      ),
       grid("metrics_two_rows", { width: 640, height: 480 }, { cards: months }),
-      grid("members_shared_scale", { width: 860, height: 220 }, { cards: members }),
+      grid(
+        "members_shared_scale",
+        { width: 860, height: 220 },
+        { cards: members, isPerMember: true },
+      ),
       grid(
         "members_own_scale",
         { width: 860, height: 220 },
-        { cards: members },
+        { cards: members, isPerMember: true },
         { trendScale: "own" },
       ),
     ],

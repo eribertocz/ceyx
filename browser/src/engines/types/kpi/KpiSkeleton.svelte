@@ -3,20 +3,31 @@
   comparison and its trend, in the places they will have; still, whatever the motion.
 -->
 <script lang="ts">
+  import KpiLight from "./KpiLight.svelte";
+  import type { Background } from "./options";
   import type { SizeClass } from "../../panel/size_class";
 
   /** The properties of the shape. */
   interface Properties {
     /** The size class of the panel. */
     sizeClass: SizeClass;
+    /** The surface of the panel. */
+    background: Background;
   }
 
-  const { sizeClass }: Properties = $props();
+  const { sizeClass, background }: Properties = $props();
 
   const isLeast = $derived(sizeClass === "very_small");
 </script>
 
-<div class="shape" aria-hidden="true" data-least={isLeast ? "" : undefined}>
+{#if background === "highlighted"}<KpiLight height={isLeast ? "100%" : "40%"} />{/if}
+<div
+  class="shape"
+  aria-hidden="true"
+  data-background={background}
+  data-size={sizeClass}
+  data-least={isLeast ? "" : undefined}
+>
   <span class="ceyx-skeleton title"></span>
   <span class="ceyx-skeleton value"></span>
   {#if !isLeast}
@@ -27,12 +38,21 @@
 
 <style>
   .shape {
+    position: relative;
     display: flex;
     flex: 1;
     flex-direction: column;
     gap: var(--space-12);
     min-block-size: 0;
     padding: var(--space-16);
+  }
+
+  .shape:is([data-size="large"], [data-size="medium"]) {
+    padding: var(--space-24);
+  }
+
+  .shape[data-background="highlighted"] > span {
+    background-color: color-mix(in srgb, var(--color-hero-text) 18%, transparent);
   }
 
   .shape[data-least] {

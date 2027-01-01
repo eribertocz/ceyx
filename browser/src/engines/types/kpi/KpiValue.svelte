@@ -216,8 +216,17 @@
     font-size: var(--font-size-figure-font-size);
     font-weight: var(--font-size-figure-font-weight);
     font-variant-numeric: tabular-nums;
+    /* The space before a small unit is that of its size, not that of the figure. */
+    word-spacing: calc(var(--space-2) * -1);
     line-height: var(--font-size-figure-line-height);
     white-space: nowrap;
+  }
+
+  .value[data-size="display"] > .figure {
+    word-spacing: calc(var(--space-8) * -1);
+    font-size: var(--font-size-display-font-size);
+    font-weight: var(--font-size-display-font-weight);
+    line-height: var(--font-size-display-line-height);
   }
 
   .value[data-size="title"] > .figure {
@@ -245,6 +254,10 @@
   .unit {
     font-size: var(--font-size-text-font-size);
     font-weight: var(--font-size-panel-title-font-weight);
+  }
+
+  .value[data-size="display"] .unit {
+    font-size: var(--font-size-panel-title-font-size);
   }
 
   .value[data-size="panel-title"] .unit {

@@ -82,4 +82,10 @@
   .why {
     color: var(--color-text-muted);
   }
+
+  /* No color of a state is read on a deep surface (KPI-2.2): the icon and the words say it. */
+  :global([data-surface="deep"]) .missing,
+  :global([data-surface="deep"]) :is(.icon, .why) {
+    color: var(--color-hero-text);
+  }
 </style>

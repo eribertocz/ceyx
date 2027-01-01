@@ -27,6 +27,8 @@
     isShort: boolean;
     /** Whether the unit of its value goes under it. */
     isTight: boolean;
+    /** Whether its description is on the card, and not only in its detail window. */
+    showsDescription: boolean;
     /** Whether its title has its icon. */
     hasIcon: boolean;
     /** Whether the icon of its status stands beside its value. */
@@ -58,6 +60,7 @@
     size,
     isShort,
     isTight,
+    showsDescription,
     hasIcon,
     hasStatusIcon,
     isCut,
@@ -71,12 +74,16 @@
     {#if card.icon !== undefined && hasIcon}
       <Icon name={card.icon} size={16} />
     {/if}
-    <span class="kpi-card-name" data-may-cut data-exact={isCut ? "" : undefined}>
+    <span
+      class="kpi-card-name"
+      data-may-cut
+      data-exact={isCut || (card.description !== undefined && !showsDescription) ? "" : undefined}
+    >
       <bdi dir="auto">{card.title}</bdi>
     </span>
   </div>
 {/if}
-{#if card.description !== undefined && has("description")}
+{#if card.description !== undefined && showsDescription && has("description")}
   <p class="kpi-card-slot kpi-card-description" data-slot="description" aria-hidden="true">
     <bdi dir="auto">{card.description}</bdi>
   </p>

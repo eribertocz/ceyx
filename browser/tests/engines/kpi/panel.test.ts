@@ -218,7 +218,7 @@ describe("the card in the page", () => {
   test("kpi_1_14_the_sentence_is_read_once_and_no_figure_of_it_twice", () => {
     const { panel } = draw({ kind: "ready", data: DATA });
     const read = readOf(panel);
-    expect(read.split("Up 8.4% vs previous period")).toHaveLength(2);
+    expect(read.split("Up 8.4% vs October")).toHaveLength(2);
     expect(read.split("Trend over 12 months")).toHaveLength(2);
     expect(read.split("New customers: 2,318.")).toHaveLength(2);
     expect(read.split("4,812,360")).toHaveLength(3);
@@ -430,7 +430,7 @@ describe("the sheet (UXQ-3.1)", () => {
       const section = sheetOf("en").find(({ name }) => name === `state_${state}`);
       expect([state, section?.panels.map(({ name }) => name)]).toEqual([
         state,
-        ["large", "medium", "small", "very_small"],
+        ["large", "medium", "small", "very_small"].flatMap((size) => [size, `${size}_highlighted`]),
       ]);
     }
     expect(names).toContain("hard_data");
@@ -439,7 +439,9 @@ describe("the sheet (UXQ-3.1)", () => {
   test("kpi_2_1_eng_4_1_the_same_input_gives_the_same_bytes_whatever_the_machine", () => {
     const linesOf = (): string => {
       const { panel } = draw({ kind: "ready", data: DATA });
-      const drawn = panel.querySelector("[data-part='lines']")?.outerHTML ?? "";
+      const lines = panel.querySelector("[data-part='lines']")?.outerHTML ?? "";
+      // What names the fill is unique in a page, and says nothing of what is drawn.
+      const drawn = lines.replaceAll(/[\w-]+-soft\b/gu, "soft");
       const text = panel.querySelector("[data-part='value']")?.getAttribute("aria-label") ?? "";
       cleanup();
       return drawn + text;

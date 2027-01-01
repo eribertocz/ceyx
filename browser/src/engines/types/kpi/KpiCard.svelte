@@ -17,7 +17,7 @@
   import KpiContext from "./KpiContext.svelte";
   import KpiHead from "./KpiHead.svelte";
   import "./look.css";
-  import type { TrendStyle } from "./options";
+  import type { KpiOptions } from "./options";
   import type { ReadCard } from "./sentence";
   import type { ShownCard } from "./shown";
 
@@ -35,12 +35,14 @@
     isMeasured: boolean;
     /** Whether it has two columns while it is measured, and the width of each. */
     columns: readonly number[];
+    /** The space around its parts, which its trend crosses. */
+    around: number;
     /** Its place in its grid. */
     place: number;
     /** Whether a name of it is cut. */
     isCut: boolean;
-    /** How its trend is drawn. */
-    trendStyle: TrendStyle;
+    /** The options of its panel. */
+    options: KpiOptions;
     /** The scale of its trend, when it shares it. */
     extent: Extent | undefined;
     /** Whether its figures are the ones before a new answer. */
@@ -62,9 +64,10 @@
     arrangement,
     isMeasured,
     columns,
+    around,
     place,
     isCut,
-    trendStyle,
+    options,
     extent,
     isDimmed,
     menu,
@@ -83,7 +86,9 @@
     isMeasured || arrangement === undefined ? columns.length > 1 : arrangement.isWide,
   );
   const rows = $derived(detailRows(card, { isShort, isCut }, writing));
-  const hasDetail = $derived(rows.length > 0);
+  const description = $derived(options.showsDescription ? undefined : card.description);
+  const range = $derived(card.trend?.kind === "drawn" ? card.trend.caption : undefined);
+  const hasDetail = $derived(rows.length > 0 || description !== undefined || range !== undefined);
 
   /** Whether the part `slot` is in the page: all of them while the card is measured. */
   function has(slot: Slot): boolean {
@@ -123,7 +128,12 @@
   {/if}
 {/snippet}
 
-<article class="kpi-card-card" data-card data-dimmed={isDimmed ? "" : undefined}>
+<article
+  class="kpi-card-card"
+  data-card
+  data-dimmed={isDimmed ? "" : undefined}
+  data-background={options.background}
+>
   <div
     class="kpi-card-figures"
     data-wide={isWide ? "" : undefined}
@@ -152,6 +162,7 @@
         size={arrangement?.size ?? "figure"}
         {isShort}
         isTight={arrangement?.isTight === true}
+        showsDescription={options.showsDescription}
         hasIcon={isMeasured || arrangement?.hasIcon === true}
         hasStatusIcon={arrangement?.status === "icon"}
         {isCut}
@@ -168,14 +179,16 @@
       class="kpi-card-column"
       style:inline-size={isWide ? `${String(columns[1] ?? 0)}px` : undefined}
     >
-      <KpiBeside {card} {arrangement} {trendStyle} {extent} {has} {onRetry} {writing} />
+      <KpiBeside {card} {arrangement} {around} {options} {extent} {has} {onRetry} {writing} />
     </div>
     {#if hasDetail}
       <DetailWindow
         id={`${id}-detail`}
         isShown={held.isShown}
         heading={card.title}
+        text={description}
         {rows}
+        foot={range}
         {beside}
       />
     {/if}

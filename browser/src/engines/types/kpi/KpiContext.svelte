@@ -1,6 +1,7 @@
 <!--
   What stands under the value of a card (KPI-1.2 to KPI-1.5, KPI-2.1): its status, a reference in
-  another unit, its comparisons and its target; in the place of one that failed, why (KPI-1.18).
+  another unit, its comparisons, its target, its secondary values and its ranking; in the place of one
+  that failed, why (KPI-1.18).
 -->
 <script lang="ts">
   import type { Writing } from "../../../design_layer";
@@ -9,6 +10,7 @@
   import { wordsOf } from "./figures";
   import type { Slot } from "./fit";
   import KpiComparison from "./KpiComparison.svelte";
+  import KpiNamed from "./KpiNamed.svelte";
   import KpiTarget from "./KpiTarget.svelte";
   import type { ShownCard } from "./shown";
 
@@ -59,6 +61,20 @@
       <MissingPart part="panel.part.target" failure={card.target.failure} {onRetry} />
     {:else}
       <KpiTarget target={card.target} {writing} />
+    {/if}
+  </div>
+{/if}
+{#if card.secondary.length > 0 && has("secondary")}
+  <div class="kpi-card-slot kpi-card-apart" data-slot="secondary">
+    <KpiNamed figures={card.secondary} {writing} {onRetry} />
+  </div>
+{/if}
+{#if card.ranking !== undefined && has("ranking")}
+  <div class="kpi-card-slot kpi-card-apart" data-slot="ranking">
+    {#if card.ranking.kind === "missing"}
+      <MissingPart part="panel.part.ranking" failure={card.ranking.failure} {onRetry} />
+    {:else}
+      <KpiNamed figures={card.ranking.members} hasBars {writing} {onRetry} />
     {/if}
   </div>
 {/if}

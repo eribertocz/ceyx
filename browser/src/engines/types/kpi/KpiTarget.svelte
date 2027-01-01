@@ -22,16 +22,15 @@
 
 {#snippet drawn(target: Extract<Properties["target"], { readonly kind: "drawn" }>)}
   <div class="kpi-target-words">
-    <strong class="kpi-target-percentage" data-exact={target.exact === undefined ? undefined : ""}>
+    <strong class="kpi-target-percentage" data-exact="">
       {target.percentage === undefined ? target.doubt : targetText(target.percentage, writing)}
     </strong>
-    <span class="kpi-target-value" data-exact={target.value.exact === undefined ? undefined : ""}>
-      {target.value.whole.text}
-    </span>
     {#if target.inProgress !== undefined}
       <span>{wordsOf(writing, "kpi.in_progress")}</span><span>{target.inProgress}</span>
     {/if}
-    {#if target.isOfAuthor}<span>{wordsOf(writing, "kpi.target.author")}</span>{/if}
+    {#if target.isOfAuthor}<span class="kpi-target-author">
+        {wordsOf(writing, "kpi.target.author")}
+      </span>{/if}
   </div>
   <span class="kpi-target-bar">
     <span style:inline-size={`${String(target.part * 100)}%`}></span>

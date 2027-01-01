@@ -81,8 +81,8 @@ function copiesOf(value: HTMLElement, texts: readonly WrittenNumber[]): HTMLElem
 
 /** One number for each size of the value, in their order. */
 function bySize(numbers: readonly number[]): Readonly<Record<ValueSize, number>> {
-  const [figure = 0, title = 0, smallest = 0] = numbers;
-  return { figure, title, "panel-title": smallest };
+  const [display = 0, figure = 0, title = 0, smallest = 0] = numbers;
+  return { display, figure, title, "panel-title": smallest };
 }
 
 /** The room the icon of a status takes beside the value: its size and the space before it. */
@@ -91,19 +91,20 @@ const STATUS_ICON = 28;
 /** What `card`, drawn as `shown` says with every part in the page, measures. */
 export function measureCard(card: HTMLElement, shown: ShownCard): Measured {
   const { value, status, trend } = shown;
-  const heights = heightsOf(card);
+  const drawsTrend = trend?.kind === "drawn" && trend.marks !== undefined;
+  // The lines of a trend take what is left: their part has no height of its own.
+  const heights = { ...heightsOf(card), ...(drawsTrend ? { trend: 0 } : {}) };
   const button = card.querySelector<HTMLElement>("[data-part='value']");
   const figure = value.kind === "figure" ? value.figure : undefined;
   const statusIcon = status === undefined ? 0 : STATUS_ICON;
   const kept = keptOf(shown);
-  const drawsTrend = trend?.kind === "drawn" && trend.marks !== undefined;
   if (button === null || figure === undefined) {
     const width = button?.offsetWidth ?? 0;
     const height = heights.value ?? 0;
     return {
       heights,
-      lines: bySize([height, height, height]),
-      widths: { whole: bySize([width, width, width]) },
+      lines: bySize(VALUE_SIZES.map(() => height)),
+      widths: { whole: bySize(VALUE_SIZES.map(() => width)) },
       statusIcon,
       kept,
       drawsTrend,

@@ -17,17 +17,23 @@ function rowOf(name: string, figure: ShownFigure, isAsked: boolean): readonly De
   return isAsked || figure.exact !== undefined ? [{ name, value: exactTextOf(figure) }] : [];
 }
 
-/** The rows of the comparisons of `card`. */
-function comparisonRows({ comparisons }: ShownCard): readonly DetailRow[] {
+/**
+ * The rows of the comparisons of `card`: each change the card rounds, and always what it is compared with,
+ * with the dates its name stands for (KPI-1.10), which the card shows only when its author asked.
+ */
+function comparisonRows({ comparisons }: ShownCard, writing: Writing): readonly DetailRow[] {
   return comparisons.flatMap((comparison) => {
     if (comparison.kind === "missing") {
       return [];
     }
-    const { label, changes, value } = comparison;
-    const exact = changes.flatMap((change) => change.exact ?? []);
+    const { label, changes, value, compared, exactDates } = comparison;
+    const exact = [...changes, ...(value === undefined ? [] : [value])].flatMap(
+      (figure) => figure.exact ?? [],
+    );
+    const own = compared === undefined ? undefined : exactTextOf(compared);
     return [
-      ...exact.map((text) => ({ name: label, value: text })),
-      ...(value === undefined ? [] : rowOf(label, value, false)),
+      ...exact.filter((text) => text !== own).map((text) => ({ name: label, value: text })),
+      { name: label, value: own ?? wordsOf(writing, "kpi.no_value"), note: exactDates },
     ];
   });
 }
@@ -46,9 +52,10 @@ function targetRows({ target }: ShownCard, writing: Writing): readonly DetailRow
     return [];
   }
   const name = wordsOf(writing, "kpi.vs.target");
+  const note = target.isOfAuthor ? wordsOf(writing, "kpi.target.author") : undefined;
   return [
     ...(target.exact === undefined ? [] : [{ name, value: target.exact }]),
-    ...rowOf(name, target.value, false),
+    { name, value: exactTextOf(target.value), note },
   ];
 }
 
@@ -69,7 +76,7 @@ export function detailRows(
   const { title, value } = card;
   return [
     ...(value.kind === "figure" ? rowOf(title, value.figure, isShort || isCut) : []),
-    ...comparisonRows(card),
+    ...comparisonRows(card, writing),
     ...targetRows(card, writing),
     ...namedRows(card, isCut),
   ];

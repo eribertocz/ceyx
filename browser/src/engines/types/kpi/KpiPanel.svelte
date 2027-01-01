@@ -57,11 +57,11 @@
   }
 </script>
 
-<PanelFrame state={now} {title} {dataAsOf} {acts} {countOf}>
+<PanelFrame background={used.background} state={now} {title} {dataAsOf} {acts} {countOf}>
   {#snippet figures(data, room)}
     <KpiCards {data} {room} options={used} {menu} {onAct} onRetry={acts.onRetry} {writing} />
   {/snippet}
   {#snippet skeleton(sizeClass)}
-    <KpiSkeleton {sizeClass} />
+    <KpiSkeleton {sizeClass} background={used.background} />
   {/snippet}
 </PanelFrame>

@@ -8,10 +8,17 @@
 
   import type { MenuEntry } from "../../../base_components/menu";
   import type { Writing } from "../../../design_layer";
-  import { SIZE_CLASSES, sizeClassOf, type Box, type Room } from "../../panel/size_class";
+  import {
+    SIZE_CLASSES,
+    sizeClassOf,
+    type Box,
+    type Room,
+    type SizeClass,
+  } from "../../panel/size_class";
   import type { KpiData } from "./card";
-  import { arrange, columnsOf, gridShape, type Arrangement } from "./fit";
+  import { arrange, columnsOf, gridShape, standsBeside, type Arrangement } from "./fit";
   import KpiCard from "./KpiCard.svelte";
+  import KpiLight from "./KpiLight.svelte";
   import { isCutIn, measureCard } from "./measure";
   import type { KpiOptions } from "./options";
   import { sharedExtents } from "./scale";
@@ -38,9 +45,13 @@
 
   const { data, room, options, menu, onAct, onRetry, writing }: Properties = $props();
 
-  /** The space around the parts of a card, and around those of a very small one, in CSS px. */
-  const AROUND = 16;
-  const AROUND_LEAST = 12;
+  /** The space around the parts of a card of each class, in CSS px. */
+  const AROUND: Readonly<Record<SizeClass, number>> = {
+    large: 24,
+    medium: 24,
+    small: 16,
+    very_small: 12,
+  };
 
   let title: HTMLElement | undefined = $state.raw();
   let heading = $state(0);
@@ -60,7 +71,7 @@
       return readCard(read, trend, writing, arrangement?.isShort[place]);
     }),
   );
-  const extents = $derived(sharedExtents(data.cards, options.trendScale));
+  const extents = $derived(sharedExtents(data, options.trendScale));
   const isGrid = $derived(data.cards.length > 1);
 
   /** The rank of the size class of `box`, the highest first. */
@@ -75,7 +86,7 @@
     height: Math.floor(inner.height / shape.rows),
   });
   const sizeClass = $derived(isGrid ? sizeClassOf(cell) : room.sizeClass);
-  const around = $derived(sizeClass === "very_small" ? AROUND_LEAST : AROUND);
+  const around = $derived(AROUND[sizeClass]);
   const content = $derived({
     width: cell.width - around * 2,
     height: cell.height - around * 2,
@@ -83,7 +94,20 @@
   const drawsTrend = $derived(
     shown.some(({ trend }) => trend?.kind === "drawn" && trend.marks !== undefined),
   );
-  const columns = $derived(columnsOf(content.width, drawsTrend && sizeClass !== "very_small"));
+  const columns = $derived(
+    columnsOf(content.width, drawsTrend && sizeClass !== "very_small" && standsBeside(cell)),
+  );
+
+  /** How far the light of a highlighted panel goes: to the trend, which it never reaches (KPI-2.2). */
+  const light = $derived.by(() => {
+    const trend = arrangement?.trend;
+    if (arrangement === undefined || trend === undefined) {
+      return { height: "100%" };
+    }
+    return arrangement.isWide
+      ? { height: "100%", width: `${String(cell.width - trend.width)}px`, side: "start" as const }
+      : { height: `${String(heading + cell.height - trend.height)}px` };
+  });
 
   /** Draws every part, measures them and arranges the cards, all before the page is painted. */
   function fit(): void {
@@ -103,6 +127,7 @@
     arrangement = arrange({
       cards: measured,
       room: content,
+      around,
       sizeClass,
       hideOrder: options.hideOrder,
     });
@@ -129,13 +154,15 @@
   });
 </script>
 
+{#if options.background === "highlighted" && !room.isDimmed}<KpiLight {...light} />{/if}
 {#if isGrid && data.title !== undefined}
-  <h3 class="heading" bind:this={title}>
+  <h3 class="heading" data-background={options.background} bind:this={title}>
     <bdi dir="auto">{data.title}</bdi>
   </h3>
 {/if}
 <div
   class="grid ceyx-arrives"
+  data-background={options.background}
   data-measured={arrangement === undefined ? undefined : ""}
   style:grid-template-columns={`repeat(${String(shape.columns)}, minmax(0, 1fr))`}
   style:grid-auto-rows={`${String(cell.height)}px`}
@@ -158,9 +185,10 @@
           {arrangement}
           {isMeasured}
           {columns}
+          {around}
           {place}
           isCut={cut[place] === true}
-          trendStyle={options.trendStyle}
+          {options}
           extent={extents[place]}
           isDimmed={room.isDimmed}
           {menu}
@@ -175,6 +203,7 @@
 
 <style>
   .heading {
+    position: relative;
     display: flex;
     flex: none;
     align-items: end;
@@ -189,7 +218,12 @@
     white-space: nowrap;
   }
 
+  .heading[data-background="highlighted"] {
+    color: var(--color-hero-text);
+  }
+
   .grid {
+    position: relative;
     display: grid;
     min-block-size: 0;
   }
@@ -213,6 +247,11 @@
     content: "";
     position: absolute;
     background-color: var(--color-border);
+  }
+
+  .grid[data-background="highlighted"] > .cell::before,
+  .grid[data-background="highlighted"] > .cell::after {
+    background-color: color-mix(in srgb, var(--color-hero-text) 18%, transparent);
   }
 
   .cell:not([data-first])::before {

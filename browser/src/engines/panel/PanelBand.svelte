@@ -57,6 +57,12 @@
     color: var(--color-warning);
   }
 
+  /* On a deep surface a line that only waits is of it; one that warns keeps its own (KPI-2.2). */
+  :global([data-surface="deep"]) > .band[data-tone="quiet"] {
+    background-color: color-mix(in srgb, var(--color-hero-text) 18%, transparent);
+    color: var(--color-hero-text);
+  }
+
   .words {
     display: flex;
     flex: 1;
