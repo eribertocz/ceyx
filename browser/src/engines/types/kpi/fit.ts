@@ -94,9 +94,12 @@ export const OVER_TREND = 12;
 export const UNDER_NAMED = 32;
 export const UNDER_TREND = 16;
 
-/** The largest size the value has in each class: the cards of a row are alike (KPI-1.11). */
+/** The least box of a panel whose value has the largest size (KPI-1.6). */
+const DISPLAY: Box = { width: 480, height: 320 };
+
+/** The largest size the value has in each class under that box: the cards of a row are alike (KPI-1.11). */
 const LARGEST: Readonly<Record<SizeClass, ValueSize>> = {
-  large: "display",
+  large: "figure",
   medium: "figure",
   small: "title",
   very_small: "title",
@@ -133,6 +136,12 @@ export function columnsOf(width: number, isBeside: boolean): readonly [number, n
   }
   const figures = Math.round((width - COLUMN_GAP) * FIGURES_PART);
   return [figures, width - COLUMN_GAP - figures];
+}
+
+/** The largest size the value has in a card of `sizeClass` whose whole box is `whole` (KPI-1.6). */
+function largestIn(sizeClass: SizeClass, whole: Box): ValueSize {
+  const isFace = whole.width >= DISPLAY.width && whole.height >= DISPLAY.height;
+  return isFace ? "display" : LARGEST[sizeClass];
 }
 
 /** `shows` without `slots`. */
@@ -234,6 +243,8 @@ interface Found {
 export interface Arranging {
   /** What each card measures. */
   readonly cards: readonly Measured[];
+  /** The box of each card: that of the whole panel, its border included, or that of a cell of a grid. */
+  readonly whole: Box;
   /** The room of the parts of each card, in CSS px. */
   readonly room: Box;
   /** The space around them, which the trend crosses to reach the edges of the panel (KPI-2.3). */
@@ -292,7 +303,7 @@ function search(
   heights: Measured["heights"],
   { figuresWidth, isBeside, hasNames }: Standing,
 ): Found {
-  const { cards, room, sizeClass, hideOrder } = arranging;
+  const { cards, whole, room, sizeClass, hideOrder } = arranging;
   const drawsTrend = cards.some((card) => card.drawsTrend);
   const lines = cards[0]?.lines ?? { display: 0, figure: 0, title: 0, "panel-title": 0 };
   const kept = new Set(cards.flatMap((card) => card.kept));
@@ -308,7 +319,7 @@ function search(
       const trend = isDrawn ? leastTrend(arranging, hasNames) : 0;
       return heightOf(slots, trial, heights, lines[size]) + trend <= room.height;
     });
-  const allowed = VALUE_SIZES.slice(VALUE_SIZES.indexOf(LARGEST[sizeClass]));
+  const allowed = VALUE_SIZES.slice(VALUE_SIZES.indexOf(largestIn(sizeClass, whole)));
   for (const trial of trials) {
     const sizes = allowed.flatMap((size) => {
       const isShort = formsOf(size, trial);

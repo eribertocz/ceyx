@@ -47,6 +47,8 @@ export function sizeClassOf({ width, height }: Box): SizeClass {
 export interface Room {
   /** Its box, in CSS px. */
   readonly box: Box;
+  /** The box of the whole panel, with its border and the line of its state. */
+  readonly whole: Box;
   /** The size class of the whole panel. */
   readonly sizeClass: SizeClass;
   /** Whether a new answer is awaited, and the figures are the ones before (DSG-6.2). */

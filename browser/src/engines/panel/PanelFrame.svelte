@@ -207,6 +207,7 @@
       {:else if data !== undefined && box.width > 0}
         {@render figures(data, {
           box,
+          whole,
           sizeClass,
           isDimmed: now.kind === "updating",
           isCurrent: now.kind !== "not_current",

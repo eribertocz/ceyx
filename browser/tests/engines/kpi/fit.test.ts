@@ -56,8 +56,9 @@ function arranged(
   cards: readonly Measured[] = [card()],
   hideOrder: readonly HidingPart[] = HIDE_ORDER,
 ): Arrangement {
-  const sizeClass = sizeClassOf({ width: width + 32, height: height + 32 });
-  return arrange({ cards, room: { width, height }, around: AROUND, sizeClass, hideOrder });
+  const whole = { width: width + 32, height: height + 32 };
+  const room = { width, height };
+  return arrange({ cards, whole, room, around: AROUND, sizeClass: sizeClassOf(whole), hideOrder });
 }
 
 /** The parts of `arrangement` that hide, by the names of the author. */

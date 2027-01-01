@@ -87,6 +87,7 @@
     height: Math.floor(inner.height / shape.rows),
   });
   const sizeClass = $derived(isGrid ? sizeClassOf(cell) : room.sizeClass);
+  const whole = $derived(isGrid ? cell : room.whole);
   const around = $derived(AROUND[sizeClass]);
   const content = $derived({
     width: cell.width - around * 2,
@@ -127,6 +128,7 @@
     cut = cards.map(isCutIn);
     arrangement = arrange({
       cards: measured,
+      whole,
       room: content,
       around,
       sizeClass,
@@ -141,7 +143,7 @@
 
   $effect(() => {
     // What the arrangement depends on.
-    void [shown, content, sizeClass, options];
+    void [shown, content, whole, sizeClass, options];
     untrack(fit);
   });
 

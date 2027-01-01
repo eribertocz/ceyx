@@ -253,11 +253,13 @@ describe("the least that says it (KPI-2.4)", () => {
 });
 
 describe("the size of the value (KPI-1.6)", () => {
-  test("kpi_1_6_the_test_case_23_it_is_that_of_the_class_of_its_card", () => {
+  test("kpi_1_6_the_test_case_23_it_is_the_largest_in_a_panel_that_is_the_face_of_its_dashboard", () => {
     const sizeIn = (box: { width: number; height: number }) =>
       draw(ready(), {}, box).querySelector<HTMLElement>("[data-part='value']")?.dataset["size"];
-    expect(sizeIn({ width: 640, height: 360 })).toBe("display");
-    expect(sizeIn({ width: 420, height: 440 })).toBe("figure");
+    expect(sizeIn({ width: 608, height: 488 })).toBe("display");
+    expect(sizeIn({ width: 480, height: 320 })).toBe("display");
+    expect(sizeIn({ width: 479, height: 320 })).toBe("figure");
+    expect(sizeIn({ width: 480, height: 319 })).toBe("figure");
     expect(sizeIn({ width: 280, height: 236 })).toBe("title");
   });
 });
