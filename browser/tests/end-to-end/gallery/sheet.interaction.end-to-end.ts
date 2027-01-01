@@ -19,7 +19,7 @@ function touching(part: Locator): Promise<string[]> {
   return part.locator("[data-card]").evaluateAll((cards) => {
     const found: string[] = [];
     for (const card of cards) {
-      // The trend reaches the edges of its panel, or of its cell in a grid (KPI-2.3); nothing else does.
+      // The box of the trend reaches the edges of its panel, or of its cell in a grid (KPI-2.3); nothing else does.
       const inner = card.getBoundingClientRect();
       const cell = (card.parentElement ?? card).getBoundingClientRect();
       const parts = [

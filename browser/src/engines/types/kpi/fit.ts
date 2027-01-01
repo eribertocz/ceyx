@@ -347,7 +347,7 @@ export function arrange(arranging: Arranging): Arrangement {
   const slots = slotsOf(isWide).find((column) => column.includes("trend")) ?? SLOTS;
   const taken = heightOf(slots, trial, heights, cards[0]?.lines[size] ?? 0) + OVER_TREND;
   const least = LEAST_TREND + (hasNames ? UNDER_NAMED : UNDER_TREND);
-  // From edge to edge: to the two sides of the panel, or from the figures to the one at the end.
+  // The box reaches the two sides of the panel, or goes from the figures to the one at the end.
   const width = isWide ? beside + around : room.width + around * 2;
   const height = Math.max(least, Math.floor(room.height + around - taken));
   return {

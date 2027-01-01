@@ -1,5 +1,5 @@
 <!--
-  The trend of a card (KPI-1.20, KPI-2.1, KPI-2.3), from edge to edge of the panel: under the figures, or
+  The trend of a card (KPI-1.20, KPI-2.1, KPI-2.3), under the figures, or
   beside them in a wide and low card. Over it, only when the author asked, the words of its marks.
 -->
 <script lang="ts">

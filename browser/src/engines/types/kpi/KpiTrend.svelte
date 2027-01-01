@@ -1,5 +1,5 @@
 <!--
-  The trend of a card (KPI-1.8, KPI-1.20, KPI-2.3), from edge to edge of the panel: a line with a soft fill
+  The trend of a card (KPI-1.8, KPI-1.20, KPI-2.3): a line with a soft fill
   under it, an area or bars, with a point on the latest and, when the author asked, on the lowest and the
   highest; a period in progress drawn dashed; and under its ends, the names of the first period and the last. The pointer, a
   touch and the keys show the value of each period in the detail window (VIS-8, VIS-14.5); it is one tab
