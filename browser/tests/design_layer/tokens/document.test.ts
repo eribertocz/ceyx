@@ -148,7 +148,15 @@ describe("the layers of values (DSG-1)", () => {
     );
     expect(shared).toEqual([]);
     const sizes = Object.keys(tokensDocument.font.size);
-    expect(sizes).toEqual(["figure", "title", "panel-title", "text", "table-value", "label"]);
+    expect(sizes).toEqual([
+      "display",
+      "figure",
+      "title",
+      "panel-title",
+      "text",
+      "table-value",
+      "label",
+    ]);
   });
 });
 
