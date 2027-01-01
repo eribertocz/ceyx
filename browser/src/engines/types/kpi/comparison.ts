@@ -63,6 +63,8 @@ export type ShownComparison =
       /** The two parts of the label, the dates in one piece; one that has its own words has no dates. */
       readonly name: string;
       readonly dates?: string;
+      /** The ranges its label has, in their order: none breaks in two lines. */
+      readonly ranges?: readonly string[];
       /** The dates its name stands for, when it is that of a whole period (KPI-1.10). */
       readonly exactDates?: string;
       /** The value it is compared with, whether the card shows it or not; none when it has none. */
@@ -115,7 +117,7 @@ function labelOf(
   writing: Writing,
 ): Pick<
   Extract<ShownComparison, { readonly kind: "answered" }>,
-  "label" | "name" | "dates" | "exactDates"
+  "label" | "name" | "dates" | "ranges" | "exactDates"
 > {
   const write = (dates: DateRange, beside: DateRange | undefined): string =>
     writeRange(dates, needYears(beside, dates) ? "with_years" : "without_years", writing);
@@ -124,7 +126,7 @@ function labelOf(
     // The text names its second range `then`, which no object of its own may have.
     const ranges = new Map([["now", write(current, before)]]).set("then", write(before, current));
     const label = wordsOf(writing, "kpi.vs.ranges", Object.fromEntries(ranges));
-    return { label, name: label };
+    return { label, name: label, ranges: [...ranges.values()] };
   }
   const name = nameOf(against, writing);
   if (range === undefined) {
@@ -138,7 +140,7 @@ function labelOf(
     const label = wordsOf(writing, "kpi.vs.period", { period });
     return { label, name: label, exactDates: writeRange(range, "with_years", writing) };
   }
-  return { label: besideEachOther(writing, [name, dates]), name, dates };
+  return { label: besideEachOther(writing, [name, dates]), name, dates, ranges: [dates] };
 }
 
 /** Which way `exact` went. */

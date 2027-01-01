@@ -279,7 +279,7 @@
 }
 
 .kpi-comparison-dates {
-  white-space: nowrap;
+  display: inline-block;
 }
 
 .kpi-comparison-other,

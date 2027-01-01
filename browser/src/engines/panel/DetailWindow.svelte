@@ -9,6 +9,8 @@
   export interface DetailRow {
     /** The name of the figure. */
     readonly name: string;
+    /** The ranges of dates its name has, none of which breaks in two lines. */
+    readonly ranges?: readonly string[] | undefined;
     /** Its exact value. */
     readonly value: string;
     /** What is said beside it, such as that its period is in progress. */
@@ -19,6 +21,7 @@
 </script>
 
 <script lang="ts">
+  import RangedText from "./RangedText.svelte";
   import { tooltipPlace, type Box as Place } from "../../base_components/catalog/tooltip-place";
 
   /** The properties of the window. */
@@ -79,11 +82,15 @@
 >
   <p class="heading"><bdi dir="auto">{heading}</bdi></p>
   {#if text !== undefined}<p class="text"><bdi dir="auto">{text}</bdi></p>{/if}
-  {#each rows as { name, value, note, isMarked = false }, index (index)}
+  {#each rows as { name, ranges, value, note, isMarked = false }, index (index)}
     <p class="row">
       {#if isMarked}<span class="mark" aria-hidden="true"></span>{/if}
       <span class="name">
-        <bdi dir="auto">{name}</bdi>{#if note !== undefined}<span class="note">{note}</span>{/if}
+        <bdi dir="auto"><RangedText text={name} {ranges} /></bdi>{#if note !== undefined}<span
+            class="note"
+          >
+            {note}
+          </span>{/if}
       </span>
       <strong class="value">{value}</strong>
     </p>
@@ -146,6 +153,7 @@
   }
 
   .note {
+    display: inline-block;
     margin-inline-start: var(--space-8);
     color: var(--color-text-muted);
   }

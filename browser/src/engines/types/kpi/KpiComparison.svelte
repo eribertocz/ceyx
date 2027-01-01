@@ -4,6 +4,7 @@
   the place of a change it does not have, why.
 -->
 <script lang="ts">
+  import RangedText from "../../panel/RangedText.svelte";
   import { Icon, type IconName } from "../../../icons";
   import type { ShownComparison, Way } from "./comparison";
 
@@ -45,7 +46,7 @@
     <span class="kpi-comparison-doubt">{comparison.doubt.text}</span>
   {/if}
   <span class="kpi-comparison-label" data-exact="">
-    <bdi dir="auto">{comparison.name}</bdi>
+    <bdi dir="auto"><RangedText text={comparison.name} ranges={comparison.ranges} /></bdi>
     {#if comparison.dates !== undefined}<span class="kpi-comparison-dates">
         {comparison.dates}
       </span>{/if}

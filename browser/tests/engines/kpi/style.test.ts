@@ -13,6 +13,7 @@ import {
   leastContrast,
   type Theme,
 } from "../../../src/design_layer";
+import { piecesOf } from "../../../src/engines/panel/pieces";
 import type { KpiCard, KpiData, KpiOptions } from "../../../src/engines/types/kpi";
 import {
   NOVEMBER,
@@ -313,5 +314,19 @@ describe("a comparison with one whole period (KPI-1.10)", () => {
     expect(detail).toContain("vs October1 – 31 Oct 2026");
     expect(detail).toContain("4,439,450.00");
     expect(read(salesCard(IN_ENGLISH)).sentence).toContain("Up 8.4% vs October.");
+  });
+});
+
+describe("a range of dates in a text", () => {
+  test("kpi_1_10_a_range_is_one_piece_and_what_is_around_it_another", () => {
+    const wholeOf = (text: string, ranges: readonly string[]) =>
+      piecesOf(text, ranges).map((piece) => [piece.text, piece.isWhole]);
+    expect(wholeOf("Dec 1 – 8 against Nov 1 – 8", ["Dec 1 – 8", "Nov 1 – 8"])).toEqual([
+      ["Dec 1 – 8", true],
+      [" against ", false],
+      ["Nov 1 – 8", true],
+    ]);
+    expect(wholeOf("vs October", [])).toEqual([["vs October", false]]);
+    expect(wholeOf("vs October", ["Nov 1 – 8", ""])).toEqual([["vs October", false]]);
   });
 });

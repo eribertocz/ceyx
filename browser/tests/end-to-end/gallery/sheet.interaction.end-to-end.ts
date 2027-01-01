@@ -301,3 +301,26 @@ test("uxq_3_3_a_card_with_its_trend_is_drawn_within_its_bound", async ({ page })
   // The 95th percentile of twenty drawings of the whole scene, seven cards at once.
   expect(times[18]).toBeLessThan(500);
 });
+
+test("kpi_1_10_a_range_of_dates_never_breaks_inside_at_any_width", async ({ page }) => {
+  const part = await openSection(page, "comparisons");
+  const broken = await part.locator("[data-panel='to_date'] .box").evaluate(async (box) => {
+    const found: string[] = [];
+    for (let width = 240; width <= 480; width += 8) {
+      (box as HTMLElement).style.inlineSize = `${String(width)}px`;
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+      const ranges = [...box.querySelectorAll(".kpi-comparison-label .whole")];
+      const lines = ranges.map((range) => {
+        const text = document.createRange();
+        text.selectNodeContents(range);
+        return new Set([...text.getClientRects()].map(({ top }) => Math.round(top))).size;
+      });
+      if (lines.length !== 2 || lines.some((count) => count !== 1)) {
+        found.push(`${String(width)}: ${lines.join()}`);
+      }
+    }
+    return found;
+  });
+  expect(broken).toEqual([]);
+});

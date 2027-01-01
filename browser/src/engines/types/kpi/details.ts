@@ -26,14 +26,14 @@ function comparisonRows({ comparisons }: ShownCard, writing: Writing): readonly 
     if (comparison.kind === "missing") {
       return [];
     }
-    const { label, changes, value, compared, exactDates } = comparison;
+    const { label, ranges, changes, value, compared, exactDates } = comparison;
     const exact = [...changes, ...(value === undefined ? [] : [value])].flatMap(
       (figure) => figure.exact ?? [],
     );
     const own = compared === undefined ? undefined : exactTextOf(compared);
     return [
       ...exact.filter((text) => text !== own).map((text) => ({ name: label, value: text })),
-      { name: label, value: own ?? wordsOf(writing, "kpi.no_value"), note: exactDates },
+      { name: label, ranges, value: own ?? wordsOf(writing, "kpi.no_value"), note: exactDates },
     ];
   });
 }
