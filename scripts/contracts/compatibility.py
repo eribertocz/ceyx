@@ -8,6 +8,9 @@ rose. The major version of a contract is the first number its `contract_version`
 accepts (`^1\\.[0-9]+\\.[0-9]+$` is major 1). `common.schema.json` has no version of its own, so
 it never narrows. Otherwise it prints `compatibility: ok` and exits 0.
 
+While the last release is before 1.0.0 nothing is compared, neither the schemas nor the examples:
+it says so in one line and exits 0 (CON-1.15, RDM-8.14).
+
 The last release is the tag `v<major>.<minor>.<patch>` of highest version; the past releases are
 every such tag up to it. `--release <ref>` compares with that commit alone instead. Files of a
 release are read with git; nothing is downloaded. No release to compare with is a failure.
@@ -32,6 +35,7 @@ REPOSITORY = Path(__file__).resolve().parents[2]
 RULE = "CON-1.15"
 SCHEMAS = "contracts/schemas"
 EXAMPLES = "contracts/examples"
+FIRST_COMPARED = (1, 0, 0)
 MAJOR_PATTERN = re.compile(r"^\^\(?((?:0|[1-9][0-9]*)(?:\|(?:0|[1-9][0-9]*))*)\)?\\\.")
 
 
@@ -115,31 +119,36 @@ def example_problems(root: Path, release: str, old_schemas: dict, loaded):
 
 
 def past_releases(root: Path, chosen):
-    """The release compared with the schemas, and every release whose examples must still be read."""
+    """The release compared with the schemas, and every release whose examples must still be read.
+
+    The list is empty when the last release is before 1.0.0: nothing is compared (CON-1.15)."""
     if chosen is not None:
         return chosen, [chosen]
     tags = release_tags(root)
     release = last_release(tags)
-    if release is None:
-        return None, []
+    if release is None or release_version(release) < FIRST_COMPARED:
+        return release, []
     return release, [tag for tag in tags if release_version(tag) <= release_version(release)]
 
 
-def find_problems(root: Path, chosen=None):
-    """Returns every problem of compatibility of `contracts/` under `root`, one line each."""
+def compare(root: Path, chosen=None):
+    """Returns every problem of compatibility of `contracts/` under `root`, one line each, and
+    the line that says how the comparison ended when there is none."""
     try:
         release, releases = past_releases(root, chosen)
         if release is None:
-            return [f"{RULE}: no release tag v<major>.<minor>.<patch> to compare with"]
+            return [f"{RULE}: no release tag v<major>.<minor>.<patch> to compare with"], ""
+        if not releases:
+            return [], f"nothing is compared before 1.0.0, the last release is {release} ({RULE})"
         loaded = load_schemas(root)
         problems = schema_problems(root, release, schemas_at(root, release))
         for past in releases:
             problems += example_problems(root, past, schemas_at(root, past), loaded)
     except ReleaseError as error:
-        return [f"{RULE}: the release cannot be read ({error})"]
+        return [f"{RULE}: the release cannot be read ({error})"], ""
     except JsonFileError as error:
-        return [f"{RULE}: a schema of the release is not valid JSON ({error})"]
-    return problems
+        return [f"{RULE}: a schema of the release is not valid JSON ({error})"], ""
+    return problems, "ok"
 
 
 def main(arguments):
@@ -148,12 +157,12 @@ def main(arguments):
     parser.add_argument("--root", type=Path, default=REPOSITORY, help="the repository to compare")
     parser.add_argument("--release", help="the commit to compare with, instead of the last release tag")
     options = parser.parse_args(arguments)
-    problems = find_problems(options.root.resolve(), options.release)
+    problems, ending = compare(options.root.resolve(), options.release)
     for problem in problems:
         print(problem)
     if problems:
         return 1
-    print("compatibility: ok")
+    print(f"compatibility: {ending}")
     return 0
 
 

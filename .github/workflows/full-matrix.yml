@@ -221,12 +221,13 @@ jobs:
       # Also after a failure of the step before it, so that one run names every failure.
       - if: ${{ !cancelled() && runner.os == 'macOS' && needs.previous.outputs.macos_passed != 'true' }}
         run: cargo build --locked
-      # PRF-2.12: the test implementation of Accipiter, which the tests start, as in the recipe `test`.
+      # PRF-2.12: the test implementation of Accipiter and the program `fixtures` beside it, which
+      # the tests start, as in the recipe `test`.
       - if: ${{ !cancelled() && runner.os == 'macOS' && needs.previous.outputs.macos_passed != 'true' }}
         name: Build the laboratory
         run: >-
           cargo build --locked --release --manifest-path perf/Cargo.toml --target-dir target/perf
-          --package ceyx-perf-laboratory
+          --package ceyx-perf-laboratory --package ceyx-perf-fixtures
       # Every failure of every crate in one run, not only those of the first that fails.
       - if: ${{ !cancelled() && runner.os == 'macOS' && needs.previous.outputs.macos_passed != 'true' }}
         run: cargo test --locked --all-targets --no-fail-fast
