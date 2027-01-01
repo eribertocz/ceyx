@@ -27,7 +27,8 @@ every other part on or off.
   the unit and currency of the metric it was typed against (CON-3.10); when the catalog's unit
   for that metric differs, the constant is not drawn, the card says "reference in another
   unit", and the check blocks publishing.
-- **KPI-1.6.** The value is drawn at 56 px in the size class `large`, at 40 in `medium` and at 28 in `small`.
+- **KPI-1.6.** The value is drawn at 56 px in a panel of at least 480 × 320 px, at 40 in any other from `medium`
+  up and at 28 in `small`.
   One that does not fit steps down through the sizes 56, 40, 28 and 18 (DSG-4.2), then uses the short form of DSG-4.5; a number is never cut with an ellipsis, and
   the exact value stays reachable (KPI-1.22). When the author chose no short form it is the largest that the value
   reaches once rounded, with at most one decimal, or those KPI-1.21 needs.
@@ -198,7 +199,7 @@ query that failed, shown per figure (KPI-1.18, ERR-3).
 | 20 | A card repeated per region; click on "North" | Selection Region = North for the other panels | KPI-1.16 |
 | 21 | A target for December; "Data as of" 8 Dec | "40 % of target", with "in progress, 1–8 Dec" | KPI-1.2 |
 | 22 | The value of November against October 2026, then against November 2025; the value of 1–8 Dec against 1–8 Nov | "vs October"; "vs November 2025"; "vs previous period" with its dates | KPI-1.10 |
-| 23 | The same value in `large`, `medium` and `small`, with room | 56, 40 and 28 px | KPI-1.6 |
+| 23 | The same value in panels of 608 × 488, 479 × 320 and 280 × 236 px, with room | 56, 40 and 28 px | KPI-1.6 |
 | 24 | A metric whose catalog gives a description, without `show_description`; with it | Not on the card, in the detail window and read; on the card | KPI-1.23, KPI-2.4 |
 | 25 | A highlighted card in the four themes, in forced colors and with a brand of 4 hues | Every text at 4.5:1 or more, 7:1 in high contrast; every mark at 3:1 or more; no light in high contrast | KPI-2.2 |
 | 26 | A highlighted card while it loads, with new figures awaited, failed whole, and empty | Highlighted; highlighted without light; plain; plain | KPI-2.2 |
