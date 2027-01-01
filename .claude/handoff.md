@@ -7,7 +7,7 @@ of **0.5.0 "First figure"**. The version is specified: review it, fix the gaps, 
 
 1. Read `AGENTS.md`, this page, `.claude/lessons.md` and `spec/status.md` ("Plan of 0.5.0").
 2. Read the neighbors (below), #614 and eribertocz/ornis#28.
-3. Follow the sessions of #880, #909, #914 and #915, and review each pull request.
+3. Follow the sessions of #880, #909 and #915, and review each pull request.
 4. Of wave 3 only #900 has not started: it waits for #893 (`spec/status.md`).
 
 ## Where everything is
@@ -15,7 +15,7 @@ of **0.5.0 "First figure"**. The version is specified: review it, fix the gaps, 
 | What | Where |
 |---|---|
 | The plan: 20 issues, 5 waves, who waits for whom | `spec/status.md` |
-| The 258 rules of the version | `spec/coverage/0.5.0.md` |
+| The 261 rules of the version | `spec/coverage/0.5.0.md` |
 | The 4 issues still to create, whole, with their files | `drafts/issues-0.5.0/` |
 | The words of every new screen, in both languages | `spec/interface/navigation-figures.md` |
 | The versions up to 1.0 and what other modules give us or wait for | `spec/roadmap.md`: RDM-2, RDM-5, RDM-9 |
@@ -29,8 +29,8 @@ of **0.5.0 "First figure"**. The version is specified: review it, fix the gaps, 
 | Wave | State |
 |---|---|
 | 1 | Merged: #858, #861, #868, #872 and #884 |
-| 2 | Merged: #881, #887, #895 and #901. #907 (#906). #880 KPI card: built (#893), waits for a new sketch the maintainer asked for on 2026-12-30 |
-| 3 | Merged: #910 planner. #909 publishing: built, #912. #915 viewing (in the place of #898): being built. #914 repairs `main`, red since #913. #900 the folder trees waits for #893 |
+| 2 | Merged: #881, #887, #895 and #901. #907 (#906). #880 KPI card: built (#893), takes the new style, approved on 2027-01-01 (`spec/kpi-style`); then the yes to the real screen |
+| 3 | Merged: #910 planner. #909 publishing: built, #912. #915 viewing (in the place of #898): being built. #914 repaired `main`, red after #913. #900 the folder trees waits for #893 |
 | 4 | Drafts `dashboard`, `library-screens`; #864 "One form", created and not approved |
 | 5 | Drafts `simple`, `whole-path` |
 
@@ -38,13 +38,13 @@ For each wave: read its drafts against `main`, create the issues, delete the dra
 one pull request (`.github/approved-issues.txt`, and `.github/paired-branches.txt` for a paired one).
 
 **Paired branches, written, never with a pull request of their own** (CIN-3.11): `spec/identity-wait`
-(#868, listed) and `spec/identity-last` (#884, listed: the frames of a panel on top of it); `spec/viewing-events` (#915, listed; it holds `spec/health-accipiter`); `spec/publishing-rules` (#909, listed); `spec/one-form` (#864). Before its wave each merges
+(#868, listed) and `spec/identity-last` (#884, listed: the frames of a panel on top of it); `spec/viewing-events` (#915, listed; it holds `spec/health-accipiter`); `spec/publishing-rules` (#909, listed); `spec/kpi-style` (#880, listed); `spec/one-form` (#864). Before its wave each merges
 `main` and runs `build_index.py`: a conflict in `spec/coverage/README.md` is only the generated file.
 
 ## Waiting for the maintainer
 
-- The style of the KPI card: https://claude.ai/artifact/Gc25QxWkLHX7QtWqfWDBLW, with "portada" recommended. Every other
-  sketch of 0.5.0 has its yes, as a base to go beyond. The last was that of the thumbnails,
+- The real screen of the KPI card (#893). Its sketch, https://claude.ai/artifact/Gc25QxWkLHX7QtWqfWDBLW, and every other
+  one of 0.5.0 have their yes, as a base to go beyond. The last was that of the thumbnails,
   2026-12-29. Each real screen still needs its own yes (FLU-6.7).
 - The package `ceyx` made public on GitHub. Then tell `ornis` on #614 that 0.4.0 can be used.
 - The result of the two commands that verify the signature of 0.4.0 (`docs/installation.md`).
