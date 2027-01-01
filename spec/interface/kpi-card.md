@@ -39,7 +39,8 @@ every other part on or off.
   never from the author: "vs previous period", "vs same period last year", "vs target", "vs
   <name of the metric>", each followed by the range compared when it has dates. When the range of a
   comparison by moved dates is one whole week, month, quarter or year of the calendar, its name takes the
-  place of both: "vs October", with the year when it is not that of the value: "vs October 2025". The
+  place of both: "vs October", with the year when it is not that of the value: "vs October 2025"; the name
+  of a week and of a quarter always has it. The
   exact dates stay in the detail window.
 - **KPI-1.11.** In a row of cards, values, titles and trends align across cards. In a KPI grid
   and in a card repeated per member the author chooses a shared or an own scale for the trends
@@ -117,7 +118,7 @@ every other part on or off.
 | Title, icon, description | Name and description of the metric, or the author's | KPI-1.23 |
 | Comparisons (up to 3) | Previous period, same period of the previous year, a target, another metric | KPI-1.2 to KPI-1.5, KPI-1.24 |
 | Target | A progress bar and the percentage of the target; the target is a metric of the model or a constant of the author, marked "author's reference" | KPI-1.5, KPI-1.21 |
-| Trend | A sparkline (line, area or bars) with a point on the last value; with `trend_marks`, also the minimum and the maximum, each with its figure | KPI-1.8, KPI-1.20, KPI-2.3 |
+| Trend | A sparkline (line, area or bars) with a point on the last value; with `trend_marks`, also the minimum and the maximum, whose words and figures go in one line over it | KPI-1.8, KPI-1.20, KPI-2.3 |
 | Status by thresholds | Ranges the author sets on the value, on the percentage of the target or on the change; shown with an icon and a text, the author's or the word of the status, never by color alone; a range on the change reads the one of KPI-1.4 or the percentage, and the difference when there is none | KPI-1.21 |
 | Secondary values (up to 3) | Other metrics over the same filters | KPI-1.25 |
 | Mini ranking | The first 3 members of one field by the value, asked with order and limit | KPI-1.25 |
@@ -134,13 +135,15 @@ every other part on or off.
      18 % over the surface.
   3. A change that is good or bad, and a status, are chips on their own state surface, with its color, as on
      a plain card (DSG-12.5). So no state color is ever read on the deep surface.
-  4. While new figures are awaited the light goes, and each `hero-text` is at 70 % over `hero-surface`.
+  4. While new figures are awaited the light goes, each `hero-text` is at 70 % over `hero-surface`, and the
+     18 % of item 2 are of that color. A part that failed has its icon, its words and "Retry" in `hero-text`.
   5. In high contrast the surface has no light (DSG-12.1) and the panel its border; in forced colors the card
      is drawn as a plain one.
   6. Only a card with figures, or its skeleton, is highlighted. An empty panel, one that failed whole and one
      the person may not see are plain. A menu, a tooltip and the detail window keep their own surface.
-- **KPI-2.3.** **How the trend is drawn.** It stands at the bottom of the card, from edge to edge of the panel,
-  and takes the height the other parts leave. Only in a card at least 560 px wide and under 240 px high does it
+- **KPI-2.3.** **How the trend is drawn.** It stands at the bottom of the card and takes the height the other parts
+  leave. Its line, its bars and its last point keep the margin of the title on both sides; only the fill under
+  a line reaches the bottom edge of the panel. Only in a card at least 560 px wide and under 240 px high does it
   stand beside the figures, on the end side.
   - `line`: the line of VIS-5.2 with a point on the last value, and no other. Under it a fill of the color of
     the line goes from 16 % to nothing before it reaches the bottom. The fill tells no amount, since its scale
@@ -201,7 +204,7 @@ query that failed, shown per figure (KPI-1.18, ERR-3).
 | 26 | A highlighted card while it loads, with new figures awaited, failed whole, and empty | Highlighted; highlighted without light; plain; plain | KPI-2.2 |
 | 27 | A change that is good and one that is bad on a highlighted card | The two chips of a plain card | KPI-2.2 |
 | 28 | A trend as `line`, `area` and `bars`, plain and highlighted | One point, on the last value, and the soft fill; the area from zero; the last bar apart from the others | KPI-2.3 |
-| 29 | A card of 640 × 200 px; one of 640 × 360 px | The trend beside the figures; under them, from edge to edge | KPI-2.3 |
+| 29 | A card of 640 × 200 px; one of 640 × 360 px | The trend beside the figures; under them | KPI-2.3 |
 | 30 | A card with a value, a comparison and a trend, no option | Title, value, change with its label, line; nothing else | KPI-2.4 |
 | 31 | Three KPI cards added to a new dashboard; a third one highlighted; a fifth part in one | The first highlighted, the others plain; each advice shown, publishing allowed | KPI-2.5 |
 | 32 | A trend with the previous year and a metric target on it | Two more queries, each with its receipt; with `bars`, the previous year is not offered | KPI-2.6 |
