@@ -59,3 +59,5 @@
 909 spec/publishing-rules
 910 spec/panel-parts
 915 spec/viewing-events
+880 spec/kpi-style
+921 spec/viewing-events
