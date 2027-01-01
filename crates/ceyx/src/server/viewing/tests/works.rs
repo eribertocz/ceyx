@@ -1,7 +1,6 @@
 //! What the server does by itself: it reaches Accipiter, and asks its news once for every opening.
 
 use std::collections::BTreeSet;
-use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
@@ -163,8 +162,10 @@ fn prf_6_19_an_opening_that_cannot_ask_leaves_its_place_to_the_next_one() {
 
 #[test]
 fn con_12_12_adm_6_16_the_version_is_the_configured_one_and_without_an_address_there_is_none() {
+    // Absolute on every platform, as the configuration asks.
+    let folder = folder("viewing-version");
     let read = |table: &str| {
-        let text = configuration_text(Path::new("/store"), 1);
+        let text = configuration_text(&folder, 1);
         let (before, _) = text.split_once("[accipiter]").unwrap();
         let text = format!("{before}{table}");
         let configuration = read(&text, &Registry::installation_0_5_0()).unwrap();
