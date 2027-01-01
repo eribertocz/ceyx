@@ -28,9 +28,9 @@
 </script>
 
 <div class="scene" data-section="scene">
-  {#each panels as { id, title, state, isLarge } (id)}
+  {#each panels as { id, title, state, options, isLarge } (id)}
     <div class="place" data-large={isLarge ? "" : undefined}>
-      <Panel {state} {title} {formats} {acts} />
+      <Panel {state} {title} {options} {formats} {acts} />
     </div>
   {/each}
 </div>

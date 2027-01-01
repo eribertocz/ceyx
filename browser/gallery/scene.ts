@@ -3,11 +3,12 @@
  * state that is chosen and whose data can change, so that its movements are seen.
  */
 import type { PanelState } from "../src/chart_format";
-import type { KpiCard, KpiData } from "../src/engines/types/kpi";
+import type { KpiCard, KpiData, KpiOptions } from "../src/engines/types/kpi";
 import {
   NOVEMBER,
   changeOf,
   compared,
+  faceCard,
   money,
   monthCards,
   namesOf,
@@ -39,6 +40,8 @@ export interface ScenePanel {
   readonly id: string;
   readonly title: string;
   readonly state: PanelState<KpiData>;
+  /** What its author chose for it. */
+  readonly options: Partial<KpiOptions>;
   /** Whether it takes the room of four. */
   readonly isLarge: boolean;
 }
@@ -52,11 +55,11 @@ const TICKETS =
 
 /** The first card of the scene, whose data changes. */
 function largeCard(maker: Maker, data: SceneData): KpiCard {
-  const { secondary: _, ranking: __, note: ___, ...whole } = wholeCard(maker);
+  const face = faceCard(maker);
   return data === "shop"
-    ? whole
+    ? face
     : {
-        ...whole,
+        ...face,
         value: { ok: true, part: money(maker, "986410.00") },
         comparisons: [
           compared(money(maker, "912700.00"), changeOf(maker, "73710.00", "8.07603813")),
@@ -148,6 +151,8 @@ export function scenePanels(
     id: card.id,
     title: card.title,
     state: inState(moment ? { ...card, dataAsOf: moment } : card, kind, maker.language),
+    // The first card of a dashboard is the highlighted one, and the next ones are plain (KPI-2.5).
+    options: place === 0 ? { background: "highlighted" } : {},
     isLarge: place === 0,
   }));
 }

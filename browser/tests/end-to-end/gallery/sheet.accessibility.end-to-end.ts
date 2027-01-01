@@ -19,6 +19,7 @@ for (const section of [...SECTIONS, "scene"]) {
 
 test("kpi_1_14_a_card_is_one_button_named_by_its_sentence_and_its_trend_one_stop", async ({
   page,
+  locale,
   t,
 }) => {
   const part = await openSection(page, "state_ready");
@@ -27,10 +28,14 @@ test("kpi_1_14_a_card_is_one_button_named_by_its_sentence_and_its_trend_one_stop
   await expect(card.getByRole("button")).toHaveCount(1);
   await expect(card.getByRole("application")).toHaveCount(1);
   const name = (await value?.getAttribute("aria-label")) ?? "";
-  const base = t("kpi.vs.previous_period");
+  // The period before is a whole month, which is named alone (KPI-1.10).
+  const base = t("kpi.vs.period", {
+    period: new Intl.DateTimeFormat(locale, { month: "long" }).format(Date.UTC(2026, 9, 15)),
+  });
   expect(name.split(base)).toHaveLength(2);
+  // The sentence says it, and nothing else of the card says it again.
   const snapshot = await card.ariaSnapshot();
-  expect(snapshot.split(base)).toHaveLength(3);
+  expect(snapshot.split(base)).toHaveLength(2);
 });
 
 test("dsg_4_7_kpi_1_12_with_wide_text_spacing_no_text_of_a_card_is_cut", async ({ page }) => {

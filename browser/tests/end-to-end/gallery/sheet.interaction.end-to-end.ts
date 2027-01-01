@@ -19,7 +19,9 @@ function touching(part: Locator): Promise<string[]> {
   return part.locator("[data-card]").evaluateAll((cards) => {
     const found: string[] = [];
     for (const card of cards) {
-      const own = card.getBoundingClientRect();
+      // The trend reaches the edges of its panel, or of its cell in a grid (KPI-2.3); nothing else does.
+      const inner = card.getBoundingClientRect();
+      const cell = (card.parentElement ?? card).getBoundingClientRect();
       const parts = [
         ...card.querySelectorAll<HTMLElement>("[data-slot], [data-part='lines']"),
       ].filter((element) => element.getClientRects().length > 0);
@@ -28,6 +30,7 @@ function touching(part: Locator): Promise<string[]> {
         box: element.getBoundingClientRect(),
       }));
       boxes.forEach(({ name, box }, index) => {
+        const own = name === "lines" ? cell : inner;
         if (
           box.right > own.right + 1 ||
           box.bottom > own.bottom + 1 ||
@@ -77,7 +80,7 @@ for (const widths of WIDTHS) {
     page,
   }) => {
     const part = await openSection(page, "sizes", "&formats=es-ES&language=es");
-    const box = part.locator("[data-panel='large'] .box");
+    const box = part.locator("[data-panel='everything'] .box");
     const found: string[] = [];
     for (const width of widths) {
       for (let height = 104; height <= 560; height += 57) {
@@ -90,7 +93,7 @@ for (const widths of WIDTHS) {
           },
           [width, height] as const,
         );
-        const wrong = await touching(part.locator("[data-panel='large']"));
+        const wrong = await touching(part.locator("[data-panel='everything']"));
         found.push(...wrong.map((what) => `${String(width)} x ${String(height)}: ${what}`));
       }
     }
@@ -135,6 +138,7 @@ test("kpi_1_22_the_ring_of_the_focus_leaves_its_space_and_moves_nothing", async 
   const rings = { "[data-part='value']": "4px", "[role='application']": "2px" };
   for (const [name, space] of Object.entries(rings)) {
     const taken = panelOf(part, "small").locator(name);
+    await taken.scrollIntoViewIfNeeded();
     const before = await taken.boundingBox();
     await page.keyboard.press("Tab");
     await taken.focus();
@@ -220,7 +224,7 @@ test("kpi_1_9_dsg_7_2_uxq_3_3_new_data_moves_the_line_and_never_shows_a_number_b
       await new Promise(requestAnimationFrame);
       const digits = panel.querySelector("[data-part='value'] .figure:not([data-leaving])");
       texts.add((digits?.textContent ?? "").replaceAll(/\D/gu, ""));
-      const line = panel.querySelector("[data-part='lines'] g > path");
+      const line = panel.querySelector("[data-part='lines'] .kpi-trend-line");
       forms.add(line === null ? "" : getComputedStyle(line).getPropertyValue("d"));
     }
     return { texts: [...texts], forms: forms.size };
@@ -234,7 +238,10 @@ test("dsg_7_5_kpi_1_9_with_reduced_motion_the_line_takes_its_place_at_once", asy
   await page.emulateMedia({ reducedMotion: "reduce" });
   await openSection(page, "scene");
   await page.goto(page.url().replace("plain&", ""));
-  const line = page.locator("[data-panel-state]").first().locator("[data-part='lines'] g > path");
+  const line = page
+    .locator("[data-panel-state]")
+    .first()
+    .locator("[data-part='lines'] .kpi-trend-line");
   await expect(line).toBeVisible();
   await settled(page);
   const moving = await line.evaluate(async () => {
