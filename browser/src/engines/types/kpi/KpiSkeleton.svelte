@@ -78,4 +78,11 @@
     flex: 1;
     min-block-size: 0;
   }
+
+  /* Drawn as on a plain card (KPI-2.2): the system colors have no deep surface. */
+  @media (forced-colors: active) {
+    .shape[data-background="highlighted"] > span {
+      background-color: GrayText;
+    }
+  }
 </style>

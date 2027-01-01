@@ -55,3 +55,16 @@ test("dsg_4_7_kpi_1_12_with_wide_text_spacing_no_text_of_a_card_is_cut", async (
   );
   expect(over.every((count) => count === 0)).toBe(true);
 });
+
+test("kpi_2_2_with_forced_colors_the_shape_of_a_highlighted_card_is_that_of_a_plain_one", async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  const part = await openSection(page, "state_first_load");
+  const colorIn = (name: string) =>
+    panelOf(part, name)
+      .locator(".ceyx-skeleton")
+      .first()
+      .evaluate((shape) => getComputedStyle(shape).backgroundColor);
+  expect(await colorIn("large_highlighted")).toBe(await colorIn("large"));
+});
