@@ -1,4 +1,5 @@
-// The build of the preview of a pull request (CIN-3.6): the document and the entry of this folder,
+// The build of the preview of a pull request (CIN-3.6): the document and the entry of this folder, and
+// the gallery of the types of panel (UXQ-3.1),
 // with Svelte in runes mode as the application builds it, written as static files to
 // `target/preview/`. Their addresses start at the root of the origin, whatever it is, so that a
 // screen opened at its own address loads them too; the host answers any other path with the
@@ -16,6 +17,11 @@ import { documentPolicy } from "../tests/policy";
 import { applicationVersion } from "../vite.config";
 
 const previewFolder = fileURLToPath(new URL("../../target/preview", import.meta.url));
+
+/** The document at `path` of this folder: the application, and the gallery of its panels at `/gallery/`. */
+function documentAt(path: string): string {
+  return fileURLToPath(new URL(path, import.meta.url));
+}
 const copyIcons = fileURLToPath(new URL("../scripts/copy-icons.mjs", import.meta.url));
 
 /** Copies the icons before anything is read. */
@@ -42,5 +48,10 @@ export default defineConfig({
   root: fileURLToPath(new URL(".", import.meta.url)),
   plugins: [icons, policy, svelte({ compilerOptions: { runes: true } })],
   define: { __CEYX_VERSION__: JSON.stringify(applicationVersion) },
-  build: { outDir: previewFolder, emptyOutDir: true, assetsInlineLimit: 0 },
+  build: {
+    outDir: previewFolder,
+    emptyOutDir: true,
+    assetsInlineLimit: 0,
+    rollupOptions: { input: [documentAt("index.html"), documentAt("gallery/index.html")] },
+  },
 });

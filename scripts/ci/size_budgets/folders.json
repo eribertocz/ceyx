@@ -1,0 +1,24 @@
+{
+  "chunks": [
+    {
+      "rule": "UXQ-6.3",
+      "chunk": "Dashboards",
+      "source": "src/shell/screens/FoldersScreen.svelte",
+      "bytes": 14627,
+      "raised": {
+        "to": 15909,
+        "why": "What another person changed in the open folder is offered and shown (NAV-21.17), and the folders of the library are kept for the visit and read behind (NAV-18.1). Before: the corrections the walks asked for (UXQ-1.2, UXQ-1.5)."
+      }
+    },
+    {
+      "rule": "UXQ-6.3",
+      "chunk": "Trash bin",
+      "source": "src/shell/screens/TrashScreen.svelte",
+      "bytes": 4316,
+      "raised": {
+        "to": 4409,
+        "why": "The corrections the walks asked for (UXQ-1.2, UXQ-1.5): 1.3 % of it. The rest is how the same code compresses with the short names the build gives after the choices of Sign-in (REL-6.1)."
+      }
+    }
+  ]
+}

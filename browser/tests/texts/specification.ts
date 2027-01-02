@@ -4,6 +4,7 @@
  * "The texts of the screens of 0.2.0" (NAV-1.6), and the tables of texts of the screens of 0.3.0.
  */
 import { textOf } from "../contracts/node";
+import type { TextTable } from "./tables";
 
 /** One row of a table of the specification: its cells, trimmed. */
 type Row = readonly string[];
@@ -90,56 +91,6 @@ export async function screenTexts(): Promise<readonly ScreenText[]> {
 export async function componentTexts(): Promise<readonly ScreenText[]> {
   return navigationTexts("## The texts of the base components of 0.3.0");
 }
-
-/** One table of texts of the screens of 0.3.0: the file of the specification and its heading. */
-export interface TextTable {
-  /** The file of the specification, from the root of the repository. */
-  readonly file: string;
-  /** The heading the table is under. */
-  readonly heading: string;
-}
-
-/**
- * The tables of texts of the screens from 0.3.0: the addresses, the bars and Home (NAV-16, NAV-17);
- * Folders, the menu of an item, its dialogs and the Trash bin (NAV-18 to NAV-20); Administration
- * and one's own activity (NAV-15); the reload offer (ADM-11.2); the finished
- * screens of 0.4.0 (NAV-21), an identifier for machines (DSG-11.6), and several issuers and a
- * read-only server (REL-6.5); and the logo that says "wait" (IDY-3.4).
- */
-export const SCREEN_TABLES: readonly TextTable[] = [
-  {
-    file: "spec/interface/navigation-library.md",
-    heading: "## The texts of the addresses, the bars and Home of 0.3.0",
-  },
-  {
-    file: "spec/interface/navigation-folders.md",
-    heading: "## The texts of Folders, the menu of an item, its dialogs and the Trash bin",
-  },
-  {
-    file: "spec/interface/navigation-administration.md",
-    heading: "## The texts of Administration and of one's own activity",
-  },
-  {
-    file: "spec/behavior/administration-upgrade.md",
-    heading: "## The texts of the reload offer",
-  },
-  {
-    file: "spec/interface/navigation-depth.md",
-    heading: "## The texts of the finished screens",
-  },
-  {
-    file: "spec/interface/components.md",
-    heading: "## DSG-11 The finish of the components, from 0.4.0",
-  },
-  {
-    file: "spec/behavior/delivery.md",
-    heading: "## REL-6 The screens",
-  },
-  {
-    file: "spec/interface/identity.md",
-    heading: "## The texts of the wait",
-  },
-];
 
 /** Every key of `table`, in its order. */
 export async function tableTexts(table: TextTable): Promise<readonly ScreenText[]> {

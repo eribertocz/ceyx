@@ -10,7 +10,8 @@
  * each compressed with Brotli at quality 11 by `zlib` of Node; 1 KB is 1 000 bytes. A font file (`.woff2`, `.woff`, `.ttf`,
  * `.otf`) is never counted: the browser fetches it only when a character of its `unicode-range`
  * is drawn, not when the chunk starts. The budgets are the rows of
- * `size_budgets.json`, next to this file: each names the rule of its chunk, the manifest key of
+ * the files of `size_budgets/`, next to this file, one for each area, in the order of their names: each
+ * row names the rule of its chunk, the manifest key of
  * the chunk's source (`source`), its budget in bytes, when it has one, and `bytes`, its size when
  * the row was last written. The check fails when a chunk is over its budget; when it is more than
  * 2 % over its `bytes`, unless the row has `raised`, with the new size (`to`) and the reason
@@ -20,10 +21,10 @@
  * Prints one line per problem and exits with the status 1 when there is one; prints nothing and
  * exits with 0 otherwise.
  *
- * Usage: node scripts/ci/check_size_budget.mjs <build folder> [<budgets file>]
+ * Usage: node scripts/ci/check_size_budget.mjs <build folder> [<budgets file or folder>]
  */
 
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { argv, exit } from "node:process";
 import { fileURLToPath } from "node:url";
@@ -34,7 +35,7 @@ const RULE_GROWTH = "UXQ-6.3";
 /** How much bigger than the size written a chunk may be, without a reason. */
 const GROWTH = 1.02;
 const ENTRY = "index.html";
-const DEFAULT_BUDGETS = fileURLToPath(new URL("size_budgets.json", import.meta.url));
+const DEFAULT_BUDGETS = fileURLToPath(new URL("size_budgets", import.meta.url));
 const SCRIPT = /\.m?js$/;
 const FONT = /\.(woff2|woff|ttf|otf)$/;
 
@@ -147,13 +148,35 @@ export function findProblems(buildFolder, budgets) {
   return problems;
 }
 
-const [buildFolder, budgetsFile = DEFAULT_BUDGETS] = argv.slice(2);
+/**
+ * Returns the rows of the budgets at `path`: those of a file, or of every file of a folder. Throws
+ * when two rows name one chunk: only one area has it.
+ * @param {string} path
+ * @returns {Budget[]}
+ */
+function budgetsAt(path) {
+  const files = statSync(path).isDirectory()
+    ? readdirSync(path)
+        .filter((name) => name.endsWith(".json"))
+        .sort()
+        .map((name) => join(path, name))
+    : [path];
+  const budgets = files.flatMap((file) => JSON.parse(readFileSync(file, "utf8")).chunks);
+  const sources = budgets.map(({ source }) => source);
+  const repeated = sources.find((source, place) => sources.indexOf(source) !== place);
+  if (repeated !== undefined) {
+    throw new Error(`two rows name the chunk ${repeated}`);
+  }
+  return budgets;
+}
+
+const [buildFolder, budgetsPlace = DEFAULT_BUDGETS] = argv.slice(2);
 if (buildFolder === undefined) {
-  console.log("Usage: node scripts/ci/check_size_budget.mjs <build folder> [<budgets file>]");
+  console.log("Usage: node scripts/ci/check_size_budget.mjs <build folder> [<budgets file or folder>]");
   exit(1);
 }
 try {
-  const budgets = JSON.parse(readFileSync(budgetsFile, "utf8")).chunks;
+  const budgets = budgetsAt(budgetsPlace);
   const problems = findProblems(buildFolder, budgets);
   for (const problem of problems) {
     console.log(problem);

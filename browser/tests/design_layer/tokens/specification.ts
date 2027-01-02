@@ -187,8 +187,9 @@ function themeTokens(theme: Theme, column: number): ReadonlyMap<string, Named> {
   return tokens;
 }
 
-/** The six sizes of DSG-4.2 as size in px and weight, with the line height of DSG-5.10. */
+/** The six sizes of DSG-4.2 and that of a large KPI value, as size in px and weight, with the line height of DSG-5.10. */
 const TYPE_SIZES: readonly (readonly [string, number, number, number])[] = [
+  ["display", 56, 600, 1.1],
   ["figure", 40, 600, 1.2],
   ["title", 28, 700, 1.2],
   ["panel-title", 18, 600, 1.3],
@@ -197,7 +198,7 @@ const TYPE_SIZES: readonly (readonly [string, number, number, number])[] = [
   ["label", 12, 500, 1.45],
 ];
 
-/** The tokens of type: the interface family (DSG-4.1), that of code (DSG-5.10) and the six sizes (DSG-4.2, DSG-5.10). */
+/** The tokens of type: the interface family (DSG-4.1), that of code (DSG-5.10) and the sizes (DSG-4.2, DSG-5.10). */
 function typeTokens(): ReadonlyMap<string, Named> {
   const tokens = new Map<string, Named>([
     ["font.family.interface", { value: "Inter, system-ui, sans-serif", rule: "DSG-4.8" }],

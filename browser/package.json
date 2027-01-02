@@ -27,6 +27,8 @@
     "@sveltejs/ts-content-mapper": "0.2.2",
     "@sveltejs/vite-plugin-svelte": "7.3.3",
     "@testing-library/svelte": "5.4.2",
+    "@types/d3-scale": "4.0.9",
+    "@types/d3-shape": "3.2.0",
     "@types/node": "24.19.5",
     "@vitest/coverage-v8": "5.1.2",
     "axe-core": "4.14.1",
@@ -44,6 +46,8 @@
     "@ark-ui/svelte": "5.25.2",
     "@fontsource/inter": "5.3.1",
     "@tanstack/virtual-core": "3.19.17",
+    "d3-scale": "4.0.3",
+    "d3-shape": "3.2.1",
     "svelte": "5.60.2"
   }
 }

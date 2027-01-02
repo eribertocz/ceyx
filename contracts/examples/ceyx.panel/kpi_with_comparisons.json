@@ -69,6 +69,9 @@
     "options": {
       "trend_periods": 6,
       "trend_style": "bars",
+      "background": "highlighted",
+      "show_description": true,
+      "trend_marks": true,
       "show_data_as_of": true
     },
     "hide_order": [

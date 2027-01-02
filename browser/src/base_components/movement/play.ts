@@ -1,7 +1,7 @@
 /**
- * How a movement of the grammar is played (UXQ-5.1): only opacity and transform, for a duration
- * and with an easing of the design layer, from a script, when a movement needs the old place of
- * what moves. Under reduced motion only its opacity changes, for `duration.touch` at most, and a
+ * How a movement of the grammar is played (UXQ-5.1): only opacity and transform, or the path of a mark
+ * that is drawn (DSG-7.2), for a duration and with an easing of the design layer, from a script, when
+ * a movement needs the old place of what moves. Under reduced motion only its opacity changes, for `duration.touch` at most, and a
  * movement that has none is not played (DSG-7.3). A movement never delays the act it shows, and
  * leaves nothing on the element when it ends (UXQ-5.2).
  */
@@ -14,6 +14,8 @@ export interface MovementState {
   readonly opacity?: number;
   /** Its place and size, as a CSS `transform`. */
   readonly transform?: string;
+  /** The form of a mark that is drawn, as the path of its element (DSG-7.2). */
+  readonly path?: string;
 }
 
 /** A movement: from a state to another, for a time and with an easing. */
@@ -37,6 +39,7 @@ function frameOf(state: MovementState, isReduced: boolean): Keyframe {
   return {
     ...(state.opacity === undefined ? {} : { opacity: state.opacity }),
     ...(state.transform === undefined || isReduced ? {} : { transform: state.transform }),
+    ...(state.path === undefined || isReduced ? {} : { d: `path("${state.path}")` }),
   };
 }
 

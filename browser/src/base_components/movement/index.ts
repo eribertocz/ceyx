@@ -7,6 +7,7 @@ import "./movement.css";
 
 export { dialogMovement } from "./dialog";
 export { KEY_ATTRIBUTE, ListMovement } from "./list";
+export { figureChanges, markMoves, marksGrow, onMarksShow } from "./marks";
 export { play, type MovementPlayed, type MovementState } from "./play";
 export {
   choicesArrive,

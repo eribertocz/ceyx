@@ -1,0 +1,557 @@
+/*
+ * The look of a KPI card and of its parts, in one place: the colors a card is drawn in are properties
+ * of the card, so that all of it is dimmed at once while a new answer is awaited (DSG-6.2).
+ */
+
+/* A card, and its parts one under the other. */
+.kpi-card-card {
+  --ink: var(--color-text);
+  --quiet: var(--color-text-muted);
+  --positive: var(--color-positive);
+  --negative: var(--color-negative);
+  --chip: var(--color-skeleton);
+  --chip-positive: var(--color-positive-surface);
+  --chip-negative: var(--color-negative-surface);
+  --trend: var(--color-chart-ceyx-1);
+  --trend-area: color-mix(in srgb, var(--color-chart-ceyx-1) 18%, var(--color-surface));
+  --bar: var(--color-mark-neutral);
+  --ground: var(--color-surface);
+  --guide: var(--color-border-control);
+  --zero: var(--color-zero-line);
+  min-inline-size: 0;
+  min-block-size: 0;
+  color: var(--ink);
+}
+
+/*
+ * On the deep surface of a highlighted panel (KPI-2.2) all is the one text color, whole or in part; a change
+ * that is good or bad and a status keep the chips of a plain card.
+ */
+.kpi-card-card[data-background="highlighted"] {
+  --ink: var(--color-hero-text);
+  --quiet: var(--color-hero-text);
+  --chip: color-mix(in srgb, var(--color-hero-text) 18%, transparent);
+  --trend: var(--color-hero-text);
+  --trend-area: color-mix(in srgb, var(--color-hero-text) 18%, transparent);
+  --bar: color-mix(in srgb, var(--color-hero-text) 60%, var(--color-hero-surface));
+  --ground: var(--color-hero-surface);
+  --guide: var(--color-hero-text);
+  --zero: var(--color-hero-text);
+}
+
+/* The figures before a new answer: the dimmed values, never an opacity (DSG-6.2). */
+.kpi-card-card[data-dimmed] {
+  --ink: var(--color-text-dimmed);
+  --quiet: var(--color-text-dimmed);
+  --positive: var(--color-text-dimmed);
+  --negative: var(--color-text-dimmed);
+  --chip-positive: var(--color-skeleton);
+  --chip-negative: var(--color-skeleton);
+  --trend: var(--color-mark-dimmed);
+  --trend-area: color-mix(in srgb, var(--color-mark-dimmed) 18%, var(--color-surface));
+}
+
+.kpi-card-card[data-dimmed][data-background="highlighted"] {
+  --dimmed: color-mix(in srgb, var(--color-hero-text) 70%, var(--color-hero-surface));
+  --ink: var(--dimmed);
+  --quiet: var(--dimmed);
+  --positive: var(--dimmed);
+  --negative: var(--dimmed);
+  --chip: color-mix(in srgb, var(--dimmed) 18%, var(--color-hero-surface));
+  --chip-positive: var(--chip);
+  --chip-negative: var(--chip);
+  --trend: var(--dimmed);
+  --trend-area: var(--chip);
+}
+
+/* One column; its two parts are boxes of their own only when they stand side by side. */
+.kpi-card-figures {
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+}
+
+.kpi-card-column {
+  display: contents;
+}
+
+.kpi-card-figures[data-wide] {
+  flex-direction: row;
+  justify-content: space-between;
+}
+
+.kpi-card-figures[data-wide] > .kpi-card-column {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.kpi-card-slot {
+  flex: none;
+  margin: 0;
+  padding-block-start: var(--space-8);
+}
+
+.kpi-card-apart {
+  padding-block-start: var(--space-16);
+}
+
+.kpi-card-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding-block: 0 var(--space-4);
+  color: var(--quiet);
+  font-size: var(--font-size-text-font-size);
+  font-weight: var(--font-size-panel-title-font-weight);
+  line-height: var(--font-size-text-line-height);
+}
+
+.kpi-card-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kpi-card-description,
+.kpi-card-note {
+  color: var(--quiet);
+  font-size: var(--font-size-table-value-font-size);
+  line-height: var(--font-size-table-value-line-height);
+  overflow-wrap: anywhere;
+}
+
+.kpi-card-description {
+  padding-block: 0 var(--space-4);
+}
+
+.kpi-card-note {
+  padding-block-start: var(--space-12);
+}
+
+.kpi-card-value {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+/* A status is a chip on its own surface, whatever the one of the panel (DSG-12.5, KPI-2.2). */
+.kpi-card-status {
+  display: inline-flex;
+  flex: none;
+  padding: var(--space-4);
+  border-radius: var(--radius-full);
+  background-color: var(--chip);
+  color: var(--ink);
+}
+
+.kpi-card-status[data-status="good"] {
+  background-color: var(--chip-positive);
+  color: var(--positive);
+}
+
+.kpi-card-status[data-status="bad"] {
+  background-color: var(--chip-negative);
+  color: var(--negative);
+}
+
+.kpi-card-status[data-status="warning"] {
+  background-color: var(--color-warning-surface);
+  color: var(--color-warning);
+}
+
+.kpi-card-card[data-dimmed] .kpi-card-status {
+  background-color: var(--chip);
+  color: var(--quiet);
+}
+
+.kpi-card-pill,
+.kpi-card-unit {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  font-size: var(--font-size-table-value-font-size);
+  font-weight: var(--font-size-panel-title-font-weight);
+  line-height: var(--font-size-table-value-line-height);
+}
+
+.kpi-card-pill {
+  flex: 0 1 auto;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-4) var(--space-8);
+  overflow-wrap: anywhere;
+}
+
+.kpi-card-unit {
+  display: flex;
+  color: var(--ink);
+}
+
+.kpi-card-caption {
+  padding-block-start: var(--space-4);
+  color: var(--quiet);
+  font-size: var(--font-size-label-font-size);
+  font-weight: var(--font-size-label-font-weight);
+  line-height: var(--font-size-label-line-height);
+}
+
+.kpi-card-marks {
+  display: flex;
+  overflow: hidden;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-12);
+  padding-block-start: var(--space-4);
+  color: var(--quiet);
+  font-size: var(--font-size-label-font-size);
+  font-weight: var(--font-size-label-font-weight);
+  line-height: var(--font-size-label-line-height);
+}
+
+.kpi-card-mark {
+  white-space: nowrap;
+}
+
+.kpi-card-mark > strong {
+  color: var(--ink);
+  font-weight: var(--font-size-panel-title-font-weight);
+  font-variant-numeric: tabular-nums;
+}
+
+/* With forced colors a highlighted card is drawn as a plain one (KPI-2.2). */
+@media (forced-colors: active) {
+  .kpi-card-card[data-background] {
+    --chip: Canvas;
+    --trend: CanvasText;
+    --trend-area: Canvas;
+    --bar: GrayText;
+    --ground: Canvas;
+    --guide: CanvasText;
+    --zero: CanvasText;
+  }
+
+  .kpi-card-status {
+    border: var(--stroke-1) solid CanvasText;
+  }
+}
+
+/* A comparison. */
+.kpi-comparison-comparison {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2) var(--space-8);
+  color: var(--quiet);
+  font-size: var(--font-size-table-value-font-size);
+  font-weight: var(--font-size-table-value-font-weight);
+  line-height: var(--font-size-table-value-line-height);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.kpi-comparison-change,
+.kpi-comparison-open {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-4) var(--space-8);
+  border-radius: var(--radius-full);
+  background-color: var(--chip);
+  color: var(--quiet);
+  font-weight: var(--font-size-panel-title-font-weight);
+  white-space: nowrap;
+}
+
+.kpi-comparison-change[data-tone="positive"] {
+  background-color: var(--chip-positive);
+  color: var(--positive);
+}
+
+.kpi-comparison-change[data-tone="negative"] {
+  background-color: var(--chip-negative);
+  color: var(--negative);
+}
+
+.kpi-comparison-other,
+.kpi-comparison-value {
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.kpi-comparison-dates {
+  display: inline-block;
+}
+
+.kpi-comparison-other,
+.kpi-comparison-doubt {
+  padding-block: var(--space-2);
+}
+
+.kpi-comparison-doubt {
+  flex: 1 0 100%;
+  color: var(--ink);
+  font-weight: var(--font-size-panel-title-font-weight);
+}
+
+/* What it is compared with stands beside the change, on as many lines as it takes. */
+.kpi-comparison-label {
+  flex: 1 1 calc(var(--space-48) * 2);
+  min-inline-size: 0;
+  padding-block: var(--space-2);
+  text-wrap: balance;
+}
+
+.kpi-comparison-label > .kpi-comparison-value {
+  font-weight: var(--font-size-panel-title-font-weight);
+}
+
+@media (forced-colors: active) {
+  .kpi-comparison-change,
+  .kpi-comparison-open {
+    border: var(--stroke-1) solid CanvasText;
+  }
+}
+
+/* Figures with a name. */
+.kpi-named-figures {
+  display: grid;
+  gap: var(--space-4);
+  font-size: var(--font-size-table-value-font-size);
+  line-height: var(--font-size-table-value-line-height);
+}
+
+.kpi-named-figures[data-bars] {
+  gap: var(--space-8);
+}
+
+.kpi-named-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--space-4) var(--space-12);
+}
+
+.kpi-named-name {
+  overflow: hidden;
+  color: var(--quiet);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kpi-named-value {
+  color: var(--ink);
+  font-weight: var(--font-size-panel-title-font-weight);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.kpi-named-bar {
+  grid-column: 1 / -1;
+  block-size: var(--space-4);
+  border-radius: var(--radius-full);
+  background-color: var(--chip);
+  overflow: hidden;
+}
+
+.kpi-named-bar > span {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background-color: var(--trend);
+}
+
+@media (forced-colors: active) {
+  .kpi-named-bar {
+    outline: var(--stroke-1) solid CanvasText;
+  }
+
+  .kpi-named-bar > span {
+    background-color: CanvasText;
+  }
+}
+
+/* The target. */
+.kpi-target-target {
+  display: grid;
+  gap: var(--space-8);
+  font-size: var(--font-size-table-value-font-size);
+  font-weight: var(--font-size-table-value-font-weight);
+  line-height: var(--font-size-table-value-line-height);
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-target-words,
+.kpi-target-says {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-8);
+  color: var(--quiet);
+}
+
+.kpi-target-percentage {
+  color: var(--ink);
+  font-size: var(--font-size-table-value-font-size);
+  font-weight: var(--font-size-panel-title-font-weight);
+}
+
+/* The mark of a constant closes the line; one that does not fit in it starts where the line does. */
+.kpi-target-words {
+  justify-content: space-between;
+}
+
+.kpi-target-author {
+  font-size: var(--font-size-label-font-size);
+}
+
+.kpi-target-bar {
+  display: block;
+  block-size: var(--space-8);
+  border-radius: var(--radius-full);
+  background-color: var(--chip);
+  overflow: hidden;
+}
+
+.kpi-target-bar > span {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background-color: var(--trend);
+}
+
+@media (forced-colors: active) {
+  .kpi-target-bar {
+    outline: var(--stroke-1) solid CanvasText;
+  }
+
+  .kpi-target-bar > span {
+    background-color: CanvasText;
+  }
+}
+
+/* The trend. */
+.kpi-trend-trend {
+  position: relative;
+  flex: none;
+  margin-block-start: var(--space-12);
+  border-radius: var(--radius-mark);
+  touch-action: pan-y;
+}
+
+.kpi-trend-trend:focus-visible {
+  outline: var(--stroke-focus) solid var(--color-focus);
+  outline-offset: var(--stroke-focus-offset);
+}
+
+.kpi-trend-trend > svg {
+  display: block;
+  overflow: visible;
+}
+
+.kpi-trend-line {
+  fill: none;
+  stroke: var(--trend);
+  stroke-width: var(--stroke-2);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Dashes mean one thing: a period in progress (VIS-5.5). */
+.kpi-trend-line[data-open] {
+  stroke-dasharray: 1 5;
+}
+
+.kpi-trend-area {
+  fill: var(--trend-area);
+}
+
+/* It fades before the edge of the panel, and tells no amount (VIS-4.7, KPI-2.3). */
+.kpi-trend-soft-from {
+  stop-color: var(--trend);
+  stop-opacity: 16%;
+}
+
+.kpi-trend-soft-to {
+  stop-color: var(--trend);
+  stop-opacity: 0%;
+}
+
+[data-theme^="high-contrast"] .kpi-trend-soft {
+  display: none;
+}
+
+/* The names of the first and the last period, under the ends of the trend (KPI-1.20). */
+.kpi-trend-names {
+  position: absolute;
+  inset-block-end: var(--space-8);
+  inset-inline: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-12);
+  color: var(--quiet);
+  font-size: var(--font-size-label-font-size);
+  font-weight: var(--font-size-label-font-weight);
+  line-height: var(--font-size-label-line-height);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* The last bar is apart from the others (KPI-2.3). */
+.kpi-trend-bar {
+  fill: var(--bar);
+}
+
+.kpi-trend-bar[data-last] {
+  fill: var(--trend);
+}
+
+.kpi-trend-bar[data-open] {
+  fill: var(--trend-area);
+  stroke: var(--trend);
+  stroke-width: var(--stroke-1-5);
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.kpi-trend-point {
+  fill: var(--ground);
+  stroke: var(--trend);
+  stroke-width: var(--stroke-2);
+}
+
+.kpi-trend-point[data-last] {
+  fill: var(--trend);
+  stroke: var(--ground);
+}
+
+.kpi-trend-point[data-open] {
+  fill: var(--ground);
+  stroke: var(--trend);
+}
+
+.kpi-trend-point[data-pointed] {
+  fill: var(--trend);
+  stroke: var(--ground);
+}
+
+.kpi-trend-zero {
+  stroke: var(--zero);
+  stroke-width: var(--stroke-2);
+}
+
+.kpi-trend-guide {
+  stroke: var(--guide);
+  stroke-width: var(--stroke-1);
+}
+
+/* A text beside another that says more. */
+.kpi-quiet {
+  color: var(--quiet);
+}
+
+@media (forced-colors: active) {
+  .kpi-trend-soft {
+    display: none;
+  }
+}

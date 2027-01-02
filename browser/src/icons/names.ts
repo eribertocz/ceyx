@@ -1,7 +1,7 @@
 /**
  * The icons of the application (DSG-8.1): the Lucide icons the base components and the frame
- * draw (DSG-8.2, DSG-10.7, DSG-11.6) and those of the finished screens (NAV-21), by their Lucide names, and the three sizes. `scripts/copy-icons.mjs`
- * copies exactly these into `svg/` at build time, so that no runtime package draws them
+ * draw (DSG-8.2, DSG-10.7, DSG-11.6), those of the finished screens (NAV-21) and those of the first figures (KPI-1.24,
+ * KPI-2.1), by their Lucide names, and the three sizes. `scripts/copy-icons.mjs` copies exactly these into `svg/` at build time, so that no runtime package draws them
  * (technology 9.4). The Trash bin of DSG-10.7, `trash-2`, is `trash` here: Lucide 1.88 keeps
  * `trash-2` only as another name of `trash`, the same drawing, and has no file of its own for it.
  */
@@ -9,12 +9,15 @@
 /** The names of the icons, as Lucide names them. */
 export const ICON_NAMES = [
   "activity",
+  "arrow-down-right",
+  "arrow-up-right",
   "badge-check",
   "check",
   "chevron-down",
   "chevron-right",
   "circle-check",
   "circle-exclamation-point",
+  "circle-minus",
   "circle-question-mark",
   "clock",
   "copy",
@@ -28,6 +31,7 @@ export const ICON_NAMES = [
   "folder-open",
   "folder-output",
   "folder-plus",
+  "funnel",
   "gauge",
   "globe",
   "heart-pulse",
@@ -43,6 +47,7 @@ export const ICON_NAMES = [
   "lock",
   "log-in",
   "log-out",
+  "minus",
   "monitor",
   "moon",
   "panel-left-close",
@@ -87,12 +92,15 @@ export type IconSize = (typeof ICON_SIZES)[number];
  */
 const ADDRESSES: Readonly<Record<IconName, URL>> = {
   activity: new URL("./svg/activity.svg", import.meta.url),
+  "arrow-down-right": new URL("./svg/arrow-down-right.svg", import.meta.url),
+  "arrow-up-right": new URL("./svg/arrow-up-right.svg", import.meta.url),
   "badge-check": new URL("./svg/badge-check.svg", import.meta.url),
   check: new URL("./svg/check.svg", import.meta.url),
   "chevron-down": new URL("./svg/chevron-down.svg", import.meta.url),
   "chevron-right": new URL("./svg/chevron-right.svg", import.meta.url),
   "circle-check": new URL("./svg/circle-check.svg", import.meta.url),
   "circle-exclamation-point": new URL("./svg/circle-exclamation-point.svg", import.meta.url),
+  "circle-minus": new URL("./svg/circle-minus.svg", import.meta.url),
   "circle-question-mark": new URL("./svg/circle-question-mark.svg", import.meta.url),
   clock: new URL("./svg/clock.svg", import.meta.url),
   copy: new URL("./svg/copy.svg", import.meta.url),
@@ -106,6 +114,7 @@ const ADDRESSES: Readonly<Record<IconName, URL>> = {
   "folder-open": new URL("./svg/folder-open.svg", import.meta.url),
   "folder-output": new URL("./svg/folder-output.svg", import.meta.url),
   "folder-plus": new URL("./svg/folder-plus.svg", import.meta.url),
+  funnel: new URL("./svg/funnel.svg", import.meta.url),
   gauge: new URL("./svg/gauge.svg", import.meta.url),
   globe: new URL("./svg/globe.svg", import.meta.url),
   "heart-pulse": new URL("./svg/heart-pulse.svg", import.meta.url),
@@ -121,6 +130,7 @@ const ADDRESSES: Readonly<Record<IconName, URL>> = {
   lock: new URL("./svg/lock.svg", import.meta.url),
   "log-in": new URL("./svg/log-in.svg", import.meta.url),
   "log-out": new URL("./svg/log-out.svg", import.meta.url),
+  minus: new URL("./svg/minus.svg", import.meta.url),
   monitor: new URL("./svg/monitor.svg", import.meta.url),
   moon: new URL("./svg/moon.svg", import.meta.url),
   "panel-left-close": new URL("./svg/panel-left-close.svg", import.meta.url),

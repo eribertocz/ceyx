@@ -11,7 +11,8 @@ import {
   isTextKey,
   textKeys,
 } from "../../src/texts/index";
-import { SCREEN_TABLES, codeTexts, componentTexts, screenTexts, tableTexts } from "./specification";
+import { SCREEN_TABLES } from "./tables";
+import { codeTexts, componentTexts, screenTexts, tableTexts } from "./specification";
 
 /** The text of `key` in `catalog`, which the test expects to format. */
 function shown(catalog: Catalog, key: TextKey, arguments_ = {}): string {
@@ -84,7 +85,7 @@ describe("the catalogs of es and en", () => {
     }
   });
 
-  test("eng_3_17_con_13_6_nav_21_the_texts_of_the_screens_have_the_values_of_their_tables", async () => {
+  test("eng_3_17_con_13_6_nav_22_1_nav_21_the_texts_of_the_screens_have_the_values_of_their_tables", async () => {
     const english = catalogOf("en").texts;
     const spanish = catalogOf("es").texts;
     for (const table of SCREEN_TABLES) {

@@ -1,0 +1,10 @@
+{
+  "chunks": [
+    {
+      "rule": "UXQ-6.3",
+      "chunk": "Search",
+      "source": "src/shell/screens/SearchScreen.svelte",
+      "bytes": 2836
+    }
+  ]
+}

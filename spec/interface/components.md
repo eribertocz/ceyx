@@ -149,7 +149,7 @@ section and an earlier one differ in how something is drawn, this one holds from
   Each pair is declared (DSG-2.4) and is of the kind text, and so are `bar-text` on `bar-glow`,
   `bar-selected-text` on `bar-surface`, `hero-text` on `hero-glow` and `text-on-action` on `negative`; `action` on
   `selection` and `text-muted` on `skeleton` are of the kind mark. A brand is accepted only if its pairs here pass too (DSG-2.5). The focus ring inside a bar or a
-  hero is its text color. The only gradients go from a glow to its surface, behind the bar and the hero; both ends are checked. Under
+  hero is its text color. The only gradients go from a glow to its surface, behind the bar, the hero and a highlighted KPI card (KPI-2.2); both ends are checked. Under
   high contrast the two ends are equal; forced colors have no gradient.
 - **DSG-12.2.** **Shadows.** Three tokens, `shadow.panel`, `shadow.raised` and `shadow.over`: a panel
   at rest, a card under the pointer, a menu or a dialog. In the dark theme a 1 px `border` joins

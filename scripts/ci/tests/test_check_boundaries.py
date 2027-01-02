@@ -164,6 +164,42 @@ class BoundariesCheckTest(unittest.TestCase):
             cwd=self.repository.root, capture_output=True, text=True, check=False)
         self.assertEqual((result.returncode, result.stderr), (0, ""))
 
+    def test_uxq_3_1_the_test_case_10_a_type_whose_folder_has_no_sheet_fails(self):
+        self.repository.write("browser/src/engines/types/gauge/index.ts", "export {};\n")
+        self.assertEqual(self.problems(), [
+            "UXQ-3.1: browser/src/engines/types/gauge: the type has no sheet, sheet.ts"])
+
+    def test_uxq_3_5_the_test_case_10_a_type_named_outside_its_folder_and_the_catalog_fails(self):
+        self.repository.write("browser/src/engines/types/gauge/sheet.ts", 'const a = "gauge";\n')
+        self.repository.write("browser/src/engines/catalog.ts",
+                              'const T = {\n  gauge: () => import("./types/gauge"),\n};\n')
+        self.assertEqual(self.problems(), [])
+        self.repository.write("browser/src/dashboard/a.ts",
+                              'if (type === "gauge") {}\nconst of = {\n  gauge: 1,\n};\n'
+                              'import { x } from "../engines/types/gauge/index";\n')
+        place = "is a type named outside its folder and the catalog"
+        self.assertEqual(self.problems(), [
+            f"UXQ-3.5: browser/src/dashboard/a.ts:{line}: gauge {place}" for line in (1, 3, 5)])
+
+    def test_uxq_3_5_a_longer_name_a_text_key_and_a_comment_do_not_name_a_type(self):
+        self.repository.write("browser/src/engines/types/gauge/sheet.ts", "export {};\n")
+        self.repository.write("browser/src/dashboard/a.ts",
+                              '// "gauge"\nconst a = "gauge.title";\nimport "./gauge_line";\n')
+        self.assertEqual(self.problems(), [])
+
+    def test_rct_1_1_only_receipt_makes_a_verified_figure(self):
+        makes = ("const a = verifiedFigure(text);\nconst b = VerifiedFigure.ofReceipt(exact);\n"
+                 "const c = {} as unknown as VerifiedFigure;\nconst d: VerifiedFigure = a;\n")
+        for module in ("receipt", "chart_format"):
+            self.repository.write(f"browser/src/{module}/a.ts", makes)
+        self.assertEqual(self.problems(), [])
+        self.repository.write("browser/src/dashboard/a.ts", makes)
+        place = "makes a verified figure outside Receipt"
+        self.assertEqual(self.problems(), [
+            f"PRI-4: browser/src/dashboard/a.ts:1: verifiedFigure {place}",
+            f"PRI-4: browser/src/dashboard/a.ts:2: VerifiedFigure.ofReceipt {place}",
+            f"PRI-4: browser/src/dashboard/a.ts:3: as VerifiedFigure {place}"])
+
     def test_eng_4_2_the_repository_itself_passes(self):
         self.assertEqual(check_boundaries.find_problems(ROOT), [])
 

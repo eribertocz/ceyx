@@ -1,0 +1,14 @@
+{
+  "chunks": [
+    {
+      "rule": "UXQ-6.3",
+      "chunk": "Sign-in",
+      "source": "src/shell/signin/SignIn.svelte",
+      "bytes": 2586,
+      "raised": {
+        "to": 3983,
+        "why": "The mark of the hero moves while the screen leaves (IDY-3.2): 738 bytes of its drawing, which the entry holds too and the browser fetches once, and 177 of when it moves. Before: the choice of an identity provider when there are several, its start and its light (REL-6.1)."
+      }
+    }
+  ]
+}

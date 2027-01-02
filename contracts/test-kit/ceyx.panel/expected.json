@@ -7,6 +7,7 @@
   "body_with_placements.json": {"code": "CYX_CON_UNKNOWN_FIELD", "pointer": "/placements"},
   "id_not_identifier.json": {"code": "CYX_CON_ID_INVALID", "pointer": "/id"},
   "item_with_metric_and_field.json": {"code": "CYX_CON_VALUE_INVALID", "pointer": "/data/places/value/0/metric"},
+  "kpi_background_unknown.json": {"code": "CYX_CON_VALUE_INVALID", "pointer": "/look/options/background"},
   "kpi_hide_order_without_title.json": {"code": "CYX_CON_VALUE_INVALID", "pointer": "/look/hide_order"},
   "kpi_with_four_comparisons.json": {"code": "CYX_CON_LIMIT", "pointer": "/data/comparisons"},
   "layer_type_unknown.json": {"code": "CYX_CON_TYPE_UNKNOWN", "pointer": "/data/layers/0/type"},

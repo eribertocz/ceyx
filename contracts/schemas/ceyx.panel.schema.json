@@ -5987,6 +5987,19 @@
                 "menu"
               ]
             },
+            "background": {
+              "type": "string",
+              "enum": [
+                "plain",
+                "highlighted"
+              ]
+            },
+            "show_description": {
+              "type": "boolean"
+            },
+            "trend_marks": {
+              "type": "boolean"
+            },
             "show_data_as_of": {
               "type": "boolean"
             }

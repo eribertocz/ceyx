@@ -12,6 +12,28 @@ export { brandColors, brandStylesheet } from "./appearance/brand";
 export { contrastRatio, leastContrast, type PairKind } from "./appearance/contrast";
 export { forcedColorsStylesheet } from "./appearance/forced-colors";
 export { themeOf, type AppearancePreferences, type SystemAppearance } from "./appearance/theme";
+export { absoluteOf, compareDecimals, decimalOf, signOf, type Decimal } from "./format/decimal";
+export {
+  wholePeriod,
+  writeInstant,
+  writePeriod,
+  writeRange,
+  type DateLevel,
+  type DateRange,
+  type Years,
+} from "./format/date";
+export {
+  PERCENT,
+  SHORT_FORMS,
+  Writing,
+  plainNumber,
+  shortFormOf,
+  writeNumber,
+  type FigurePart,
+  type NumberForm,
+  type ShortForm,
+  type WrittenNumber,
+} from "./format/number";
 export { initialFormats, initialLanguage, type InterfaceLanguage } from "./language/first-sign-in";
 export { densityStylesheet } from "./layout/density";
 export { SCREEN_WIDTHS, widthOf, type ScreenWidth } from "./layout/width";
