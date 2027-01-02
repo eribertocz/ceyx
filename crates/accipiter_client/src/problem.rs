@@ -72,6 +72,7 @@ pub(crate) fn read_problem(body: &[u8], header: Option<&[u8]>) -> Option<Neighbo
         defective_query: upstream.class == ErrorUpstreamClass::InvalidQuery
             && class == ErrorClass::Internal,
         upstream,
+        message: text(&document, "message").unwrap_or_default().to_owned(),
     })
 }
 

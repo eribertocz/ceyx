@@ -121,6 +121,7 @@ async fn renew_one(shared: &Shared, index: usize, looked: &Looked) -> Result<Ren
         keys: read.keys.set(),
         client: &identity.client,
         settings: &settings,
+        accipiter: shared.viewing.tokens(),
     };
     let claimed = match started(shared, feed, &renewals, looked).await? {
         RenewalStart::Answered(renewal) => return Ok(*renewal),

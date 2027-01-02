@@ -1,5 +1,7 @@
 //! The sessions: opened, described, renewed and closed as Accipiter does (Accipiter SES-3,
-//! SES-5), each with a signed ticket.
+//! SES-5), each with a signed ticket. One opens on the current publication, on one that another open
+//! session pinned before, by its `manifest_id`, or at an instant (`at`, Accipiter SES-4.1): the last
+//! is always of the kind `past`, and the one before when its publication is no longer the current.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
@@ -47,6 +49,8 @@ pub(crate) struct Session {
     expires: Duration,
     /// Whether its duration was shortened.
     is_shortened: bool,
+    /// `current`, or `past` for one opened on a publication before the current one or at an instant.
+    kind: &'static str,
 }
 
 /// What a person asks of a session when it opens or renews.
@@ -56,6 +60,10 @@ pub(crate) struct Wanted {
     reference_time: Option<String>,
     /// The duration in seconds.
     seconds: Option<u64>,
+    /// The publication; the current one when absent.
+    manifest_id: Option<String>,
+    /// The past instant whose publication is wanted (Accipiter SES-4.1).
+    at: Option<String>,
 }
 
 impl Wanted {
@@ -83,9 +91,15 @@ impl Wanted {
                     let seconds = value.as_u64().filter(|seconds| *seconds > 0);
                     wanted.seconds = Some(seconds.ok_or_else(wrong)?);
                 }
+                // The one time zone a session of the business has.
+                ("time_zone", false) if value == TIME_ZONE => {}
                 ("time_zone", false) => refusal = Some("ACC_SES_TIME_ZONE_NOT_ALLOWED"),
-                ("manifest_id" | "at", false) => {
-                    refusal = refusal.or(Some("ACC_SES_PUBLICATION_NOT_AVAILABLE"));
+                ("manifest_id", false) => {
+                    wanted.manifest_id = Some(value.as_str().ok_or_else(wrong)?.to_owned());
+                }
+                ("at", false) => {
+                    let text = value.as_str().filter(|text| instant::is_instant(text));
+                    wanted.at = Some(text.ok_or_else(wrong)?.to_owned());
                 }
                 _ => return Err(wrong()),
             }
@@ -99,15 +113,26 @@ impl Session {
     pub(crate) fn open(id: String, owner: &str, current: Current, wanted: Wanted) -> Self {
         let now = instant::now();
         let seconds = wanted.seconds.unwrap_or(DEFAULT_SECONDS);
+        let is_past = wanted.at.is_some()
+            || wanted
+                .manifest_id
+                .as_ref()
+                .is_some_and(|manifest_id| *manifest_id != current.manifest_id);
+        let pinned = Current {
+            manifest_id: wanted.manifest_id.unwrap_or(current.manifest_id),
+            ..current
+        };
         Self {
             id,
             owner: owner.to_owned(),
-            pinned: current,
+            pinned,
             reference_time: wanted
                 .reference_time
+                .or(wanted.at)
                 .unwrap_or_else(|| instant::with_microseconds(now)),
             expires: Duration::from_secs(now.as_secs() + seconds.min(MOST_SECONDS)),
             is_shortened: seconds > MOST_SECONDS,
+            kind: if is_past { "past" } else { "current" },
         }
     }
 
@@ -125,7 +150,7 @@ impl Session {
             "manifest": self.pinned.manifest_id,
             "ref": self.reference_time,
             "tz": TIME_ZONE,
-            "kind": "current",
+            "kind": self.kind,
             "short": self.is_shortened,
         });
         key.sign(TICKET_TYPE, &claims)
@@ -137,7 +162,7 @@ impl Session {
             "contract": "accipiter.session",
             "contract_version": "1.0.0",
             "session_id": self.id,
-            "kind": "current",
+            "kind": self.kind,
             "model": self.pinned.model,
             "manifest_id": self.pinned.manifest_id,
             "published_at": PUBLISHED_AT,
@@ -183,6 +208,27 @@ impl Sessions {
             open: BTreeMap::new(),
             closed: BTreeSet::new(),
         })
+    }
+
+    /// Checks that the publication `wanted` names is one that Accipiter keeps: the current one, or one
+    /// that an open session pinned before.
+    ///
+    /// # Errors
+    ///
+    /// `ACC_SES_PUBLICATION_NOT_AVAILABLE`.
+    pub(crate) fn check_publication(
+        &self,
+        wanted: &Wanted,
+        current: &Current,
+    ) -> Result<(), Problem> {
+        let is_kept = wanted.manifest_id.as_ref().is_none_or(|manifest_id| {
+            let mut sessions = self.open.values();
+            *manifest_id == current.manifest_id
+                || sessions.any(|session| session.pinned.manifest_id == *manifest_id)
+        });
+        is_kept
+            .then_some(())
+            .ok_or_else(|| Problem::of("ACC_SES_PUBLICATION_NOT_AVAILABLE"))
     }
 
     /// Forgets every session.

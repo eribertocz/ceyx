@@ -30,7 +30,7 @@ The record of a person. It continues [`library-and-access.md`](library-and-acces
 | `preferences` | object | Yes | CON-19.6; only what differs from the defaults |
 | `favorites` | array of `id` | No | Entries and folders; at most 500; in the person's order |
 | `pinned` | array of `id` | No | Items pinned to the side bar of the application (NAV-2); at most 20 |
-| `recent` | array | No | The last 50 dashboards opened [Default], newest first; each `id` (the dashboard, required), `current_visit` (required) and `previous_visit`, each an object of `at` (instant) and `publication` (identity) (CON-19.7), and `left_at`, the identifier of the stored state in which the person last left it (CON-8.6, 1 to 64 characters; NAV-3.20) |
+| `recent` | array | No | The last dashboards opened, newest first: 50 [Default], at most 200, as `limits.recent_dashboards` says (CFG-7.15); each `id` (the dashboard, required), `current_visit` (required) and `previous_visit`, each an object of `at` (instant) and `publication` (the `manifest_id` of CON-9.12, 1 to 200 characters) (CON-19.7), and `left_at`, the identifier of the stored state in which the person last left it (CON-8.6, 1 to 64 characters; NAV-3.20) |
 
 - **CON-19.6.** The preferences. Each has a default, so an empty object is valid; a value
   outside its list is refused with `CYX_PERSON_PREFERENCE_INVALID`:
@@ -52,7 +52,7 @@ The record of a person. It continues [`library-and-access.md`](library-and-acces
 | `start_views` | — | — | Not a preference: "my start" is the `start` of a personal view (CON-16.10) |
 
 - **CON-19.7.** Visits. Opening a dashboard (CON-9.10) is a visit when at least 30 minutes
-  [Default] passed since the person's last opening of it; a visit moves `current_visit` to
+  [Default] passed since `current_visit.at`, or there is none; a visit moves `current_visit` to
   `previous_visit` and sets `current_visit` to the instant and the `publication` of the
   opening. "What changed" compares with `previous_visit` (CHG-1.2); with none, or when the
   dashboard fell out of `recent`, it is not offered (`no_earlier_visit`, CON-10.12). A public

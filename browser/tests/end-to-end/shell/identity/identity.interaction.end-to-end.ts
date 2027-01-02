@@ -161,19 +161,27 @@ test("idy_3_1_the_test_case_7_each_reflection_is_as_high_as_its_bar_in_five_imag
   }
 });
 
+/** How far a time measured in a busy machine may be past the one that was set, in milliseconds. */
+const LATE = 250;
+
+/** How long the logo takes to leave, `duration.open`, in milliseconds. */
+const LEAVES_IN = 200;
+
 /** What was measured of a wait, in milliseconds from the moment `GET /installation` was asked. */
 interface Measured {
   readonly shown: number | undefined;
   readonly gone: number | undefined;
   readonly drawn: number | undefined;
+  /** When a logo that stays its 500 ms, and leaves in its 200 once the screen is drawn, is gone here. */
+  readonly due: number | undefined;
   readonly shift: number;
   readonly longest: number;
 }
 
 /** Has `page` measure its wait from its first script, so that nothing of it is missed. */
 async function measureWait(page: Page): Promise<() => Promise<Measured>> {
-  await page.addInitScript(() => {
-    const measured = { shift: 0, longest: 0, shown: 0, gone: 0, drawn: 0 };
+  await page.addInitScript((leavesIn) => {
+    const measured = { shift: 0, longest: 0, shown: 0, gone: 0, drawn: 0, due: 0 };
     Object.assign(globalThis, { measured });
     const observe = (type: string, heard: (entry: PerformanceEntry) => void): void => {
       new PerformanceObserver((list) => list.getEntries().forEach(heard)).observe({
@@ -189,9 +197,25 @@ async function measureWait(page: Page): Promise<() => Promise<Measured>> {
       };
       measured.shift += hadRecentInput ? 0 : value;
     });
+    // The same timer and the same animation as the logo, so that a busy page is late for both.
+    let stayed: Promise<void> | undefined;
+    const follow = async (): Promise<void> => {
+      await stayed;
+      const leaving = new Animation(new KeyframeEffect(document.documentElement, null, leavesIn));
+      leaving.addEventListener("finish", () => (measured.due = performance.now()));
+      leaving.play();
+    };
     const look = (): void => {
       const now = performance.now();
       const isShown = document.querySelector('[data-part="wait"]') !== null;
+      if (isShown) {
+        stayed ??= new Promise((resolve) => {
+          setTimeout(resolve, 500);
+        });
+      }
+      if (measured.drawn === 0 && stayed !== undefined && document.querySelector("h1") !== null) {
+        void follow();
+      }
       measured.shown ||= isShown ? now : 0;
       measured.gone ||= measured.shown > 0 && !isShown ? now : 0;
       measured.drawn ||= document.querySelector("h1") === null ? 0 : now;
@@ -204,7 +228,7 @@ async function measureWait(page: Page): Promise<() => Promise<Measured>> {
         measured.longest = Math.max(measured.longest, entry.duration);
       }
     });
-  });
+  }, LEAVES_IN);
   return () =>
     page.evaluate(() => {
       const { measured } = globalThis as unknown as { measured: Record<string, number> };
@@ -217,17 +241,59 @@ async function measureWait(page: Page): Promise<() => Promise<Measured>> {
         shown: since(measured["shown"]),
         gone: since(measured["gone"]),
         drawn: since(measured["drawn"]),
+        due: since(measured["due"]),
         shift: measured["shift"] ?? 0,
         longest: measured["longest"] ?? 0,
       };
     });
 }
 
-/** How far a time measured in a busy machine may be past the one that was set, in milliseconds. */
-const LATE = 250;
+/** What the page knew as it gave a press. */
+interface Press {
+  /** Whether the logo that says "wait" was over the word. */
+  readonly isCovered: boolean;
+  /** Whether the place of the word is of the word, and not of what is over it. */
+  readonly isOfTheWord: boolean;
+}
 
-/** How long the logo takes to leave, `duration.open`, in milliseconds. */
-const LEAVES_IN = 200;
+/**
+ * Has `page` press `word` once, in its place in the window, in the moment in which it is drawn. The press
+ * is given in the page, to whatever takes a press there: from outside, a wait of 500 ms may have ended
+ * before the press comes.
+ */
+async function pressAsDrawn(page: Page, word: string): Promise<() => Promise<Press | undefined>> {
+  await page.addInitScript((text) => {
+    const press = (): void => {
+      const texts = document.createTreeWalker(document, NodeFilter.SHOW_TEXT);
+      while (texts.nextNode()) {
+        const element = texts.currentNode.parentElement;
+        if (texts.currentNode.textContent?.trim() === text && element !== null) {
+          drawn.disconnect();
+          element.scrollIntoView({ block: "center" });
+          const { left, top, width, height } = element.getBoundingClientRect();
+          const [x, y] = [left + width / 2, top + height / 2];
+          const wait = document.querySelector('[data-part="wait"]')?.getBoundingClientRect();
+          const pressed = document.elementFromPoint(x, y);
+          const isCovered =
+            wait !== undefined &&
+            x >= wait.left &&
+            x <= wait.right &&
+            y >= wait.top &&
+            y <= wait.bottom;
+          const isOfTheWord = pressed !== null && pressed.contains(element);
+          Object.assign(globalThis, { press: { isCovered, isOfTheWord } });
+          if (pressed instanceof HTMLElement) {
+            pressed.click();
+          }
+          return;
+        }
+      }
+    };
+    const drawn = new MutationObserver(press);
+    drawn.observe(document, { childList: true, subtree: true, characterData: true });
+  }, word);
+  return () => page.evaluate(() => (globalThis as unknown as { press?: Press }).press);
+}
 
 test.describe("the wait, measured (IDY-3.3)", () => {
   test("idy_3_3_the_test_case_6_at_once_it_is_never_shown", async ({ page }) => {
@@ -244,18 +310,28 @@ test.describe("the wait, measured (IDY-3.3)", () => {
     page,
   }) => {
     const measured = await measureWait(page);
+    const press = await pressAsDrawn(page, "Español");
     await page.setViewportSize({ width: 390, height: 640 });
-    await serveApplication(page, { isSignedOut: true, opensIn: 450 });
+    await serveApplication(page, { isSignedOut: true });
+    // After 450 ms, and never before the logo that a busy machine shows late.
+    const logo = page.locator('[data-part="wait"]');
+    await page.route("**/installation", async (route) => {
+      await Promise.all([page.waitForTimeout(450), logo.waitFor()]);
+      await route.fallback();
+    });
     await page.goto("/");
-    // Pressed under the logo, as soon as it is drawn.
-    await page.getByText("Español").click();
-    expect(await page.locator('[data-part="wait"]').count()).toBe(1);
+    // Pressed under the logo, as it is drawn: a wait that took the press would leave it in English.
     await expect(page.getByRole("button", { name: "Iniciar sesión" })).toBeVisible();
-    await expect(page.locator('[data-part="wait"]')).toHaveCount(0);
-    const { shown = 0, gone = 0, shift, longest } = await measured();
+    expect(await press()).toEqual({ isCovered: true, isOfTheWord: true });
+    await expect(logo).toHaveCount(0);
+    await expect.poll(async () => (await measured()).due).toBeDefined();
+    const { shown = 0, gone = 0, drawn = 0, due = 0, shift, longest } = await measured();
     expect(shown).toBeGreaterThanOrEqual(400);
+    expect(drawn).toBeGreaterThanOrEqual(450);
     expect(gone - shown).toBeGreaterThanOrEqual(500);
-    expect(gone - shown).toBeLessThan(500 + LEAVES_IN + LATE);
+    // It leaves as soon as it stayed its time and the screen is there, whichever comes last.
+    expect(due).toBeGreaterThanOrEqual(Math.max(shown + 500, drawn) + LEAVES_IN - 1);
+    expect(gone - due).toBeLessThan(LATE);
     expect(shift).toBe(0);
     expect(longest).toBeLessThanOrEqual(50);
   });

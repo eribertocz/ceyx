@@ -11,6 +11,7 @@ use ceyx_contracts::generated::{SessionsSessionDevice, SessionsSessionKind};
 use ceyx_crypto::{JsonWebKeySet, SignatureAlgorithm};
 use ceyx_index::session::{SessionEntry, SessionPerson, whole_milliseconds};
 use ceyx_roles::{Groups, Role, RoleGrants};
+use ceyx_sign_in::accipiter_token::TokenAcceptance;
 use ceyx_sign_in::attempt::{
     ClientIdentity, ClientProof, GroupsSource, ProviderMetadata, SecretText,
 };
@@ -118,7 +119,9 @@ pub(crate) fn signed_in(now: WallTime) -> Result<SessionRecord, Failure> {
             refresh_token: Some(SecretText::new("load-refresh-0".to_owned())),
             access_expires: Some(expires),
             generation: TokenGeneration::FIRST,
+            acceptance: TokenAcceptance::Unknown,
         },
+        openings: Vec::new(),
     })
 }
 

@@ -1,6 +1,7 @@
 //! The tests of renewal (SGN-5.3 to SGN-5.5, SGN-6.2, SGN-6.5, SGN-6.6, ROL-1.7, ROL-8.2), with
 //! servers that share a store in memory and a scripted provider, one file per part.
 
+mod accipiter;
 mod contested;
 mod due;
 mod failure;
@@ -28,6 +29,7 @@ use ceyx_storage::session::{
 };
 
 use super::{RenewalSettings, Renewals};
+use crate::accipiter_token::NoAccipiter;
 use crate::attempt::{
     ClientIdentity, ClientProof, ExchangedTokens, GroupsSource, ProviderMetadata, SecretText,
 };
@@ -245,6 +247,7 @@ impl Server {
             keys: &installation.keys,
             client: &installation.client,
             settings,
+            accipiter: &NoAccipiter,
         }
     }
 

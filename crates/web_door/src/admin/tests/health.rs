@@ -5,8 +5,8 @@ use ceyx_activity_log::record::{Act, Door, Ended, RecordedAct};
 use ceyx_activity_log::verify::{Finding, FindingKind};
 use ceyx_contracts::document::Identifier;
 use ceyx_contracts::generated::{
-    ActivityVerificationFirstProblemWhat, ActivityVerificationOutcome, HealthIdentityProviderState,
-    HealthStorageState, Instant, Uuid,
+    ActivityVerificationFirstProblemWhat, ActivityVerificationOutcome, HealthAccipiter,
+    HealthAccipiterState, HealthIdentityProviderState, HealthStorageState, Instant, Uuid,
 };
 use ceyx_storage::act::run_act;
 use ceyx_storage::sequence::SequenceName;
@@ -41,6 +41,7 @@ pub(super) fn observed() -> Observed {
             state: HealthIdentityProviderState::Reachable,
             checked_at: instant("2026-12-18T08:59:30Z"),
         }],
+        accipiter: None,
         storage: (
             HealthStorageState::Writable,
             instant("2026-12-18T08:59:50Z"),
@@ -63,6 +64,24 @@ async fn con_67_5_adm_3_12_sto_5_7_health_holds_what_the_server_observes_and_its
     assert!(body.contains("\"configurations_differ\":false"));
     assert!(!body.contains("\"damaged\""));
     assert_eq!(members(&body, "name"), ["Invented Company", "ceyx-a"]);
+}
+
+#[test]
+fn con_67_5_adm_4_3_case_9a_health_says_the_state_the_version_and_the_matrix_of_accipiter() {
+    let document = health_document(observed(), (0, 0), None).unwrap();
+    assert_eq!(document.accipiter, None);
+    let mut seen = observed();
+    seen.accipiter = Some(HealthAccipiter {
+        state: HealthAccipiterState::Reachable,
+        checked_at: instant("2026-12-18T08:59:58Z"),
+        version: "9.9.9".to_owned(),
+        supported: false,
+    });
+    let accipiter = health_document(seen, (0, 0), None).unwrap().accipiter;
+    let accipiter = accipiter.unwrap();
+    assert_eq!(accipiter.state.as_str(), "reachable");
+    assert_eq!(accipiter.version, "9.9.9");
+    assert!(!accipiter.supported);
 }
 
 #[test]

@@ -1,17 +1,20 @@
 //! One open stream (CON-33): its first events, what the registry tells it, the comment every 20
 //! seconds, `session_ending` when its warning is due, and its end.
 
+use std::collections::BTreeMap;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
 
-use ceyx_clock_and_randomness::{Clock, Period, every};
-use ceyx_contracts::generated::EventEvent;
+use ceyx_clock_and_randomness::{Clock, MonotonicInstant, Period, every};
+use ceyx_contracts::document::Identifier;
+use ceyx_contracts::generated::{EventEvent, Identity};
 use ceyx_http_server::{Delivery, EventSender};
 use tokio::sync::mpsc::UnboundedReceiver;
 
 use crate::cursor::EventCursor;
+use crate::library::{JOINED_WITHIN, PublishedVersion};
 use crate::lifetimes::{
     SessionEnd, SessionLifetimes, SessionTimes, ending_detail, has_come, until,
 };
@@ -40,6 +43,9 @@ impl StreamSink for EventSender {
 pub(crate) enum StreamNote {
     /// An event to send.
     Event(Event),
+    /// A version was published: send `version_published` with the last one of the second that starts
+    /// with it (CON-14.14).
+    Published(PublishedVersion, EventCursor),
     /// The server became read-only, or writes again: send `read_only_changed` (REL-6.4).
     ReadOnly(bool),
     /// The session reached a step without an event: its new place and times.
@@ -66,6 +72,8 @@ pub(crate) struct Stream {
     pub(crate) times: SessionTimes,
     /// The end the stream already warned of.
     pub(crate) warned: Option<SessionEnd>,
+    /// The version to tell of each dashboard, and since when it is to be told.
+    pub(crate) versions: BTreeMap<Identifier, (Identity, MonotonicInstant)>,
 }
 
 /// What a turn of the stream decided.
@@ -123,18 +131,31 @@ impl Stream {
         if self.warned != Some(end) && has_come(now, self.lifetimes.warning(end)) {
             self.warned = Some(end);
             let ending = Event {
-                event: EventEvent::SessionEnding,
-                cursor: self.cursor,
                 detail: ending_detail(end, now),
-                folder: None,
-                read_only: None,
+                ..Event::plain(EventEvent::SessionEnding, self.cursor)
             };
             return Some(self.send(&ending).await);
         }
-        None
+        self.version_due().await
     }
 
-    /// The time until the next warning or end.
+    /// Sends `version_published` of a dashboard whose second passed; `None` when there is none.
+    async fn version_due(&mut self) -> Option<Turn> {
+        let mut versions = self.versions.iter();
+        let due = versions.find(|(_, (_, since))| self.joins_for(*since).is_zero());
+        let due = due?.0.clone();
+        let (version, _) = self.versions.remove(&due)?;
+        let published = Event::version_published(due, version, self.cursor);
+        Some(self.send(&published).await)
+    }
+
+    /// How long the versions of a dashboard published after `since` still join the one to tell.
+    fn joins_for(&self, since: MonotonicInstant) -> Duration {
+        let passed = self.clock.monotonic().duration_since(since);
+        JOINED_WITHIN.saturating_sub(passed.unwrap_or_default())
+    }
+
+    /// The time until the next warning, end or version to tell.
     fn next_instant(&self) -> Duration {
         let end = self.lifetimes.first_end(self.times);
         let instant = if self.warned == Some(end) {
@@ -142,7 +163,10 @@ impl Stream {
         } else {
             self.lifetimes.warning(end)
         };
-        until(self.clock.wall_time(), instant)
+        let until = until(self.clock.wall_time(), instant);
+        let versions = self.versions.values();
+        let version = versions.map(|(_, since)| self.joins_for(*since));
+        version.min().map_or(until, |version| version.min(until))
     }
 
     /// Takes in `note`, what the registry told; a registry that dropped the stream closes it.
@@ -151,6 +175,16 @@ impl Stream {
             Some(StreamNote::Event(event)) => {
                 self.cursor = event.cursor;
                 self.send(&event).await
+            }
+            Some(StreamNote::Published(published, cursor)) => {
+                self.cursor = cursor;
+                let since = self.clock.monotonic();
+                let version = published.version;
+                self.versions
+                    .entry(published.dashboard)
+                    .and_modify(|(last, _)| last.clone_from(&version))
+                    .or_insert((version, since));
+                Turn::Open
             }
             Some(StreamNote::ReadOnly(read_only)) => {
                 self.send(&Event::read_only_changed(read_only, self.cursor))

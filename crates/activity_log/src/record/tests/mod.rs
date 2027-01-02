@@ -4,6 +4,7 @@
 mod acts;
 mod counted;
 mod dropped;
+mod receipts;
 mod refusals;
 
 use ceyx_contracts::generated::{

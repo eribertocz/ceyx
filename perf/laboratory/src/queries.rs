@@ -17,10 +17,21 @@ use crate::problem::Problem;
 use crate::receipts::Delivery;
 use crate::sessions::{Session, TIME_ZONE};
 
+/// The body of a request that says no session, no instant and no time zone but that of the business:
+/// what it asks depends on nothing else, in a session or without one, so that it is read once
+/// (PRF-2.12).
+#[derive(Clone)]
+pub(crate) struct ReadBody {
+    /// The result of its query.
+    prepared: Arc<Prepared>,
+    /// Whether it wants JSON.
+    wants_json: bool,
+    /// Its time zone.
+    time_zone: String,
+}
+
 /// A query that was understood.
 pub(crate) struct Asked {
-    /// Its canonical form.
-    key: String,
     /// Its result.
     pub(crate) prepared: Arc<Prepared>,
     /// Whether it wants JSON.
@@ -49,6 +60,10 @@ const TIME_ZONES: [&str; 5] = [
 ///
 /// The first error Accipiter would answer.
 pub(crate) fn asked(laboratory: &Laboratory, call: &Call) -> Result<Asked, Problem> {
+    if let Some(read) = laboratory.bodies.of(&call.body) {
+        let session = call.session(laboratory, None)?;
+        return Ok(read.asked(session, None));
+    }
     let members: Map<String, Value> =
         serde_json::from_slice(&call.body).map_err(|_| Problem::malformed(""))?;
     check_members(&members)?;
@@ -73,19 +88,36 @@ pub(crate) fn asked(laboratory: &Laboratory, call: &Call) -> Result<Asked, Probl
     if wants_json && prepared.bytes.json.is_none() {
         return Err(Problem::of("ACC_REC_RESULT_FORMAT_TOO_LARGE"));
     }
-    let pinned = session
-        .as_ref()
-        .map(|session| session.reference_time.clone());
-    Ok(Asked {
-        key,
+    let read = ReadBody {
         prepared,
         wants_json,
-        session,
         time_zone: time_zone.to_owned(),
-        reference_time: pinned
-            .or_else(|| reference_time.map(str::to_owned))
-            .unwrap_or_else(|| instant::with_microseconds(instant::now())),
-    })
+    };
+    // In another time zone it conflicts with a session, whose ticket may come in the header.
+    let says_the_same =
+        !members.contains_key("session") && reference_time.is_none() && time_zone == TIME_ZONE;
+    if says_the_same {
+        laboratory.bodies.keep(&call.body, &read);
+    }
+    Ok(read.asked(session, reference_time))
+}
+
+impl ReadBody {
+    /// The query in `session`, or at `reference_time`, or now.
+    fn asked(self, session: Option<Session>, reference_time: Option<&str>) -> Asked {
+        let pinned = session
+            .as_ref()
+            .map(|session| session.reference_time.clone());
+        Asked {
+            prepared: self.prepared,
+            wants_json: self.wants_json,
+            session,
+            time_zone: self.time_zone,
+            reference_time: pinned
+                .or_else(|| reference_time.map(str::to_owned))
+                .unwrap_or_else(|| instant::with_microseconds(instant::now())),
+        }
+    }
 }
 
 /// The member `name`, a text, of `members`.
@@ -152,7 +184,7 @@ fn check_members(members: &Map<String, Value>) -> Result<(), Problem> {
 pub(crate) fn answer(
     laboratory: &Laboratory,
     call: &Call,
-    asked: Asked,
+    asked: &Asked,
     faults: &Faults,
 ) -> Result<Answer, Problem> {
     let prepared = &asked.prepared;
@@ -168,7 +200,7 @@ pub(crate) fn answer(
     let session = asked.session.as_ref();
     let pinned = session.map_or(&current, |session| &session.pinned);
     let (computed_at, is_cached) = laboratory.computed(Computed {
-        query: asked.key,
+        query: prepared.place,
         reference_time: asked.reference_time.clone(),
         time_zone: asked.time_zone.clone(),
         pinned: pinned.clone(),

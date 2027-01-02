@@ -25,8 +25,8 @@ impl EventStreams {
         }
         held.is_read_only = is_read_only;
         for session in held.sessions.values() {
-            for sender in session.streams.values() {
-                let _closed = sender.send(StreamNote::ReadOnly(is_read_only));
+            for stream in session.streams.values() {
+                let _closed = stream.sender.send(StreamNote::ReadOnly(is_read_only));
             }
         }
         Ok(())

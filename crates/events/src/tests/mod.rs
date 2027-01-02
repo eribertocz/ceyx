@@ -1,13 +1,15 @@
 //! The tests of the events (CON-14, CON-33, SGN-4.3, SGN-7.2), over a store in memory with real
-//! sealed steps, one file per part: the messages, replay, what a step of a session sends, and
+//! sealed steps, one file per part: the messages, replay, the news of Accipiter, the versions published, what a step of a session sends, and
 //! what time sends.
 
 mod library;
 mod live;
 mod messages;
+mod news;
 mod read_only;
 mod replay;
 mod timing;
+mod versions;
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
@@ -23,6 +25,7 @@ use ceyx_contracts::generated::{
 use ceyx_http_server::Delivery;
 use ceyx_index::session::{SessionEntry, SessionPerson, session_end_body};
 use ceyx_roles::{Groups, Role};
+use ceyx_sign_in::accipiter_token::TokenAcceptance;
 use ceyx_sign_in::attempt::SecretText;
 use ceyx_sign_in::session::{SessionRecord, SessionTokens};
 use ceyx_storage::sequence::{NewStep, SequenceName, Step, StepHolding, WriteOutcome};
@@ -180,7 +183,9 @@ impl Session {
                 refresh_token: None,
                 access_expires: None,
                 generation: TokenGeneration::new(1).unwrap(),
+                acceptance: TokenAcceptance::Accepted,
             },
+            openings: Vec::new(),
         };
         Self {
             sequence: identifier.sequence().unwrap(),

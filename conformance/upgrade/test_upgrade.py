@@ -14,8 +14,6 @@ from conformance.upgrade.servers import VERSION_0_3_0, Build, UpgradeCase
 
 VERSION_HEADER = "Ceyx-Version"
 LAYOUT_LINE = r"(?m)^ok storage\.layout( changes \d+ \d+)?$"
-# The one failure of `ceyx check` here: the Accipiter of these tests does not exist (ADM-2.3).
-NO_ACCIPITER = "FAIL accipiter.ready CYX_ADM_NEIGHBOR_UNAVAILABLE /accipiter/address"
 
 
 class BothServe(UpgradeCase):
@@ -169,7 +167,7 @@ class TheLastStops(UpgradeCase):
         waiting = self.configured(Build("current"))
         code, output = waiting.command("check")
         failures = [line for line in output.splitlines() if line.startswith("FAIL")]
-        self.assertEqual((code, failures), (1, [NO_ACCIPITER]), output)
+        self.assertEqual((code, failures), (0, []), output)
         self.assertRegex(output, LAYOUT_LINE)
         current = self.stack.enter_context(waiting)
         other = self.sign_in(current, "comes-in")

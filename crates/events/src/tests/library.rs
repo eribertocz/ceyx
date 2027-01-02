@@ -16,17 +16,17 @@ use super::{Session, Setup, event_of, groups, next, settle, sink};
 use crate::{ActFuture, EventStreams, HeldSession, LibraryAct, LibraryActs, LibraryViews};
 
 /// The folder `text`.
-fn folder(text: &str) -> Identifier {
+pub(super) fn folder(text: &str) -> Identifier {
     Identifier::parse(text).unwrap()
 }
 
 /// Who may view what: the groups that view each folder, and the groups whose level changed.
 #[derive(Clone, Default)]
-struct Views {
+pub(super) struct Views {
     /// The groups that may view each folder.
-    viewers: BTreeMap<String, Vec<&'static str>>,
+    pub(super) viewers: BTreeMap<String, Vec<&'static str>>,
     /// The groups that gained or lost a level.
-    changed: Vec<&'static str>,
+    pub(super) changed: Vec<&'static str>,
 }
 
 impl LibraryViews for Views {
@@ -48,7 +48,7 @@ impl LibraryViews for Views {
 type Found = Result<Option<(LibraryAct, Box<dyn LibraryViews>)>, Failure>;
 
 /// The acts a feed carries: one act for every step.
-struct Acts(LibraryAct, Views);
+pub(super) struct Acts(pub(super) LibraryAct, pub(super) Views);
 
 impl LibraryActs for Acts {
     fn act_of<'a>(&'a self, _place: &'a StepPlace) -> ActFuture<'a> {
@@ -58,7 +58,7 @@ impl LibraryActs for Acts {
 }
 
 /// A live session of `seed` with `role` and `in_groups`, and a stream of it on `streams`.
-async fn streaming(
+pub(super) async fn streaming(
     setup: &Setup,
     streams: &Arc<EventStreams>,
     seed: u8,
@@ -79,7 +79,7 @@ async fn streaming(
 }
 
 /// The "done" of step 2 of `entries/d_a`, as the feed of another server carries it.
-fn done_record() -> (Uuid, StepPlace, FeedRecord) {
+pub(super) fn done_record() -> (Uuid, StepPlace, FeedRecord) {
     let feed = Uuid::parse("0193b0a0-0000-7000-8000-00000000000b").unwrap();
     let place = StepPlace {
         sequence: SequenceName::new(&format!("feeds/{}", feed.as_str())).unwrap(),
@@ -94,7 +94,7 @@ fn done_record() -> (Uuid, StepPlace, FeedRecord) {
 }
 
 /// The names and folders of the events received, until quiet.
-async fn received_events(
+pub(super) async fn received_events(
     received: &mut tokio::sync::mpsc::UnboundedReceiver<Vec<u8>>,
 ) -> Vec<(String, Option<String>)> {
     let mut events = Vec::new();
@@ -125,6 +125,7 @@ async fn con_14_4_con_14_13_case_32_a_rename_on_server_1_reaches_a_reader_on_ser
     let act = LibraryAct {
         folders: vec![folder("f_a")],
         grants_changed: false,
+        published: None,
     };
     server_two.read_noted_acts(&Acts(act, views)).await.unwrap();
     assert_eq!(
@@ -147,6 +148,7 @@ async fn con_14_13_case_33_set_grants_tells_the_group_that_gained_and_every_admi
     let act = LibraryAct {
         folders: Vec::new(),
         grants_changed: true,
+        published: None,
     };
     streams.library_acted(&act, &views).unwrap();
     let capabilities = [("capabilities_changed".to_owned(), None)];
@@ -171,6 +173,7 @@ async fn con_14_13_case_34_a_move_names_the_folder_left_and_the_folder_reached()
     let act = LibraryAct {
         folders: vec![folder("f_a"), folder("f_b")],
         grants_changed: false,
+        published: None,
     };
     streams.library_acted(&act, &views).unwrap();
     let only = |name: &str| [("library_changed".to_owned(), Some(name.to_owned()))];
@@ -190,6 +193,7 @@ async fn con_14_13_case_35_thirty_renames_within_a_second_are_one_event_per_fold
     let act = LibraryAct {
         folders: vec![folder("f_a")],
         grants_changed: false,
+        published: None,
     };
     for _ in 0..30 {
         streams.library_acted(&act, &views).unwrap();
@@ -213,6 +217,7 @@ async fn con_14_13_case_36_an_import_into_a_personal_folder_goes_only_to_its_own
     let act = LibraryAct {
         folders: vec![folder("f_personal")],
         grants_changed: false,
+        published: None,
     };
     streams.library_acted(&act, &views).unwrap();
     assert_eq!(received_events(&mut owner).await.len(), 1);
@@ -266,6 +271,7 @@ async fn con_14_4_an_act_the_store_fails_to_read_is_read_again_at_the_next_call(
     let act = LibraryAct {
         folders: vec![folder("f_a")],
         grants_changed: false,
+        published: None,
     };
     server_two.read_noted_acts(&Acts(act, views)).await.unwrap();
     assert_eq!(

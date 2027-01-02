@@ -117,6 +117,7 @@ fn id(text: &str) -> Identifier {
 fn session(subject: &str, role: Role, group: &str) -> HeldSession {
     let now = WallTime::from_unix_nanoseconds(1_800_000_000_000_000_000);
     HeldSession {
+        openings: Vec::new(),
         number: StepNumber::FIRST,
         person: SessionPerson::new("https://id.example.com".to_owned(), subject.to_owned()),
         role,

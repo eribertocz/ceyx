@@ -322,6 +322,7 @@ fn prf_6_13_adm_6_16_test_cases_30_and_34_a_crowded_server_is_not_ready_until_be
     let shared = server.shared;
     current(shared);
     block_on(shared.refresh_issuer(0)).unwrap();
+    shared.viewing.note_reached();
     let is_ready = || {
         let reply = block_on(server.door.handle(get("/readyz", &[])));
         reply == Reply::new(Status::Ok, ReplyBody::Empty)

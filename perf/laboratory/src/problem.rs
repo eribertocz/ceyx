@@ -65,7 +65,8 @@ impl Problem {
 
     /// Whether Accipiter has the class `class` of errors.
     pub(crate) fn is_class(class: &str) -> bool {
-        CODES.iter().any(|known| known.class == class)
+        // The class of the diagnostics of Menura, whose codes the registry does not have.
+        class == "invalid_query" || CODES.iter().any(|known| known.class == class)
     }
 
     /// An error with a code, a class, a status and a message of its own.

@@ -24,7 +24,7 @@ const EXPONENT_BIAS: i32 = 1075;
 
 /// A number of seconds as the JSON number of a claim holds it, exactly.
 #[derive(Clone, Copy)]
-pub(super) enum Seconds {
+pub(crate) enum Seconds {
     /// A safe integer.
     Integer(i64),
     /// A binary64 value, finite, as read from JSON.
@@ -32,8 +32,27 @@ pub(super) enum Seconds {
 }
 
 impl Seconds {
+    /// These seconds in whole nanoseconds, rounded toward zero; `None` when they are more than any
+    /// instant.
+    pub(crate) fn whole_nanoseconds(self) -> Option<i128> {
+        let (is_negative, magnitude) = match self {
+            Self::Integer(seconds) => (seconds < 0, Magnitude::of_integer(seconds)),
+            Self::Binary(seconds) => (seconds.is_sign_negative(), Magnitude::of_binary(seconds)),
+        };
+        let shift = magnitude.binary_exponent.unsigned_abs();
+        let whole = if magnitude.binary_exponent < 0 {
+            magnitude.significand.checked_shr(shift).unwrap_or_default()
+        } else if shift < magnitude.significand.leading_zeros() {
+            magnitude.significand << shift
+        } else {
+            return None;
+        };
+        let whole = i128::try_from(whole).ok()?;
+        Some(if is_negative { -whole } else { whole })
+    }
+
     /// How these seconds, in nanoseconds, compare with `nanoseconds`, exactly.
-    pub(super) fn compare_with_nanoseconds(self, nanoseconds: i128) -> Ordering {
+    pub(crate) fn compare_with_nanoseconds(self, nanoseconds: i128) -> Ordering {
         let (negative, magnitude) = match self {
             Self::Integer(seconds) => (seconds < 0, Magnitude::of_integer(seconds)),
             Self::Binary(seconds) => (seconds.is_sign_negative(), Magnitude::of_binary(seconds)),
@@ -133,7 +152,7 @@ fn shifted_compare(significand: u128, shift: u32, other: u128) -> Ordering {
 }
 
 /// The seconds of the claim `name`: a JSON number, with or without a fraction (SGN-3.15).
-pub(super) fn seconds_of(claims: &Claims, name: &str) -> Claim<Seconds> {
+pub(crate) fn seconds_of(claims: &Claims, name: &str) -> Claim<Seconds> {
     match claims.get(name) {
         None => Claim::Absent,
         Some(Node::Integer(seconds)) => Claim::Present(Seconds::Integer(seconds.get())),

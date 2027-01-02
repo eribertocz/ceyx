@@ -9,6 +9,7 @@ mod device;
 mod end;
 mod issuers;
 mod lifetime;
+mod openings;
 mod record;
 mod request;
 mod usage;

@@ -15,7 +15,6 @@ from conformance.identity.sign_in import finish
 SESSION_COOKIE = "__Host-Http-ceyx-session"
 NO_ROLE = "code=CYX_SIGN_NO_ROLE"
 SIGNED_OUT = 401
-NO_ACCIPITER = "FAIL accipiter.ready CYX_ADM_NEIGHBOR_UNAVAILABLE /accipiter/address"
 
 
 class Run:
@@ -54,12 +53,11 @@ class Run:
 
 
 def check_passes(test, run):
-    """`ceyx check` passes against the provider: it misses only Accipiter, which is not there
-    (ADM-2.3)."""
+    """`ceyx check` passes whole against the provider; the server names no Accipiter (ADM-6.16)."""
     checked = run.server.check()
     failures = [line for line in checked.stdout.splitlines() if line.startswith("FAIL")]
-    test.assertEqual(failures, [NO_ACCIPITER], checked.stdout + checked.stderr)
-    test.assertEqual(checked.returncode, 1, checked.stdout + checked.stderr)
+    test.assertEqual(failures, [], checked.stdout + checked.stderr)
+    test.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
 
 
 def signs_in_and_out(test, run, sign_in):

@@ -12,7 +12,7 @@ const LARGEST_PAYLOAD: u64 = 16 * 1024;
 const DEEPEST_PAYLOAD: u32 = 100;
 
 /// What a claim holds.
-pub(super) enum Claim<T> {
+pub(crate) enum Claim<T> {
     /// The claim is absent.
     Absent,
     /// The claim holds a value of the kind asked for.
@@ -23,12 +23,12 @@ pub(super) enum Claim<T> {
 
 /// The claims of a token, in the order of its payload.
 #[derive(Clone, PartialEq, Eq)]
-pub(super) struct Claims(Vec<(String, Node)>);
+pub(crate) struct Claims(Vec<(String, Node)>);
 
 impl Claims {
     /// The claims of the payload `payload`, or `None` when it is not read as one JSON object
     /// with no name repeated (SGN-3.6).
-    pub(super) fn read(payload: &[u8]) -> Option<Self> {
+    pub(crate) fn read(payload: &[u8]) -> Option<Self> {
         let limits = DocumentLimits {
             bytes: MaxDocumentBytes::new(LARGEST_PAYLOAD)?,
             depth: MaxDepth::new(DEEPEST_PAYLOAD)?,
@@ -40,7 +40,7 @@ impl Claims {
     }
 
     /// The value of the claim `name`.
-    pub(super) fn get(&self, name: &str) -> Option<&Node> {
+    pub(crate) fn get(&self, name: &str) -> Option<&Node> {
         self.0
             .iter()
             .find(|(found, _)| found == name)
@@ -48,7 +48,7 @@ impl Claims {
     }
 
     /// The text of the claim `name`.
-    pub(super) fn text(&self, name: &str) -> Claim<&str> {
+    pub(crate) fn text(&self, name: &str) -> Claim<&str> {
         match self.get(name) {
             None => Claim::Absent,
             Some(Node::Text(value)) => Claim::Present(value),

@@ -18,7 +18,7 @@ const MOST_PINNED_TABS: usize = 10;
 const MOST_SHORTCUTS: usize = 200;
 
 /// The most recent dashboards, the oldest dropped (CON-19.5).
-const MOST_RECENTS: usize = 50;
+const MOST_RECENTS: usize = 200;
 
 /// The most dashboards with a layout of their own, the oldest dropped (CON-19.6).
 const MOST_NAVIGATIONS: usize = 200;

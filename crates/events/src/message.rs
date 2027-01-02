@@ -5,7 +5,8 @@ use ceyx_clock_and_randomness::WallTime;
 use ceyx_contracts::document::{Identifier, canonical_bytes};
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{
-    EventAbout, EventContract, EventDetail, EventDocument, EventEvent, Instant, write_event,
+    EventAbout, EventContract, EventDetail, EventDocument, EventEvent, EventNewer,
+    EventNewerChanged, EventPublished, Identity, Instant, write_event,
 };
 
 use crate::cursor::EventCursor;
@@ -36,6 +37,10 @@ pub struct Event {
     pub folder: Option<Identifier>,
     /// Only for `read_only_changed`: whether the server is read-only (REL-6.4).
     pub read_only: Option<bool>,
+    /// Only for `version_published`: the dashboard and the version published now (CON-14.14).
+    pub published: Option<EventPublished>,
+    /// Only for `data_published`: the opening that is behind, and what is newer (CON-14.7).
+    pub newer: Option<EventNewer>,
 }
 
 impl Event {
@@ -48,30 +53,47 @@ impl Event {
             detail: None,
             folder: None,
             read_only: None,
+            published: None,
+            newer: None,
         }
     }
 
     /// `read_only_changed` at `cursor`: the server became read-only, or writes again (REL-6.4).
     #[must_use]
     pub const fn read_only_changed(read_only: bool, cursor: EventCursor) -> Self {
-        Self {
-            event: EventEvent::ReadOnlyChanged,
-            cursor,
-            detail: None,
-            folder: None,
-            read_only: Some(read_only),
-        }
+        let mut event = Self::plain(EventEvent::ReadOnlyChanged, cursor);
+        event.read_only = Some(read_only);
+        event
     }
 
     /// `library_changed` of `folder` at `cursor` (CON-14.13).
     #[must_use]
-    pub const fn library_changed(folder: Identifier, cursor: EventCursor) -> Self {
+    pub fn library_changed(folder: Identifier, cursor: EventCursor) -> Self {
         Self {
-            event: EventEvent::LibraryChanged,
-            cursor,
-            detail: None,
             folder: Some(folder),
-            read_only: None,
+            ..Self::plain(EventEvent::LibraryChanged, cursor)
+        }
+    }
+
+    /// `version_published` of `version` of `dashboard` at `cursor` (CON-14.14).
+    #[must_use]
+    pub fn version_published(
+        dashboard: Identifier,
+        version: Identity,
+        cursor: EventCursor,
+    ) -> Self {
+        Self {
+            published: Some(EventPublished { dashboard, version }),
+            ..Self::plain(EventEvent::VersionPublished, cursor)
+        }
+    }
+
+    /// `data_published` at `cursor`: `changed` is newer than in the opening `open` (CON-14.7).
+    #[must_use]
+    pub fn data_published(open: String, changed: EventNewerChanged, cursor: EventCursor) -> Self {
+        Self {
+            newer: Some(EventNewer { changed, open }),
+            ..Self::plain(EventEvent::DataPublished, cursor)
         }
     }
 
@@ -94,6 +116,8 @@ impl Event {
             detail: self.detail.clone(),
             event: self.event,
             id: self.cursor.text(),
+            newer: self.newer.clone(),
+            published: self.published.clone(),
             read_only: self.read_only,
         })
     }

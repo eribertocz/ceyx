@@ -1,6 +1,8 @@
 //! The sessions of Accipiter (`accipiter.session`, CON-1.22).
 
-use ceyx_contracts::document::{Node, canonical_bytes};
+use std::time::Duration;
+
+use ceyx_contracts::document::{Node, SafeInteger, canonical_bytes};
 use ceyx_contracts::generated::{Instant, OpeningSession, OpeningSessionKind};
 
 use crate::caller::SessionTicket;
@@ -14,6 +16,9 @@ pub struct SessionMoment {
     pub reference_time: Instant,
     /// The IANA name of the time zone; `None` leaves it to Accipiter.
     pub time_zone: Option<String>,
+    /// How long the session is to live: the longest the capabilities allow (CON-9.15); `None`
+    /// leaves it to Accipiter.
+    pub life: Option<Duration>,
 }
 
 /// The session to open.
@@ -26,6 +31,13 @@ pub enum SessionOpening {
     Of {
         /// The `manifest_id` of the publication.
         publication: String,
+        /// The moment.
+        moment: SessionMoment,
+    },
+    /// On the publication in force at the instant `at`: a session in the past (DSH-7.7).
+    At {
+        /// The instant.
+        at: Instant,
         /// The moment.
         moment: SessionMoment,
     },
@@ -42,6 +54,8 @@ pub struct OpenedSession {
     pub ticket: SessionTicket,
     /// Its identifier, which every receipt of it carries (RCT-2.4).
     pub identifier: SessionIdentifier,
+    /// The version of the model it pinned.
+    pub model: String,
     /// What Accipiter says of it, in the form of an opening (CON-9.12).
     pub description: OpeningSession,
 }
@@ -66,14 +80,21 @@ pub struct News {
 
 /// The body that asks for the session `opening` (Accipiter SES-3.10).
 pub(crate) fn opening_body(opening: &SessionOpening) -> Vec<u8> {
-    let (publication, moment) = match opening {
-        SessionOpening::Current(moment) => (None, moment),
+    let (publication, at, moment) = match opening {
+        SessionOpening::Current(moment) => (None, None, moment),
         SessionOpening::Of {
             publication,
             moment,
-        } => (Some(publication), moment),
+        } => (Some(publication), None, moment),
+        SessionOpening::At { at, moment } => (None, Some(at), moment),
     };
+    let life = moment
+        .life
+        .and_then(|life| i64::try_from(life.as_secs()).ok())
+        .and_then(SafeInteger::new)
+        .map(|seconds| ("duration_seconds".to_owned(), Node::Integer(seconds)));
     let members = [
+        ("at", at.map(Instant::as_str)),
         ("manifest_id", publication.map(String::as_str)),
         ("reference_time", Some(moment.reference_time.as_str())),
         ("time_zone", moment.time_zone.as_deref()),
@@ -81,7 +102,7 @@ pub(crate) fn opening_body(opening: &SessionOpening) -> Vec<u8> {
     let written = members.into_iter().filter_map(|(name, value)| {
         value.map(|value| (name.to_owned(), Node::Text(value.to_owned())))
     });
-    canonical_bytes(&Node::Object(written.collect()))
+    canonical_bytes(&Node::Object(written.chain(life).collect()))
 }
 
 /// The session `body` describes, an `accipiter.session` with its ticket; `None` when it is not one.
@@ -92,6 +113,7 @@ pub(crate) fn read_session(body: &[u8]) -> Option<OpenedSession> {
     Some(OpenedSession {
         ticket: SessionTicket::new(owned("ticket")?),
         identifier: SessionIdentifier(owned("session_id")?),
+        model: owned("model")?,
         description: OpeningSession {
             ends_at: instant("expires_at")?,
             expiry_shortened: boolean(&document, "expiry_shortened")?,

@@ -2,6 +2,7 @@
 //! CON-45.1 to CON-45.5), one file per part, against one invented server with a store in
 //! memory and a provider that answers what each test scripts.
 
+mod accipiter;
 mod arrival;
 mod fakes;
 mod issuers;
@@ -152,6 +153,8 @@ struct Server {
     index: SessionIndex,
     /// The sessions held in memory.
     memory: tokio::sync::Mutex<HeldSessions>,
+    /// What Accipiter says of a new token.
+    accipiter: accipiter::Says,
     /// What the activity log records.
     recording: FakeRecording,
     /// The refusals counted without a session (CON-15.9).
@@ -222,6 +225,7 @@ impl Server {
             grants: grants(),
             index: SessionIndex::new(),
             memory: tokio::sync::Mutex::new(HeldSessions::new()),
+            accipiter: accipiter::Says::default(),
             recording: FakeRecording::default(),
             refusals: fakes::CountedRefusals::default(),
         }
@@ -250,6 +254,7 @@ impl Server {
             entries: &self.entries,
             issuers: &self.issuers,
             limits: &self.limits,
+            accipiter: &self.accipiter,
             grants: &self.grants,
             index: &self.index,
             feed,

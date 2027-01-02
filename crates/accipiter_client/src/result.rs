@@ -8,16 +8,30 @@ use ceyx_contracts::generated::{
 };
 
 use crate::document::{boolean, field, list, of_contract, text};
-use crate::query::{CompactReceipt, JsonResult, RequestIdentifier};
+use crate::query::{CompactReceipt, JsonResult, OfferedValues, RequestIdentifier};
 
 /// The result `body` holds; `None` when it is not one, or a row has not one value for each column.
 pub(crate) fn read_result(body: &[u8]) -> Option<JsonResult> {
+    result_of(&of_contract(body, "accipiter.result")?)
+}
+
+/// The values of a field that `body` holds; `None` when it holds none, or does not say whether the
+/// field may have more.
+pub(crate) fn read_values(body: &[u8]) -> Option<OfferedValues> {
     let document = of_contract(body, "accipiter.result")?;
-    let columns: Vec<ResultColumn> = list(&document, "columns")?
+    Some(OfferedValues {
+        may_have_more: boolean(&document, "may_have_more")?,
+        result: result_of(&document)?,
+    })
+}
+
+/// The result `document` is.
+fn result_of(document: &Node) -> Option<JsonResult> {
+    let columns: Vec<ResultColumn> = list(document, "columns")?
         .iter()
         .map(read_column)
         .collect::<Option<_>>()?;
-    let rows = list(&document, "rows")?
+    let rows = list(document, "rows")?
         .iter()
         .map(|row| match row {
             Node::List(cells) if cells.len() == columns.len() => {
@@ -27,8 +41,8 @@ pub(crate) fn read_result(body: &[u8]) -> Option<JsonResult> {
         })
         .collect::<Option<_>>()?;
     Some(JsonResult {
-        request_id: RequestIdentifier(text(&document, "request_id")?.to_owned()),
-        receipt: CompactReceipt(text(&document, "receipt")?.to_owned()),
+        request_id: RequestIdentifier(text(document, "request_id")?.to_owned()),
+        receipt: CompactReceipt(text(document, "receipt")?.to_owned()),
         columns,
         rows,
     })

@@ -138,6 +138,17 @@ class Probe(SecurityCase):
         path.write_text(f'{text}\n[session]\nidle = "never"\n[unknown]\nkey = 1\n', encoding="utf-8")
         self.assert_probe(path, "passed", 0)
 
+    def test_adm_2_3_the_check_names_the_accipiter_that_does_not_answer(self):
+        text = self.server.configuration.read_text(encoding="utf-8")
+        path = self.server.folder / "no-accipiter.toml"
+        named = text.replace("[accipiter]\nresource = ", "[accipiter]\naddress = ")
+        self.assertNotEqual(named, text)
+        path.write_text(named, encoding="utf-8")
+        finished = ceyx("check", "--config", path, environment=self.server.environment())
+        failures = [line for line in finished.stdout.splitlines() if line.startswith("FAIL")]
+        self.assertEqual(failures, [NO_ACCIPITER], finished.stdout)
+        self.assertEqual((finished.returncode, finished.stderr), (1, ""), finished.stdout)
+
     def test_rel_4_2_case_15_no_configuration(self):
         self.assert_probe(self.server.folder / "absent.toml", "failed", 1)
         broken = self.server.folder / "broken.toml"
@@ -261,13 +272,6 @@ class LivedIn(SecurityCase):
         self.assertEqual((finished.returncode, finished.stderr), (0, ""), finished.stdout)
         self.assertEqual(finished.stdout.splitlines()[-1], "passed")
 
-    def misses_only_accipiter(self, finished):
-        """`finished`, a `ceyx check`, failed only because the Accipiter of these tests does not
-        exist (ADM-2.3)."""
-        failures = [line for line in finished.stdout.splitlines() if line.startswith("FAIL")]
-        self.assertEqual(failures, [NO_ACCIPITER], finished.stdout)
-        self.assertEqual((finished.returncode, finished.stderr), (1, ""), finished.stdout)
-
 
 class Backup(LivedIn):
     """A backup beside a running server, verified and restored (REL-4.3, REL-4.4)."""
@@ -350,10 +354,7 @@ class OnlyTheStore(LivedIn):
         for command in (["check"], ["storage", "check"], ["storage", "clean"], ["activity", "verify"]):
             finished = ceyx(*command, "--config", self.server.configuration, environment=self.server.environment(),
                             prefix=self.server.prefix)
-            if command == ["check"]:
-                self.misses_only_accipiter(finished)
-            else:
-                self.passed(finished)
+            self.passed(finished)
         os.kill(pid, 15)
         self.assertEqual(self.server.process.wait(COMMAND_WITHIN_SECONDS), 0, self.server.printed())
         messages = self.server.messages()

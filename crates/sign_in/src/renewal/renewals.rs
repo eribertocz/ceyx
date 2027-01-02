@@ -9,6 +9,7 @@ use ceyx_storage::session::{HeldSessions, SessionIdentifier};
 
 use super::outcome::{HeldClaim, Renewal, WatchedClaim};
 use super::parts::RenewalStart;
+use crate::accipiter_token::AccipiterTokens;
 use crate::attempt::{ClientIdentity, GroupsSource, ProviderCalls, ProviderMetadata};
 use crate::session::Sessions;
 
@@ -42,6 +43,8 @@ pub struct Renewals<'a> {
     pub client: &'a ClientIdentity,
     /// The settings.
     pub settings: &'a RenewalSettings<'a>,
+    /// What finds out whether Accipiter takes a renewed token (SGN-5.2).
+    pub accipiter: &'a dyn AccipiterTokens,
 }
 
 impl Renewals<'_> {
