@@ -1,6 +1,6 @@
 //! `GET /me`: the person's own record with the step of its sequence as its `ETag` (CON-46.1),
 //! or the record sign-in would write for a person with no record (CON-46.5); of its favorites
-//! and pinned items only those the person may see, and no `recent` (CON-19.4, CON-46.8).
+//! and pinned items, and of the dashboards opened last, only those the person may see (CON-19.4).
 
 use ceyx_contracts::document::canonical_bytes;
 use ceyx_contracts::error::Failure;

@@ -5,6 +5,7 @@ use std::time::Duration;
 
 use ceyx_clock_and_randomness::MonotonicInstant;
 use ceyx_contracts::error::Failure;
+use ceyx_sign_in::accipiter_token::NoAccipiter;
 use ceyx_sign_in::renewal::{Renewal, RenewalSettings, Renewals};
 use ceyx_storage::feed::FeedWriter;
 use ceyx_storage::session::HeldSessions;
@@ -65,6 +66,7 @@ impl Pair<'_> {
             keys: &self.installation.keys,
             client: &self.installation.client,
             settings: self.settings,
+            accipiter: &NoAccipiter,
         }
     }
 

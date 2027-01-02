@@ -72,7 +72,9 @@
           "$ref": "common.schema.json#/$defs/instant"
         },
         "publication": {
-          "$ref": "common.schema.json#/$defs/identity"
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
         }
       }
     },
@@ -269,7 +271,7 @@
     },
     "recent": {
       "type": "array",
-      "maxItems": 50,
+      "maxItems": 200,
       "items": {
         "$ref": "#/$defs/recent_dashboard"
       }

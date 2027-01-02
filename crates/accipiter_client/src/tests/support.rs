@@ -135,6 +135,7 @@ pub(super) fn opening(reference_time: &str) -> SessionOpening {
     SessionOpening::Current(SessionMoment {
         reference_time: Instant::parse(reference_time).unwrap(),
         time_zone: None,
+        life: None,
     })
 }
 

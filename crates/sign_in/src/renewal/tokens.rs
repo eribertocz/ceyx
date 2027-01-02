@@ -6,6 +6,7 @@ use ceyx_clock_and_randomness::WallTime;
 use ceyx_contracts::error::Failure;
 use ceyx_index::session::whole_milliseconds;
 
+use crate::accipiter_token::TokenAcceptance;
 use crate::attempt::TokenAnswer;
 use crate::session::SessionTokens;
 
@@ -33,5 +34,6 @@ pub(super) fn renewed_tokens(
             .or_else(|| previous.refresh_token.clone()),
         access_expires,
         generation: previous.generation.next().ok_or_else(Failure::internal)?,
+        acceptance: TokenAcceptance::Unknown,
     })
 }

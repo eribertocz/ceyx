@@ -9,6 +9,7 @@ use std::net::{IpAddr, Ipv4Addr};
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
+use ceyx_accipiter_client::Accipiter;
 use ceyx_clock_and_randomness::{ManualClock, Randomness, ScriptedRandomness, WallTime};
 use ceyx_http_server::{
     FoundRoute, Handler, InboundRequest, Reply, RequestBody, RequestHead, RouteFound,
@@ -19,8 +20,9 @@ use uuid::Uuid;
 
 use ceyx_configuration::{Registry, read, read_secrets};
 
+use super::accipiter::silent;
 use super::{
-    ISSUER, ProvedStore, built, built_on, configuration_text, folder, folder_store, free_port,
+    ISSUER, ProvedStore, built, built_with, configuration_text, folder, folder_store, free_port,
 };
 use crate::server::door::{CountedDoor, web_door};
 use crate::server::shared::Shared;
@@ -157,6 +159,16 @@ pub(super) fn door_on(
     tables: &str,
     faulty: impl FnOnce(ProvedStore, &Arc<ManualClock>) -> ProvedStore,
 ) -> (CountedDoor, &'static Shared, Vec<u8>, Arc<ManualClock>) {
+    door_with(folder, tables, silent(), faulty)
+}
+
+/// The door of [`door_on`] with the Accipiter `accipiter`.
+pub(super) fn door_with(
+    folder: &Path,
+    tables: &str,
+    accipiter: Arc<dyn Accipiter>,
+    faulty: impl FnOnce(ProvedStore, &Arc<ManualClock>) -> ProvedStore,
+) -> (CountedDoor, &'static Shared, Vec<u8>, Arc<ManualClock>) {
     let text = configuration_text(folder, free_port()).replace(ISSUER, TOKEN_ISSUER) + tables;
     let clock = Arc::new(ManualClock::new(WallTime::from_unix_nanoseconds(
         NOW_SECONDS * 1_000_000_000,
@@ -165,8 +177,8 @@ pub(super) fn door_on(
     let randomness: &'static dyn Randomness =
         Box::leak(Box::new(ScriptedRandomness::new(script.clone())));
     let store = faulty(folder_store(folder, &clock), &clock);
-    let (shared, configuration) =
-        built_on(store, &text, &clock, randomness, Arc::new(Provider::new()));
+    let neighbors = (Arc::new(Provider::new()) as _, accipiter);
+    let (shared, configuration) = built_with(store, &text, &clock, randomness, neighbors);
     let door = web_door(shared, &configuration).unwrap();
     (door, shared, script, clock)
 }
@@ -339,7 +351,7 @@ fn door_of_0_3_0(name: &str) -> (CountedDoor, &'static Shared, Vec<u8>) {
 }
 
 /// The bytes of the JSON body of the answer `answer`, from its form for debugging.
-pub(super) fn json_body(answer: &str) -> String {
+pub(in crate::server) fn json_body(answer: &str) -> String {
     let start = answer.find("body: Json([").unwrap() + "body: Json([".len();
     let end = start + answer[start..].find("])").unwrap();
     let bytes: Vec<u8> = answer[start..end]

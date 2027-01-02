@@ -1,6 +1,6 @@
 //! The registry of 0.5.0: the most work a server holds at once and when it refuses it (CFG-2.5 to
-//! CFG-2.8), the brake of the tokens Accipiter refuses (CFG-3.18) and the recent dashboards of a
-//! person (CFG-7.15).
+//! CFG-2.8), the brake of the tokens Accipiter refuses (CFG-3.18), and the panel calls at once and the
+//! recent dashboards of a person (CFG-7.3, CFG-7.15).
 
 use super::content::ACCIPITER;
 use super::server::SERVER;
@@ -25,8 +25,8 @@ const LEAST_SHARE: i64 = 50;
 const WHOLE: i64 = 100;
 
 impl Registry {
-    /// The registry of 0.5.0: that of 0.4.0 with the keys of CFG-2.5 to CFG-2.8, CFG-3.18 and
-    /// CFG-7.15 and, after its rules, the one over the items of `server.shed_thresholds`.
+    /// The registry of 0.5.0: that of 0.4.0 with the keys of CFG-2.5 to CFG-2.8, CFG-3.18,
+    /// CFG-7.3 and CFG-7.15 and, after its rules, the one over the items of `server.shed_thresholds`.
     ///
     /// ```
     /// use ceyx_configuration::Registry;
@@ -90,10 +90,12 @@ fn overload_keys() -> Vec<KeySpec> {
     ]
 }
 
-/// The brake of SGN-5.7 (CFG-3.18) and the recent dashboards of CON-19.5 (CFG-7.15).
+/// The brake of SGN-5.7 (CFG-3.18), the panel calls at once of ADM-5.1 (CFG-7.3) and the recent
+/// dashboards of CON-19.5 (CFG-7.15).
 fn other_keys() -> Vec<KeySpec> {
     vec![
         integer(ACCIPITER, "invalid_token_brake", (3, 100), 10),
+        integer("limits", "panel_calls", (1, 8), 2),
         integer("limits", "recent_dashboards", (10, 200), 50),
     ]
 }

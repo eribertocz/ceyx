@@ -171,7 +171,6 @@ fn con_26_7_the_routes_of_0_5_0_are_no_longer_of_a_later_version() {
         ("DELETE", "/api/v1/opens/x"),
         ("POST", "/api/v1/opens/x/panels"),
         ("DELETE", "/api/v1/opens/x/calls/x/asks/x"),
-        ("GET", "/api/v1/opens/x/receipt"),
     ] {
         let head = RequestHead {
             method: method.to_owned(),

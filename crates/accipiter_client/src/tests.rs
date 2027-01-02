@@ -80,6 +80,7 @@ fn con_13_5_an_error_of_accipiter_is_kept_whole_beside_the_class_of_ceyx() {
     let failure = CallFailure::Neighbor(Box::new(NeighborError {
         class: ErrorClass::Internal,
         upstream: upstream.clone(),
+        message: "Any.".to_owned(),
         retry_after: None,
         defective_query: false,
     }));

@@ -5,7 +5,6 @@
 
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{PersonPreferencesLanguage, SessionsSessionKind};
-use ceyx_delivery::{CatalogFuture, CatalogOfPerson};
 use ceyx_http_server::RequestHead;
 use ceyx_index::library::{FolderView, Freshness};
 use ceyx_index::session::SessionPerson;
@@ -28,19 +27,28 @@ use super::watched_store::hexadecimal;
 /// The prefix of the sequence of a person's record (STO-2.3).
 const PEOPLE: &str = "people/";
 
+/// The sequence of the record of the person `subject` of `issuer` (STO-2.3).
+///
+/// # Errors
+///
+/// `CYX_INTERNAL` when it has no name, which its form excludes.
+pub(super) fn person_sequence(issuer: &str, subject: &str) -> Result<SequenceName, Failure> {
+    let pair = format!("{issuer}\n{subject}");
+    let digits = hexadecimal(&ceyx_crypto::sha256(pair.as_bytes()));
+    SequenceName::new(&format!("{PEOPLE}{digits}"))
+}
+
 /// The name and the language of `person`: those of their record, else no name and the language
 /// of the installation.
 ///
 /// # Errors
 ///
 /// `CYX_STO_CORRUPT` when the record is damaged; the failure of storage.
-async fn name_and_language(
+pub(super) async fn name_and_language(
     shared: &Shared,
     person: &SessionPerson,
 ) -> Result<(Option<String>, InterfaceLanguage), Failure> {
-    let pair = format!("{}\n{}", person.issuer(), person.subject());
-    let digits = hexadecimal(&ceyx_crypto::sha256(pair.as_bytes()));
-    let sequence = SequenceName::new(&format!("{PEOPLE}{digits}"))?;
+    let sequence = person_sequence(person.issuer(), person.subject())?;
     let held = read_person(shared.store, &sequence).await?;
     let record = held.record();
     let chosen = record.and_then(|record| record.preferences.language);
@@ -176,17 +184,6 @@ impl AdminSessions for ServerPorts {
             Ok(ended)
         })
     }
-}
-
-impl CatalogOfPerson for ServerPorts {
-    /// None: this server asks Accipiter for no catalog, so a search finds no name of the model
-    /// (PRI-6).
-    fn catalog<'a>(&'a self, _: &'a Person, _: InterfaceLanguage) -> CatalogFuture<'a> {
-        Box::pin(std::future::ready(Ok(None)))
-    }
-
-    /// Nothing is kept.
-    fn changed(&self, _: &Person) {}
 }
 
 impl Freshness for ServerPorts {

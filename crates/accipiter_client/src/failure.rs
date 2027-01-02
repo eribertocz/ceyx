@@ -11,6 +11,8 @@ pub struct NeighborError {
     pub class: ErrorClass,
     /// The error of Accipiter, unchanged.
     pub upstream: ErrorUpstream,
+    /// Its message: the fixed English text of its code, which holds no data (Accipiter ERR-2.2).
+    pub message: String,
     /// The wait Accipiter stated, if any (CON-13.11).
     pub retry_after: Option<RetryAfterSeconds>,
     /// Whether the query itself is a defect of Ceyx, which its caller counts (ERR-3.2).

@@ -1,0 +1,15 @@
+{
+  "contract": "ceyx.event",
+  "contract_version": "1.0.0",
+  "id": "f1:0000000000000044",
+  "event": "version_published",
+  "at": "2026-12-31T09:56:11Z",
+  "published": {
+    "dashboard": "d_sales_overview",
+    "version": "sha256:3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f"
+  },
+  "newer": {
+    "open": "Q2hhbmdlIGl0IG9mdGVu12",
+    "changed": "both"
+  }
+}

@@ -20,6 +20,19 @@ pub(crate) struct AccipiterVersions {
     highest: String,
 }
 
+/// Whether this Ceyx was tested with the version `version` of Accipiter (CIN-5.1), as `ceyx check` and
+/// Health say it (ADM-4.1, ADM-3.12).
+///
+/// ```
+/// use ceyx_commands::is_accipiter_supported;
+///
+/// assert!(!is_accipiter_supported("0.0.0"));
+/// ```
+#[must_use]
+pub fn is_accipiter_supported(version: &str) -> bool {
+    AccipiterVersions::tested().is_some_and(|tested| tested.hold(version))
+}
+
 impl AccipiterVersions {
     /// Those of this Ceyx; `None` when the file built into the executable does not say them.
     pub(crate) fn tested() -> Option<Self> {

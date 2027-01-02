@@ -29,6 +29,7 @@ use ceyx_http_server::{
 use ceyx_index::library::{Freshness, LibraryIndex, TextNameForm};
 use ceyx_index::session::{SessionEntry, SessionPerson};
 use ceyx_roles::{Groups, Role};
+use ceyx_sign_in::accipiter_token::TokenAcceptance;
 use ceyx_sign_in::attempt::SecretText;
 use ceyx_sign_in::session::{SessionRecord, SessionTokens};
 use ceyx_storage::feed::{FeedWriter, Version};
@@ -366,7 +367,9 @@ fn session_record(
             refresh_token: None,
             access_expires: None,
             generation: TokenGeneration::new(1).unwrap(),
+            acceptance: TokenAcceptance::Accepted,
         },
+        openings: Vec::new(),
     }
 }
 

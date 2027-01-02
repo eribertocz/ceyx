@@ -46,6 +46,13 @@ def lines_of(measurements, unit):
     return "".join(f"{name} {value} {unit} runs {value}\n" for name, value in measurements.items())
 
 
+def at_their_bounds(over=None):
+    """Return the text where every time is its budget, but that of `over`, 1 % more."""
+    return "".join(
+        lines_of({budget.name: budget.bound * (1.01 if budget.name == over else 1)}, budget.unit)
+        for budget in BUDGETS)
+
+
 class BudgetsTest(unittest.TestCase):
     """The comparison of invented measurements with an invented repository, whose committed counts
     are all 1 000 and whose reference machines are the real ones."""
@@ -89,14 +96,13 @@ class BudgetsTest(unittest.TestCase):
                 self.assertEqual((status, problem in output), (1, True), output)
 
     def test_prf_7_3_a_time_over_its_budget_fails_on_the_reference_machine(self):
+        self.assertEqual(self.compare("absolute", at_their_bounds())[0], 0)
         for budget in BUDGETS:
             with self.subTest(budget=budget.name):
-                self.assertEqual(self.compare(
-                    "absolute", lines_of({budget.name: budget.bound}, budget.unit))[0], 0)
-                status, output = self.compare(
-                    "absolute", lines_of({budget.name: budget.bound * 1.01}, budget.unit))
+                status, output = self.compare("absolute", at_their_bounds(budget.name))
                 self.assertEqual(status, 1)
-                self.assertIn(f"PRF-7.3: {budget.name} took", output)
+                took = re.findall(r"PRF-7.3: (\S+) took", output)
+                self.assertEqual(took, [budget.name], output)
         status, output = self.compare("absolute", "")
         self.assertEqual((status, "was not measured" in output), (1, True))
 

@@ -14,7 +14,7 @@ use std::pin::Pin;
 use ceyx_contracts::document::{Identifier, SafeInteger, canonical_bytes};
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{
-    HealthContract, HealthDamageItem, HealthDocument, HealthIdentityProvider,
+    HealthAccipiter, HealthContract, HealthDamageItem, HealthDocument, HealthIdentityProvider,
     HealthIdentityProviderState, HealthIdentityProvidersItem, HealthIdentityProvidersItemState,
     HealthIndex, HealthLimits, HealthServersItem, HealthStorage, HealthStorageState, Instant,
     write_health,
@@ -74,6 +74,10 @@ pub struct ProviderObserved {
 pub struct Observed {
     /// The identity provider of each issuer entry, in the order of the configuration (REL-5.8).
     pub identity_providers: Vec<ProviderObserved>,
+    /// Whether Accipiter said it is ready when it was asked now (ADM-4.1), and its version: the one its
+    /// capabilities state, or the configured one until they are read (CON-67.5); `None` when the
+    /// configuration names no Accipiter.
+    pub accipiter: Option<HealthAccipiter>,
     /// The state of storage, the last proof (STO-4.2) and the offset of the clock in whole
     /// seconds (STO-4.5).
     pub storage: (HealthStorageState, Instant, i64),
@@ -201,6 +205,7 @@ pub(super) fn health_document(
         .ok_or_else(Failure::internal)?;
     let (storage_state, last_proof_at, offset) = observed.storage;
     Ok(HealthDocument {
+        accipiter: observed.accipiter,
         configurations_differ: configurations_differ(&servers),
         contract: HealthContract::CeyxHealth,
         contract_version: HEALTH_VERSION.to_owned(),

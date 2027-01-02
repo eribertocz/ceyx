@@ -118,8 +118,8 @@ impl MeRoutes<'_, '_> {
         Ok((visible, hidden))
     }
 
-    /// `record` as the person receives it: only the favorites and pinned items they may see,
-    /// and no `recent`, which 0.3.0 never writes (CON-19.4, CON-46.8).
+    /// `record` as the person receives it: only the favorites, the pinned items and the recent
+    /// dashboards they may see (CON-19.4).
     ///
     /// # Errors
     ///
@@ -132,7 +132,14 @@ impl MeRoutes<'_, '_> {
         let mut received = record.clone();
         received.favorites = non_empty(self.split(seer, record.favorites.as_ref()).await?.0);
         received.pinned = non_empty(self.split(seer, record.pinned.as_ref()).await?.0);
-        received.recent = None;
+        let recent = record.recent.as_ref();
+        let ids = recent.map(|recent| recent.iter().map(|it| it.id.clone()).collect());
+        let visible = self.split(seer, ids.as_ref()).await?.0;
+        received.recent = received.recent.map(|mut recent| {
+            recent.retain(|it| visible.contains(&it.id));
+            recent
+        });
+        received.recent = received.recent.filter(|recent| !recent.is_empty());
         Ok(received)
     }
 

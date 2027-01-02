@@ -6,7 +6,8 @@
 //! (CON-33.6).
 
 use ceyx_contracts::document::{DocumentIdentity, Finding, Rejection};
-use ceyx_contracts::error::{ErrorCode, Failure};
+use ceyx_contracts::error::{ErrorClass, ErrorCode, Failure};
+use ceyx_contracts::generated::ErrorDocument;
 use ceyx_telemetry::Outcome;
 
 use crate::cookie::SetCookie;
@@ -176,6 +177,8 @@ pub enum ReplyBody {
     EventStream(EventStream),
     /// A file streamed to be saved, never compressed, never stored (CON-67.7).
     Download(crate::download::Download),
+    /// The framed answers of a panel call, never compressed, never stored (CON-32.1).
+    Frames(crate::frames::Frames),
 }
 
 /// What a handler answers.
@@ -208,15 +211,29 @@ pub(crate) enum FailureDetail {
     AvailableIn(ReleaseVersion),
     /// `accepted`: the values that would have been accepted (CON-13.9).
     Accepted(Vec<String>),
+    /// The whole error, when it is one of a neighbor, whose code is never renamed (ERR-3.1).
+    Document(Box<ErrorDocument>),
+}
+
+impl FailureDetail {
+    /// The class of the answer that says `failure` with this detail.
+    pub(crate) fn class(&self, failure: Failure) -> ErrorClass {
+        match self {
+            Self::Document(document) => ErrorClass::ALL
+                .into_iter()
+                .find(|class| class.name() == document.class.as_str())
+                .unwrap_or(ErrorClass::Internal),
+            _ => failure.class(),
+        }
+    }
 }
 
 impl Reply {
     /// How it is counted in the metrics: `ok`, or the class of its failure (ADM-6.11).
     #[must_use]
     pub fn outcome(&self) -> Outcome {
-        self.outcome
-            .as_ref()
-            .map_or_else(|failure| Outcome::Error(failure.class()), |_| Outcome::Ok)
+        let failed = |failure: &Failure| Outcome::Error(self.detail.class(*failure));
+        self.outcome.as_ref().map_or_else(failed, |_| Outcome::Ok)
     }
 
     /// The answer `status` with `body`, not stored by any cache.
@@ -264,6 +281,15 @@ impl Reply {
     pub fn failure_accepting(failure: Failure, accepted: Vec<String>) -> Self {
         let mut reply = Self::failure(failure);
         reply.detail = FailureDetail::Accepted(accepted);
+        reply
+    }
+
+    /// The error answer that says `document`, the error of a neighbor or of what it answered, with the
+    /// status of its class (CON-13.5, CON-30.1).
+    #[must_use]
+    pub fn error_document(document: ErrorDocument) -> Self {
+        let mut reply = Self::failure(Failure::internal());
+        reply.detail = FailureDetail::Document(Box::new(document));
         reply
     }
 
@@ -339,6 +365,7 @@ impl Reply {
             ReplyBody::Empty | ReplyBody::Json(_) | ReplyBody::File(_) => drop(place),
             ReplyBody::EventStream(stream) => stream.hold(place),
             ReplyBody::Download(download) => download.hold(place),
+            ReplyBody::Frames(frames) => frames.hold(place),
         }
         self
     }

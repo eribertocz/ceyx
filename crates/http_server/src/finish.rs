@@ -8,11 +8,12 @@ use ceyx_telemetry::Outcome;
 
 use crate::answer::{
     AnswerFrame, CACHE_CONTROL_HEADER, CONTENT_TYPE_HEADER, CONTRACT_VERSION_HEADER, ErrorDetail,
-    REQUEST_ID_HEADER, error_answer, error_answer_with_status,
+    REQUEST_ID_HEADER, document_answer, error_answer, error_answer_with_status,
 };
-use crate::download::DownloadWork;
+use crate::download::{Download, DownloadWork};
 use crate::encoding::{AcceptedCodings, ContentCoding, json_body};
 use crate::event_stream::EventStream;
+use crate::frames::{FRAMES_MEDIA_TYPE, Frames};
 use crate::reply::{Caching, EntityTag, FailureDetail, Reply, ReplyBody, Status};
 use crate::request::{Answer, ContractMajor};
 use crate::security::{ContentPolicy, security_headers};
@@ -109,21 +110,27 @@ fn leading_lines(frame: AnswerFrame, caching: Caching) -> Vec<(&'static str, Str
 /// the findings of a refused document (CON-1.19), with the status of its failure (CON-30.1).
 fn failed(reply: &Reply, failure: Failure, frame: AnswerFrame) -> (Answer, Outcome) {
     let status = reply.failure_status.code(failure);
+    let class = reply.detail.class(failure);
     let detail = match (&reply.rejection, &reply.detail) {
         (Some(rejection), _) => ErrorDetail::Findings(rejection),
         (None, FailureDetail::AvailableIn(version)) => ErrorDetail::AvailableIn(*version),
         (None, FailureDetail::Accepted(values)) => ErrorDetail::Accepted(values),
-        (None, FailureDetail::Nothing) => ErrorDetail::Nothing,
+        (None, FailureDetail::Nothing | FailureDetail::Document(_)) => ErrorDetail::Nothing,
     };
-    let mut answer = error_answer_with_status(frame, failure, detail, status);
+    let mut answer = match &reply.detail {
+        FailureDetail::Document(document) => document_answer(frame, document, class),
+        _ => error_answer_with_status(frame, failure, detail, status),
+    };
     answer.headers.extend(
         reply
             .cookies
             .iter()
             .map(|cookie| (SET_COOKIE_HEADER.to_owned(), cookie.header_value())),
     );
-    let outcome = Outcome::Error(failure.class());
-    (secured(answer, ContentPolicy::Application), outcome)
+    (
+        secured(answer, ContentPolicy::Application),
+        Outcome::Error(class),
+    )
 }
 
 /// The lines that follow from `status` for a document with `entity_tag`: the `Location` of a
@@ -156,7 +163,7 @@ struct Encoded {
     caching: Option<Caching>,
     /// The event stream whose messages follow the bytes.
     stream: Option<EventStream>,
-    /// What writes the stream of a download.
+    /// What writes the stream of a download or of a panel call.
     work: Option<DownloadWork>,
     /// The name a download is saved as.
     attachment: Option<String>,
@@ -187,7 +194,7 @@ impl Encoded {
 /// The body `body` as it is sent to a caller that accepts `accepted`. An event stream is
 /// `text/event-stream`, `no-store`, never compressed, with the policy of the application
 /// (CON-33.6, ADM-8.9); so is a download, of its own media type, with the name it is saved as
-/// (CON-67.7).
+/// (CON-67.7), and so are the frames of a panel call (CON-32.1).
 ///
 /// # Errors
 ///
@@ -230,16 +237,29 @@ fn encoded(body: ReplyBody, accepted: AcceptedCodings) -> Result<Encoded, Failur
             ))
         }
         ReplyBody::EventStream(stream) => Ok(streamed(EVENT_STREAM_MEDIA_TYPE.to_owned(), stream)),
-        ReplyBody::Download(download) => {
-            let name = format!("attachment; filename=\"{}\"", download.file_name);
-            let media_type = download.media_type.clone();
-            let (stream, work) = download.into_course();
-            Ok(Encoded {
-                work: Some(work),
-                attachment: Some(name),
-                ..streamed(media_type, stream)
-            })
-        }
+        ReplyBody::Download(download) => Ok(downloaded(download)),
+        ReplyBody::Frames(frames) => Ok(framed(frames)),
+    }
+}
+
+/// The file `download` as it is sent, with the name it is saved as.
+fn downloaded(download: Download) -> Encoded {
+    let name = format!("attachment; filename=\"{}\"", download.file_name);
+    let media_type = download.media_type.clone();
+    let (stream, work) = download.into_course();
+    Encoded {
+        work: Some(work),
+        attachment: Some(name),
+        ..streamed(media_type, stream)
+    }
+}
+
+/// The frames `frames` of a panel call as they are sent.
+fn framed(frames: Frames) -> Encoded {
+    let (stream, work) = frames.into_course();
+    Encoded {
+        work: Some(work),
+        ..streamed(FRAMES_MEDIA_TYPE.to_owned(), stream)
     }
 }
 

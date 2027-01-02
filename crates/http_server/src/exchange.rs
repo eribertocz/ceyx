@@ -116,7 +116,7 @@ impl Exchange {
                 .headers
                 .push((VERSION_HEADER.to_owned(), CURRENT_VERSION.to_string()));
         }
-        // A download is a request in progress until it is written; an event stream is counted on
+        // A download or a panel call is a request in progress until it is written; an event stream is counted on
         // its own (PRF-6.14).
         if let (Some(_), Some(stream)) = (&answer.work, &mut answer.stream) {
             stream.hold(in_progress);

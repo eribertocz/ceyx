@@ -6,9 +6,8 @@ use std::collections::BTreeMap;
 use ceyx_contracts::document::{Identifier, canonical_bytes};
 use ceyx_contracts::error::Failure;
 use ceyx_contracts::generated::{
-    Identity, Instant, PersonDashboardSideBar, PersonDocument, PersonLayout,
-    PersonPreferencesShortcuts, PersonPreferencesSideBar, PersonRecentDashboard, PersonVisit,
-    write_person,
+    Instant, PersonDashboardSideBar, PersonDocument, PersonLayout, PersonPreferencesShortcuts,
+    PersonPreferencesSideBar, PersonRecentDashboard, PersonVisit, write_person,
 };
 
 use super::{Ports, first_record, identifier, identifiers, person_sequence};
@@ -74,7 +73,7 @@ fn shortcuts(count: usize, combination: &str) -> PersonPreferencesShortcuts {
 fn visit() -> PersonVisit {
     PersonVisit {
         at: Instant::parse("2026-12-10T09:00:00Z").unwrap(),
-        publication: Identity::parse(&format!("sha256:{}", "ab".repeat(32))).unwrap(),
+        publication: "manifest-1".to_owned(),
     }
 }
 
@@ -137,9 +136,9 @@ async fn con_19_10_more_than_200_shortcuts_are_too_many() {
 #[tokio::test]
 async fn con_19_10_a_count_with_an_oldest_dropped_rule_is_not_too_many() {
     let mut record = first_record();
-    record.recent = Some(recents(50));
+    record.recent = Some(recents(200));
     assert_written(&record).await;
-    record.recent = Some(recents(51));
+    record.recent = Some(recents(201));
     assert_refused(&record, "CYX_INTERNAL").await;
     let mut record = first_record();
     let layouts = |count| {

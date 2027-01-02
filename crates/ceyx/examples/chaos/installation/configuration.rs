@@ -53,7 +53,7 @@ pub(crate) fn text(storage: &str, port: u16, teams: &[String]) -> String {
          client_secret = {{ env = \"CEYX_CLIENT_SECRET\" }}\n\n\
          [keys]\nsessions = {{ env = \"CEYX_SESSION_KEY\" }}\n\
          signing = {{ env = \"CEYX_SIGNING_KEY\" }}\n\n\
-         [accipiter]\naddress = \"https://accipiter.example.invalid\"\n\n\
+         [accipiter]\nresource = \"https://accipiter.example.invalid\"\n\n\
          [sign_in]\nstarts_per_address = 1000\n\n\
          [limits]\nrequests_per_minute = 10000\n\n\
          [roles]\nadministrators = [\"{ADMINISTRATORS}\"]\nauthors = [\"{AUTHORS}\"]\n\
