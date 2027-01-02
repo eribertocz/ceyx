@@ -61,3 +61,4 @@
 915 spec/viewing-events
 880 spec/kpi-style
 921 spec/viewing-events
+922 spec/viewing-events
