@@ -63,7 +63,7 @@ fn con_19_11_test_case_13_a_preference_outside_its_list_or_range_is_found_at_its
 
 #[test]
 fn con_19_11_test_case_14_a_count_over_its_limit_is_found_at_its_place() {
-    let recent = (0..51)
+    let recent = (0..201)
         .map(|index| {
             format!(
                 "{{\"id\":\"d_item_{index}\",\"current_visit\":{{\"at\":\

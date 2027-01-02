@@ -18,9 +18,19 @@ ceyx-perf-fixtures = { path = "fixtures", version = "=0.1.0" }
 # What `measure` measures, and what it needs to ask it.
 ceyx-accipiter-client = { path = "../crates/accipiter_client" }
 ceyx-clock-and-randomness = { path = "../crates/clock_and_randomness" }
+ceyx-context-calculations = { path = "../crates/context_calculations" }
 ceyx-contracts = { path = "../crates/contracts" }
 ceyx-crypto = { path = "../crates/crypto", features = ["receipts-of-tests"] }
+ceyx-delivery = { path = "../crates/delivery" }
+ceyx-http-client = { path = "../crates/http_client" }
+ceyx-limits = { path = "../crates/limits" }
+ceyx-planner = { path = "../crates/planner" }
 ceyx-receipt-check = { path = "../crates/receipt_check" }
+ceyx-roles = { path = "../crates/roles" }
+ceyx-sign-in = { path = "../crates/sign_in" }
+ceyx-storage = { path = "../crates/storage" }
+ceyx-text = { path = "../crates/text" }
+ceyx-viewing = { path = "../crates/viewing" }
 arrow = { version = "=60.2.0", default-features = false, features = ["ipc"] }
 aws-lc-rs = "1.19.0"
 hyper = { version = "1.13.1", features = ["http1", "http2", "server"] }

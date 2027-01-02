@@ -148,6 +148,7 @@ mod tests {
     };
     use ceyx_index::session::{SessionEntry, SessionPerson};
     use ceyx_roles::{Groups, Role};
+    use ceyx_sign_in::accipiter_token::TokenAcceptance;
     use ceyx_sign_in::attempt::SecretText;
     use ceyx_sign_in::session::{SessionRecord, SessionTokens, session_use};
     use ceyx_storage::sequence::SequenceName;
@@ -250,7 +251,9 @@ mod tests {
                 refresh_token: None,
                 access_expires: None,
                 generation: TokenGeneration::new(1).unwrap(),
+                acceptance: TokenAcceptance::Accepted,
             },
+            openings: Vec::new(),
         };
         steps
             .write(&sequence, None, record.step().unwrap())

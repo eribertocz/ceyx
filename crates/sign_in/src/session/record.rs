@@ -1,6 +1,6 @@
 //! What the server keeps per session, in its sealed step (SGN-4.2): the person, the role, the
-//! groups used, the kind, the device kind, the tokens, when it started, when it was last used
-//! and the provider's `sid`.
+//! groups used, the kind, the device kind, the tokens, when it started, when it was last used,
+//! the provider's `sid` and the openings of the session (CON-9.11).
 //!
 //! The body never leaves the sealed step (STO-7.6).
 
@@ -16,6 +16,8 @@ use ceyx_roles::{Groups, Role};
 use ceyx_storage::sequence::{NewStep, StepHolding};
 use ceyx_storage::session::TokenGeneration;
 
+use super::openings::StoredOpening;
+use crate::accipiter_token::TokenAcceptance;
 use crate::attempt::SecretText;
 
 /// The tokens of a session (SGN-4.2, STO-7.2). Its `Debug` shows none of them (SGN-1.3).
@@ -29,6 +31,8 @@ pub struct SessionTokens {
     pub access_expires: Option<WallTime>,
     /// The generation of the tokens (STO-7.2).
     pub generation: TokenGeneration,
+    /// Whether Accipiter takes the access token (SGN-5.2).
+    pub acceptance: TokenAcceptance,
 }
 
 impl fmt::Debug for SessionTokens {
@@ -56,6 +60,8 @@ pub struct SessionRecord {
     pub last_used: WallTime,
     /// The tokens.
     pub tokens: SessionTokens,
+    /// The openings of the session (CON-9.11).
+    pub openings: Vec<StoredOpening>,
 }
 
 impl SessionRecord {
@@ -85,6 +91,16 @@ impl SessionRecord {
         }
         if let Some(expires) = self.tokens.access_expires {
             fields.push(("access_expires".to_owned(), instant_node(expires)?));
+        }
+        if let Some(name) = self.tokens.acceptance.name() {
+            fields.push(text("acceptance", name));
+        }
+        if !self.openings.is_empty() {
+            let openings = self.openings.iter().map(StoredOpening::node);
+            fields.push((
+                "openings".to_owned(),
+                Node::List(openings.collect::<Option<_>>()?),
+            ));
         }
         fields.sort_by(|left, right| left.0.cmp(&right.0));
         Some(NewStep {
@@ -121,6 +137,15 @@ impl SessionRecord {
                 Some(node) => Some(instant_of(node)?),
             },
             generation: TokenGeneration::new(u64::try_from(generation.get()).ok()?)?,
+            acceptance: TokenAcceptance::of(text_of("acceptance").as_deref()),
+        };
+        let openings = match body_field(body, "openings") {
+            None => Vec::new(),
+            Some(Node::List(items)) => items
+                .iter()
+                .map(StoredOpening::read)
+                .collect::<Option<_>>()?,
+            Some(_) => return None,
         };
         Some(Self {
             entry,
@@ -129,6 +154,7 @@ impl SessionRecord {
             device: SessionsSessionDevice::from_node(body_field(body, "device")?)?,
             last_used: instant_of(body_field(body, "last_used")?)?,
             tokens,
+            openings,
         })
     }
 }

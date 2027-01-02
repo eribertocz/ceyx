@@ -5,6 +5,7 @@ the invented authority of the run (`SSL_CERT_FILE`), and signs in at the stand-i
 Everything it lets out is kept: its standard output and error, every answer it gave (status line,
 header lines and body) and the files of its storage, so that a case can search them all.
 """
+import base64
 import http.client
 import json
 import os
@@ -14,6 +15,7 @@ import socket
 import ssl
 import subprocess
 import time
+import urllib.request
 from pathlib import Path
 from urllib.parse import urlencode
 
@@ -29,6 +31,14 @@ SIGNING_KEY = ("-----BEGIN PRIVATE KEY-----\n"
                "MC4CAQAwBQYDK2VwBCIEIAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8g\n"
                "-----END PRIVATE KEY-----\n")
 READERS_GROUP = "invented-readers"
+# The name of an Accipiter that nobody calls.
+ACCIPITER_RESOURCE = "https://accipiter.example"
+ROOT = Path(__file__).resolve().parents[2]
+# The test implementation of Accipiter (PRF-2.12): the variable that names it, and where it is built.
+LABORATORY_VARIABLE = "CEYX_LABORATORY"
+LABORATORY = ROOT / "target" / "perf" / "release" / "laboratory"
+# The life of an access token for Accipiter, which takes none of more than an hour (SGN-5.2).
+ACCIPITER_TOKEN_SECONDS = 1800
 READY_WITHIN_SECONDS = 60
 READY_PAUSE_SECONDS = 0.2
 STOP_WITHIN_SECONDS = 20
@@ -40,7 +50,7 @@ NEW_PROCESS_GROUP = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
 # The form of a record of the technical log (REL-4.6, ADM-6.9).
 TIMESTAMP = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z")
 LEVELS = {"error", "warn", "info"}
-OTHER_MEMBERS = {"request_id", "code", "place", "neighbor_code", "neighbor_status"}
+OTHER_MEMBERS = {"request_id", "code", "place", "neighbor_code", "neighbor_status", "neighbor_request_id"}
 
 
 def record_of(line):
@@ -64,9 +74,11 @@ def free_port():
         return probe.getsockname()[1]
 
 
-def configuration(folder, port, issuer, key_count, extra=""):
-    """The configuration of 0.4.0 for the store `folder`, the address `port`, `issuer` and
-    `key_count` session keys, read from the variables `SESSION_KEY_0`, `SESSION_KEY_1`…"""
+def configuration(folder, port, issuer, key_count, extra="", accipiter=None):
+    """The configuration of 0.5.0 for the store `folder`, the address `port`, `issuer` and
+    `key_count` session keys, read from the variables `SESSION_KEY_0`, `SESSION_KEY_1`… Without the address
+    `accipiter` the installation has no Accipiter, and is ready without it (ADM-6.16)."""
+    neighbor = f"address = \"{accipiter}\"" if accipiter else f"resource = \"{ACCIPITER_RESOURCE}\""
     keys = ", ".join(f"{{ env = \"SESSION_KEY_{index}\" }}" for index in range(key_count))
     return (
         f"[storage]\nfolder = '{folder}'\n\n"
@@ -77,9 +89,72 @@ def configuration(folder, port, issuer, key_count, extra=""):
         f"[roles]\nreaders = [\"{READERS_GROUP}\"]\n\n"
         f"[keys]\nsessions = [{keys}]\n"
         "signing = [{ env = \"SIGNING_KEY\" }]\n\n"
-        "[accipiter]\naddress = \"https://accipiter.example\"\n"
+        f"[accipiter]\n{neighbor}\n"
         f"{extra}"
     )
+
+
+def laboratory_program():
+    """The path of the laboratory, built when nobody built it: `just laboratory` does the same."""
+    program = Path(os.environ.get(LABORATORY_VARIABLE, LABORATORY))
+    if not program.exists():
+        subprocess.run(
+            ["cargo", "build", "--locked", "--release", "--manifest-path", str(ROOT / "perf" / "Cargo.toml"),
+             "--package", "ceyx-perf-laboratory", "--target-dir", str(ROOT / "target" / "perf")],
+            check=True)
+    return program
+
+
+class Laboratory:
+    """The test implementation of Accipiter, with the certificate of the run."""
+
+    def __init__(self, certificates):
+        self.process = subprocess.Popen(
+            [str(laboratory_program()), "--with-parent", "--fixtures", "dashboard_a",
+             "--certificate", str(certificates.certificate), "--key", str(certificates.key)],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        addresses = json.loads(self.process.stdout.readline())
+        self.address = addresses["address"]
+        self.control = addresses["control"]
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_details):
+        self.process.stdin.close()
+        self.process.wait()
+        self.process.stdout.close()
+
+    def case(self, **case):
+        """Asks the case `case`."""
+        request = urllib.request.Request(f"{self.control}/case", json.dumps(case).encode(), method="PUT")
+        with urllib.request.urlopen(request) as answer:
+            if answer.status != 204:
+                raise AssertionError(answer.read())
+
+
+def part(document):
+    """`document` as a part of a JWT."""
+    return base64.urlsafe_b64encode(json.dumps(document).encode()).rstrip(b"=").decode("ascii")
+
+
+def subject_of(id_token):
+    """The `sub` of `id_token`."""
+    claims = id_token.split(".")[1]
+    return json.loads(base64.urlsafe_b64decode(claims + "=" * (-len(claims) % 4)))["sub"]
+
+
+def give_tokens_of_accipiter(provider, address):
+    """Makes `provider` give access tokens that the Accipiter at `address` takes (SGN-5.2)."""
+    tokens = provider.tokens
+
+    def for_accipiter(id_token):
+        now = int(time.time())
+        claims = {"sub": subject_of(id_token), "aud": address, "iat": now, "exp": now + ACCIPITER_TOKEN_SECONDS}
+        access = provider.keep(f"{part({'alg': 'none'})}.{part(claims)}.invented-signature")
+        return {**tokens(id_token), "access_token": access, "expires_in": ACCIPITER_TOKEN_SECONDS}
+
+    provider.tokens = for_accipiter
 
 
 class Answer:
@@ -115,7 +190,7 @@ class Answer:
 class Server:
     """`ceyx serve` for one case, in `folder`, signing in at `provider`."""
 
-    def __init__(self, folder, certificates, provider, extra="", keys=None, store=None):
+    def __init__(self, folder, certificates, provider, extra="", keys=None, store=None, accipiter=None):
         self.folder = Path(folder)
         self.folder.mkdir(parents=True, exist_ok=True)
         self.store = Path(store) if store else self.folder / "store"
@@ -127,7 +202,7 @@ class Server:
         self.answers = []
         self.output = self.folder / "output.txt"
         path = self.folder / "ceyx.toml"
-        text = configuration(self.store, self.port, provider.issuer, len(self.keys), extra)
+        text = configuration(self.store, self.port, provider.issuer, len(self.keys), extra, accipiter)
         path.write_text(text, encoding="utf-8")
         self.configuration = path
         self.process = None

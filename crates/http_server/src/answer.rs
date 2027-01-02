@@ -5,7 +5,8 @@
 use ceyx_contracts::document::{
     AcceptedValue, Finding, Node, Rejection, SafeInteger, canonical_bytes,
 };
-use ceyx_contracts::error::{Failure, RetryAfterSeconds};
+use ceyx_contracts::error::{ErrorClass, Failure, RetryAfterSeconds};
+use ceyx_contracts::generated::{ErrorDocument, write_error};
 use uuid::Uuid;
 
 use crate::request::{Answer, ContractMajor};
@@ -104,6 +105,40 @@ pub(crate) fn error_answer_with_status(
     }
 }
 
+/// The error answer that says `document`, of the class `class` (CON-30.1, CON-13.5).
+pub(crate) fn document_answer(
+    frame: AnswerFrame,
+    document: &ErrorDocument,
+    class: ErrorClass,
+) -> Answer {
+    let status = class.http_status();
+    let mut body = write_error(document);
+    if let Node::Object(members) = &mut body {
+        members.extend(problem_members(&document.code, &document.message, status));
+    }
+    let wait = document.retry_after_seconds;
+    let wait = wait.and_then(|seconds| u32::try_from(seconds.get()).ok());
+    Answer {
+        status,
+        headers: headers(frame, true, wait),
+        body: canonical_bytes(&body),
+        stream: None,
+        work: None,
+    }
+}
+
+/// The members RFC 9457 adds to the error `code`, which says `message` with `status` (CON-30.1).
+fn problem_members(code: &str, message: &str, status: u16) -> [(String, Node); 3] {
+    let error_type = format!("{TYPE_PREFIX}{}", code.to_ascii_lowercase());
+    let text = |name: &str, text: &str| (name.to_owned(), Node::Text(text.to_owned()));
+    let status = Node::Integer(SafeInteger::from(u32::from(status)));
+    [
+        text("type", &error_type),
+        text("title", message),
+        ("status".to_owned(), status),
+    ]
+}
+
 /// The members of the error body that `detail` adds (CON-13.9).
 fn detail_members(request_id: Uuid, detail: ErrorDetail) -> Vec<(&'static str, Node)> {
     match detail {
@@ -152,18 +187,11 @@ fn error_body(request_id: Uuid, failure: Failure, detail: ErrorDetail, status: u
         members.push(("retry_after_seconds", Node::Integer(wait)));
     }
     members.extend(detail_members(request_id, detail));
-    let error_type = format!("{TYPE_PREFIX}{}", failure.code_text().to_ascii_lowercase());
-    members.push(("type", Node::Text(error_type)));
-    members.push(("title", text(failure.message())));
-    if let Some(status) = SafeInteger::new(i64::from(status)) {
-        members.push(("status", Node::Integer(status)));
-    }
-    Node::Object(
-        members
-            .into_iter()
-            .map(|(name, value)| (name.to_owned(), value))
-            .collect(),
-    )
+    let members = members
+        .into_iter()
+        .map(|(name, value)| (name.to_owned(), value));
+    let problem = problem_members(failure.code_text(), failure.message(), status);
+    Node::Object(members.chain(problem).collect())
 }
 
 /// The members of the error body of `rejection` besides those of its code (CON-13.9): the

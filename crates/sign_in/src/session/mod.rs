@@ -18,6 +18,10 @@
 //! Only an act of the person ([`session_use`]) moves "last used" (SGN-4.8). "Now" comes from the
 //! clock port (SGN-1.6).
 //!
+//! The openings of dashboards live with the session, each with its ticket of Accipiter
+//! ([`StoredOpening`], CON-9.11, SGN-5.6), and are written by the name of its sequence
+//! ([`Sessions::change_named`]).
+//!
 //! Nothing here logs or prints an identifier, a cookie or a token (SGN-1.3, ENG-3.10).
 
 mod create;
@@ -26,6 +30,8 @@ mod end;
 mod header;
 mod issuers;
 mod limits;
+mod named;
+mod openings;
 mod record;
 mod request;
 mod sessions;
@@ -35,6 +41,10 @@ pub use create::{CreatedSession, NewSession};
 pub use device::device_kind;
 pub use issuers::ConfiguredIssuers;
 pub use limits::SessionLimits;
+pub use openings::{
+    MOST_OPENINGS, OPENING_LIFE, OPENING_USE_PERIOD, OpeningChange, StoredOpening, change_opening,
+    keep_opening, new_open,
+};
 pub use record::{SessionRecord, SessionTokens};
 pub use sessions::{Sessions, ValidSession};
 pub use usage::session_use;

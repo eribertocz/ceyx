@@ -42,8 +42,8 @@ pub use failure::{CallFailure, NeighborError};
 pub use outcome::{CallReport, Called, Retries};
 pub use port::{Accipiter, CallFuture};
 pub use query::{
-    ByteFuture, CompactReceipt, JsonResult, QueryAnswer, QueryRequest, RequestIdentifier,
-    ResultBytes, ResultFormat, ResultStream, ValuesRequest,
+    ByteFuture, CompactReceipt, JsonResult, OfferedValues, QueryAnswer, QueryRequest,
+    RequestIdentifier, ResultBytes, ResultFormat, ResultStream, ValuesRequest,
 };
 pub use session::{Changed, News, OpenedSession, SessionIdentifier, SessionMoment, SessionOpening};
 

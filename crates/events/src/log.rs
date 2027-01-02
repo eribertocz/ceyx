@@ -12,6 +12,7 @@ use ceyx_storage::sequence::{SequenceName, StepNumber};
 use ceyx_storage::session::{SealedRead, SealedSteps};
 
 use crate::lifetimes::SessionTimes;
+use crate::news::HeldOpening;
 
 /// The future of a read of a session's sequence.
 pub type LogFuture<'a> = Pin<Box<dyn Future<Output = Result<SealedRead, Failure>> + Send + 'a>>;
@@ -58,6 +59,8 @@ pub struct HeldSession {
     pub groups: Groups,
     /// When it started and was last used.
     pub times: SessionTimes,
+    /// Its openings (CON-9.11), those of which something newer is told (CON-14.7).
+    pub openings: Vec<HeldOpening>,
 }
 
 impl HeldSession {
@@ -104,6 +107,7 @@ impl SessionAt {
                 started: entry.started,
                 last_used: record.last_used,
             },
+            openings: record.openings.iter().map(HeldOpening::of).collect(),
         })
     }
 }

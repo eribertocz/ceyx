@@ -70,6 +70,7 @@ impl FeedRoutes {
                     calls: shared.calls.as_ref(),
                     entries: &shared.values.entries,
                     limits: &shared.values.limits,
+                    accipiter: shared.viewing.tokens(),
                     grants: &shared.grants,
                     index: &shared.index,
                     feed,

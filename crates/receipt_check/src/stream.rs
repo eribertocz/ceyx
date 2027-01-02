@@ -126,6 +126,10 @@ impl StreamCheck for RunningCheck {
         self.head.as_ref().map(|head| head.columns.as_slice())
     }
 
+    fn rows(&self) -> u64 {
+        self.sum.rows()
+    }
+
     fn finish(
         self: Box<Self>,
         receipts: &dyn ReceiptByIdentifier,

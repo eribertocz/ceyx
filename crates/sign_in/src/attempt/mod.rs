@@ -58,7 +58,7 @@ mod values;
 pub use admission::AdmittedStart;
 pub use client::{ClientIdentity, ClientProof};
 pub use discovery::{GroupsSource, ProviderMetadata, discover, discover_or_say_why};
-pub(crate) use encoding::from_base64url;
+pub(crate) use encoding::{base64url, from_base64url};
 pub use exchange::ExchangedTokens;
 pub(crate) use exchange::{RefreshAnswer, TokenAnswer, refresh};
 pub use finish::{AcceptedAnswer, AcceptedAttempt, ArrivedAt, ProviderAnswer};

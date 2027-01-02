@@ -60,6 +60,7 @@ use crate::arguments::{Invocation, read_arguments};
 use crate::lines::{Lines, OutputBroken};
 use crate::storage_commands::Inputs;
 
+pub use check::is_accipiter_supported;
 pub use clean::RemovedDays;
 pub use ports::{Ports, ProviderDoor, ServerDoor, ServingFuture, StartedServer};
 pub use status::ExitStatus;

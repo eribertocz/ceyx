@@ -9,7 +9,7 @@ use super::support::{ana, assert_unavailable, client, neighbor, of_ceyx};
 use crate::capabilities::read_capabilities;
 use crate::catalog::CatalogPages;
 use crate::instants::in_utc;
-use crate::result::read_result;
+use crate::result::{read_result, read_values};
 use crate::session::{read_news, read_session};
 use crate::{Accipiter, CatalogItem};
 
@@ -239,4 +239,24 @@ fn con_1_22_a_member_of_another_form_is_not_read() {
     let dataset = with(CATALOG, r#"{"datasets":[1]}"#);
     let catalog = CatalogPages::first(dataset.as_bytes()).unwrap().whole();
     assert_eq!(catalog.items.len(), 1);
+}
+
+#[test]
+fn con_9_14_values_that_do_not_say_whether_there_are_more_are_no_answer() {
+    let whole = RESULT.replace("\"receipt\"", "\"may_have_more\":true,\"receipt\"");
+    assert!(read_values(whole.as_bytes()).unwrap().may_have_more);
+    assert_eq!(read_values(RESULT.as_bytes()), None);
+    for (from, to) in [
+        ("\"may_have_more\":true", "\"may_have_more\":\"yes\""),
+        ("accipiter.result", "accipiter.catalog"),
+        ("\"columns\"", "\"others\""),
+        ("\"rows\"", "\"others\""),
+        ("\"request_id\"", "\"others\""),
+    ] {
+        assert_eq!(
+            read_values(whole.replace(from, to).as_bytes()),
+            None,
+            "{to}"
+        );
+    }
 }

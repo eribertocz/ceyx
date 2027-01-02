@@ -1,14 +1,15 @@
 //! What an act of the library changed, for the event streams (CON-14.13): the folders it names
 //! and whether it changed who may see or do what, worked out from the state the index holds
-//! before the act and the state storage holds after it, which the index then keeps. So an act
-//! is told once: when its "done" comes back by the feed, the index holds it already.
+//! before the act and the state storage holds after it, which the index then keeps; and the version
+//! it published (CON-14.14). So an act is told once: when its "done" comes back by the feed, the
+//! index holds it already.
 
 use std::sync::{Mutex, PoisonError};
 
 use ceyx_contracts::document::Identifier;
-use ceyx_contracts::error::Failure;
-use ceyx_contracts::generated::EntryStateDocument;
-use ceyx_events::{ActFuture, LibraryAct, LibraryActs, LibraryViews};
+use ceyx_contracts::error::{ErrorCode, Failure};
+use ceyx_contracts::generated::{EntryStateDocument, Identity};
+use ceyx_events::{ActFuture, LibraryAct, LibraryActs, LibraryViews, PublishedVersion};
 use ceyx_index::library::{Freshness, LibraryIndex};
 use ceyx_library::entry::state_of_body;
 use ceyx_storage::removal::{SequenceState, read_sequence, read_sequence_after};
@@ -26,6 +27,9 @@ const ENTRIES: &str = "entries/";
 
 /// The prefix of the sequences of grants (STO-2.3).
 const GRANTS: &str = "grants/";
+
+/// The kind of an entry that is a dashboard.
+const DASHBOARD: &str = "dashboard";
 
 /// The sequence of the folder tree (STO-2.3).
 const FOLDERS: &str = "folders";
@@ -138,13 +142,12 @@ async fn read_change(shared: &Shared, sequence: &SequenceName) -> Result<Option<
         .await?;
     let after = library.index.folder_view(&OwnRounds)?;
     let grants = grants_of(sequence);
+    let mut published = None;
     let (folders, change) = if entry.is_some() {
         let entry_after = held_entry(&library.index, entry.as_ref())?;
-        let mut folders: Vec<Identifier> = [entry_before, entry_after]
-            .into_iter()
-            .flatten()
-            .map(|(_, folder)| folder)
-            .collect();
+        let states = [entry_before, entry_after].map(|held| held.map(|(_, state)| state));
+        published = published_by(&states)?;
+        let mut folders: Vec<Identifier> = states.into_iter().flatten().map(folder_of).collect();
         folders.dedup();
         (folders, Change::Entry)
     } else if let Some(folder) = &grants {
@@ -163,6 +166,7 @@ async fn read_change(shared: &Shared, sequence: &SequenceName) -> Result<Option<
             Change::Grants(_) => true,
             Change::Tree => views.access_changed(),
         },
+        published,
     };
     Ok(Some((act, Box::new(views))))
 }
@@ -183,8 +187,35 @@ fn grants_of(sequence: &SequenceName) -> Option<Identifier> {
         .and_then(Identifier::parse)
 }
 
-/// The last step the index knows of the entry `id` and the folder it is in, or the one it left
-/// when it is in the trash bin; `None` when the index holds no such entry.
+/// The version of a dashboard that the act between the states `before` and `after` published; `None`
+/// when it published none.
+///
+/// # Errors
+///
+/// `CYX_STO_CORRUPT` when the content published has no identity.
+fn published_by(
+    [before, after]: &[Option<EntryStateDocument>; 2],
+) -> Result<Option<PublishedVersion>, Failure> {
+    let Some(after) = after else {
+        return Ok(None);
+    };
+    let was = before.as_ref().and_then(|before| before.published.as_ref());
+    let Some(published) = after.published.as_ref().filter(|now| was != Some(*now)) else {
+        return Ok(None);
+    };
+    if after.kind.as_str() != DASHBOARD {
+        return Ok(None);
+    }
+    let version = Identity::parse(&format!("sha256:{}", published.content.sha256));
+    Ok(Some(PublishedVersion {
+        dashboard: after.id.clone(),
+        folder: folder_of(after.clone()),
+        version: version.ok_or(Failure::new(ErrorCode::STO_CORRUPT))?,
+    }))
+}
+
+/// The last step the index knows of the entry `id` and its state; `None` when the index holds no such
+/// entry.
 ///
 /// # Errors
 ///
@@ -193,13 +224,13 @@ fn grants_of(sequence: &SequenceName) -> Option<Identifier> {
 fn held_entry(
     index: &LibraryIndex,
     id: Option<&Identifier>,
-) -> Result<Option<(StepNumber, Identifier)>, Failure> {
+) -> Result<Option<(StepNumber, EntryStateDocument)>, Failure> {
     let Some(id) = id else {
         return Ok(None);
     };
     index
         .entry_state(id)?
-        .map(|state| Ok((state.number, folder_of(state_of_body(&state.body, id)?))))
+        .map(|state| Ok((state.number, state_of_body(&state.body, id)?)))
         .transpose()
 }
 

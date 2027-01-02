@@ -22,6 +22,7 @@ pub mod me;
 pub mod published;
 pub mod sign_in;
 pub mod sign_out;
+pub mod viewing;
 
 mod application;
 mod brand;

@@ -9,22 +9,27 @@ from pathlib import Path
 
 from conformance.security.case import SESSION_COOKIE, SecurityCase
 from conformance.security.provider import CLIENT_ID
-from conformance.security.server import BINARY_VARIABLE, CLIENT_SECRET, Server
+from conformance.security.server import BINARY_VARIABLE, CLIENT_SECRET, Laboratory, Server
 from conformance.security.sheet import BINDINGS, COMMANDS, STATE
 
 COMMAND_WITHIN_SECONDS = 60
 GROUP = "invented-installed"
-NO_ACCIPITER = "FAIL accipiter.ready CYX_ADM_NEIGHBOR_UNAVAILABLE /accipiter/address"
 
 
 class SheetServer(Server):
-    """A server whose configuration is written from the bindings, as an installer writes it."""
+    """A server whose configuration is written from the bindings, as an installer writes it, beside the
+    Accipiter it names, the laboratory."""
 
     def __init__(self, *arguments):
         super().__init__(*arguments)
+        self.accipiter = Laboratory(self.certificates)
         self.issuer = arguments[2].issuer
         text = "\n".join(f"{key} = {value}" for key, value in self.bound())
         self.configuration.write_text(f"{text}\n", encoding="utf-8")
+
+    def __exit__(self, *details):
+        super().__exit__(*details)
+        self.accipiter.__exit__(*details)
 
     def secret(self, name, text):
         """A secret in a file of its own, written as `secret_reference` says."""
@@ -56,7 +61,7 @@ class SheetServer(Server):
         yield mapping["key"], f"{{ {text(GROUP)} = {text(mapping['roles'][0])} }}"
         for number, generated in enumerate(BINDINGS["generated_secrets"]):
             yield generated["key"], self.secret(f"{number}.key", secrets.token_hex(generated["bytes"]))
-        yield BINDINGS["peers"]["accipiter"], text("https://accipiter.example")
+        yield BINDINGS["peers"]["accipiter"], text(self.accipiter.address)
         yield BINDINGS["language"], text("es")
         yield STATE["configuration_key"], text(str(self.store))
 
@@ -87,15 +92,15 @@ class FromTheSheet(SecurityCase):
         self.assertEqual((finished.returncode, finished.stderr), (status, ""), f"{name}: {finished.stdout}")
         return finished.stdout.splitlines()
 
-    def check_misses_only_accipiter(self):
-        """The check of the sheet fails only because the Accipiter of these tests does not exist
-        (ADM-2.3)."""
-        lines = self.run_command("check_configuration", status=1)
-        self.assertEqual([line for line in lines if line.startswith("FAIL")], [NO_ACCIPITER], lines)
+    def check_passes(self):
+        """The check of the sheet passes whole, Accipiter reached (ADM-2.3)."""
+        lines = self.run_command("check_configuration")
+        self.assertIn("ok accipiter.ready", lines)
+        self.assertEqual(lines[-1], "passed", lines)
 
     def test_rel_2_4_case_6_the_keys_the_sheet_binds_pass_the_check_and_the_server_is_ready(self):
         # The server of the case is ready, or the case would have failed before it.
-        self.check_misses_only_accipiter()
+        self.check_passes()
         cookies = self.session_of(self.sign_in(groups=[GROUP]))
         capabilities = self.server.api("GET", "/api/v1/capabilities", cookies)
         self.assertEqual(json.loads(capabilities.body)["role"], BINDINGS["role_mapping"]["roles"][0])
@@ -110,7 +115,7 @@ class FromTheSheet(SecurityCase):
         self.assertEqual(COMMANDS["start"].format(configuration="x"), "serve --config x")
         [version] = run("version")
         self.assertRegex(version, r"^ceyx [0-9]+\.[0-9]+\.[0-9]+$")
-        self.check_misses_only_accipiter()
+        self.check_passes()
         self.assertEqual(run("probe"), ["passed"])
         cookies = self.session_of(self.sign_in(groups=[GROUP]))
         folder = Path(self.case_folder) / "backup"

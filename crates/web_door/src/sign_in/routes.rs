@@ -10,6 +10,7 @@ use ceyx_contracts::generated::Uuid;
 use ceyx_http_server::{FoundRoute, Handler, InboundRequest, Reply, ReplyFuture};
 use ceyx_index::session::SessionIndex;
 use ceyx_roles::RoleGrants;
+use ceyx_sign_in::accipiter_token::AccipiterTokens;
 use ceyx_sign_in::attempt::{ArrivedAt, ProviderCalls, SignInAttempts, StartLimits};
 use ceyx_sign_in::session::{ConfiguredIssuers, SessionLimits, Sessions};
 use ceyx_storage::feed::FeedWriter;
@@ -48,6 +49,8 @@ pub struct SignInRoutes<'a, 'feed> {
     pub entries: &'a [SignInEntry],
     /// The limits of starting, which the entries share (SGN-3.19).
     pub limits: &'a Mutex<StartLimits>,
+    /// Whether Accipiter takes a new access token (SGN-5.2).
+    pub accipiter: &'a dyn AccipiterTokens,
     /// Which group gives which role (SGN-6).
     pub grants: &'a RoleGrants,
     /// The index of sessions of the server (SGN-4.10).

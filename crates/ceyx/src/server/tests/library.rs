@@ -7,6 +7,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
+use ceyx_accipiter_client::Accipiter;
 use ceyx_clock_and_randomness::ManualClock;
 use ceyx_contracts::generated::HealthStorageState;
 use ceyx_http_server::{FoundRoute, Handler, InboundRequest, RequestBody, RequestHead, RouteFound};
@@ -15,7 +16,8 @@ use ceyx_web_door::admin::HealthPorts;
 use ceyx_web_door::route_table;
 use uuid::Uuid;
 
-use super::door::{door_on, get, json_body, signed_in};
+use super::accipiter::silent;
+use super::door::{door_with, get, json_body, signed_in};
 use super::{ProvedStore, folder};
 use crate::server::door::CountedDoor;
 use crate::server::handlers::ServerPorts;
@@ -24,21 +26,21 @@ use crate::server::shared::Shared;
 use crate::server::turns::turns_once;
 
 /// The table that makes the person of the tests an administrator.
-pub(super) const ADMINISTRATORS: &str = "\n[roles]\nadministrators = [\"bi-authors\"]\n";
+pub(in crate::server) const ADMINISTRATORS: &str = "\n[roles]\nadministrators = [\"bi-authors\"]\n";
 
 /// A server of the tests: its door, its state and its clock.
-pub(super) struct Running {
+pub(in crate::server) struct Running {
     /// The door.
-    pub(super) door: CountedDoor,
+    pub(in crate::server) door: CountedDoor,
     /// The state it shares.
-    pub(super) shared: &'static Shared,
+    pub(in crate::server) shared: &'static Shared,
     /// Its clock.
-    pub(super) clock: Arc<ManualClock>,
+    pub(in crate::server) clock: Arc<ManualClock>,
 }
 
 impl Running {
     /// Lets one complete round of the feeds pass.
-    pub(super) async fn round(&self) {
+    pub(in crate::server) async fn round(&self) {
         let before = self.shared.last_complete_round();
         self.clock.advance(Duration::from_secs(2));
         while self.shared.last_complete_round() == before {
@@ -47,7 +49,7 @@ impl Running {
     }
 
     /// The JSON body of the answer to `request`.
-    pub(super) async fn json(&self, request: InboundRequest) -> String {
+    pub(in crate::server) async fn json(&self, request: InboundRequest) -> String {
         let reply = format!("{:?}", self.door.handle(request).await);
         assert!(reply.contains("body: Json("), "{reply}");
         json_body(&reply)
@@ -67,7 +69,20 @@ pub(super) fn server_on(
     signs_in: bool,
     faulty: impl FnOnce(ProvedStore, &Arc<ManualClock>) -> ProvedStore,
 ) -> (Running, String) {
-    let (door, shared, script, clock) = door_on(folder, tables, faulty);
+    server_with(folder, tables, signs_in, (silent(), faulty))
+}
+
+/// The server of [`server_on`] with an Accipiter too.
+pub(in crate::server) fn server_with(
+    folder: &Path,
+    tables: &str,
+    signs_in: bool,
+    (accipiter, faulty): (
+        Arc<dyn Accipiter>,
+        impl FnOnce(ProvedStore, &Arc<ManualClock>) -> ProvedStore,
+    ),
+) -> (Running, String) {
+    let (door, shared, script, clock) = door_with(folder, tables, accipiter, faulty);
     let cookie = if signs_in {
         signed_in(&door, shared, &script)
     } else {
@@ -84,7 +99,7 @@ pub(super) fn server_on(
 }
 
 /// Runs `future` to its end on a runtime of its own.
-pub(super) fn block_on<F: std::future::Future>(future: F) -> F::Output {
+pub(in crate::server) fn block_on<F: std::future::Future>(future: F) -> F::Output {
     tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
@@ -93,7 +108,7 @@ pub(super) fn block_on<F: std::future::Future>(future: F) -> F::Output {
 }
 
 /// The request `POST target` of the person of `cookie` with the body `body`.
-pub(super) fn post(target: &str, cookie: &str, body: &str) -> InboundRequest {
+pub(in crate::server) fn post(target: &str, cookie: &str, body: &str) -> InboundRequest {
     let table = route_table().unwrap();
     let RouteFound::Route(route) = table.find("POST", target) else {
         panic!("POST {target} finds no route");
@@ -121,7 +136,7 @@ pub(super) fn post(target: &str, cookie: &str, body: &str) -> InboundRequest {
 }
 
 /// The request that creates the folder `name` at the top.
-pub(super) fn new_folder(cookie: &str, name: &str) -> InboundRequest {
+pub(in crate::server) fn new_folder(cookie: &str, name: &str) -> InboundRequest {
     let body = format!(
         "{{\"contract\":\"ceyx.library_request\",\"contract_version\":\"1.0.0\",\
          \"request\":\"create_folder\",\"name\":\"{name}\"}}"

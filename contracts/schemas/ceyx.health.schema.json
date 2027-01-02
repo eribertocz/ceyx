@@ -45,6 +45,35 @@
         }
       }
     },
+    "accipiter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "checked_at",
+        "version",
+        "supported"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "reachable",
+            "unreachable"
+          ]
+        },
+        "checked_at": {
+          "$ref": "common.schema.json#/$defs/instant"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+          "maxLength": 40
+        },
+        "supported": {
+          "type": "boolean"
+        }
+      }
+    },
     "storage": {
       "type": "object",
       "additionalProperties": false,

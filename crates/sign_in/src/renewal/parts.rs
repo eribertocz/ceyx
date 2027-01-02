@@ -16,8 +16,9 @@ use super::outcome::{HeldClaim, KeptRenewal, Renewal, WatchedClaim};
 use super::pauses::retry_pause;
 use super::renewals::Renewals;
 use super::tokens::renewed_tokens;
+use crate::accipiter_token::TokenAcceptance;
 use crate::attempt::{RefreshAnswer, refresh};
-use crate::session::SessionRecord;
+use crate::session::{SessionRecord, SessionTokens};
 
 /// What the first part of a renewal, made with the sessions held, leaves to do.
 #[derive(Debug)]
@@ -86,7 +87,11 @@ impl Renewals<'_> {
         let Current::Live(step, record) = self.of_the_entry(feed, memory, identifier).await? else {
             return Ok(RenewalStart::answered(Renewal::Ended));
         };
-        if !renewal_due(&record.tokens, self.sessions.steps.clock.wall_time()) {
+        let now = self.sessions.steps.clock.wall_time();
+        // While no new token may be sent, a renewal waits, as long as its token is still good.
+        let waits =
+            access_token_sendable(&record.tokens, now) && self.accipiter.takes_new().is_err();
+        if !renewal_due(&record.tokens, now) || waits {
             return Ok(RenewalStart::answered(Renewal::NotDue));
         }
         let claim = (record.tokens.generation, None);
@@ -243,10 +248,12 @@ impl Renewals<'_> {
                     return Ok(ProviderAnswered::Refused);
                 };
                 let now = steps.clock.wall_time();
+                let mut tokens = renewed_tokens(&record.tokens, answer, now)?;
+                tokens.acceptance = self.acceptance_of(&tokens).await;
                 Ok(ProviderAnswered::Renewed(KeptRenewal {
                     role,
                     groups,
-                    tokens: renewed_tokens(&record.tokens, answer, now)?,
+                    tokens,
                 }))
             }
             RefreshAnswer::Unreachable
@@ -261,6 +268,17 @@ impl Renewals<'_> {
             }
             RefreshAnswer::Refused | RefreshAnswer::Unreachable => Ok(ProviderAnswered::Refused),
         }
+    }
+
+    /// Whether Accipiter takes the renewed access token of `tokens`; the line of the log says why
+    /// not (SGN-5.2). One the brake keeps from leaving is found out at its first use (SGN-5.7).
+    async fn acceptance_of(&self, tokens: &SessionTokens) -> TokenAcceptance {
+        let checked = self.accipiter.check(&tokens.access_token).await;
+        let checked = checked.unwrap_or_default();
+        if let Some(refusal) = checked.refusal {
+            refusal.log(None);
+        }
+        checked.acceptance
     }
 
     /// The last part of a renewal: the session `identifier` as `asked`, the answer of the provider,

@@ -269,7 +269,7 @@ pub(crate) fn values(laboratory: &Laboratory, call: &Call) -> Result<Answer, Pro
         reference_time: session
             .as_ref()
             .map_or(&asked_at, |session| &session.reference_time),
-        columns: &model::meaning_of(&columns),
+        columns: &model::meaning_of(&columns).to_string(),
         rows: built.rows,
         fingerprint: &built.fingerprint,
     };

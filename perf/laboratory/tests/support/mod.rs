@@ -255,6 +255,11 @@ fn from_base64url(text: &str) -> Vec<u8> {
         .collect()
 }
 
+/// The bytes that `jws` signs, before anyone reads them.
+pub fn payload_of(jws: &str) -> Vec<u8> {
+    from_base64url(jws.split('.').nth(1).unwrap())
+}
+
 /// The receipt that `jws` signs, when the key of `keys` it names signed it.
 pub fn verified(jws: &str, keys: &Value) -> Option<Value> {
     let parts: Vec<&str> = jws.split('.').collect();

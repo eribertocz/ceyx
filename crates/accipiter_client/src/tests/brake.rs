@@ -36,12 +36,14 @@ async fn sgn_5_7_test_case_33_after_ten_refused_tokens_no_new_one_is_sent_for_a_
     // The oldest is 5 s old: when it leaves the window there is room again.
     assert_eq!(failure.retry_after_seconds().unwrap().get(), 55);
     assert_eq!(laboratory.requests("capabilities").await, 10);
+    assert_eq!(client.takes_new_tokens(right.brake), Err(failure));
     // A token Accipiter accepted goes on, and so does a call without one.
     assert!(client.capabilities(&caller("right")).await.outcome.is_ok());
     assert!(client.ready().await.outcome.is_ok());
     clock.advance(Duration::from_millis(54_999));
     assert!(client.capabilities(&right).await.outcome.is_err());
     clock.advance(Duration::from_millis(1));
+    assert_eq!(client.takes_new_tokens(right.brake), Ok(()));
     assert!(client.capabilities(&right).await.outcome.is_ok());
 }
 

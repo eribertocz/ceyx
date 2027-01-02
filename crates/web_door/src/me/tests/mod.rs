@@ -22,6 +22,7 @@ use ceyx_http_server::{
 };
 use ceyx_index::session::{SessionEntry, SessionIndex, SessionPerson};
 use ceyx_roles::{Groups, Role};
+use ceyx_sign_in::accipiter_token::TokenAcceptance;
 use ceyx_sign_in::attempt::SecretText;
 use ceyx_sign_in::session::{ConfiguredIssuers, SessionRecord, SessionTokens};
 use ceyx_storage::feed::{FeedWriter, Version};
@@ -228,7 +229,9 @@ impl Server {
                 refresh_token: None,
                 access_expires: None,
                 generation: TokenGeneration::FIRST,
+                acceptance: TokenAcceptance::Accepted,
             },
+            openings: Vec::new(),
         };
         let step = record.step().unwrap();
         self.steps()

@@ -35,14 +35,18 @@ impl Key {
         })
     }
 
-    /// The JWS of `payload`, in compact form, whose header says `media_type` and that the key
-    /// `identifier` signed it.
-    pub(crate) fn sign_as(&self, identifier: &str, media_type: &str, payload: &Value) -> String {
-        let header = json!({"alg": "EdDSA", "kid": identifier, "typ": media_type});
-        // `serde_json` keeps the members in the order of the canonical form (RFC 8785).
-        let mut jws = base64url(header.to_string().as_bytes());
+    /// The header, in base64url, of a JWS of the type `media_type` by this key.
+    pub(crate) fn header(&self, media_type: &str) -> String {
+        let header = json!({"alg": "EdDSA", "kid": self.identifier, "typ": media_type});
+        base64url(header.to_string().as_bytes())
+    }
+
+    /// The JWS of `payload`, in compact form, with `header`, one of [`Key::header`].
+    pub(crate) fn sign_with(&self, header: &str, payload: &[u8]) -> String {
+        let mut jws = String::with_capacity(header.len() + payload.len() * 4 / 3 + 128);
+        jws.push_str(header);
         jws.push('.');
-        jws.push_str(&base64url(payload.to_string().as_bytes()));
+        jws.push_str(&base64url(payload));
         let signature = self.pair.sign(jws.as_bytes());
         jws.push('.');
         jws.push_str(&base64url(signature.as_ref()));
@@ -51,7 +55,8 @@ impl Key {
 
     /// The JWS of `payload` signed by the key itself.
     pub(crate) fn sign(&self, media_type: &str, payload: &Value) -> String {
-        self.sign_as(&self.identifier, media_type, payload)
+        // `serde_json` keeps the members in the order of the canonical form (RFC 8785).
+        self.sign_with(&self.header(media_type), payload.to_string().as_bytes())
     }
 }
 
@@ -63,21 +68,37 @@ fn public_text(pair: &Ed25519KeyPair) -> String {
 /// The digits of base64url (RFC 4648, section 5).
 const DIGITS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 
+/// The two digits of each twelve bits, so that three bytes are two reads.
+static PAIRS: [[u8; 2]; 4_096] = pairs();
+
+/// The two digits of each twelve bits.
+const fn pairs() -> [[u8; 2]; 4_096] {
+    let mut pairs = [[0; 2]; 4_096];
+    let mut bits = 0;
+    while bits < pairs.len() {
+        pairs[bits] = [DIGITS[bits >> 6], DIGITS[bits & 0x3F]];
+        bits += 1;
+    }
+    pairs
+}
+
 /// `bytes` in base64url without padding.
 pub(crate) fn base64url(bytes: &[u8]) -> String {
-    // The digits of three bytes, each of six bits.
     let digits = |group: [u8; 3]| {
         let group = u32::from_be_bytes([0, group[0], group[1], group[2]]);
-        [18, 12, 6, 0].map(|shift| DIGITS[(group >> shift & 0x3F) as usize])
+        let first = PAIRS[(group >> 12) as usize];
+        let second = PAIRS[(group & 0xFFF) as usize];
+        [first[0], first[1], second[0], second[1]]
     };
-    let mut text = Vec::with_capacity(bytes.len().div_ceil(3) * 4);
     let (groups, rest) = bytes.as_chunks::<3>();
-    for group in groups {
-        text.extend_from_slice(&digits(*group));
+    let mut text = vec![0; bytes.len().div_ceil(3) * 4];
+    let (written, _) = text.as_chunks_mut::<4>();
+    for (group, place) in groups.iter().zip(written.iter_mut()) {
+        *place = digits(*group);
     }
-    if let Some(first) = rest.first() {
-        let written = digits([*first, rest.get(1).copied().unwrap_or(0), 0]);
-        text.extend(written.into_iter().take(rest.len() + 1));
+    if let (Some(first), Some(last)) = (rest.first(), written.last_mut()) {
+        *last = digits([*first, rest.get(1).copied().unwrap_or(0), 0]);
+        text.truncate(groups.len() * 4 + rest.len() + 1);
     }
     // Every digit is ASCII.
     String::from_utf8(text).unwrap_or_default()
