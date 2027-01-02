@@ -15,8 +15,8 @@ Units: 1 KB is 1 000 bytes and 1 MB is 1 000 KB (sizes on the wire and in the br
 
 - **PRF-1.1.** Each budget of this section is absolute and is measured as PRF-7.3 says: on the
   reference machine of PRF-2, with the fixtures of PRF-2, against the test implementation of
-  Accipiter (PRF-2.12), which answers in 0 ms. The time of Accipiter is therefore zero and nothing
-  is subtracted. "Median" is the median of 5 runs; a percentile is taken over the number of
+  Accipiter (PRF-2.12), which answers in at most 2 ms. That time counts against Ceyx: nothing is
+  subtracted. "Median" is the median of 5 runs; a percentile is taken over the number of
   samples its row states. "60 frames per second" means: during the scripted movement at least
   95 % of the frames take 16.7 ms or less and no frame takes more than 50 ms.
 - **PRF-1.2.** The budgets, with the event that starts and the event that ends each measurement,
@@ -73,7 +73,10 @@ Units: 1 KB is 1 000 bytes and 1 MB is 1 000 KB (sizes on the wire and in the br
 | PRF-2.11 | Reference map | 1 000 000 points (latitude, longitude, one metric, one field of 8 members used for color), with a filter that leaves exactly 250 000 and one that leaves exactly 50 000 |
 
 - **PRF-2.12.** The test implementation of Accipiter serves the fixtures from results built
-  beforehand, each with a valid receipt signed by a test key, and answers in 0 ms. It states the
+  beforehand, each with a valid receipt signed by a test key. Its own time is at most 2 ms on the
+  reference server: the 95th percentile of the queries of Dashboard B, 50 at once, from the first
+  byte of the question to the last one of the answer, the median of 5 runs. Most of it is the
+  signature of the receipt, which is made for each answer as Accipiter makes it. It states the
   limits of Accipiter's defaults in its capabilities (Accipiter LIM-4.2 and Accipiter LIM-4.3) unless a case
   says otherwise.
 - **PRF-2.13.** A fixture or a reference machine changes only through a pull request approved by
@@ -115,8 +118,8 @@ Units: 1 KB is 1 000 bytes and 1 MB is 1 000 KB (sizes on the wire and in the br
   that goes over. A chunk's size is the sum of the files the browser loads when the chunk starts,
   its scripts and its style sheets, each compressed with Brotli at quality 11; 1 KB is 1 000
   bytes. A font file (`.woff2`, `.woff`, `.ttf`, `.otf`) is never counted: the browser fetches it
-  only when a character of its `unicode-range` is drawn. A chunk of the build that no row names
-  fails `size-budget`:
+  only when a character of its `unicode-range` is drawn. A chunk of the build that neither a row nor
+  PRF-3.25 names fails `size-budget`:
 
 | ID | Chunk | Budget |
 |---|---|---|
@@ -131,7 +134,13 @@ Units: 1 KB is 1 000 bytes and 1 MB is 1 000 KB (sizes on the wire and in the br
 
 - **PRF-3.25.** A chunk other than the entry is loaded only when a visible panel or the screen
   the person opened needs it. A test reads the network log of opening Dashboard A and fails when
-  a file of PRF-3.18 to PRF-3.24 is asked.
+  a file of PRF-3.18 to PRF-3.24 is asked. The texts of each interface language other than English
+  are one chunk, of at most 20 KB, asked when the interface is shown in that language and never
+  otherwise. English stays in the entry: it is the language in which the page says that something did not arrive. At the start the language is known from the browser
+  (NAV-6.5) before any answer, so its texts are asked beside the first requests, never after them,
+  and nothing is drawn in English first. In Preferences and on the switch of Sign-in the texts are
+  prepared when a pointer or the focus reaches the choice. When they do not arrive, the language
+  stays as it was and the failure is shown as that of a screen whose chunk did not arrive.
 - **PRF-3.26.** No task on the main thread of the browser lasts more than 50 ms during a load,
   a filter change or a scroll. Decoding a result that travels as Arrow (PRF-3.15), reducing the
   points of a line (VIS-9.3) and preparing the buffers of a map run in a worker, with buffers
@@ -320,6 +329,8 @@ Units: 1 KB is 1 000 bytes and 1 MB is 1 000 KB (sizes on the wire and in the br
 | 34 | 500 open sessions on one server for one minute | 4 news requests, not 2 000 | PRF-6.19 |
 | 35 | A count of instructions 11 % above its committed value | `speed-budgets` fails | PRF-7.2 |
 | 36 | Screen mode for 4 h | Memory, nodes, listeners and connections within 10 % of their values at minute 10 | PRF-7.4 |
+| 37 | The test implementation of Accipiter takes 1.999 ms; 2.001 ms | Passes; `speed-absolute` fails | PRF-2.12 |
+| 38 | A page opened in Spanish; one in English | The texts in Spanish asked beside the first requests, and no word in English drawn; no file of another language asked | PRF-3.25 |
 
 ## To verify
 

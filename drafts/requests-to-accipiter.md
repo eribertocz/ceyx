@@ -42,7 +42,7 @@ Ceyx does not compute these (PRI-2); it shows them when the model gives them:
 2. **Irregular hierarchies**, of parent and child, such as a chart of accounts, with their totals.
 
 Already in Menura, so not asked: running totals, moving windows and ranking (1.5.0), and subtotals of
-several levels in one request (1.8.0). Planned there: statement rows (F39, 1.10.0); Ceyx also needs from
+several levels in one request (1.8.0). Planned there: statement rows (F39, once the maintainer approves it); Ceyx also needs from
 it a fixed order of the rows and the sign with which each is shown.
 
 ### P-3 (for Menura): a structured filter in the query
