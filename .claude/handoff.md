@@ -7,7 +7,7 @@ of **0.5.0 "First figure"**. The version is specified: review it, fix the gaps, 
 
 1. Read `AGENTS.md`, this page, `.claude/lessons.md` and `spec/status.md` ("Plan of 0.5.0").
 2. Read the neighbors (below), #614 and eribertocz/ornis#28.
-3. Follow the sessions of #880, #909 and #922, and review each pull request.
+3. Follow the sessions of #924 (it repairs `main`), #880 and #909, in that order, and review each pull request.
 4. Of wave 3 only #900 has not started: it waits for #893 (`spec/status.md`).
 
 ## Where everything is
@@ -29,8 +29,8 @@ of **0.5.0 "First figure"**. The version is specified: review it, fix the gaps, 
 | Wave | State |
 |---|---|
 | 1 | Merged: #858, #861, #868, #872 and #884 |
-| 2 | Merged: #881, #887, #895 and #901. #907 (#906). #880 KPI card: built (#893), takes the new style, approved on 2027-01-01 (`spec/kpi-style`); then the yes to the real screen |
-| 3 | Merged: #910 planner. #909 publishing: built, #912. #922 viewing (in the place of #921, #915 and #898): built, #920. #914 repaired `main`, red after #913. #900 the folder trees waits for #893 |
+| 2 | Merged: #881, #887, #895 and #901. #907 (#906). #880 KPI card: built, green and with the yes to the real screen of 2027-01-02 (#893, `spec/kpi-style`); it merges after #924 |
+| 3 | Merged: #910 planner. #922 viewing (#920). #909 publishing: built, #912, pushed after #893. #914 and #924 repair `main`. #900 the folder trees waits for #893, and takes `drafts/issues-0.5.0/one-language.md` |
 | 4 | Drafts `dashboard`, `library-screens`; #864 "One form", created and not approved |
 | 5 | Drafts `simple`, `whole-path` |
 
@@ -43,9 +43,8 @@ one pull request (`.github/approved-issues.txt`, and `.github/paired-branches.tx
 
 ## Waiting for the maintainer
 
-- The real screen of the KPI card (#893). Its sketch, https://claude.ai/artifact/Gc25QxWkLHX7QtWqfWDBLW, and every other
-  one of 0.5.0 have their yes, as a base to go beyond. The last was that of the thumbnails,
-  2026-12-29. Each real screen still needs its own yes (FLU-6.7).
+- Nothing of #893, whose real screen has its yes. Every sketch of 0.5.0 has its yes, as a base to go beyond;
+  each real screen still needs its own (FLU-6.7).
 - The package `ceyx` made public on GitHub. Then tell `ornis` on #614 that 0.4.0 can be used.
 - The result of the two commands that verify the signature of 0.4.0 (`docs/installation.md`).
 - The check `changes` made a required check of `main`.
