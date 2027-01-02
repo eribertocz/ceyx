@@ -33,7 +33,6 @@ VERSION_0_4_0 = (0, 4, 0)
 BEFORE_0_4_0 = (
     (re.compile(r"^listen_port = (\d+)$", re.MULTILINE), r'listen = "127.0.0.1:\1"'),
     (re.compile(r'^\[\[identity\.issuers\]\]\nid = "people"$', re.MULTILINE), "[identity]"),
-    (re.compile(r"^\[accipiter\]\naddress = ", re.MULTILINE), "[accipiter]\nresource = "),
 )
 ROLES = re.compile(r"^\[roles\]\n(?:.+\n)*", re.MULTILINE)
 # STO-12.8: a change on one server is seen on the others within this time.

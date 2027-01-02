@@ -1,14 +1,14 @@
 //! The bytes of an answer that a handler sends as they come: an event stream (CON-33.6), or the lines
-//! of a download (CON-67.7).
+//! of a download (CON-67.7), or the frames of a panel call (CON-32.1).
 
 use std::fmt;
 use std::task::{Context, Poll};
 
 use tokio::sync::mpsc;
 
-/// The most messages of an event stream that wait to be written; a sender that sends one more
+/// The most messages of an event stream, or of a download, that wait to be written; a sender that sends one more
 /// waits until the connection takes one.
-const WAITING_MESSAGES: usize = 16;
+pub(crate) const WAITING_MESSAGES: usize = 16;
 
 /// What became of a message sent to an event stream.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -36,7 +36,7 @@ impl EventSender {
     }
 
     /// Sends `message`, the bytes of one or more whole messages of the stream, waiting while
-    /// [`WAITING_MESSAGES`] messages wait to be written. An empty message writes nothing.
+    /// as many messages as the answer holds wait to be written. An empty message writes nothing.
     pub async fn send(&self, message: Vec<u8>) -> Delivery {
         if self.0.is_closed() {
             return Delivery::Closed;
@@ -78,7 +78,12 @@ impl EventStream {
     /// A new event stream, and the sender the handler keeps.
     #[must_use]
     pub fn channel() -> (EventSender, Self) {
-        let (sender, receiver) = mpsc::channel(WAITING_MESSAGES);
+        Self::holding(WAITING_MESSAGES)
+    }
+
+    /// As [`Self::channel`], where at most `messages` messages wait to be written.
+    pub(crate) fn holding(messages: usize) -> (EventSender, Self) {
+        let (sender, receiver) = mpsc::channel(messages);
         let stream = Self {
             messages: receiver,
             places: Vec::new(),

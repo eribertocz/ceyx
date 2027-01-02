@@ -8,7 +8,7 @@
 
 [server]
 accipiter_client = { lines = 99.68, regions = 95.77 }
-activity_log = { lines = 89.11, regions = 84.97 }
+activity_log = { lines = 95.0, regions = 90.1 }
 archive = { lines = 92.78, regions = 91.71 }
 arrow = { lines = 99.38, regions = 96.04 }
 ceyx = { lines = 94.73, regions = 90.9 }
@@ -19,8 +19,8 @@ context_calculations = { lines = 98.99, regions = 98.21 }
 contracts = { lines = 100.0, regions = 99.78 }
 crypto = { lines = 100.0, regions = 97.8 }
 dates = { lines = 100.0, regions = 94.25 }
-delivery = { lines = 97.2, regions = 95.5 }
-events = { lines = 94.88, regions = 92.05 }
+delivery = { lines = 97.5, regions = 96.0 }
+events = { lines = 97.5, regions = 95.3 }
 http_client = { lines = 96.41, regions = 96.46 }
 http_server = { lines = 97.79, regions = 96.56 }
 images = { lines = 95.84, regions = 92.07 }
@@ -32,11 +32,11 @@ planner = { lines = 98.19, regions = 95.96 }
 receipt_check = { lines = 99.06, regions = 96.03 }
 roles = { lines = 99.29, regions = 99.49 }
 sign_in = { lines = 100.0, regions = 96.88 }
-storage = { lines = 96.11, regions = 91.59 }
+storage = { lines = 96.6, regions = 92.5 }
 telemetry = { lines = 96.32, regions = 95.38 }
 text = { lines = 100.0, regions = 100.0 }
-viewing = { lines = 85.0, regions = 80.0 }
-web_door = { lines = 95.27, regions = 92.44 }
+viewing = { lines = 94.0, regions = 92.4 }
+web_door = { lines = 96.5, regions = 93.9 }
 
 [browser]
 administration = { lines = 100.0, branches = 100.0 }

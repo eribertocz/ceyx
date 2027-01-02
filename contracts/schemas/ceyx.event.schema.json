@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://ceyx.invalid/contracts/ceyx.event.schema.json",
-  "title": "`ceyx.event` (CON-14), the events of 0.3.0 (CON-14.11, CON-14.13)",
+  "title": "`ceyx.event` (CON-14), the events of 0.5.0 (CON-14.11, CON-14.13, CON-14.14)",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -32,7 +32,9 @@
         "session_ended",
         "resync",
         "library_changed",
-        "read_only_changed"
+        "read_only_changed",
+        "version_published",
+        "data_published"
       ]
     },
     "at": {
@@ -73,6 +75,44 @@
     },
     "read_only": {
       "type": "boolean"
+    },
+    "published": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dashboard",
+        "version"
+      ],
+      "properties": {
+        "dashboard": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "version": {
+          "$ref": "common.schema.json#/$defs/identity"
+        }
+      }
+    },
+    "newer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "open",
+        "changed"
+      ],
+      "properties": {
+        "open": {
+          "type": "string",
+          "minLength": 22,
+          "maxLength": 22
+        },
+        "changed": {
+          "enum": [
+            "data",
+            "model",
+            "both"
+          ]
+        }
+      }
     }
   },
   "allOf": [
@@ -144,6 +184,54 @@
         "not": {
           "required": [
             "read_only"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "event"
+        ],
+        "properties": {
+          "event": {
+            "const": "version_published"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "published"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "published"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "event"
+        ],
+        "properties": {
+          "event": {
+            "const": "data_published"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "newer"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "newer"
           ]
         }
       }

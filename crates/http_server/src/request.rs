@@ -26,7 +26,8 @@ impl RequestHead {
     }
 
     /// The value of the only header line named `name`: `None` when there is none or several.
-    pub(crate) fn only_value(&self, name: &'static str) -> Option<&[u8]> {
+    #[must_use]
+    pub fn only_value(&self, name: &'static str) -> Option<&[u8]> {
         let mut values = self.values(name);
         let first = values.next()?;
         values.next().is_none().then_some(first)

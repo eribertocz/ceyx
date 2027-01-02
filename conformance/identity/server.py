@@ -96,7 +96,7 @@ class Server:
             f"[roles]\nreaders = [{self.readers()}]\n\n"
             '[keys]\nsessions = [{ env = "SESSION_KEY" }]\n'
             'signing = [{ env = "SIGNING_KEY" }]\n\n'
-            f'[accipiter]\naddress = "{ACCIPITER_ADDRESS}"\n'
+            f'[accipiter]\nresource = "{ACCIPITER_ADDRESS}"\n'
         )
 
     def environment(self):

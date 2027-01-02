@@ -61,7 +61,9 @@ impl SignInRoutes<'_, '_> {
     /// Signs in the person of the provider's answer to `request`, which arrived at the return
     /// address of `entry`: the kept place and the session cookie, once `sign_in` is recorded
     /// (ROL-7.1, CON-15.4); when it cannot be, the new session is ended again and the return answers
-    /// `CYX_ACT_UNAVAILABLE`.
+    /// `CYX_ACT_UNAVAILABLE`. Before the session, Accipiter is asked whether it takes the access token
+    /// (SGN-5.2); while its brake lets no new one out, the return answers `CYX_SIGN_TOO_MANY_FAILURES`
+    /// (SGN-5.7).
     async fn signed_in(
         &self,
         entry: &SignInEntry,
@@ -78,7 +80,14 @@ impl SignInRoutes<'_, '_> {
             .map_err(|failure| person_refused(failure, are_stated))?;
         let device = device_kind(&request.head);
         let kind = SessionsSessionKind::Person;
+        let checked = self.accipiter.check(&accepted.tokens.access_token).await;
+        let checked = checked.map_err(Refused::answered)?;
+        if let Some(refusal) = checked.refusal {
+            // The person has a session but no data (SGN-5.2).
+            refusal.log(Some(request.request_id));
+        }
         let new = NewSession::at_sign_in(&person, &token, accepted.tokens, kind, device);
+        let new = new.with_acceptance(checked.acceptance);
         let mut feed = self.feed.lock().await;
         let mut memory = self.memory.lock().await;
         let created = self

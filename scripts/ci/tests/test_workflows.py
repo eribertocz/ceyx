@@ -767,17 +767,20 @@ class WorkflowsTest(unittest.TestCase):
     def test_prf_2_6_eng_4_1_the_night_makes_the_fixtures_on_macos_and_on_windows(self):
         body = jobs(workflow("full-matrix.yml"))["platforms"]
         self.assertIn("        os: [macos-15-intel, macos-15, windows-2025]\n", body)
-        [step] = [part for part in body.split("\n      - ") if "ceyx-perf-fixtures" in part]
-        self.assertIn(" -- compare perf/counts/fixtures.json", step)
+        [step] = [part for part in body.split("\n      - ")
+                  if " -- compare perf/counts/fixtures.json" in part]
+        self.assertIn("--package ceyx-perf-fixtures", step)
         self.assertNotIn("if:", step)
         # The server is built and tested only on macOS, and not when a push already passed it.
         for command in ("cargo build --locked", "cargo test --locked --all-targets --no-fail-fast"):
             self.assertIn(f"{MACOS_AT_NIGHT}        run: {command}\n", body + "\n")
 
     def test_prf_2_12_no_job_tests_the_workspace_without_the_laboratory(self):
-        """The tests of the server start it by the path in `CEYX_LABORATORY`, on every platform."""
+        """The tests of the server start it by the path in `CEYX_LABORATORY`, on every platform,
+        and the program `fixtures` beside it."""
         build = ("cargo build --locked --release --manifest-path perf/Cargo.toml"
-                 " --target-dir target/perf --package ceyx-perf-laboratory")
+                 " --target-dir target/perf ")
+        programs = ("--package ceyx-perf-laboratory", "--package ceyx-perf-fixtures")
         path = ("          CEYX_LABORATORY: ${{ github.workspace }}/target/perf/release/laboratory"
                 "${{ runner.os == 'Windows' && '.exe' || '' }}\n")
         found = set()
@@ -790,7 +793,9 @@ class WorkflowsTest(unittest.TestCase):
                         continue
                     found.add((workflow_file.name, job))
                     with self.subTest(workflow=workflow_file.name, job=job):
-                        self.assertTrue(any(build in before for before in steps[:place]))
+                        built = " ".join(before for before in steps[:place] if build in before)
+                        for program in programs:
+                            self.assertRegex(built, rf"{program}(?![\w-])")
                         self.assertIn(path, raw[place] + "\n")
                         self.assertIn("            target\n", body)
                         self.assertIn("'perf/Cargo.lock') }}\n", body)

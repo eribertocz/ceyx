@@ -87,7 +87,7 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 | `DELETE /opens/{open}/calls/{call}/asks/{ask}` | — | 204 always (CON-9.5) | Its owner | 0.5.0 |
 | `POST /opens/{open}/exports` | `ceyx.export_request` | A download address, or `export` and `state` (CON-11.8), 202 | `export` | 0.8.0 |
 | `GET /exports/{export}`; `DELETE /exports/{export}` | — | `state` and, when ready, a download address; 204 | Its owner | 0.8.0 |
-| `GET /opens/{open}/receipt`; `POST /receipts/verify`; `POST /receipts/compare` | As RCT-4 | As RCT-4 | `receipt` | 0.5.0; the last two 0.8.0 |
+| `GET /opens/{open}/receipt`; `POST /receipts/verify`; `POST /receipts/compare` | As RCT-4 | As RCT-4 | `receipt` | 0.8.0 |
 | `GET /events` | — | The event stream (CON-33) | — | 0.2.0 |
 | `GET /model/…` and `POST /model/…` | CON-35 | CON-35 | `model_explorer`; with `edit` also from the editor | 0.10.0 |
 | `GET /activity` (`person`, `object`, `act`, `outcome`, `from`, `to`, `after`) | — | List of `ceyx.activity_record` | `activity`; one's own with `own_activity` | 0.3.0 |
@@ -428,7 +428,7 @@ same documents (CON-1.10); nothing here adds a field to a contract.
 | Code | When | Class | Message | Rule |
 |---|---|---|---|---|
 | `CYX_HTTP_ROUTE_NOT_FOUND` | A path or a method that is not in CON-27 or CON-28, a file of `/assets`, `/brand`, `/contracts` or `/tokens` that does not exist, or a `{session}` of CON-44.3 that is not one of the person's own live sessions | `not_found` | Not found. | CON-26.5 |
-| `CYX_HTTP_HEADER_MISSING` | A request to `/api` without a valid `Ceyx-Request` | `not_allowed` | This request lacks a required header. | CON-29.1 |
+| `CYX_HTTP_HEADER_MISSING` | A request to `/api` without a valid `Ceyx-Request`, or a panel call without a valid `Ceyx-Call` (CON-32.1) | `not_allowed` | This request lacks a required header. | CON-29.1 |
 | `CYX_HTTP_ORIGIN` | A request with a cookie that comes from another origin | `not_allowed` | This request came from another site. | CON-29.3 |
 | `CYX_HTTP_PARAMETER_INVALID` | A parameter of a list or a search address that is unknown, repeated or outside its form | `invalid_document` | A parameter of this request is not valid. | CON-31.5 |
 | `CYX_HTTP_VERSION_UNSUPPORTED` | `Ceyx-Contract-Version` names a major the server does not support | `invalid_document` | This contract version is not supported. | CON-29.4 |

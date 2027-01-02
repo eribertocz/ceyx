@@ -11,11 +11,12 @@ Ceyx, the identity provider, the proxy, the service manager, the technical log a
 1. [The configuration](#1-the-configuration)
 2. [The keys of Ceyx](#2-the-keys-of-ceyx)
 3. [The identity provider](#3-the-identity-provider)
-4. [The proxy](#4-the-proxy)
-5. [Checking the installation](#5-checking-the-installation)
-6. [Verifying the files of a release](#6-verifying-the-files-of-a-release)
-7. [Running Ceyx as a service](#7-running-ceyx-as-a-service)
-8. [Backups](#8-backups)
+4. [Accipiter](#4-accipiter)
+5. [The proxy](#5-the-proxy)
+6. [Checking the installation](#6-checking-the-installation)
+7. [Verifying the files of a release](#7-verifying-the-files-of-a-release)
+8. [Running Ceyx as a service](#8-running-ceyx-as-a-service)
+9. [Backups](#9-backups)
 
 ## 1. The configuration
 
@@ -401,7 +402,36 @@ least one passed and the others are only unavailable, and reads those again unti
 (REL-5.7). Health shows the state of each (REL-5.8). When you take an entry away and restart, the
 sessions of its people end at their next use (REL-5.6).
 
-## 4. The proxy
+## 4. Accipiter
+
+Ceyx reads every figure from Accipiter, as the person who looks at it. From 0.5.0 the server needs it
+to show a dashboard.
+
+| Key | What to write | Rule |
+|---|---|---|
+| `accipiter.address` | The `https` address where the servers of Ceyx reach it | CFG-4.1 |
+| `accipiter.resource` | The identifier the access tokens name in `aud`; left out, it is the address | CFG-4.2, SGN-5.2 |
+| `accipiter.version` | The version installed. `ceyx check` refuses one this Ceyx was not tested with | CFG-4.3, ADM-4.1 |
+| `accipiter.invalid_token_brake` | The refused tokens in 60 seconds after which no new one is sent, 10 by default | CFG-3.18, SGN-5.7 |
+
+This version was tested with Accipiter 0.9.0 (`compatibility.json`, CIN-5.1). Health shows the version it
+found, whether it is one of those, and whether Accipiter is reachable now (ADM-3.12).
+
+- **Ready.** A server is "not ready" until Accipiter answered it once, and becomes ready by itself
+  (ADM-6.16). When Accipiter goes down later the server stays ready: the library still answers, and Health
+  says which neighbor is down (ADM-4.3). Without `accipiter.address` the server is ready, and no
+  dashboard opens.
+- **The access token.** It names `accipiter.resource` in `aud` and lives at most one hour (SGN-5.2). A
+  person whose token does not enters without data, and the technical log has the reason:
+  `accipiter_token_refused.audience`, `.expired`, `.too_long`, `.not_readable` or `.by_accipiter`.
+- **The limits of each person.** Give each person, in the lane of screens, at least 600 requests per minute
+  and 16 at once (ADM-9.1): Ceyx keeps the queries of a person inside the limits it reads from their
+  capabilities (PRF-6.15), so smaller ones make a large dashboard slower and never make it fail.
+- **The wait of a lane.** Keep `queue_wait_seconds` at 10 or less. Ceyx waits for a result the time limit of
+  the lane, plus 10 seconds of queue, plus 5 (PRF-4.4): with a longer queue it gives up on a query that
+  Accipiter would still answer.
+
+## 5. The proxy
 
 Ceyx can face the browsers itself, or sit behind a proxy (ADM-8.3). In both cases the rules
 below hold.
@@ -450,7 +480,7 @@ When Ceyx sits behind a proxy, list the proxies it trusts for the client's addre
 the identity keys of at least one provider loaded included; neither needs a sign-in (ADM-6.1). A proxy that balances
 several servers sends traffic only to a server whose `/readyz` answers 200 (ADM-6.1).
 
-## 5. Checking the installation
+## 6. Checking the installation
 
 `ceyx check` validates a configuration without starting, one line per check and the detail
 only of what fails (ADM-2.3). From 0.2.0 it also reaches the issuer and checks its discovery
@@ -468,7 +498,7 @@ file of the other (REL-3.9). Servers of 0.3.0 and of 0.4.0 may serve one store a
 are replaced one by one (STO-11.7). Run `ceyx storage clean` and `ceyx storage check --repair`
 only after the last server of 0.3.0 stopped (ADM-7.16, ADM-7.9).
 
-## 6. Verifying the files of a release
+## 7. Verifying the files of a release
 
 From 0.4.0, every file of a release that is installed has its signature beside it:
 `<file>.sigstore.json`, a Sigstore bundle that says that the release workflow of this repository
@@ -527,7 +557,7 @@ The archive holds, with the program, the file `NOTICES`: every component the pro
 its version, its license and the text of that license (REL-1.3). The bill of materials
 `ceyx-<version>-<platform>.cdx.json` lists the same components for a tool to read (REL-1.4).
 
-## 7. Running Ceyx as a service
+## 8. Running Ceyx as a service
 
 A service manager starts `ceyx serve --config <file>` and watches the process. `ceyx version`
 prints the version of the program (REL-4.1).
@@ -575,7 +605,7 @@ NoNewPrivileges=true
 WantedBy=multi-user.target
 ```
 
-`ceyx backup` writes one file more, where you ask for it ([Backups](#8-backups)).
+`ceyx backup` writes one file more, where you ask for it ([Backups](#9-backups)).
 
 ### Whether it is ready
 
@@ -673,7 +703,7 @@ The name of a span is the route, as in the label `route`. Its attribute `ceyx.re
 identifier that every error shows the person and that the technical log names, so one leads to the
 other (ADM-6.15).
 
-## 8. Backups
+## 9. Backups
 
 `ceyx backup --config <file> --to <folder>` writes `ceyx-backup.zip` into a folder that exists; with
 `--archive <file>` you choose the file (REL-4.3). It runs while the servers serve (STO-11.4), and
@@ -681,7 +711,7 @@ never writes over a file: a second backup into the same folder is refused with
 `CYX_STO_ARCHIVE_EXISTS`, so give each backup a folder of its own.
 
 `ceyx backup` reads the same configuration as the server, so it needs the same variables. From a
-shell of `root`, with the file of variables of the [service](#7-running-ceyx-as-a-service) and as the
+shell of `root`, with the file of variables of the [service](#8-running-ceyx-as-a-service) and as the
 user that runs Ceyx:
 
 ```sh

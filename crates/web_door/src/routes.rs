@@ -94,7 +94,7 @@ macro_rules! web_door_routes {
             (Post, concat!($prefix, "/opens/{open}/exports"), V0_8),
             (Get, concat!($prefix, "/exports/{export}"), V0_8),
             (Delete, concat!($prefix, "/exports/{export}"), V0_8),
-            (Get, concat!($prefix, "/opens/{open}/receipt"), V0_5),
+            (Get, concat!($prefix, "/opens/{open}/receipt"), V0_8),
             (Post, concat!($prefix, "/receipts/verify"), V0_8),
             (Post, concat!($prefix, "/receipts/compare"), V0_8),
             (Get, concat!($prefix, "/events"), V0_2),

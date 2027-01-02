@@ -6,9 +6,9 @@ use std::fmt;
 use std::future::Future;
 use std::pin::Pin;
 
-use crate::event_stream::{EventSender, EventStream};
+use crate::event_stream::{EventSender, EventStream, WAITING_MESSAGES};
 
-/// What writes the bytes of a download, to its end or until its answer is closed.
+/// What writes the bytes of a download or the frames of a panel call, to its end or until its answer is closed.
 pub struct DownloadWork(Pin<Box<dyn Future<Output = ()> + Send>>);
 
 impl DownloadWork {
@@ -16,6 +16,29 @@ impl DownloadWork {
     /// what it was waiting for, as a read of the store, is given up, and nothing more begins.
     pub async fn run(self) {
         self.0.await;
+    }
+
+    /// The bytes that `write` gives to the sender, of which at most `waiting` messages wait to be
+    /// written, and the work that writes them while the answer is open.
+    pub(crate) fn writing<Work>(
+        waiting: usize,
+        write: impl FnOnce(EventSender) -> Work,
+    ) -> (EventStream, Self)
+    where
+        Work: Future<Output = ()> + Send + 'static,
+    {
+        let (sender, stream) = EventStream::holding(waiting);
+        let answer = sender.again();
+        let bytes = write(sender);
+        let work = async move {
+            // The answer is looked at first, so that nothing begins once it is closed.
+            tokio::select! {
+                biased;
+                () = answer.closed() => {}
+                () = bytes => {}
+            }
+        };
+        (stream, Self(Box::pin(work)))
     }
 }
 
@@ -71,22 +94,12 @@ impl Download {
         if !plain {
             return None;
         }
-        let (sender, stream) = EventStream::channel();
-        let answer = sender.again();
-        let writing = write(sender);
-        let work = async move {
-            // The answer is looked at first, so that nothing begins once it is closed.
-            tokio::select! {
-                biased;
-                () = answer.closed() => {}
-                () = writing => {}
-            }
-        };
+        let (stream, work) = DownloadWork::writing(WAITING_MESSAGES, write);
         Some(Self {
             media_type: media_type.to_owned(),
             file_name: file_name.to_owned(),
             stream,
-            work: DownloadWork(Box::pin(work)),
+            work,
         })
     }
 

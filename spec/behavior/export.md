@@ -156,6 +156,7 @@ exports), PVT-7 and RCT-5.3.
   at most 120 characters before the extension. `Content-Disposition` is `attachment` with
   the name as RFC 6266 `filename*` (UTF-8) and an ASCII `filename`. The same rule names the
   members of a ZIP. The name is the same on every platform.
+  From 0.8.0 a letter also keeps the combining marks NFC leaves apart, as some scripts need.
 - **EXP-6.6.** Every answer of an export carries `Cache-Control: no-store`: no cache keeps
   it.
 - **EXP-6.7.** Asked, announced, downloaded. An Excel export and a background export answer

@@ -66,6 +66,9 @@ pub trait StreamCheck: Send {
     /// answer needs before the first rows are handed over (CON-10.16).
     fn columns(&self) -> Option<&[ResultColumn]>;
 
+    /// The rows that passed: once the stream ended well, all of them.
+    fn rows(&self) -> u64;
+
     /// Ends the stream, reads its receipt by `receipts` and gives the verdict (RCT-2.7).
     ///
     /// # Errors

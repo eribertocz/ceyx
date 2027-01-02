@@ -14,6 +14,7 @@ use crate::changes::{Change, changes_after};
 use crate::cursor::EventCursor;
 use crate::lifetimes::{SessionLifetimes, SessionTimes, has_come};
 use crate::log::{HeldSession, SessionAt, SessionLog};
+use crate::news::{KnownNews, ToldNews, events_of};
 use crate::read_only::mode_at_opening;
 use crate::replay::first_events;
 use crate::stream::{Stream, StreamNote, StreamSink};
@@ -30,7 +31,15 @@ pub(crate) struct SessionStreams {
     /// What the streams hold of the session.
     pub(crate) session: HeldSession,
     /// Each stream, by its number on this server.
-    pub(crate) streams: BTreeMap<u64, UnboundedSender<StreamNote>>,
+    pub(crate) streams: BTreeMap<u64, HeldStream>,
+}
+
+/// A stream as the registry holds it.
+pub(crate) struct HeldStream {
+    /// What tells it.
+    pub(crate) sender: UnboundedSender<StreamNote>,
+    /// What it was told of each opening that is behind.
+    pub(crate) told: ToldNews,
 }
 
 /// What the registry holds, behind its lock.
@@ -47,6 +56,8 @@ pub(crate) struct Held {
     pub(crate) acts_to_read: Vec<StepPlace>,
     /// When each session last received an event of the library about each folder (CON-14.13).
     pub(crate) library_sent: BTreeMap<(SequenceName, String), MonotonicInstant>,
+    /// The last news of Accipiter (CON-14.7).
+    pub(crate) news: Option<KnownNews>,
     /// Whether the server is read-only (ADM-6.6), as its streams were last told (REL-6.4).
     pub(crate) is_read_only: bool,
     /// The number of the next stream.
@@ -128,6 +139,7 @@ impl EventStreams {
             cursor: EventCursor::at(current.number),
             times: current.times,
             warned: None,
+            versions: BTreeMap::new(),
         };
         let registry = Arc::clone(self);
         tokio::spawn(async move {
@@ -164,8 +176,10 @@ impl EventStreams {
         if let Some(session) = held.sessions.get_mut(sequence) {
             session.session.times.last_used = last_used;
             let cursor = EventCursor::at(session.session.number);
-            for sender in session.streams.values() {
-                let _closed = sender.send(StreamNote::Reached(cursor, session.session.times));
+            for stream in session.streams.values() {
+                let _closed = stream
+                    .sender
+                    .send(StreamNote::Reached(cursor, session.session.times));
             }
         }
         Ok(())
@@ -178,8 +192,8 @@ impl EventStreams {
         let Ok(mut held) = self.lock() else { return };
         held.closing = true;
         for session in held.sessions.values() {
-            for sender in session.streams.values() {
-                let _closed = sender.send(StreamNote::Closing);
+            for stream in session.streams.values() {
+                let _closed = stream.sender.send(StreamNote::Closing);
             }
         }
     }
@@ -249,6 +263,7 @@ impl EventStreams {
     ) -> Result<(u64, bool), Failure> {
         self.refuse_when_full(sequence)?;
         let mut held = self.lock()?;
+        let held = &mut *held;
         let number = held.next_stream;
         held.next_stream = number.wrapping_add(1);
         if held.closing {
@@ -264,7 +279,15 @@ impl EventStreams {
         if current.number > session.session.number {
             session.session = current;
         }
-        session.streams.insert(number, sender);
+        // What is newer than an opening of the session is said again to each stream (CON-14.7).
+        let mut told = ToldNews::new();
+        let news = held.news.as_ref();
+        for event in news.map_or_else(Vec::new, |news| {
+            events_of(&session.session, news, &mut told)
+        }) {
+            let _closed = sender.send(StreamNote::Event(event));
+        }
+        session.streams.insert(number, HeldStream { sender, told });
         Ok((number, held.is_read_only))
     }
 
@@ -289,8 +312,8 @@ impl EventStreams {
             };
             let note = match change {
                 Change::Ended(cursor) => {
-                    for sender in session.streams.values() {
-                        let _closed = sender.send(StreamNote::Ended(cursor));
+                    for stream in session.streams.values() {
+                        let _closed = stream.sender.send(StreamNote::Ended(cursor));
                     }
                     held.sessions.remove(sequence);
                     return Ok(());
@@ -302,8 +325,8 @@ impl EventStreams {
                     note
                 }
             };
-            for sender in session.streams.values() {
-                let _closed = sender.send(note.clone());
+            for stream in session.streams.values() {
+                let _closed = stream.sender.send(note.clone());
             }
         }
         Ok(())

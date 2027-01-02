@@ -17,6 +17,7 @@ use crate::case::Case;
 use crate::check::Known;
 use crate::course::{Record, State};
 use crate::instant;
+use crate::queries::ReadBody;
 use crate::receipts::ReceiptKeys;
 use crate::seen::Watch;
 use crate::sessions::{Current, Sessions};
@@ -26,6 +27,8 @@ const MANIFEST: &str = "m-2026-11-28-01";
 
 /// A result ready to be answered.
 pub(crate) struct Prepared {
+    /// Its place among the results, which names its query.
+    pub(crate) place: usize,
     /// The question.
     pub(crate) question: Question,
     /// Its names: one in each fixture that asks it.
@@ -34,8 +37,8 @@ pub(crate) struct Prepared {
     pub(crate) rows: usize,
     /// The fingerprint of the result.
     pub(crate) fingerprint: String,
-    /// The meaning of its columns, as the receipt says it.
-    pub(crate) meaning: Value,
+    /// The meaning of its columns, as the receipt says it: a document in its canonical form.
+    pub(crate) meaning: String,
     /// Its bytes.
     pub(crate) bytes: ResultBytes,
 }
@@ -61,12 +64,35 @@ impl From<Built> for ResultBytes {
     }
 }
 
+/// The most bodies kept as read: more than the questions of every fixture.
+const MOST_BODIES: usize = 1_000;
+
+/// The bodies already read, whose bytes say the same each time.
+#[derive(Default)]
+pub(crate) struct Bodies(RwLock<HashMap<Bytes, ReadBody>>);
+
+impl Bodies {
+    /// What `body` asks, when it was read before.
+    pub(crate) fn of(&self, body: &Bytes) -> Option<ReadBody> {
+        let bodies = self.0.read().unwrap_or_else(PoisonError::into_inner);
+        bodies.get(body).cloned()
+    }
+
+    /// Keeps what `body` asks, while there is place.
+    pub(crate) fn keep(&self, body: &Bytes, read: &ReadBody) {
+        let mut bodies = self.0.write().unwrap_or_else(PoisonError::into_inner);
+        if bodies.len() < MOST_BODIES {
+            bodies.insert(body.clone(), read.clone());
+        }
+    }
+}
+
 /// What makes a computed result another one: its query, its "now", its time zone, the version of
 /// the model and the publication.
 #[derive(PartialEq, Eq, Hash)]
 pub(crate) struct Computed {
-    /// The canonical form of the query.
-    pub(crate) query: String,
+    /// The place of the result of the query.
+    pub(crate) query: usize,
     /// The "now".
     pub(crate) reference_time: String,
     /// The time zone.
@@ -79,6 +105,8 @@ pub(crate) struct Computed {
 pub(crate) struct Laboratory {
     /// The results, by the canonical form of their queries.
     results: HashMap<String, Arc<Prepared>>,
+    /// The bodies already read.
+    pub(crate) bodies: Bodies,
     /// What the case asks.
     case: Mutex<Case>,
     /// The keys of the receipts.
@@ -121,9 +149,10 @@ impl Laboratory {
             }
             let built = question.built()?;
             let prepared = Prepared {
+                place: results.len(),
                 rows: built.rows,
                 fingerprint: built.fingerprint.clone(),
-                meaning: model::meaning_of(&question.columns),
+                meaning: model::meaning_of(&question.columns).to_string(),
                 bytes: built.into(),
                 names: vec![question.name.clone()],
                 question,
@@ -141,6 +170,7 @@ impl Laboratory {
                 references: references(),
             },
             identifiers: AtomicU64::new(0),
+            bodies: Bodies::default(),
             case: Mutex::default(),
             keys: RwLock::new(ReceiptKeys::new().ok_or(no_key)?),
             sessions: Mutex::new(Sessions::new().ok_or(no_key)?),

@@ -1,11 +1,12 @@
 //! Each call of the port, as the requests of Accipiter's API that answer it.
 
 use ceyx_contracts::document::{Node, canonical_bytes};
+use ceyx_contracts::error::Failure;
 use ceyx_http_client::{Method, OpenAnswer, OutboundCall, ResultTimeLimit};
 use ceyx_text::collation::InterfaceLanguage;
 
 use crate::ask::{Ask, path_of};
-use crate::caller::{Caller, SessionTicket};
+use crate::caller::{BrakeShare, Caller, SessionTicket};
 use crate::capabilities::{PersonCapabilities, read_capabilities};
 use crate::catalog::Catalog;
 use crate::client::AccipiterClient;
@@ -15,10 +16,10 @@ use crate::failure::CallFailure;
 use crate::outcome::Called;
 use crate::port::{Accipiter, CallFuture};
 use crate::query::{
-    CompactReceipt, JsonResult, QueryAnswer, QueryRequest, RequestIdentifier, ResultFormat,
+    CompactReceipt, OfferedValues, QueryAnswer, QueryRequest, RequestIdentifier, ResultFormat,
     ResultStream, ValuesRequest,
 };
-use crate::result::read_result;
+use crate::result::{read_result, read_values};
 use crate::session::{News, OpenedSession, SessionOpening, opening_body, read_news, read_session};
 use crate::stream::ArrivingResult;
 
@@ -39,6 +40,10 @@ const MOST_CATALOG_READS: u32 = 3;
 const CURSOR_INVALID: &str = "ACC_DIS_CURSOR_INVALID";
 
 impl Accipiter for AccipiterClient {
+    fn takes_new_tokens(&self, share: BrakeShare) -> Result<(), Failure> {
+        self.brake.admit_new(share, self.clock.monotonic())
+    }
+
     fn ready(&self) -> CallFuture<'_, ()> {
         let ask = small(Method::Get, "/readyz", None);
         Box::pin(self.read(Ok(ask), |_| Some(())))
@@ -112,14 +117,14 @@ impl Accipiter for AccipiterClient {
         ticket: &'a SessionTicket,
         capabilities: &'a PersonCapabilities,
         values: &'a ValuesRequest,
-    ) -> CallFuture<'a, JsonResult> {
+    ) -> CallFuture<'a, OfferedValues> {
         let path = "/v1/values".to_owned();
         let call = result_call(capabilities);
         let ask = Ask::new(call, Method::Post, path, Some(caller))
             .in_session(ticket)
             .with_body(canonical_bytes(&values.body))
             .at_most(MOST_LARGE_BYTES);
-        Box::pin(self.read(Ok(ask), read_result))
+        Box::pin(self.read(Ok(ask), read_values))
     }
 
     fn receipt<'a>(

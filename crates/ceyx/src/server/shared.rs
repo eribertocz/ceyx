@@ -2,7 +2,7 @@
 //! store and the ports, the keys of the sessions, the index of sessions, the feed, the sessions
 //! held in memory and those kept renewed, the issuers, the event streams, the recorder of the
 //! activity log, the metrics, the servers alive, the state of the library, the work the server holds
-//! at once and the queues of the queries of each person.
+//! at once, the queues of the queries of each person, and what Viewing keeps.
 
 use std::sync::Arc;
 use std::sync::atomic::AtomicUsize;
@@ -29,6 +29,7 @@ use super::library_state::LibraryState;
 use super::proving::Proving;
 use super::renewing::RenewedSessions;
 use super::settings::ServerValues;
+use super::viewing::ViewingState;
 use super::watched_store::WatchedStore;
 
 /// The wait of `CYX_STO_UNAVAILABLE`, in seconds (STO-4.16).
@@ -88,10 +89,12 @@ pub(crate) struct Shared {
     /// The work the server holds at once, and what it refuses (PRF-6.1 to PRF-6.13).
     pub(crate) load: Arc<ServerLoad>,
     /// The queue of the queries of each person to Accipiter (PRF-6.15).
-    pub(crate) queues: PersonQueues,
+    pub(crate) queues: Arc<PersonQueues>,
+    /// Accipiter, and what Viewing keeps.
+    pub(crate) viewing: ViewingState,
     /// Whether the server is stopping (ADM-8.6).
     pub(crate) stopping: watch::Sender<bool>,
-    /// The requests in course (ADM-8.6).
+    /// The requests in course, and the writes that go on without theirs (ADM-8.6, STO-3.17).
     pub(crate) in_course: AtomicUsize,
 }
 

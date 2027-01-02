@@ -2,23 +2,24 @@
 //! against a store folder of the tests and a provider that answers what the tests give: no
 //! test reaches the network beyond the loopback address it opens.
 
+pub(super) mod accipiter;
 mod application;
 mod asker;
 mod brand;
 mod configuration_hash;
-mod door;
+pub(super) mod door;
 mod fail_closed;
 mod feed_left;
 mod folder_access;
 mod issuer;
 mod issuers;
-mod library;
+pub(super) mod library;
 mod library_events;
 mod maintenance;
 mod observability;
 mod overload;
 mod pki;
-mod read_only;
+pub(super) mod read_only;
 mod read_only_streams;
 mod readiness;
 mod renewal;
@@ -31,6 +32,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
+use ceyx_accipiter_client::Accipiter;
 use ceyx_clock_and_randomness::{Clock, ManualClock, Randomness};
 use ceyx_configuration::{Configuration, Registry, SecretSource, read, read_secrets};
 use ceyx_crypto::SystemRandomness;
@@ -109,7 +111,7 @@ fn secrets() -> Secrets {
 }
 
 /// The folder `name` of the tests, new and empty.
-fn folder(name: &str) -> PathBuf {
+pub(super) fn folder(name: &str) -> PathBuf {
     let folder = std::env::temp_dir()
         .join(format!("ceyx-server-{}", std::process::id()))
         .join(name);
@@ -128,7 +130,7 @@ fn free_port() -> u16 {
 }
 
 /// The text of a configuration of 0.4.0 of the store in `folder`, listening on `port`.
-fn configuration_text(folder: &Path, port: u16) -> String {
+pub(super) fn configuration_text(folder: &Path, port: u16) -> String {
     format!(
         "[storage]\nfolder = '{}'\n\n\
          [server]\naddress = \"https://ceyx.example\"\nlisten_port = {port}\n\
@@ -151,7 +153,7 @@ fn configuration(folder: &Path, port: u16) -> PathBuf {
 }
 
 /// The store of a server of the tests, and what proves it again.
-type ProvedStore = (Arc<dyn ObjectStore>, Arc<dyn StoreProof>);
+pub(super) type ProvedStore = (Arc<dyn ObjectStore>, Arc<dyn StoreProof>);
 
 /// The store in `folder`, opened as a command does, and its proof on `clock`.
 fn folder_store(folder: &Path, clock: &Arc<ManualClock>) -> ProvedStore {
@@ -181,13 +183,24 @@ fn built(
 /// its secrets those of [`secrets`], with the manual `clock`, `randomness` for the requests and
 /// the provider `calls`; and the configuration.
 fn built_on(
-    (store, proof): ProvedStore,
+    store: ProvedStore,
     text: &str,
     clock: &Arc<ManualClock>,
     randomness: &'static dyn Randomness,
     calls: Arc<dyn ProviderCalls>,
 ) -> (&'static Shared, Configuration) {
-    let configuration = read(text, &Registry::installation_0_4_0()).unwrap();
+    built_with(store, text, clock, randomness, (calls, accipiter::silent()))
+}
+
+/// As [`built_on`], with the provider and the Accipiter of `neighbors`.
+fn built_with(
+    (store, proof): ProvedStore,
+    text: &str,
+    clock: &Arc<ManualClock>,
+    randomness: &'static dyn Randomness,
+    (calls, accipiter): (Arc<dyn ProviderCalls>, Arc<dyn Accipiter>),
+) -> (&'static Shared, Configuration) {
+    let configuration = read(text, &Registry::installation_0_5_0()).unwrap();
     let secrets = read_secrets(&configuration, &secrets()).unwrap();
     let store: &'static GuardedStore = Box::leak(Box::new(GuardedStore::new(store)));
     let clock_port: Arc<dyn Clock> = Arc::clone(clock) as _;
@@ -214,6 +227,7 @@ fn built_on(
         store,
         proof,
         calls,
+        accipiter,
         clock: static_clock,
         randomness,
         feed,

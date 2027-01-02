@@ -113,6 +113,9 @@ pub struct DocumentPosition {
 }
 
 impl DocumentPosition {
+    /// The start of the document: that of a finding that is the only one of its document.
+    pub const START: Self = Self::at(0);
+
     /// The position of the value of rank `rank`.
     pub(super) const fn at(rank: u64) -> Self {
         Self { rank, after: false }
@@ -220,6 +223,24 @@ impl Finding {
             accepted,
             limit: Some(breach),
         }
+    }
+
+    /// The same finding with the code `code`: a contract whose limits have codes of their own, as a
+    /// view state (CON-8.18).
+    ///
+    /// ```
+    /// use ceyx_contracts::document::{DocumentPosition, Finding, JsonPointer, LimitBreach, LimitName};
+    /// use ceyx_contracts::error::ErrorCode;
+    ///
+    /// let breach = LimitBreach::new(LimitName::Depth, 8);
+    /// let finding = Finding::over_limit(JsonPointer::root(), DocumentPosition::START, breach)
+    ///     .with_code(ErrorCode::VIEW_TOO_LARGE);
+    /// assert_eq!(finding.code(), ErrorCode::VIEW_TOO_LARGE);
+    /// assert!(finding.limit().is_some());
+    /// ```
+    #[must_use]
+    pub fn with_code(self, code: ErrorCode) -> Self {
+        Self { code, ..self }
     }
 
     /// The code of the registry.

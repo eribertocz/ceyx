@@ -18,7 +18,7 @@ const UPPER_DIGITS: &[u8; 16] = b"0123456789ABCDEF";
 const LOWER_DIGITS: &[u8; 16] = b"0123456789abcdef";
 
 /// `bytes` in base64url, without padding (RFC 4648 section 5, RFC 7636 appendix A).
-pub(super) fn base64url(bytes: &[u8]) -> String {
+pub(crate) fn base64url(bytes: &[u8]) -> String {
     encode(bytes, URL_ALPHABET, false)
 }
 

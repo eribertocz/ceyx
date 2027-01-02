@@ -8,8 +8,8 @@
 //! `GET /me` answers the person's own record (`ceyx.person`), with the step of its sequence as
 //! its strong `ETag`, `"0"` before the first step; a person with no record reads the record
 //! sign-in would write (CON-46.1, CON-46.5). A favorite or a pinned item that names nothing the
-//! person may see is left out, and kept (CON-19.4, CON-46.7); `recent` is never answered in
-//! 0.3.0 (CON-46.8). The preferences follow the person, not the device:
+//! person may see is left out, and kept (CON-19.4, CON-46.7), as is a dashboard of `recent`, which opening it
+//! writes (CON-19.7). The preferences follow the person, not the device:
 //! every session of the person reads the same record (CON-19.8).
 //!
 //! `PATCH /me` reads `ceyx.person_change` strictly and answers its findings in the order of

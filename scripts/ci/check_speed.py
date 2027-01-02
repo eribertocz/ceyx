@@ -89,6 +89,8 @@ COUNTS = (
 BUDGETS = (
     # PRF-2.12: the laboratory answers in 0 ms, so that a budget measures Ceyx.
     Budget("laboratory.answer", "PRF-2.12", "ms", 1.0, SERVER),
+    Budget("viewing.query_added", "PRF-1.5", "ms", 50.0, SERVER),
+    Budget("fingerprint.row_and_core", "PRF-1.6", "us", 60.0, SERVER),
 )
 
 

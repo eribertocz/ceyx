@@ -11,6 +11,7 @@ use ceyx_contracts::generated::{SessionsSessionDevice, SessionsSessionKind};
 use ceyx_events::SessionLifetimes;
 use ceyx_index::session::{SessionEntry, SessionPerson};
 use ceyx_roles::{Groups, Role};
+use ceyx_sign_in::accipiter_token::TokenAcceptance;
 use ceyx_sign_in::attempt::SecretText;
 use ceyx_sign_in::renewal::Renewal;
 use ceyx_sign_in::session::{SessionRecord, SessionTokens};
@@ -55,7 +56,9 @@ fn session(byte: u8, at: WallTime) -> (SessionIdentifier, SessionRecord) {
             refresh_token: Some(SecretText::new("invented-refresh-token-0001".to_owned())),
             access_expires: None,
             generation: TokenGeneration::FIRST,
+            acceptance: TokenAcceptance::Accepted,
         },
+        openings: Vec::new(),
     };
     (SessionIdentifier::from_bytes([byte; 32]), record)
 }

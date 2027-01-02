@@ -3,14 +3,15 @@
 use std::future::Future;
 use std::pin::Pin;
 
+use ceyx_contracts::error::Failure;
 use ceyx_text::collation::InterfaceLanguage;
 
-use crate::caller::{Caller, SessionTicket};
+use crate::caller::{BrakeShare, Caller, SessionTicket};
 use crate::capabilities::PersonCapabilities;
 use crate::catalog::Catalog;
 use crate::outcome::Called;
 use crate::query::{
-    CompactReceipt, JsonResult, QueryAnswer, QueryRequest, RequestIdentifier, ValuesRequest,
+    CompactReceipt, OfferedValues, QueryAnswer, QueryRequest, RequestIdentifier, ValuesRequest,
 };
 use crate::session::{News, OpenedSession, SessionOpening};
 
@@ -21,6 +22,14 @@ pub type CallFuture<'a, T> = Pin<Box<dyn Future<Output = Called<T>> + Send + 'a>
 /// Every call Ceyx makes to Accipiter, each within its time limit (PRF-4) and with the retries of
 /// PRF-5 and no other. A failure is always in [`Called::outcome`].
 pub trait Accipiter: Send + Sync {
+    /// Whether a token Accipiter has not yet accepted may be sent now, this server taking `share` of
+    /// the brake (SGN-5.7): a sign-in and a renewal wait until it may. It calls nobody.
+    ///
+    /// # Errors
+    ///
+    /// `CYX_SIGN_TOO_MANY_FAILURES` or `CYX_SIGN_ACCIPITER_BRAKED`, with how long is left.
+    fn takes_new_tokens(&self, share: BrakeShare) -> Result<(), Failure>;
+
     /// Whether Accipiter can be reached (`/readyz`, ADM-4.1): with no token, and it says nothing
     /// of its version.
     fn ready(&self) -> CallFuture<'_, ()>;
@@ -67,7 +76,7 @@ pub trait Accipiter: Send + Sync {
         ticket: &'a SessionTicket,
         capabilities: &'a PersonCapabilities,
         values: &'a ValuesRequest,
-    ) -> CallFuture<'a, JsonResult>;
+    ) -> CallFuture<'a, OfferedValues>;
 
     /// The receipt of the answer `request`, `None` when Accipiter has none (404, RCT-2.7).
     fn receipt<'a>(

@@ -70,6 +70,11 @@ fn cfg_3_18_the_brake_of_invalid_tokens_is_10_from_3_to_100() {
 }
 
 #[test]
+fn cfg_7_3_the_panel_calls_at_once_are_2_from_1_to_8() {
+    assert_integer("limits", "panel_calls", (1, 8), 2);
+}
+
+#[test]
 fn cfg_7_15_the_recent_dashboards_are_50_from_10_to_200() {
     assert_integer("limits", "recent_dashboards", (10, 200), 50);
 }
@@ -178,6 +183,7 @@ fn cfg_1_2_the_registry_of_0_5_0_is_valid_and_adds_only_its_keys() {
         entered,
         [
             "accipiter.invalid_token_brake",
+            "limits.panel_calls",
             "limits.recent_dashboards",
             "server.event_streams",
             "server.overload_retry_after",

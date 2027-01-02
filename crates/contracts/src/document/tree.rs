@@ -43,6 +43,12 @@ impl SafeInteger {
     }
 }
 
+impl From<u32> for SafeInteger {
+    fn from(value: u32) -> Self {
+        Self(i64::from(value))
+    }
+}
+
 /// One value of a document.
 ///
 /// Two trees are equal when their scalars are equal, their lists hold equal items in the same

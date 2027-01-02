@@ -3,6 +3,7 @@
 use ceyx_storage::session::{HeldSessions, TokenGeneration};
 
 use super::{Installation, ScriptedProvider, Server, after_sign_in};
+use crate::accipiter_token::TokenAcceptance;
 use crate::attempt::{GroupsSource, SecretText};
 use crate::renewal::{RENEWAL_AHEAD, Renewal, access_token_sendable, renewal_due};
 use crate::session::SessionTokens;
@@ -15,6 +16,7 @@ fn tokens(expires: bool) -> SessionTokens {
         refresh_token: None,
         access_expires: expires.then(|| after_sign_in(300)),
         generation: TokenGeneration::FIRST,
+        acceptance: TokenAcceptance::Unknown,
     }
 }
 
@@ -59,4 +61,16 @@ async fn sgn_5_3_a_session_is_not_renewed_before_its_time() {
     assert_eq!(renewal, Renewal::NotDue);
     assert!(provider.requests().is_empty());
     assert!(store.names("renewal_claims/").is_empty());
+}
+
+#[test]
+fn err_3_4_a_token_accipiter_refused_after_it_took_it_is_due_at_once() {
+    let mut refused = tokens(true);
+    refused.acceptance = TokenAcceptance::RefusedInUse;
+    assert!(renewal_due(&refused, after_sign_in(0)));
+    refused.acceptance = TokenAcceptance::Refused;
+    assert!(
+        !renewal_due(&refused, after_sign_in(0)),
+        "one renewal, not a loop"
+    );
 }

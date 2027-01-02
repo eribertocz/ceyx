@@ -9,7 +9,7 @@ use ceyx_clock_and_randomness::MonotonicInstant;
 use ceyx_contracts::error::{Failure, RetryAfterErrorCode, RetryAfterSeconds};
 use ceyx_contracts::generated::ErrorUpstreamClass;
 
-use crate::caller::{Caller, TokenStanding};
+use crate::caller::{BrakeShare, Caller, TokenStanding};
 use crate::failure::NeighborError;
 use crate::problem::{TOO_MANY_FAILURES, UNSTATED_WAIT};
 
@@ -42,18 +42,44 @@ impl Brake {
         caller: Option<&Caller>,
         now: MonotonicInstant,
     ) -> Result<(), Failure> {
+        self.admit_silence(now)?;
+        match caller {
+            Some(caller) if caller.standing == TokenStanding::NotYetAccepted => {
+                self.admit_new(caller.brake, now)
+            }
+            _ => Ok(()),
+        }
+    }
+
+    /// Whether Accipiter may be called at `now` at all.
+    ///
+    /// # Errors
+    ///
+    /// `CYX_SIGN_ACCIPITER_BRAKED` while it asked for silence.
+    fn admit_silence(&self, now: MonotonicInstant) -> Result<(), Failure> {
         let state = self.state(now);
         let silence = state
             .silent_until
             .and_then(|until| until.duration_since(now))
             .filter(|left| !left.is_zero());
-        if let Some(left) = silence {
-            return Err(refusal(RetryAfterErrorCode::SIGN_ACCIPITER_BRAKED, left));
-        }
-        let Some(caller) = caller.filter(|it| it.standing == TokenStanding::NotYetAccepted) else {
-            return Ok(());
-        };
-        let share = usize::try_from(caller.brake.0.get()).unwrap_or(usize::MAX);
+        silence.map_or(Ok(()), |left| {
+            Err(refusal(RetryAfterErrorCode::SIGN_ACCIPITER_BRAKED, left))
+        })
+    }
+
+    /// Whether a token not yet accepted may leave at `now`, `share` being that of this server.
+    ///
+    /// # Errors
+    ///
+    /// Those of [`Brake::admit`].
+    pub(crate) fn admit_new(
+        &self,
+        share: BrakeShare,
+        now: MonotonicInstant,
+    ) -> Result<(), Failure> {
+        self.admit_silence(now)?;
+        let state = self.state(now);
+        let share = usize::try_from(share.0.get()).unwrap_or(usize::MAX);
         // Once this one leaves the window, fewer than the share are in it.
         let decisive = state
             .refused

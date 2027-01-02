@@ -48,7 +48,9 @@ and the measurement that proves the design.
   activity older than its keeping time, view states unused for 13 months (CON-8.6), feeds and
   snapshots past their time, content no kept step names any more, directly or through content
   it names (STO-11.13). What a step names is found by
-  reading the sequences in storage, never from the index.
+  reading the sequences in storage, never from the index. A dashboard names an image by its hash
+  alone (CON-2.23), which has no generation (STO-9.6): before the cleaning of this rule condemns an
+  image, its version writes how the generation of an image is named.
 - **STO-9.2.** "Used" for a view state is one mark per state per month.
 - **STO-9.3.** Removing has two phases, 24 hours apart [Default], so a slow server never needs
   something just removed: condemning (STO-9.5) and deleting (STO-9.7).
