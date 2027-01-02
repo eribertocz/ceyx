@@ -115,7 +115,7 @@ Units: 1 KB is 1 000 bytes and 1 MB is 1 000 KB (sizes on the wire and in the br
   that goes over. A chunk's size is the sum of the files the browser loads when the chunk starts,
   its scripts and its style sheets, each compressed with Brotli at quality 11; 1 KB is 1 000
   bytes. A font file (`.woff2`, `.woff`, `.ttf`, `.otf`) is never counted: the browser fetches it
-  only when a character of its `unicode-range` is drawn. A chunk of the build that no row names
+  only when a character of its `unicode-range` is drawn. A chunk of the build that neither a row nor PRF-3.25 names
   fails `size-budget`:
 
 | ID | Chunk | Budget |
@@ -131,7 +131,14 @@ Units: 1 KB is 1 000 bytes and 1 MB is 1 000 KB (sizes on the wire and in the br
 
 - **PRF-3.25.** A chunk other than the entry is loaded only when a visible panel or the screen
   the person opened needs it. A test reads the network log of opening Dashboard A and fails when
-  a file of PRF-3.18 to PRF-3.24 is asked.
+  a file of PRF-3.18 to PRF-3.24 is asked. The texts of each interface
+  language other than English are one chunk, of at most 20 KB, asked when the interface is shown in
+  that language and never otherwise. English stays in the entry: it is the language in which
+  the page says that something did not arrive. At the start the language is known from the browser
+  (NAV-6.5) before any answer, so its texts are asked beside the first requests, never after them,
+  and nothing is drawn in English first. In Preferences and on the switch of Sign-in the texts are
+  prepared when a pointer or the focus reaches the choice. When they do not arrive, the language
+  stays as it was and the failure is shown as that of a screen whose chunk did not arrive.
 - **PRF-3.26.** No task on the main thread of the browser lasts more than 50 ms during a load,
   a filter change or a scroll. Decoding a result that travels as Arrow (PRF-3.15), reducing the
   points of a line (VIS-9.3) and preparing the buffers of a map run in a worker, with buffers
